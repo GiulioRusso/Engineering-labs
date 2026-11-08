@@ -553,7 +553,8 @@
  {
   "subject": "langchain-agents",
   "name": "Agents with LangChain",
-  "trace": "langchain"
+  "trace": "langchain",
+  "thumb": "create-agent"
  },
  {
   "subject": "control-systems",
@@ -3560,7 +3561,7 @@
     "group": "5 · Systems"
    },
    {
-    "id": "poles",
+    "id": "lti-poles",
     "title": "Poles and the time response",
     "what": "Where the poles sit tells how the system rings and decays.",
     "from": "lti",

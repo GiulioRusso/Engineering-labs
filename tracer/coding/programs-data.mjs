@@ -213,7 +213,7 @@ public class Main {
     },
   },
   {
-    id: 'functions', name: 'Functions', chapter: '4 · Functions',
+    id: 'defining-functions', name: 'Functions', chapter: '4 · Functions',
     what: 'Name a piece of code once, call it with different arguments, get a value back with return.',
     inputs: [{ label: 'two rectangles', args: {} }],
     expect: () => ({ '*': ['22'] }),

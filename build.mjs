@@ -27,6 +27,8 @@ function traceTopics(dir) {
     .map((it) => ({ id: it.id, title: it.name, group: g.chapter.replace(/^\d+\s*·\s*/, ''), what: `time ${it.time} · space ${it.space}`, trace: true })));
 }
 for (const S of catalog) if (S.trace) S.topics = traceTopics(S.trace);
+// topic ids are global: they name the pictures in web/media, so two subjects must never share one
+{ const seen = new Map(); for (const S of catalog) for (const t of S.topics || []) { if (seen.has(t.id)) throw new Error(`topic id "${t.id}" is used by both ${seen.get(t.id)} and ${S.subject}`); seen.set(t.id, S.subject); } }
 const loadTrace = (dir, id) => { const box = { window: {} }; vm.runInNewContext(readFileSync(join(VIS, dir, 'traces', `${id}.js`), 'utf8'), box); return box.window.TRACES[id]; };
 const escHtml = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 // the renderers' stylesheet (the superset in electronics-visualization), scoped under .trace

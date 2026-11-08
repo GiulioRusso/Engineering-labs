@@ -79,7 +79,7 @@ Each subject is one file, `web/<subject>.html`. Generated from `catalog.json` by
 | [Arrays and lists](web/coding.html?lab=arrays) | time undefined · space undefined | done |
 | [Strings](web/coding.html?lab=strings) | time undefined · space undefined | done |
 | [Dictionaries and maps](web/coding.html?lab=maps) | time undefined · space undefined | done |
-| [Functions](web/coding.html?lab=functions) | time undefined · space undefined | done |
+| [Functions](web/coding.html?lab=defining-functions) | time undefined · space undefined | done |
 | [Scope and parameter passing](web/coding.html?lab=scope) | time undefined · space undefined | done |
 | [Recursion](web/coding.html?lab=recursion) | time undefined · space undefined | done |
 | [Classes and objects](web/coding.html?lab=classes) | time undefined · space undefined | done |
@@ -575,7 +575,7 @@ Each subject is one file, `web/<subject>.html`. Generated from `catalog.json` by
 | [The convolution theorem](web/signal-theory.html?lab=convolution-theorem) | Convolution in time is multiplication in frequency. | done |
 | [Linearity and time invariance](web/signal-theory.html?lab=lti-properties) | Superposition and shift checked to rounding error. | done |
 | [The impulse response](web/signal-theory.html?lab=impulse-response) | δ as a limit, and any input as a sum of impulses. | done |
-| [Poles and the time response](web/signal-theory.html?lab=poles) | Where the poles sit tells how the system rings and decays. | done |
+| [Poles and the time response](web/signal-theory.html?lab=lti-poles) | Where the poles sit tells how the system rings and decays. | done |
 | [Frequency response](web/signal-theory.html?lab=frequency-response) | The Bode plot and the sinusoidal steady state. | done |
 | [Filtering in time and frequency](web/signal-theory.html?lab=filtering) | Smoothing kernels, spectral masks and their ringing, the Gaussian. | done |
 | [FIR filter design](web/signal-theory.html?lab=fir-design) | The windowed sinc: low-, high- and band-pass. | done |

@@ -28,7 +28,7 @@ export const FLOWS = {
   arrays: [main([S(), P(1, 'temps ← [12, 17, 9, 21, 15]'), P(2, 'best ← temps[0]'), P(null, 'i ← 1'), LOOP(3, 'i < length ?', [IF(4, 'temps[i] > best ?', [P(5, 'best ← temps[i]')]), P(null, 'i ← i + 1')]), IO(6, 'print best'), E()])],
   strings: [main([S(), P(1, 'word ← input'), P(2, 'count ← 0'), LOOP(3, 'another ch in word ?', [IF(4, 'ch is a vowel ?', [P(5, 'count ← count + 1')])]), IO(6, 'print count'), E()])],
   maps: [main([S(), P(1, 'words ← [red, blue, …]'), P(2, 'counts ← empty map'), LOOP(3, 'another w in words ?', [P(4, 'counts[w] ← (counts[w] or 0) + 1')]), IO(5, 'print counts'), E()])],
-  functions: [main([S(), C(4, 'r1 ← area(3, 4)'), C(5, 'r2 ← area(5, 2)'), IO(6, 'print r1 + r2'), E()]),
+  'defining-functions': [main([S(), C(4, 'r1 ← area(3, 4)'), C(5, 'r2 ← area(5, 2)'), IO(6, 'print r1 + r2'), E()]),
     { title: 'function area', items: [S('area(w, h)', 1), P(2, 'a ← w × h'), E('return a', 3)] }],
   scope: [main([S(), P(4, 'count ← 1'), P(5, 'data ← [10]'), C(6, 'bump(count, data)'), IO(7, 'print count, data'), E()]),
     { title: 'function bump', items: [S('bump(n, items)', 1), P(2, 'n ← n + 1'), P(3, 'append n to items'), E('return')] }],

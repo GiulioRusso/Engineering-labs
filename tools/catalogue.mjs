@@ -49,7 +49,8 @@ export function renderCatalogue({ catalog, labsRoot, web, repo }) {
     if (!done.length) return `<div class="card soon" style="${style}"><span class="name">${icon(S.subject)}${esc(S.name)}</span><span class="sub">coming soon</span></div>`;
     nTopics += done.length;
     for (const t of done) index.push({ s: S.name, t: t.title, w: t.what, g: t.group || '', h: `${web}${S.subject}.html?lab=${t.id}` });
-    const img = hasMedia(`${done[0].id}.png`) ? `<img src="${web}media/${done[0].id}.png" alt="" loading="lazy">` : '';
+    const th = S.thumb && done.some((t) => t.id === S.thumb) ? S.thumb : done[0].id;   // catalog "thumb": the topic whose picture represents the subject
+    const img = hasMedia(`${th}.png`) ? `<img src="${web}media/${th}.png" alt="" loading="lazy">` : '';
     const groups = [];
     for (const t of done) { const g = t.group || ''; if (groups.at(-1)?.g !== g) groups.push({ g, ts: [] }); groups.at(-1).ts.push(t); }
     return `<div class="card big" style="${style}"><a class="head" href="${web}${S.subject}.html">${img}<span class="name">${icon(S.subject)}${esc(S.name)}</span><span class="sub">${done.length} topics</span></a>

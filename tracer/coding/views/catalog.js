@@ -74,7 +74,7 @@ window.CATALOG = [
   "chapter": "4 · Functions",
   "items": [
    {
-    "id": "functions",
+    "id": "defining-functions",
     "name": "Functions",
     "what": "Name a piece of code once, call it with different arguments, get a value back with return."
    },
