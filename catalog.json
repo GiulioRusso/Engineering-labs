@@ -551,6 +551,11 @@
   "trace": "patterns"
  },
  {
+  "subject": "langchain-agents",
+  "name": "Agents with LangChain",
+  "trace": "langchain"
+ },
+ {
   "subject": "control-systems",
   "name": "Control systems",
   "topics": [

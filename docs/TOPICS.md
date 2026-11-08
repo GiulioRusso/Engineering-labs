@@ -153,6 +153,39 @@ Each subject is one file, `web/<subject>.html`. Generated from `catalog.json` by
 | [Template Method](web/design-patterns.html?lab=template_method) | time undefined · space undefined | done |
 | [Chain of Responsibility](web/design-patterns.html?lab=chain) | time undefined · space undefined | done |
 
+## Agents with LangChain
+
+| Topic | What you do | Status |
+|---|---|---|
+| [Chat models and messages](web/langchain-agents.html?lab=chat-messages) | time undefined · space undefined | done |
+| [Prompt templates and chains](web/langchain-agents.html?lab=prompt-chains) | time undefined · space undefined | done |
+| [Runnables: parallel and lambda](web/langchain-agents.html?lab=runnables) | time undefined · space undefined | done |
+| [Structured output](web/langchain-agents.html?lab=structured-output) | time undefined · space undefined | done |
+| [Tools and their schemas](web/langchain-agents.html?lab=tools) | time undefined · space undefined | done |
+| [The tool-calling loop](web/langchain-agents.html?lab=tool-loop) | time undefined · space undefined | done |
+| [create_agent](web/langchain-agents.html?lab=create-agent) | time undefined · space undefined | done |
+| [Streaming tokens](web/langchain-agents.html?lab=stream-tokens) | time undefined · space undefined | done |
+| [Streaming agent steps](web/langchain-agents.html?lab=stream-agent) | time undefined · space undefined | done |
+| [When a tool fails](web/langchain-agents.html?lab=tool-errors) | time undefined · space undefined | done |
+| [A typed final answer](web/langchain-agents.html?lab=agent-structured) | time undefined · space undefined | done |
+| [Runtime context](web/langchain-agents.html?lab=runtime-context) | time undefined · space undefined | done |
+| [Short-term memory: threads](web/langchain-agents.html?lab=checkpointer) | time undefined · space undefined | done |
+| [Trimming the history](web/langchain-agents.html?lab=trim-messages) | time undefined · space undefined | done |
+| [Long-term memory: a store](web/langchain-agents.html?lab=long-term-store) | time undefined · space undefined | done |
+| [Retrieval-augmented generation](web/langchain-agents.html?lab=rag) | time undefined · space undefined | done |
+| [Retrieval as a tool](web/langchain-agents.html?lab=agentic-rag) | time undefined · space undefined | done |
+| [State, nodes and edges](web/langchain-agents.html?lab=graph-basics) | time undefined · space undefined | done |
+| [Routing with conditional edges](web/langchain-agents.html?lab=routing) | time undefined · space undefined | done |
+| [The agent graph by hand](web/langchain-agents.html?lab=agent-graph) | time undefined · space undefined | done |
+| [Human in the loop](web/langchain-agents.html?lab=human-in-the-loop) | time undefined · space undefined | done |
+| [Fan-out with Send (map-reduce)](web/langchain-agents.html?lab=map-reduce) | time undefined · space undefined | done |
+| [Supervisor and sub-agents](web/langchain-agents.html?lab=supervisor) | time undefined · space undefined | done |
+| [Plan and execute](web/langchain-agents.html?lab=plan-execute) | time undefined · space undefined | done |
+| [Reflection: write, critique, revise](web/langchain-agents.html?lab=reflection) | time undefined · space undefined | done |
+| [Middleware](web/langchain-agents.html?lab=middleware) | time undefined · space undefined | done |
+| [Tokens and cost](web/langchain-agents.html?lab=usage-cost) | time undefined · space undefined | done |
+| [Evaluating with an LLM judge](web/langchain-agents.html?lab=evaluation) | time undefined · space undefined | done |
+
 ## Control systems
 
 | Topic | What you do | Status |

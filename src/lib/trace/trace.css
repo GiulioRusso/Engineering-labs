@@ -99,3 +99,44 @@
 @media (max-width: 1300px) { .trace .prog.withflow { grid-template-columns: 1fr; } }
 .trace.multi { grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr); }
 @media (max-width: 1000px) { .trace.multi { grid-template-columns: 1fr; } }
+/* langchain agents (renderer "agent"): actors and the hop, the conversation, an expandable object inspector */
+.trace .ag-flow { height: auto; display: block; margin: 0 auto; }
+.trace .ag-actor rect { fill: var(--panel-2); stroke: var(--line); stroke-width: 1.4; transition: fill var(--anim-ms), stroke var(--anim-ms); }
+.trace .ag-actor.on rect { fill: color-mix(in srgb, var(--accent) 22%, var(--panel)); stroke: var(--accent); stroke-width: 2.2; }
+.trace .ag-flow text { font: 600 12.5px var(--mono); fill: var(--ink); text-anchor: middle; }
+.trace .ag-flow text.ag-sub { font-weight: 400; font-size: 10.5px; fill: var(--ink-dim); }
+.trace .ag-hop { stroke: var(--accent); stroke-width: 2.4; fill: none; }
+.trace .ag-flow text.ag-lbl { font-size: 11.5px; fill: var(--accent); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+.trace .ag-chips { display: flex; flex-direction: column; gap: 4px; }
+.trace .ag-chip { font: 12px/1.4 var(--mono); padding: 4px 9px; border-radius: 6px; border-left: 4px solid var(--line); background: var(--panel-2); }
+.trace .ag-chip b { margin-right: 4px; } .trace .ag-chip code { color: var(--c-compare); }
+.trace .ag-chip.human { border-color: var(--c-frontier); } .trace .ag-chip.human b { color: var(--c-frontier); }
+.trace .ag-chip.ai { border-color: var(--c-selected); } .trace .ag-chip.ai b { color: var(--c-selected); }
+.trace .ag-chip.tool { border-color: var(--c-sorted); } .trace .ag-chip.tool b { color: var(--c-sorted); }
+.trace .ag-chip.system { border-color: var(--ink-dim); }
+.trace .ag-chip.new { background: color-mix(in srgb, var(--c-compare) 20%, transparent); }
+.trace .ag .pv, .trace .ag-row { display: grid; grid-template-columns: minmax(110px, auto) minmax(70px, auto) 1fr; gap: 10px; align-items: baseline; padding: 3px 9px 3px calc(9px + var(--d, 0) * 16px); font: 12.5px var(--mono); }
+.trace .ag-head { cursor: pointer; } .trace .ag-head:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.trace .ag-row.changed, .trace .ag-node.changed > .ag-row { background: color-mix(in srgb, var(--c-compare) 20%, transparent); }
+.trace .ag-tw { font-style: normal; color: var(--ink-dim); display: inline-block; width: 1.1em; }
+.trace .ag-pre { color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trace .ag-s { color: var(--k-str); } .trace .ag-n { color: var(--k-num); }
+.trace .ag .pstack { flex: 1 1 100%; }
+.trace.single { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 1000px) { .trace.single { grid-template-columns: 1fr; } }
+.trace .tview > * { flex-shrink: 0; }
+.trace .ag-flow text { font-size: 13.5px; } .trace .ag-flow text.ag-lbl { font-size: 12.5px; }
+.trace .ag-link { stroke: var(--ink-dim); stroke-width: 1.2; fill: none; opacity: .55; } .trace .ag-link.dashed { stroke-dasharray: 5 4; }
+.trace .ag-flow text.ag-ll { font-size: 10.5px; }
+.trace .ag-actor.k-term rect { fill: color-mix(in srgb, var(--c-frontier) 14%, var(--panel)); }
+.trace .ag-actor.k-llm rect { fill: color-mix(in srgb, var(--c-selected) 12%, var(--panel)); }
+.trace .ag-actor.k-tool rect { fill: color-mix(in srgb, var(--c-sorted) 10%, var(--panel)); }
+.trace .ag-actor.k-store rect { fill: color-mix(in srgb, var(--c-compare) 10%, var(--panel)); stroke-dasharray: 4 3; }
+.trace .ag-actor.k-human rect { fill: color-mix(in srgb, var(--c-swap) 12%, var(--panel)); }
+.trace .ag-actor.k-agent rect { fill: color-mix(in srgb, var(--c-visited) 10%, var(--panel)); }
+.trace .ag-actor.on rect { fill: color-mix(in srgb, var(--accent) 24%, var(--panel)); stroke: var(--accent); stroke-width: 2.2; stroke-dasharray: none; }
+.trace .ag-chip i { font-style: normal; color: var(--ink-dim); margin-right: 4px; }
+.trace .ag-flow text.ag-cap { text-anchor: end; } .trace .ag-flow text.ag-side { text-anchor: start; }
+.trace .ag-hoptxt { font: 12px/1.4 var(--mono); text-align: center; color: var(--ink-dim); margin-top: 2px; min-height: 1.4em; }
+.trace .ag-hoptxt b { color: var(--accent); font-weight: 600; } .trace .ag-hoptxt i { font-style: normal; color: var(--accent); } .trace .ag-hoptxt span { color: var(--ink); margin-left: 6px; }
+.trace .ag .pout pre { white-space: pre-wrap; word-break: break-word; }

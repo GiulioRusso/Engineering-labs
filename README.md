@@ -37,6 +37,7 @@ Open **`index.html`** in any browser. Catalogue self-contained, runs offline.
 | **Analog Electronics** | [`web/analog-electronics.html`](web/analog-electronics.html) | BJTs, MOSFETs, Op-Amps, Feedback, CMOS |
 | **Digital Electronics** | [`web/digital-electronics.html`](web/digital-electronics.html) | Logic Gates, FSMs, Counters, Timing Analysis |
 | **Coding** | [`web/coding.html`](web/coding.html) | Sequence, Types, Selection, Loops, Break/Continue, Arrays, Strings, Maps, Functions, Scope, Recursion, Classes — the same program in Python, C++, JavaScript and Java |
+| **Agents with LangChain** | [`web/langchain-agents.html`](web/langchain-agents.html) | Messages, Prompt chains, Runnables, Structured output, Tools, the Tool loop, create_agent, Streaming, Tool errors, Typed answers, Runtime context, Threads, Trimming, Long-term store, RAG, Agentic RAG, LangGraph state/routing/agent graph, Human in the loop, Map-reduce, Supervisor, Plan-and-execute, Reflection, Middleware, Cost, Evaluation — real Python stepped like a debugger |
 | **Computer Science** | [`web/computer-science.html`](web/computer-science.html) | Algorithms, Data Structures, CPU Scheduling (Real C++) |
 | **Design Patterns** | [`web/design-patterns.html`](web/design-patterns.html) | Creational, Structural and Behavioural Patterns as Running C++ with Object Diagrams |
 | **Signal Theory** | [`web/signal-theory.html`](web/signal-theory.html) | Fourier, Sampling, LTI Systems, Modulation, IQ |

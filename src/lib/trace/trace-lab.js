@@ -54,10 +54,10 @@ export function traceLab(trace, { id, title, group, code = true }) {
       const { state, time } = ctx, view = ctx.el.stage.parentElement;
       const root = document.createElement('div'); root.className = 'trace'; view.append(root);
       if (!code) root.classList.add('nocode');
-      if (trace.sources) root.classList.add('multi'); // code in several languages, with a flowchart: the view gets more room
+      if (trace.sources) root.classList.add(Object.keys(trace.sources).length > 1 ? 'multi' : 'single'); // code in several languages, with a flowchart: the view gets more room
       if (trace.view === 'waveform') root.classList.add('wide'); // a timing diagram is long: give it the full width
-      const multi = !!trace.sources; let lang = multi && trace.sources[langPref] ? langPref : 'cpp';
-      root.innerHTML = `<section class="tcode"><h3><span class="tlang">C++</span> source ${multi ? `<span class="tlangs">${Object.keys(trace.sources).map((l) => `<button data-l="${l}">${LANG[l]}</button>`).join('')}</span>` : ''} <span class="fn"></span></h3><pre></pre></section>
+      const multi = !!trace.sources, single = multi && Object.keys(trace.sources).length === 1; let lang = !multi ? 'cpp' : trace.sources[langPref] ? langPref : Object.keys(trace.sources)[0];
+      root.innerHTML = `<section class="tcode"><h3><span class="tlang">C++</span> source ${multi && !single ? `<span class="tlangs">${Object.keys(trace.sources).map((l) => `<button data-l="${l}">${LANG[l]}</button>`).join('')}</span>` : ''} <span class="fn"></span></h3><pre></pre></section>
         <section class="tview"><div class="tbadges"></div><div class="tcard tmain"><div class="viewbox tprimary"></div><div class="tlegend"></div></div>
         <div class="tpanels"></div><div class="tcard tvars"></div><div class="tnote"></div></section>`;
       const $ = (s) => root.querySelector(s), pre = $('pre');
