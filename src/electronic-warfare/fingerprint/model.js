@@ -115,7 +115,8 @@ export function run(P, seed, o = {}) {
   const pn = wiener(n, U.lw, FS, r); let nlp = 0;
   const oph = t.map((tt, i) => { if (P.wf === 'lfm' && tt >= T0 && tt < T0 + P.pw) { const u = (tt - T0) / P.pw; nlp += 2 * Math.PI * U.nl * P.bw * ((2 * u - 1) ** 2 - 1 / 3) / FS; } return 2 * Math.PI * U.cfoHz * tt + pn[i] + nlp; });
   z = push('osc', applyImb(rot(z, oph), U.txg, U.txp));
-  const r0 = RSAT * 10 ** (P.drive / 20), gIn = RSAT * 10 ** (U.drive / 20), norm = salehA(r0);
+  const r0 = RSAT * 10 ** ((P.paRef ?? P.drive) / 20),   // the output is normalised to this drive (by default its own: the received level is no identity)
+   gIn = RSAT * 10 ** (U.drive / 20), norm = salehA(r0);
   z = push('pa', { re: z.re.map((v, i) => { const m = Math.hypot(v, z.im[i]), ri = gIn * m; return m ? salehA(ri) / norm * Math.cos(Math.atan2(z.im[i], v) + U.ampm * salehP(ri)) : 0; }), im: z.im.map((v, i) => { const m = Math.hypot(z.re[i], v), ri = gIn * m; return m ? salehA(ri) / norm * Math.sin(Math.atan2(v, z.re[i]) + U.ampm * salehP(ri)) : 0; }) });
   z = push('txf', filterC(z, FS, txH(U)));
   // channel: Doppler, a second path, noise scaled so the SNR in the receiver bandwidth is R.snr (plateau ≈ 1)

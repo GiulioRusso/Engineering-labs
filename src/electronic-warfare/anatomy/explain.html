@@ -1,0 +1,93 @@
+<section data-case="edges">
+  <h3>Edges: who sets the rise and fall</h3>
+  <div class="look"><h4>What you are looking at</h4>Top: the chain, with the block whose knob you move lit up. Under each block, a bar shows how strongly that block can change the selected feature (its strongest knob, in just-noticeable steps). Middle left: the pulse amplitude (blue) against the nominal chain (grey dashed). The front edge is shaded blue, the plateau green and the back edge orange; dots mark the 10 % and 90 % points. Middle right: every pulse feature's change, coloured by the part of the pulse it belongs to. Bottom: the detrended phase, the IQ plane and the spectrum (dashed lines: the 99 % bandwidth). Below the scene: the selected feature swept over the knob's whole range, with the rule of thumb dashed.</div>
+  <p>The front of a pulse is a race between several low-pass stages in series: the modulator switch, the transmitter's output filter, the receiver's filter. Each one alone would give a 10–90 % rise time inversely proportional to its bandwidth, <b>t ≈ k / f₃dB</b>, with k = 0.35 for a first-order (RC) stage and a little more for steeper filters. In series, the rise times add <b>in quadrature</b>, so the slowest stage dominates. A fast front therefore needs <b>every</b> stage to be wide band. And a fast front spreads the spectrum: the pulse's bandwidth is set by its edges far more than by its length.</p>
+  <div class="eq">$$t_r \approx \sqrt{t_\text{switch}^2 + \Big(\frac{k_n}{f_{3\text{dB,Tx}}}\Big)^2 + \Big(\frac{k_n}{f_{3\text{dB,Rx}}}\Big)^2}, \qquad k_1 = 0.35,\ k_4 \approx 0.39, \qquad \text{overshoot} = e^{-\pi\zeta/\sqrt{1-\zeta^2}}$$</div>
+  <ol class="steps">
+    <li>The switch gives the edge its shape: RC-like, or resonant with overshoot and ringing when its damping ζ is below 1.</li>
+    <li>The Tx filter (here 60 MHz wide at RF, so 30 MHz at baseband) adds its own rise time and some ringing if it is steep.</li>
+    <li>The receiver adds its rise time too. If it is slower than the transmitter, the measured edge belongs to the receiver: the emitter's edge is hidden.</li>
+    <li>Rise and fall are set by different parts of the switch (charge and discharge), so they can differ: the back edge is a separate feature.</li>
+  </ol>
+  <div class="worked"><h4>Worked example</h4>A 20 ns switch and a 4th-order receiver at 8 MHz: t_Rx ≈ 0.39 / 8 MHz ≈ 48 ns, so the measured rise is √(20² + 48² + …) ≈ 53 ns. The receiver, not the radar, sets the edge.</div>
+  <div class="pitfall"><h4>Common mistakes</h4>Adding rise times linearly. Two equal 20 ns stages give about 28 ns, not 40. And blaming the transmitter for a slow edge without checking the receiver's bandwidth.</div>
+  <div class="try"><h4>Try it</h4>Sweep the Tx filter bandwidth and watch the curve below: flat while the switch dominates, then rising as 1/B once the filter is the slowest stage.</div>
+</section>
+<section data-case="edges" data-example="narrow"><h3>A narrow Tx filter</h3><p>At 15 MHz (7.5 MHz at baseband) the filter alone needs about 50 ns. It now dominates the front, and the bar under the Tx filter tops the chain.</p></section>
+<section data-case="edges" data-example="resonant"><h3>A resonant switch</h3><p>A switch with damping ζ = 0.25 overshoots by about 44 % on its own. The filters after it smooth the ringing, so less reaches the antenna: compare the measured curve with the rule below.</p></section>
+<section data-case="edges" data-example="rxslow"><h3>A slow receiver</h3><p>The transmitter's 20 ns edge becomes about 50 ns at the ADC. Any feature built on the edge now describes the receiver, which is why fingerprinting needs a receiver wider than the emitter.</p></section>
+<section data-case="edges" data-example="back"><h3>A slow switch-off</h3><p>Only the back edge stretches; the front, the plateau and the phase barely move. The back edge is its own fingerprint.</p></section>
+<section data-case="edges" data-example="spectrum"><h3>Fast edges, wide spectrum</h3><p>A 3 ns switch makes the 99 % bandwidth jump: the spectrum is set by the edges, which is why radars shape them to stay inside their licensed band.</p></section>
+
+<section data-case="plateau">
+  <h3>Plateau: droop, ripple, compression</h3>
+  <div class="look"><h4>What you are looking at</h4>The same views. Watch the green (plateau) bars on the right and the dashed level lines on the pulse: the nominal level in grey, the new one in green.</div>
+  <p>During the pulse the modulator draws its energy from a storage capacitor. As the capacitor discharges, the voltage, and so the amplitude, falls exponentially: <b>droop</b>. The high-voltage supply carries a residual <b>ripple</b> that modulates the top. The power amplifier then reshapes all of it: driven near saturation it <b>compresses</b>, and a further increase in drive barely raises the output. Compression also flattens the ripple and droop that come in, since a saturated stage hides amplitude changes. At the receiver, quantisation adds its own grain to the top.</p>
+  <div class="eq">$$\text{droop} = 1 - e^{-t/\tau}, \qquad \frac{A_\text{out}}{A_\text{sat}} = \frac{\alpha r}{1 + \beta r^2}\ \ \text{(Saleh AM/AM)}$$</div>
+  <ol class="steps">
+    <li>τ = RC of the storage bank. A 1 µs pulse with τ = 8 µs droops by about 10 % over the measured plateau.</li>
+    <li>Ripple at the supply frequency shows as a sine on the top; a little of it also leaks into the phase.</li>
+    <li>Drive up the PA: the level rises along the Saleh curve until about 0 dB back-off, then falls.</li>
+  </ol>
+  <div class="worked"><h4>Worked example</h4>From −12 dB to 0 dB drive the input grows by 12 dB but the output by only about 6.5 dB: the last few dB are swallowed by compression.</div>
+  <div class="pitfall"><h4>Common mistakes</h4>Measuring droop over the whole pulse, edges included. The edges are not droop; measure it over the middle of the plateau, as here.</div>
+  <div class="try"><h4>Try it</h4>Sweep the PA drive with “plateau level” selected: the measured curve below sits exactly on the Saleh curve.</div>
+</section>
+<section data-case="plateau" data-example="droop"><h3>Droop</h3><p>τ = 8 µs: an exponential sag across the top, the green droop bar well above one step, and nothing else changes.</p></section>
+<section data-case="plateau" data-example="ripple"><h3>Supply ripple</h3><p>3 % ripple at 3 MHz: three wiggles over the microsecond. A little phase ripple appears with it (AM-to-PM in the modulator).</p></section>
+<section data-case="plateau" data-example="compress"><h3>Compression</h3><p>At 0 dB drive the PA is at the top of its curve: the level gains about 6.5 dB, and the edges also sharpen, since the upper part of each edge is compressed too.</p></section>
+<section data-case="plateau" data-example="bits"><h3>Few ADC bits</h3><p>Six bits over a full scale of 3× the pulse: the top becomes a staircase, and that shows up as ripple. The receiver, not the emitter, made it.</p></section>
+
+<section data-case="phase">
+  <h3>Phase: offsets, kicks and wander</h3>
+  <div class="look"><h4>What you are looking at</h4>The same views. Watch the bottom-left phase panel: the phase after removing the intended waveform and the best straight line (the offset). What is left is the phase's shape.</div>
+  <p>The phase of a pulse carries several separate stories. A <b>frequency offset</b> from the oscillator (ppm of the carrier), the receiver's LO or Doppler tilts the phase into a straight ramp. That is why it is removed by detrending: on its own it cannot tell an emitter from a moving one. <b>Phase noise</b> makes the phase wander as a random walk. The power amplifier's <b>AM/PM</b> conversion adds phase in proportion to the instantaneous amplitude, so every edge, where the amplitude moves fastest, gets a <b>phase kick</b>. Filters add phase too: their group delay varies across the band, which also shows on the edges.</p>
+  <div class="eq">$$\Delta f = \text{ppm}\cdot 10^{-6} f_c + f_\text{LO}, \qquad \varphi_\text{PA}(t) \propto \frac{r(t)^2}{1 + \beta r(t)^2}$$</div>
+  <ol class="steps">
+    <li>Offset: a ramp, removed by detrending; only its value is measured (here, the LO's 1.5 MHz is always included).</li>
+    <li>Kick: a phase excursion during the front edge, set by AM/PM and the drive level.</li>
+    <li>Wander: a random walk whose rms grows with the oscillator's linewidth.</li>
+  </ol>
+  <div class="worked"><h4>Worked example</h4>A 10 ppm oscillator at 9.4 GHz is 94 kHz off. That alone is what a 3 km/s Doppler shift would give. Added to the receiver's 1.5 MHz LO offset, the measured offset is 1594 kHz.</div>
+  <div class="pitfall"><h4>Common mistakes</h4>Using the frequency offset as an identity. It drifts with temperature and age, and Doppler and the receiver LO add to it. The kick and the wander are steadier fingerprints.</div>
+  <div class="try"><h4>Try it</h4>Move the LO offset: only the “offset” bar moves. Then move the AM/PM strength: only the front-edge kick does.</div>
+</section>
+<section data-case="phase" data-example="ampm"><h3>AM/PM</h3><p>Three times the nominal AM/PM: the phase jumps by several degrees while the amplitude rises, then settles. Zoomed on the front edge, the kick sits exactly where the edge is.</p></section>
+<section data-case="phase" data-example="cfo"><h3>Oscillator offset</h3><p>A 94 kHz offset is invisible in the amplitude and gone after detrending. Only the offset value records it.</p></section>
+<section data-case="phase" data-example="noise"><h3>Phase noise</h3><p>A 100 kHz linewidth: the detrended phase wanders by a few degrees over the pulse, and the IQ circle frays.</p></section>
+<section data-case="phase" data-example="lo"><h3>The receiver's LO</h3><p>The receiver adds its own offset, indistinguishable from the transmitter's. This is why offsets are a weak fingerprint.</p></section>
+
+<section data-case="iq">
+  <h3>The IQ plane: mismatch and images</h3>
+  <div class="look"><h4>What you are looking at</h4>The same views; watch the IQ plane (bottom middle). With a frequency offset the pulse turns around a circle. Mismatch squeezes the circle into an ellipse, which is a second, mirrored rotation: the <span class="key">image</span>.</div>
+  <p>An IQ mixer splits the signal into two branches that should be identical but 90° apart. A gain or phase <b>mismatch</b> between them turns z into K₁z + K₂z*. The conjugate term spins the wrong way and shows as an <b>image</b> at the negative frequency, |K₂/K₁| below the signal. On the IQ plane the circle becomes an ellipse, and the amplitude ripples at twice the offset frequency. The image can only be seen while the phase is moving. On a plain pulse with no offset the mismatch is just a constant, invisible. A transmitter's own IQ modulator mismatch on such a pulse leaves no trace at all, unlike on a chirp or a phase code.</p>
+  <div class="eq">$$\text{IRR} = \frac{|K_1|^2}{|K_2|^2} = \frac{1 + 2g\cos\delta + g^2}{1 - 2g\cos\delta + g^2}, \qquad \text{image} = -10\log_{10}\text{IRR}\ \text{dBc}$$</div>
+  <ol class="steps">
+    <li>The receiver's 1.5 MHz offset makes the pulse turn through about 1.2 turns: enough to see the ellipse.</li>
+    <li>A 1.5 dB gain mismatch gives an image at about −21 dBc; the curve below follows the IRR formula exactly.</li>
+    <li>Quantisation frays the circle, not into an ellipse but into grains.</li>
+  </ol>
+  <div class="worked"><h4>Worked example</h4>g = 1.5 dB = ×1.19, δ = 0: IRR = (2.19 / 0.19)² ≈ 133 = 21.2 dB, so the image is at −21 dBc.</div>
+  <div class="pitfall"><h4>Common mistakes</h4>Concluding that a transmitter has no IQ mismatch because a plain pulse shows none. With a constant phase the mismatch cannot appear; use a waveform whose phase moves.</div>
+  <div class="try"><h4>Try it</h4>Compare “Rx gain mismatch” with “Tx IQ mismatch on a plain pulse”: the same 1 dB, a clear ellipse in one and nothing at all in the other.</div>
+</section>
+<section data-case="iq" data-example="rxg"><h3>Receiver gain mismatch</h3><p>The circle is squeezed, the amplitude ripples at 3 MHz, and the image bar jumps. The plateau's ripple and overshoot bars move too: one cause, several features.</p></section>
+<section data-case="iq" data-example="txg"><h3>Transmitter IQ mismatch</h3><p>Nothing changes, because the pulse's phase is constant inside the transmitter. The map shows a whole empty row for it: absence of evidence, not evidence of absence.</p></section>
+<section data-case="iq" data-example="bits"><h3>Few bits</h3><p>Six bits: the circle becomes a ring of grains, and the phase wander and ripple rise. All of it is added by the receiver.</p></section>
+
+<section data-case="map">
+  <h3>The cause-and-effect map</h3>
+  <div class="look"><h4>What you are looking at</h4>Every row is one knob of one block, moved alone from nominal to the stressed value written beside it. Every column is one pulse feature, coloured by its part of the pulse. Each cell shows how much that feature changed, in just-noticeable steps (blank: below one step). The selected knob's row and the selected feature's column are framed; the curve below sweeps that pair.</div>
+  <p>Read the map by <b>columns</b> to see which blocks shape a feature: the front edge is shaped by the switch and both filters, the phase by the oscillator and the PA. Read it by <b>rows</b> to see what a block does: the LO touches only the offset, while an IQ mismatch spreads into the image, the ripple and the overshoot. Columns with many lit cells are poor fingerprints, because many causes look alike there. Cells lit only in transmitter rows are good ones. Switch to “transmitter output” to see the emitter alone, without the receiver's rows.</p>
+  <ol class="steps">
+    <li>Pick a feature: its column lights the blocks that can change it.</li>
+    <li>Pick a knob: its row lists everything it changes.</li>
+    <li>The sweep below shows the relation over the knob's whole range, not just one stressed point.</li>
+  </ol>
+  <div class="worked"><h4>Worked example</h4>The rise column is lit by the switch, both filters, the PA (through compression) and the ADC rate. Five suspects for one number. The AM/PM row lights only the edge-phase kick: one clean, emitter-only feature.</div>
+  <div class="pitfall"><h4>Common mistakes</h4>Reading a dark cell as “no relation”. Each row moves one knob to one value; a relation can be strong elsewhere in the range. The sweep shows the whole curve.</div>
+  <div class="try"><h4>Try it</h4>Select “IQ image”: only the receiver's IQ and the phase noise rows light up. The transmitter's IQ row stays dark, as the IQ topic explains.</div>
+</section>
+<section data-case="map" data-example="front"><h3>Who shapes the front edge</h3><p>The rise column: switch, Tx filter, Rx filter, ADC rate and PA all contribute. The bars under the chain at the top show the same ranking.</p></section>
+<section data-case="map" data-example="phase"><h3>Who shapes the phase</h3><p>Phase wander comes from phase noise (and from the receiver's IQ and its quantisation), not from the edges or filters.</p></section>
+<section data-case="map" data-example="tx"><h3>At the transmitter output</h3><p>Without the receiver, the receiver rows go dark, and the transmitter's own fingerprint is what remains.</p></section>

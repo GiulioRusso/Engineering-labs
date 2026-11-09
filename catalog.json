@@ -996,14 +996,114 @@
     "group": "8 · Receivers"
    },
    {
+    "id": "pulse-edges",
+    "title": "The pulse edges",
+    "what": "Switch, Tx and Rx filters in series: who sets the rise and fall, and the 0.35/B rule.",
+    "from": "anatomy",
+    "cases": [
+     "edges"
+    ],
+    "group": "9 · Pulse anatomy"
+   },
+   {
+    "id": "pulse-plateau",
+    "title": "The pulse plateau",
+    "what": "Droop from the storage bank, supply ripple, PA compression and ADC grain on the top.",
+    "from": "anatomy",
+    "cases": [
+     "plateau"
+    ],
+    "group": "9 · Pulse anatomy"
+   },
+   {
+    "id": "pulse-phase",
+    "title": "The pulse phase",
+    "what": "Offsets, AM/PM kicks on the edges, phase-noise wander: what each block adds to the phase.",
+    "from": "anatomy",
+    "cases": [
+     "phase"
+    ],
+    "group": "9 · Pulse anatomy"
+   },
+   {
+    "id": "pulse-iq",
+    "title": "The IQ plane",
+    "what": "IQ mismatch as an ellipse and an image, and why a plain pulse hides the transmitter's.",
+    "from": "anatomy",
+    "cases": [
+     "iq"
+    ],
+    "group": "9 · Pulse anatomy"
+   },
+   {
+    "id": "cause-effect",
+    "title": "Cause and effect map",
+    "what": "Every knob of every block against every pulse feature, with sweeps and rules of thumb.",
+    "from": "anatomy",
+    "cases": [
+     "map"
+    ],
+    "group": "9 · Pulse anatomy"
+   },
+   {
     "id": "jamming",
     "title": "Jamming and burn-through",
-    "what": "Self-screening and stand-off jammers: S/J against range and the burn-through point.",
-    "from": "radar",
+    "what": "A target closes behind its jammer: S against J, the power ledger and a live A-scope.",
+    "from": "jamming",
     "cases": [
-     "jam"
+     "burn"
     ],
-    "group": "9 · Electronic attack"
+    "group": "10 · Electronic attack"
+   },
+   {
+    "id": "noise-jamming",
+    "title": "Spot, barrage and swept noise",
+    "what": "A spectrogram of the band: which technique blinds the radar, and how frequency agility escapes.",
+    "from": "jamming",
+    "cases": [
+     "noise"
+    ],
+    "group": "10 · Electronic attack"
+   },
+   {
+    "id": "rgpo",
+    "title": "Range-gate pull-off",
+    "what": "A repeater captures the range gate and walks it off the target; leading-edge tracking as the answer.",
+    "from": "jamming",
+    "cases": [
+     "rgpo"
+    ],
+    "group": "10 · Electronic attack"
+   },
+   {
+    "id": "vgpo",
+    "title": "Velocity-gate pull-off",
+    "what": "The same trick in Doppler, defeated by checking Doppler against the range rate.",
+    "from": "jamming",
+    "cases": [
+     "vgpo"
+    ],
+    "group": "10 · Electronic attack"
+   },
+   {
+    "id": "false-targets",
+    "title": "False targets and processing gain",
+    "what": "Noise jamming sinks under integration; coherent DRFM copies rise with the echo.",
+    "from": "jamming",
+    "cases": [
+     "false"
+    ],
+    "group": "10 · Electronic attack"
+   },
+   {
+    "id": "sidelobe-canceller",
+    "title": "Sidelobe canceller",
+    "what": "An adaptive null on a stand-off jammer, its depth, and why a main-lobe jammer cannot be nulled.",
+    "from": "jamming",
+    "cases": [
+     "eccm"
+    ],
+    "group": "10 · Electronic attack"
    },
    {
     "id": "sei-intro",
@@ -1013,7 +1113,7 @@
     "cases": [
      "intro"
     ],
-    "group": "10 · Emitter fingerprinting"
+    "group": "11 · Emitter fingerprinting"
    },
    {
     "id": "tx-fingerprint",
@@ -1026,7 +1126,7 @@
      "amplifier",
      "txfilter"
     ],
-    "group": "10 · Emitter fingerprinting"
+    "group": "11 · Emitter fingerprinting"
    },
    {
     "id": "rx-effects",
@@ -1039,7 +1139,7 @@
      "iqimb",
      "adc"
     ],
-    "group": "10 · Emitter fingerprinting"
+    "group": "11 · Emitter fingerprinting"
    },
    {
     "id": "channel-drift",
@@ -1050,7 +1150,7 @@
      "channel",
      "drift"
     ],
-    "group": "10 · Emitter fingerprinting"
+    "group": "11 · Emitter fingerprinting"
    },
    {
     "id": "fingerprint-workbench",
@@ -1060,7 +1160,7 @@
     "cases": [
      "workbench"
     ],
-    "group": "10 · Emitter fingerprinting"
+    "group": "11 · Emitter fingerprinting"
    }
   ]
  },

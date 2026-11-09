@@ -1,0 +1,110 @@
+<section data-case="burn">
+  <h3>Jamming and burn-through</h3>
+  <div class="look"><h4>What you are looking at</h4>Top: the scene. The radar sits at 0 and the target closes from 150 km (press play); its jammer either rides on it or stands off at a fixed range. The dashed green line is the burn-through range. Middle left: the echo S (blue) and the jamming J (red) arriving at the radar, against range on a log axis; the green zone is where the radar wins. Middle right: the power ledger at the current range, in dB above receiver noise, with the required margin. Bottom: the live A-scope, every range cell's power with the CFAR threshold dashed; the target's cell is marked. Below the scene: S/(J+N) along the whole approach.</div>
+  <p>The echo travels to the target and back, so it falls as 1/R⁴. The jammer's signal travels one way, falling as 1/R². Far away the jammer wins by a huge margin, even with one watt against a hundred kilowatts. As the target closes, S rises 40 dB per decade and J only 20, so the curves must cross. Inside the <b>burn-through range</b> the echo stands far enough above the jamming to be detected. A <b>stand-off jammer</b> stays at a fixed distance and must enter through the radar's sidelobes. Its J is constant while S keeps growing, so low sidelobes are the radar's main defence.</p>
+  <div class="eq">$$S = \frac{P_t G^2 \lambda^2 \sigma}{(4\pi)^3 R^4}, \qquad J = \frac{P_j G_j G_\text{sl} \lambda^2}{(4\pi)^2 R_j^2}\cdot\frac{B_r}{B_j}, \qquad \frac{S}{J}\Big|_\text{SSJ} = \frac{P_t G \sigma B_j}{4\pi P_j G_j R^2 B_r}$$</div>
+  <ol class="steps">
+    <li>Self-screening: S/J ∝ 1/R², so ten times the jammer power pulls burn-through in by √10 ≈ 3.2.</li>
+    <li>Bandwidth: noise spread over 10 MHz into a 1 MHz receiver loses 10 dB. Spot jamming puts it all where it counts.</li>
+    <li>Stand-off: J does not change as the target closes. Burn-through depends on the sidelobe level.</li>
+  </ol>
+  <div class="worked"><h4>Worked example</h4>100 kW, 35 dBi, 10 m², against 1 W into 0 dBi over 10 MHz: at 150 km the echo is 0.5 dB above noise but the jamming 10 dB. At 11 km, S/(J+N) reaches the required 13 dB and the A-scope shows the target pop out of the jammed floor.</div>
+  <div class="pitfall"><h4>Common mistakes</h4>Comparing transmitted powers. 1 W against 100 kW sounds hopeless for the jammer, but path loss, not power, decides: one-way against two-way.</div>
+  <div class="try"><h4>Try it</h4>Press play and watch the A-scope: the target's cell is buried until the ledger's green bar crosses the dashed line, then it clears the CFAR threshold.</div>
+</section>
+<section data-case="burn" data-example="power"><h3>Ten times the power</h3><p>10 W: burn-through moves in from about 11 km to about 3.5 km, a factor √10, because S/J falls only as 1/R².</p></section>
+<section data-case="burn" data-example="spot"><h3>All the noise in the radar's band</h3><p>Concentrating the noise into the radar's 1 MHz instead of 10 MHz is worth 10 dB, the same as ten times the power. Radars answer by hopping frequency (see the next topic).</p></section>
+<section data-case="burn" data-example="standoff"><h3>Stand-off jammer</h3><p>A 100 W, 10 dBi jammer at 120 km enters −30 dB sidelobes. The red line is flat: J never changes, and burn-through comes when S alone has grown enough.</p></section>
+<section data-case="burn" data-example="lowsl"><h3>Lower sidelobes</h3><p>−45 dB instead of −30: the stand-off jammer is 15 dB weaker at the radar and burn-through moves out. This is why fighter and AEW radars spend so much on low sidelobes.</p></section>
+
+<section data-case="noise">
+  <h3>Spot, barrage and swept noise</h3>
+  <div class="look"><h4>What you are looking at</h4>Top: a spectrogram of the X band over the last 6 seconds, newest at the top. Jamming power is bright and the radar's frequency is the green line. Bottom left: the spectrum right now, in dB re the echo inside the radar's 1 MHz receiver; the dashed line is where jamming starts to blind it. Bottom right: J/S inside the receiver over the last seconds, red when the radar is blind, green when it sees the target. Below the scene: J/S over the whole run.</div>
+  <p>A noise jammer has a fixed power budget and must decide where to spend it. <b>Spot</b> jamming puts it all in a narrow band on the radar's frequency: very effective, but only if the jammer knows that frequency. <b>Barrage</b> covers the whole band at once, so it never misses, but its density per MHz is diluted by the band's width. <b>Swept spot</b> moves a narrow, dense band across the whole range: intense but brief bursts. The radar's answer is <b>frequency agility</b>: hopping to a new frequency every dwell. A spot jammer must then find the new frequency each time, and until it does, the radar sees.</p>
+  <div class="eq">$$J_\text{in band} = P_j \cdot \frac{B_\text{overlap}}{B_j}, \qquad \text{blind fraction} \approx \frac{\text{dwell} - \text{reaction time}}{\text{dwell}}\ \text{(spot vs agile)}$$</div>
+  <ol class="steps">
+    <li>Spot, fixed radar: J/S = +10 dB all the time; blind 100 %.</li>
+    <li>Barrage over 1.5 GHz: 75 times thinner, J/S ≈ −9 dB; the radar sees through.</li>
+    <li>Agility, 0.5 s dwell against a 0.3 s reaction: clear for the first 0.3 s of every dwell.</li>
+  </ol>
+  <div class="worked"><h4>Worked example</h4>10 W over 20 MHz is −3 dBW per MHz. The same 10 W over 1500 MHz is −22 dBW per MHz: 19 dB less in the radar's receiver, for the same power drawn.</div>
+  <div class="pitfall"><h4>Common mistakes</h4>Judging a jammer by total power. What matters is power per hertz inside the victim's receiver, at the moment it listens.</div>
+  <div class="try"><h4>Try it</h4>Turn on frequency agility, then shorten the reaction time: the green gaps after each hop shrink until the jammer is back on the radar all the time.</div>
+</section>
+<section data-case="noise" data-example="barrage"><h3>Barrage</h3><p>The whole band glows faintly. Wherever the radar hops it finds jamming, but too weak to blind it: J/S is about 9 dB below the echo.</p></section>
+<section data-case="noise" data-example="swept"><h3>Swept spot</h3><p>A bright diagonal sweeps the band. Each time it crosses the radar's frequency there is a short burst of very strong jamming, and in between, nothing.</p></section>
+<section data-case="noise" data-example="agile"><h3>Agility against a spot</h3><p>Every hop leaves the jammer behind for 0.3 s (the short red stubs where the jamming is still on the old frequency). The radar sees about 60 % of the time.</p></section>
+<section data-case="noise" data-example="fast"><h3>A faster jammer</h3><p>With a 50 ms reaction the jammer catches each hop almost at once. Agility helps only if the radar hops faster than the jammer can follow.</p></section>
+
+<section data-case="rgpo">
+  <h3>Range-gate pull-off</h3>
+  <div class="look"><h4>What you are looking at</h4>Left: the matched-filter output around the tracker's gate, in metres from the true target. The skin echo is blue, the jammer's copy red; the gate's early half is shaded blue and its late half orange, with its centre in green. Right: the target, the copy and the gate over time. Bottom: the four phases of the attack, with the current moment. Below the scene: how far the gate is from the target.</div>
+  <p>A tracking radar keeps a <b>range gate</b> on its target: it compares the energy in an early and a late half-gate and moves the gate toward the larger. A repeater jammer (DRFM) answers every pulse with a stronger copy. First the copy sits on the echo, so the radar's gain control sets on it: <b>capture</b>. Then the jammer delays the copy a little more each pulse, accelerating slowly: <b>walk-off</b>. The gate follows the stronger return, away from the target. Finally the jammer stops: <b>drop</b>. The gate is left on empty space, and the radar must search again. Defences include <b>leading-edge tracking</b>, because a repeater can only answer after the pulse arrives, so its copy is always later than the echo, never earlier.</p>
+  <div class="eq">$$\text{error} = \frac{E_\text{late} - E_\text{early}}{E_\text{late} + E_\text{early}}, \qquad \Delta R_\text{copy}(t) = \tfrac12 a\,(t - t_0)^2$$</div>
+  <ol class="steps">
+    <li>0–2 s: no jamming, the gate sits on the echo.</li>
+    <li>2–3.5 s: a copy 10 dB stronger lands on the echo.</li>
+    <li>3.5–9 s: it walks off at 80 m/s²; the gate follows, 1 km away by the end.</li>
+    <li>9 s: drop. The gate is on nothing: break-lock.</li>
+  </ol>
+  <div class="worked"><h4>Worked example</h4>At 80 m/s², after 5.5 s the copy is ½·80·5.5² ≈ 1.2 km behind the target, eight range cells. The tracker's 4/s bandwidth easily keeps up with that slow pull.</div>
+  <div class="pitfall"><h4>Common mistakes</h4>Thinking a faster pull-off is better. If the copy moves faster than the tracker can follow, the gate stays on the echo and the trick fails. The jammer must be patient.</div>
+  <div class="try"><h4>Try it</h4>Turn on the ECCM: the gate tracks the earliest return and stays on the echo while the copy walks away alone.</div>
+</section>
+<section data-case="rgpo" data-example="weak"><h3>A weak copy</h3><p>3 dB below the echo, the copy cannot win the gate's energy balance: the gate stays on the target.</p></section>
+<section data-case="rgpo" data-example="fast"><h3>Pulled too fast</h3><p>At 3000 m/s² the copy leaves the gate within a fraction of a second, before the tracker has moved, and the gate keeps the echo. In between (a few hundred m/s²) the gate is dragged part of the way, then loses both: a break-lock without the jammer having to stop.</p></section>
+<section data-case="rgpo" data-example="leading"><h3>Leading-edge tracking</h3><p>The gate locks onto the first return to cross the threshold. A repeater's copy is always later, so it can never lead the gate away.</p></section>
+
+<section data-case="vgpo">
+  <h3>Velocity-gate pull-off</h3>
+  <div class="look"><h4>What you are looking at</h4>The same views in Doppler: the Doppler filter bank around the velocity gate, the velocities over time, and the attack's phases. Below: the gate's error in m/s.</div>
+  <p>A pulse-Doppler radar tracks its target in velocity with a narrow Doppler gate, which rejects clutter and chaff. The repeater plays the same trick in frequency. It captures the gate with a strong copy at the echo's Doppler, then slowly shifts the copy's frequency so that it appears to accelerate, and the gate follows. The defence is <b>consistency</b>. A real target's Doppler velocity must match its range rate, the change of its measured range. If the Doppler gate drifts while the range stays put, the velocity is a lie: the radar declares deception and returns the gate to the echo.</p>
+  <div class="eq">$$f_D = \frac{2 v}{\lambda}, \qquad \text{check: } \big|v_\text{Doppler} - \dot R_\text{range track}\big| < \text{one cell}$$</div>
+  <ol class="steps">
+    <li>Capture at the echo's Doppler, then walk off at 4 m/s².</li>
+    <li>Without a check, the gate ends 50 m/s off the target and breaks lock at the drop.</li>
+    <li>With the check, as soon as the gate is more than 1.5 cells from the range rate, it is reset.</li>
+  </ol>
+  <div class="worked"><h4>Worked example</h4>After 5.5 s of walk-off at 4 m/s², the copy claims 60 m/s more than the target. The range, measured independently, shows no such change: 60 m/s over 5 s would mean a 300 m range error, which the range tracker would see.</div>
+  <div class="pitfall"><h4>Common mistakes</h4>Running RGPO and VGPO separately. A good jammer pulls range and velocity together and consistently, which defeats this simple check. The radar then needs other cues: angle, amplitude statistics, the copy's spectral purity.</div>
+  <div class="try"><h4>Try it</h4>Compare the plain run with “range-rate vs Doppler check”: the gate error grows, then snaps back to zero when deception is declared.</div>
+</section>
+<section data-case="vgpo" data-example="fast"><h3>Pulled too fast</h3><p>At 80 m/s² the copy leaves the narrow gate before it can follow.</p></section>
+<section data-case="vgpo" data-example="check"><h3>Range-rate check</h3><p>The gate drifts by more than 1.5 cells against an unchanging range, deception is declared and the gate is reset on the echo. The copy goes on alone.</p></section>
+
+<section data-case="false">
+  <h3>False targets and processing gain</h3>
+  <div class="look"><h4>What you are looking at</h4>Left: the range–Doppler map after processing, coloured by dB above the noise floor, with the true target in green and the jammer's copies in red. Top right: the cut along the target's velocity, with the CFAR threshold. Bottom right: echo, noise jamming and a DRFM copy before and after processing, in dB re receiver noise. Below the scene: echo and copy above the jammed floor against the processing gain.</div>
+  <p>A radar does not detect single pulses. It compresses each pulse (gain = time-bandwidth product) and integrates many pulses coherently (gain = their number). Its echo is coherent, so it gains the full <b>processing gain</b>. Noise jamming is not coherent: it gains nothing, and the echo rises out of it. A <b>DRFM</b> stores the radar's own pulse and replays it, delayed and shifted. Those copies are as coherent as the echo and get exactly the same gain. A few dB of copy power then produces false targets that look real, while noise would need the full processing gain more power to have the same effect.</p>
+  <div class="eq">$$G_p = BT \cdot N, \qquad \Big(\frac{S}{J}\Big)_\text{after} = G_p\Big(\frac{S}{J}\Big)_\text{before}\ \text{(noise)}, \qquad \Big(\frac{S}{J}\Big)_\text{after} = \Big(\frac{S}{J}\Big)_\text{before}\ \text{(coherent copy)}$$</div>
+  <ol class="steps">
+    <li>20 × 32 = 640: 28 dB of processing gain.</li>
+    <li>Noise at 20 dB above receiver noise: the echo, −5 dB per pulse, ends 3 dB above the jammed floor, still buried.</li>
+    <li>DRFM copies 3 dB above the echo gain the same 28 dB: on a quiet floor they would all be detected as targets.</li>
+  </ol>
+  <div class="worked"><h4>Worked example</h4>Going from 20 × 32 to 40 × 256 adds 12 dB, to 40 dB of gain. The echo now ends 15 dB above the noise-jammed floor and is detected, while the copies stay exactly 3 dB above the echo, as convincing as before.</div>
+  <div class="pitfall"><h4>Common mistakes</h4>Counting false targets as harmless because they are not real. Each one costs a track and an operator's attention; dozens can saturate the tracker and hide the real target in plain sight.</div>
+  <div class="try"><h4>Try it</h4>“More gain: noise loses, copies do not”: in the chart below, the green line crosses the threshold as the gain grows, and the orange one rides along with it.</div>
+</section>
+<section data-case="false" data-example="drfm"><h3>DRFM copies alone</h3><p>No noise: the floor is quiet and four crisp false targets line up behind the real one at the same speed, each detected as a target.</p></section>
+<section data-case="false" data-example="both"><h3>Noise and copies</h3><p>The noise raises the floor by 20 dB and hides everything, both the target and the copies. A jammer uses each where it helps.</p></section>
+<section data-case="false" data-example="gain"><h3>More processing gain</h3><p>BT 40 and 256 pulses, 40 dB of gain: the target and the copies rise together out of the noise.</p></section>
+
+<section data-case="eccm">
+  <h3>Sidelobe canceller</h3>
+  <div class="look"><h4>What you are looking at</h4>Left: the array's gain against angle, quiescent (grey dashed) and adapted (blue); the jammer's direction is red, the target's green. Right: the same beam drawn from above. Bottom: the A-scope before (grey) and after (blue) the canceller, both in dB re the quiescent noise. Below the scene: how much jamming the canceller removes, and how much target gain it costs, for every jammer direction.</div>
+  <p>A stand-off jammer comes in through the sidelobes. An array can do better than low sidelobes. It can <b>adapt</b> its weights to place a deep <b>null</b> exactly in the jammer's direction while keeping the main beam on the target. The optimum weights, w = R⁻¹ w₀, invert the measured interference covariance. With one jammer this amounts to subtracting from the beam its projection onto the jammer's direction. The null's depth is limited not by the mathematics but by the hardware: gain and phase errors between channels that the weights do not know about. A jammer in the <b>main lobe</b> cannot be nulled without nulling the target too.</p>
+  <div class="eq">$$\mathbf w = \mathbf R^{-1}\mathbf w_0, \quad \mathbf R = \mathbf I + J\,\mathbf a_j\mathbf a_j^H \;\Rightarrow\; \mathbf w = \mathbf w_0 - \frac{J}{1 + NJ}\,\mathbf a_j\,(\mathbf a_j^H \mathbf w_0)$$</div>
+  <ol class="steps">
+    <li>Quiescent: a Hamming-tapered beam with sidelobes around −37 dB; the jammer still comes in.</li>
+    <li>Adapted: a null on the jammer, about 25 dB deeper than the sidelobe with 0.2 % channel errors.</li>
+    <li>The beam toward the target is almost unchanged: the target loses well under 0.1 dB.</li>
+  </ol>
+  <div class="worked"><h4>Worked example</h4>A 40 dB J/N jammer at 25°: quiescent S/(J+N) about −1 dB; adapted, about +10 dB. The jamming floor in the A-scope drops and the target at 60 km stands out.</div>
+  <div class="pitfall"><h4>Common mistakes</h4>Expecting an infinitely deep null. With perfect channels the algorithm gives one; real arrays are limited to tens of dB by mismatch and calibration, and by how well the covariance is estimated.</div>
+  <div class="try"><h4>Try it</h4>Move the jammer toward 0°: in the chart below, the target loss climbs as the jammer enters the main lobe. That is a limit no canceller escapes.</div>
+</section>
+<section data-case="eccm" data-example="off"><h3>Canceller off</h3><p>Only the sidelobe protects the radar: the jamming floor sits high on the A-scope.</p></section>
+<section data-case="eccm" data-example="uniform"><h3>Uniform taper</h3><p>−13 dB first sidelobes: without a canceller the jammer comes through much stronger. A taper alone buys the low sidelobes of the Hamming case.</p></section>
+<section data-case="eccm" data-example="mainlobe"><h3>Main-lobe jammer</h3><p>At 3° the jammer is inside the main beam. The null takes the target with it, which is why main-lobe jamming needs other defences: frequency agility, home-on-jam, or a second radar elsewhere.</p></section>
+<section data-case="eccm" data-example="errors"><h3>Channel errors</h3><p>2 % rms gain and phase errors: the null is now shallow and cancellation falls to about 9 dB. Calibration matters as much as the algorithm.</p></section>

@@ -1,10 +1,10 @@
 // Radar detection and electronic attack: the range equation as a dB ledger, detection in noise on an
-// A-scope, MTI clutter cancellation, the PPI scope, and jamming with its burn-through range.
+// A-scope, MTI clutter cancellation and the PPI scope (jamming has its own lab).
 import * as THREE from 'three';
 import { createChart } from '../../lib/viz/chart.js';
 import { createCurve } from '../../lib/viz/curve.js';
 import { rng } from '../../lib/random.js';
-import { C0, db, lin, snr, pd, thresholdFor, signalPower, jammerPower, burnThrough, mtiGain, blindSpeed, ledger } from './model.js';
+import { C0, db, lin, snr, pd, thresholdFor, mtiGain, blindSpeed, ledger } from './model.js';
 
 const km = 1e3, deg = Math.PI / 180, fmt = (v, d = 3) => (Number.isFinite(v) ? String(Number(v.toPrecision(d))) : '∞');
 
@@ -14,7 +14,6 @@ export default {
     Pt: 100, G: 35, f0: 10, rcs: 1, R: 40 * km, Bw: 1, F: 3, mode: 'radar', pfa: 1e-6, n: 1,
     order: 2, mprf: 1000, vt: 22, clut: 30,
     rpm: 12, persist: 3, rain: false, fast: false, D: 2,
-    Pj: 1, Gj: 10, Bj: 10, need: 10, standoff: false, Rj: 100 * km, sl: -30,
   },
   cases: [
     { id: 'budget', label: 'Link budget', set: {}, examples: [
@@ -40,22 +39,17 @@ export default {
       { id: 'small', label: 'Small antenna: smeared blips', controls: ['D'], set: { D: 0.5 } },
       { id: 'slow', label: 'Slow scan: fewer updates', controls: ['rpm'], set: { rpm: 4 } },
     ] },
-    { id: 'jam', label: 'Jamming', set: { rcs: 10 }, examples: [
-      { id: 'power', label: 'Stronger jammer: burn-through closer', controls: ['Pj'], set: { Pj: 10 } },
-      { id: 'spot', label: 'Spot jamming: narrow band', controls: ['Bj'], set: { Bj: 1 } },
-      { id: 'standoff', label: 'Stand-off jammer in the sidelobes', controls: ['Rj', 'sl'], set: { standoff: true } },
-    ] },
   ],
   controls: [
-    { title: 'Radar', show: (s) => ['budget', 'detect', 'jam'].includes(s.case), items: [
+    { title: 'Radar', show: (s) => ['budget', 'detect'].includes(s.case), items: [
       { id: 'mode', label: 'Path', type: 'segmented', options: [['radar', 'Radar (two-way)'], ['link', 'Link (one-way)']], show: (s) => s.case === 'budget' },
       { id: 'Pt', label: 'Peak power', unit: 'kW', min: 0.1, max: 2000, log: true },
       { id: 'G', label: 'Antenna gain', unit: 'dBi', min: 10, max: 45, step: 0.5 },
       { id: 'f0', label: 'Frequency', unit: 'GHz', min: 1, max: 35, step: 0.5, show: (s) => s.case === 'budget' },
       { id: 'rcs', label: 'Target RCS', unit: 'm²', min: 0.001, max: 100, log: true },
-      { id: 'R', label: 'Range', unit: 'km', k: 1e-3, min: 5 * km, max: 300 * km, log: true, show: (s) => s.case !== 'jam' },
-      { id: 'Bw', label: 'Receiver bandwidth', unit: 'MHz', min: 0.1, max: 50, log: true, show: (s) => s.case !== 'jam' },
-      { id: 'F', label: 'Noise figure', unit: 'dB', min: 0, max: 15, step: 0.5, show: (s) => s.case !== 'jam' },
+      { id: 'R', label: 'Range', unit: 'km', k: 1e-3, min: 5 * km, max: 300 * km, log: true },
+      { id: 'Bw', label: 'Receiver bandwidth', unit: 'MHz', min: 0.1, max: 50, log: true },
+      { id: 'F', label: 'Noise figure', unit: 'dB', min: 0, max: 15, step: 0.5 },
       { id: 'pfa', label: 'False-alarm probability', unit: '', min: 1e-10, max: 1e-1, log: true, show: (s) => s.case === 'detect' },
       { id: 'n', label: 'Pulses integrated', unit: '', min: 1, max: 64, step: 1, show: (s) => s.case === 'detect' },
     ] },
@@ -71,15 +65,6 @@ export default {
       { id: 'persist', label: 'Persistence', unit: 's', min: 0.5, max: 8, step: 0.1 },
       { id: 'rain', label: 'Rain clutter', type: 'check' }, { id: 'fast', label: 'Fast jet', type: 'check' },
     ] },
-    { title: 'Jammer', show: (s) => s.case === 'jam', items: [
-      { id: 'Pj', label: 'Jammer power', unit: 'W', min: 0.1, max: 1000, log: true },
-      { id: 'Gj', label: 'Jammer antenna gain', unit: 'dBi', min: 0, max: 20, step: 0.5 },
-      { id: 'Bj', label: 'Jamming bandwidth', unit: 'MHz', min: 1, max: 500, log: true },
-      { id: 'need', label: 'Required S/J', unit: 'dB', min: 0, max: 20, step: 0.5 },
-      { id: 'standoff', label: 'Stand-off (not on the target)', type: 'check' },
-      { id: 'Rj', label: 'Jammer range', unit: 'km', k: 1e-3, min: 20 * km, max: 300 * km, step: 1000, show: (s) => s.standoff },
-      { id: 'sl', label: 'Radar sidelobe level', unit: 'dB', min: -50, max: -10, step: 1, show: (s) => s.standoff },
-    ] },
   ],
   plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
   hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
@@ -87,7 +72,7 @@ export default {
   setup(ctx) {
     const { scene, state, time, hud, plots, stage } = ctx;
     stage.controls.enableRotate = false;
-    const top = createChart(ctx, { box: [-4.2, 0.55, 8.6, 2.1] }), bot = createChart(ctx, { box: [-4.2, -2.35, 8.6, 2.1] }), big = createChart(ctx, { box: [-4.2, -2.4, 8.6, 4.8] });
+    const top = createChart(ctx, { box: [-4.2, 0.55, 8.6, 2.1] }), bot = createChart(ctx, { box: [-4.2, -2.35, 8.6, 2.1] });
     const led = createChart(ctx, { box: [-4.2, -2.0, 5.6, 4.4], x: [-0.5, 10.5], xTicks: false }), side = createChart(ctx, { box: [2.1, -2.0, 2.4, 4.4] });
     const SHORT = { 'transmit power': 'Pt', 'transmit gain': 'Gt', 'receive gain': 'Gr', 'target σ': 'σ', 'received S': 'S', 'noise kT₀BF': 'N' };
     const ledL = []; for (let i = 0; i < 12; i++) { const l = ctx.label('', 'tick'); scene.add(l); ledL.push(l); }
@@ -103,9 +88,8 @@ export default {
     return {
       changed() {
         const c = state.case;
-        for (const k of [top, bot, big, led, side]) k.show(false); for (const o of ppiObj) o.visible = c === 'ppi'; ledL.forEach((l) => { l.visible = c === 'budget'; });
+        for (const k of [top, bot, led, side]) k.show(false); for (const o of ppiObj) o.visible = c === 'ppi'; ledL.forEach((l) => { l.visible = c === 'budget'; });
         if (c === 'detect' || c === 'mti') { top.show(true); bot.show(true); }
-        if (c === 'jam') big.show(true);
         if (c === 'budget') { led.show(true); side.show(true); }
       },
       update() {
@@ -171,21 +155,9 @@ export default {
           hud.set('a', `antenna ${state.D} m wide → beam 0.886 λ/D = ${fmt(bw / deg)}°: ${fmt(bw * 60e3)} m across at 60 km`);
           hud.set('b', `${state.rpm} rpm: each target refreshed every ${fmt(60 / state.rpm)} s`); hud.set('c', bw * 60e3 > 1000 ? 'the two aircraft near 60 km merge into one wide blip ✗' : 'the two aircraft near 60 km are separate ✓', bw * 60e3 > 1000 ? 'bad' : 'good');
           plots.aux.draw({ xlim: [0.3, 8], cursor: state.D, series: [{ x: Array.from({ length: 78 }, (_, i) => 0.3 + 0.1 * i), y: Array.from({ length: 78 }, (_, i) => 0.886 * 0.03 / (0.3 + 0.1 * i) / deg), color: '--c-v', label: 'beam width (°) vs antenna width (m) at 3 cm' }] });
-        } else {
-          const p = { Pt: state.Pt * 1e3, G: lin(state.G), lam: 0.03, rcs: state.rcs, Pj: state.Pj, Gj: lin(state.Gj), Br: 1e6, Bj: state.Bj * 1e6 };
-          const ls = Array.from({ length: 300 }, (_, i) => 3 + 2.6 * i / 299), Rs = ls.map((l) => 10 ** l);
-          const S = Rs.map((R) => db(signalPower({ ...p, R })) + 30), J = Rs.map((R) => db(jammerPower({ ...p, Rj: state.standoff ? state.Rj : R, sidelobe: state.standoff ? lin(state.sl) : 1 })) + 30);
-          big.range([3, 5.6], [-150, -20]); big.titles('log₁₀ range (m)', 'echo S (blue) and jamming J (red) at the radar (dBm)');
-          big.line('S', ls, S, { color: '--c-B' }); big.line('J', ls, J, { color: '--c-north' });
-          let Rb = null; for (let i = Rs.length - 1; i >= 0; i--) if (S[i] - J[i] >= state.need) { Rb = Rs[i]; break; }
-          if (Rb) big.line('bt', [Math.log10(Rb), Math.log10(Rb)], [-150, -20], { color: '--c-E', dashed: true, width: 1.6 }); else big.hide('bt');
-          hud.set('a', state.standoff ? `stand-off jammer at ${fmt(state.Rj / km)} km, entering ${state.sl} dB sidelobes` : 'self-screening jammer on the target');
-          hud.set('b', Rb ? `burn-through at ${fmt(Rb / km)} km (S/J ≥ ${state.need} dB)` : 'no burn-through in range ✗', Rb ? '' : 'bad');
-          hud.set('c', state.standoff ? 'J is constant, S grows as 1/R⁴' : `formula: ${fmt(burnThrough(p, state.need) / km)} km; S ∝ 1/R⁴, J ∝ 1/R²`);
-          plots.aux.draw({ xlim: [3, 5.6], series: [{ x: ls, y: S.map((s, i) => s - J[i]), color: '--c-E', label: 'S/J (dB) vs log₁₀ range' }, { x: [3, 5.6], y: [state.need, state.need], color: '--c-ref', dash: [4, 3], label: 'required' }] });
         }
       },
-      theme() { for (const k of [top, bot, big, led, side]) k.theme(); rings.theme(); sweep.theme(); },
+      theme() { for (const k of [top, bot, led, side]) k.theme(); rings.theme(); sweep.theme(); },
     };
   },
 };

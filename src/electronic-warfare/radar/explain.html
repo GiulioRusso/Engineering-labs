@@ -71,20 +71,3 @@
 <section data-case="ppi" data-example="small"><h3>A small antenna</h3><p>0.5 m: four times wider beam, four times wider blips. The two aircraft near 60 km become one blob — angular resolution is bought with aperture.</p></section>
 <section data-case="ppi" data-example="slow"><h3>Slow scan</h3><p>At 4 rpm each target is seen every 15 s: more pulses per look (longer dwell, better detection), but slow updates.</p></section>
 
-<section data-case="jam">
-  <h3>Jamming and burn-through</h3>
-  <div class="look"><h4>What you are looking at</h4>The power arriving at the radar from the target's echo (blue) and from the jammer (red), against range on a log axis. Where blue climbs far enough above red the radar sees through the jamming: the dashed line, the <span class="key">burn-through range</span>.</div>
-  <p>A jammer has a huge advantage: its signal travels one way, the echo travels two ways.</p>
-  <div class="eq">$$S \propto \frac{P_t G^2 \sigma}{R^4}, \qquad J \propto \frac{P_j G_j G}{R^2}\cdot\frac{B_r}{B_j}$$</div>
-  <ol class="steps">
-    <li>Far away, \(1/R^4\) is far smaller than \(1/R^2\): the jammer wins easily, even with a tiny power.</li>
-    <li>As the target approaches, S grows 40 dB per decade, J only 20: the lines must cross.</li>
-    <li>Below that crossing (plus the required S/J margin) the radar burns through.</li>
-  </ol>
-  <div class="worked"><h4>Worked example</h4>A 1 W jammer against a 100 kW radar looks hopeless — 50 dB weaker. But at 100 km the echo has lost 40 log R ≈ 200 dB and the jammer only 100: the jammer is ahead by a wide margin. The radar wins back only inside a few kilometres.</div>
-  <div class="pitfall"><h4>Common mistake</h4>Forgetting bandwidth. Noise spread over 10 MHz into a 1 MHz receiver loses 10 dB. Barrage jamming covers many radars but dilutes itself; spot jamming is efficient but easy to dodge by changing frequency.</div>
-  <div class="try"><h4>Try it</h4>Raise the jammer power: the red line rises and burn-through moves in by √10 per decade. Switch to stand-off: the red line goes flat.</div>
-</section>
-<section data-case="jam" data-example="power"><h3>A stronger jammer</h3><p>Ten times the jammer power (10 W) pulls the burn-through range in by \(\sqrt{10} \approx 3.2\) times, because S/J grows as \(1/R^2\).</p></section>
-<section data-case="jam" data-example="spot"><h3>Spot jamming</h3><p>Concentrating the noise in the radar's own 1 MHz instead of 10 MHz puts ten times more of it where it matters. Radars answer by hopping frequency.</p></section>
-<section data-case="jam" data-example="standoff"><h3>Stand-off jamming</h3><p>A jammer far away, outside the radar's beam, must come in through the sidelobes (here −30 dB). Its power at the radar is constant while the target's echo grows as it approaches: low sidelobes are the radar's defence.</p></section>
