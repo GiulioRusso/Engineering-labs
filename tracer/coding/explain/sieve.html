@@ -1,0 +1,10 @@
+<section>
+  <h3>Math: sieve of Eratosthenes</h3>
+  <!--look-->
+  <p>To list every prime up to n, testing each number separately repeats work. The <b>sieve</b> works the other way: every multiple of a prime is composite, so cross them out. The first number not crossed out is always the next prime.</p>
+  <ol class="steps"><li>Mark 2 … n as candidates.</li><li>For p = 2, 3, … while p² ≤ n: if p is still marked, cross out p², p² + p, …</li><li>Start at p², since smaller multiples k · p with k &lt; p were crossed out by the prime factors of k.</li><li>Stop at √n: a composite ≤ n always has a factor ≤ √n.</li></ol>
+  <div class="eq">time O(n log log n), practically linear · space O(n)</div>
+  <div class="pitfall"><h4>Common mistake</h4>Looping p up to n and m from 2p: still correct, just slower. Using it for a single huge number is the wrong tool: test divisors up to √n instead.</div>
+  <div class="try"><h4>Try it</h4>When p reaches 4 nothing happens: 4 was crossed out by 2, and so were its multiples.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> ten primes up to 29; crossing out stops after p = 5, as 6² &gt; 29.</p></section>

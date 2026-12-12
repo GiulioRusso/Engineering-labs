@@ -61,24 +61,27 @@ public class Main {
 }`,
     },
     run(t) {
-      const a = [12, 17, 9, 21, 15], n = a.length; let best = a[0];
-      t.set('temps', a, LIST); t.step(1, 'Five values in one list. Each sits at an index: 0, 1, 2, 3, 4. The first index is 0, not 1.');
-      t.set('best', best); t.focus('temps', 0); t.step(2, 'Start by assuming the first element, temps[0], is the largest.');
+      const a = [12, 17, 9, 21, 15], n = a.length; let best = a[0], bi = 0;
+      const B = (i, st) => t.show('temps', { kind: 'array', values: a, ptrs: i === null ? {} : { i }, marks: { ...Object.fromEntries(a.map((_, k) => [k, k < (i ?? (st ? n : 0)) && k !== bi ? 'done' : undefined]).filter((e) => e[1])), [bi]: 'found', ...(i !== null && i < n ? { [i]: st || 'cur' } : {}) }, note: `best = ${best}` });
+      t.set('temps', a, LIST); t.show('temps', { kind: 'array', values: a }); t.step(1, 'Five values in one list. Each sits at an index: 0, 1, 2, 3, 4. The first index is 0, not 1.');
+      t.set('best', best); B(null); t.focus('temps', 0); t.step(2, 'Start by assuming the first element, temps[0], is the largest.');
       for (let i = 1; ; i++) {
+        B(i);
         t.setL('i', i <= n - 1 ? { '*': i } : { '*': i, python: n - 1 });
         const go = t.cond(i < n ? `i < length  →  ${i} < ${n}` : L('range finished', `i < temps.size()  →  ${i} < ${n}`, `i < temps.length  →  ${i} < ${n}`, `i < temps.length  →  ${i} < ${n}`), i < n);
         if (go) t.focus('temps', i);
         t.step(3, go ? `Look at index ${i}.` : `Index ${n} would be past the end (the last index is ${n - 1}): the loop stops. Reading temps[${n}] is the classic off-by-one error.`);
         if (!go) break;
         t.focus('temps', i); const big = t.cond(`temps[i] > best  →  ${a[i]} > ${best}`, a[i] > best); t.step(4, big ? `${a[i]} beats the best so far.` : `${a[i]} is not larger than ${best}.`);
-        if (big) { best = a[i]; t.set('best', best); t.focus('temps', i); t.step(5, `New best: ${best}.`); }
+        if (big) { best = a[i]; bi = i; t.set('best', best); B(i, 'found'); t.focus('temps', i); t.step(5, `New best: ${best}.`); }
       }
-      t.print(`max ${best}`); t.step(6, 'Every element was compared once: the work grows in proportion to the length of the list.');
+      B(null, 'end'); t.print(`max ${best}`); t.step(6, 'Every element was compared once: the work grows in proportion to the length of the list.');
     },
   },
   {
     id: 'strings', name: 'Strings', chapter: '3 · Data',
     what: 'Text as a sequence of characters you can loop over: count the vowels in a word.',
+    legend: { cur: 'ch now', done: 'not a vowel', found: 'vowel' },
     inputs: [{ label: '"programming"', args: { word: 'programming' } }, { label: '"sky"', args: { word: 'sky' } }],
     expect: ({ word }) => ({ '*': [String([...word].filter((c) => 'aeiou'.includes(c)).length)] }),
     src: {
@@ -132,21 +135,23 @@ public class Main {
 }`,
     },
     run(t) {
-      const w = t.args.word; let c = 0;
-      t.set('word', w, STR); t.step(1, `A string of ${w.length} characters, indexed 0 to ${w.length - 1} like a list.`);
+      const w = t.args.word, st = {}; let c = 0;
+      const B = (k) => t.show('word', { kind: 'array', label: 'word: one character per cell', values: [...w], cw: 38, marks: { ...st, ...(k !== null ? { [k]: 'cur' } : {}) }, ptrs: k !== null ? { ch: k } : {}, note: `count ${c}` });
+      t.set('word', w, STR); B(null); t.step(1, `A string of ${w.length} characters, indexed 0 to ${w.length - 1} like a list.`);
       t.set('count', 0); t.step(2, 'No vowels counted yet.');
       [...w].forEach((ch, k) => {
-        t.set('ch', ch, CHAR); t.focus('word', k); t.step(3, { '*': `Next character: '${ch}' (index ${k}).`, python: `Next character: "${ch}" (index ${k}). Python has no separate character type: it is a string of length 1.` });
+        t.set('ch', ch, CHAR); t.focus('word', k); B(k); t.step(3, { '*': `Next character: '${ch}' (index ${k}).`, python: `Next character: "${ch}" (index ${k}). Python has no separate character type: it is a string of length 1.` });
         const v = 'aeiou'.includes(ch); t.focus('word', k); t.cond(L(`ch in "aeiou"  →  ${v}`, `"aeiou".find('${ch}') != npos  →  ${v}`, `"aeiou".includes("${ch}")  →  ${v}`, `"aeiou".indexOf('${ch}') >= 0  →  ${v}`), v);
-        t.step(4, v ? `'${ch}' is a vowel.` : `'${ch}' is not a vowel.`);
-        if (v) { c++; t.set('count', c); t.focus('word', k); t.step(5, `count = ${c}.`); }
+        st[k] = v ? 'found' : 'done'; t.step(4, v ? `'${ch}' is a vowel.` : `'${ch}' is not a vowel.`);
+        if (v) { c++; t.set('count', c); t.focus('word', k); B(k); t.step(5, `count = ${c}.`); }
       });
-      t.print(String(c)); t.step(6, c ? `${c} vowels in "${w}".` : `No vowels: the condition was false for every character, so count never changed.`);
+      B(null); t.print(String(c)); t.step(6, c ? `${c} vowels in "${w}".` : `No vowels: the condition was false for every character, so count never changed.`);
     },
   },
   {
     id: 'maps', name: 'Dictionaries and maps', chapter: '3 · Data',
     what: 'Values looked up by key instead of position: count how often each word appears.',
+    legend: { cur: 'w now', done: 'counted', found: 'key just updated' },
     inputs: [{ label: 'five words', args: {} }],
     expect: () => ({ python: ["{'red': 3, 'blue': 1, 'green': 1}"], cpp: ['blue 1', 'green 1', 'red 3'], javascript: ['{ red: 3, blue: 1, green: 1 }'], java: ['{red=3, blue=1, green=1}'] }),
     src: {
@@ -198,13 +203,15 @@ public class Main {
     },
     run(t) {
       const words = ['red', 'blue', 'red', 'green', 'red'], m = [];
-      t.set('words', words, L('list', 'std::vector<std::string>', 'Array', 'String[]')); t.step(1, 'A list of words.');
+      const B = (k, hit) => { t.show('words', { kind: 'array', label: 'words', values: words, cw: 60, marks: k !== null ? { [k]: 'cur', ...Object.fromEntries(words.map((_, j) => [j, j < k ? 'done' : null]).filter((e) => e[1])) } : {}, ptrs: k !== null ? { w: k } : {} });
+        t.show('counts', { kind: 'map', label: 'counts: word → times', k: 'key', v: 'value', entries: m.map((e) => [...e]), marks: hit ? { [hit]: 'found' } : {}, beside: true }); };
+      t.set('words', words, L('list', 'std::vector<std::string>', 'Array', 'String[]')); B(null); t.step(1, 'A list of words.');
       t.set('counts', { map: [] }, L('dict', 'std::map<std::string, int>', 'Object', 'Map<String, Integer>')); t.step(2, { '*': 'An empty map: it will pair each word (the key) with a number (the value).', python: 'An empty dictionary: it will pair each word (the key) with a number (the value).', cpp: 'An empty std::map: it pairs each word (the key) with a number (the value), and keeps the keys sorted.' });
       words.forEach((w, k) => {
-        t.set('w', w, STR); t.focus('words', k); t.step(3, `Next word: "${w}".`);
+        t.set('w', w, STR); t.focus('words', k); B(k); t.step(3, `Next word: "${w}".`);
         const e = m.find((p) => p[0] === w), old = e ? e[1] : 0;
         if (e) e[1]++; else m.push([w, 1]);
-        t.set('counts', { map: m.map((p) => [...p]) }, L('dict', 'std::map<std::string, int>', 'Object', 'Map<String, Integer>')); t.focus('counts', w);
+        t.set('counts', { map: m.map((p) => [...p]) }, L('dict', 'std::map<std::string, int>', 'Object', 'Map<String, Integer>')); t.focus('counts', w); B(k, w);
         t.step(4, e ? `"${w}" is already a key: its count goes from ${old} to ${old + 1}. Finding it takes one lookup, not a search through the list.` : { '*': `"${w}" is a new key: missing means 0, so it starts at 1.`, python: `"${w}" is a new key: counts.get(w, 0) returns 0 for a missing key, so it starts at 1.`, cpp: `"${w}" is a new key: counts[w] creates it with the value 0, so it becomes 1.`, javascript: `"${w}" is a new key: counts[w] is undefined, and (undefined || 0) is 0, so it starts at 1.`, java: `"${w}" is a new key: getOrDefault returns 0, so it starts at 1.` });
       });
       t.print(L("{'red': 3, 'blue': 1, 'green': 1}", 'blue 1', '{ red: 3, blue: 1, green: 1 }', '{red=3, blue=1, green=1}'));
@@ -361,6 +368,7 @@ public class Main {
   {
     id: 'recursion', name: 'Recursion', chapter: '4 · Functions',
     what: 'A function that calls itself on a smaller problem until a base case: 4! = 4 × 3 × 2 × 1.',
+    legend: { cur: 'the call running now', sel: 'waiting for the call below', done: 'returned' },
     inputs: [{ label: 'fact(4)', args: { n: 4 } }],
     expect: () => ({ '*': ['24'] }),
     src: {
@@ -413,15 +421,18 @@ public class Main {
 }`,
     },
     run(t) {
-      const N = t.args.n, FN = (n) => L(`fact(n = ${n})`, `fact(int n = ${n})`, `fact(n = ${n})`, `fact(int n = ${n})`);
+      const N = t.args.n, FN = (n) => L(`fact(n = ${n})`, `fact(int n = ${n})`, `fact(n = ${n})`, `fact(int n = ${n})`), got = {}, mk = {};
+      const B = () => t.show('calls', { kind: 'tree', label: 'the calls: each waits for the one below it', wide: true, root: N,
+        nodes: Object.fromEntries([...Array(N).keys()].map((k) => N - k).filter((n) => mk[n]).map((n) => [n, { v: got[n] !== undefined ? `fact(${n}) = ${got[n]}` : `fact(${n})`, kids: n > 1 && mk[n - 1] ? [n - 1] : [] }])), marks: mk });
       t.step(5, `Call fact(${N}).`);
       const go = (n) => {
+        if (mk[n + 1]) mk[n + 1] = 'sel'; mk[n] = 'cur'; B();
         t.call(FN(n)); t.set('n', n); t.step(1, `A new frame with its own n = ${n}. Each call has separate variables.`);
         const base = t.cond(`n <= 1  →  ${n} <= 1`, n <= 1); t.step(2, base ? 'The base case: small enough to answer directly.' : `Not the base case: ${n}! needs ${n - 1}! first.`);
-        if (base) { t.step(3, 'return 1. Without this case the calls would never stop (stack overflow).'); t.ret(); return 1; }
+        if (base) { got[n] = 1; mk[n] = 'done'; B(); t.step(3, 'return 1. Without this case the calls would never stop (stack overflow).'); t.ret(); if (mk[n + 1]) mk[n + 1] = 'cur'; return 1; }
         t.step(4, `Call fact(${n - 1}); this call waits, with n = ${n} kept in its frame.`);
-        const r = go(n - 1);
-        t.step(4, `fact(${n - 1}) returned ${r}: now ${n} × ${r} = ${n * r}, and return it.`); t.ret(); return n * r;
+        const r = go(n - 1); got[n] = n * r; mk[n] = 'done'; B();
+        t.step(4, `fact(${n - 1}) returned ${r}: now ${n} × ${r} = ${n * r}, and return it.`); t.ret(); if (mk[n + 1]) mk[n + 1] = 'cur'; return n * r;
       };
       const r = go(N);
       t.print(String(r)); t.step(5, `${N}! = ${r}. The stack grew to ${N} frames, then unwound in reverse order.`);

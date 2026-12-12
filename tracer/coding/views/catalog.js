@@ -99,5 +99,422 @@ window.CATALOG = [
     "what": "A class bundles data (fields) with the functions that act on it (methods): a bank account."
    }
   ]
+ },
+ {
+  "chapter": "6 · Complexity",
+  "items": [
+   {
+    "id": "big_o",
+    "name": "Big-O: counting the work",
+    "what": "Count the steps of one loop and of a loop inside a loop: n against n², the growth that decides what is fast.",
+    "time": "O(n²)",
+    "space": "O(1)"
+   }
+  ]
+ },
+ {
+  "chapter": "7 · Arrays and hashing",
+  "items": [
+   {
+    "id": "two_sum_hash",
+    "name": "Hashing: two sum",
+    "what": "Remember every value seen in a hash map, so the partner each number needs is found in one look-up: O(n) instead of O(n²).",
+    "time": "O(n)",
+    "space": "O(n)"
+   },
+   {
+    "id": "majority_vote",
+    "name": "Majority vote (Boyer–Moore)",
+    "what": "The value filling more than half the list survives when every vote for it cancels one vote against it: one pass, two variables.",
+    "time": "O(n)",
+    "space": "O(1)"
+   }
+  ]
+ },
+ {
+  "chapter": "8 · Two pointers",
+  "items": [
+   {
+    "id": "pair_sum_sorted",
+    "name": "Two pointers: converging",
+    "what": "In a sorted list, a pointer at each end walks inwards: a sum too small moves the left one, too big the right one.",
+    "time": "O(n)",
+    "space": "O(1)"
+   },
+   {
+    "id": "remove_duplicates",
+    "name": "Two pointers: read and write",
+    "what": "Both pointers move forward: read scans every value, write marks where the next value to keep goes (in place, no second list).",
+    "time": "O(n)",
+    "space": "O(1)"
+   },
+   {
+    "id": "merge_sorted",
+    "name": "Two pointers: two lists",
+    "what": "One pointer in each sorted list; the smaller value goes out first and its pointer moves on: a merge in one pass.",
+    "time": "O(n + m)",
+    "space": "O(n + m)"
+   }
+  ]
+ },
+ {
+  "chapter": "9 · Sliding window",
+  "items": [
+   {
+    "id": "window_fixed",
+    "name": "Sliding window: fixed size",
+    "what": "The best sum of k neighbours: slide the window one place, add the value that enters, subtract the one that leaves.",
+    "time": "O(n)",
+    "space": "O(1)"
+   },
+   {
+    "id": "window_longest",
+    "name": "Sliding window: longest",
+    "what": "The longest stretch of a word with no repeated letter: grow the window on the right, jump its left edge past a repeat.",
+    "time": "O(n)",
+    "space": "O(alphabet)"
+   },
+   {
+    "id": "window_shortest",
+    "name": "Sliding window: shortest",
+    "what": "The shortest run whose sum reaches a target: grow until it is enough, then shrink from the left while it still is.",
+    "time": "O(n)",
+    "space": "O(1)"
+   }
+  ]
+ },
+ {
+  "chapter": "10 · Prefix sums",
+  "items": [
+   {
+    "id": "prefix_sum",
+    "name": "Prefix sums",
+    "what": "Store the running totals once; then the sum of any stretch is one subtraction, prefix[hi + 1] − prefix[lo].",
+    "time": "O(n + q)",
+    "space": "O(n)"
+   },
+   {
+    "id": "subarray_sum_k",
+    "name": "Prefix sums with a hash map",
+    "what": "Count the stretches adding up to k: a stretch ending here sums to k when an earlier running total equals running − k.",
+    "time": "O(n)",
+    "space": "O(n)"
+   }
+  ]
+ },
+ {
+  "chapter": "11 · Kadane",
+  "items": [
+   {
+    "id": "kadane_max",
+    "name": "Kadane's algorithm",
+    "what": "The largest sum of a stretch: at every value, either extend the best stretch ending before it or start afresh.",
+    "time": "O(n)",
+    "space": "O(1)"
+   }
+  ]
+ },
+ {
+  "chapter": "12 · Binary search",
+  "items": [
+   {
+    "id": "bin_search",
+    "name": "Binary search",
+    "what": "In a sorted list, look at the middle: the target is either there, or in the left half, or in the right half. Halve until found.",
+    "time": "O(log n)",
+    "space": "O(1)"
+   },
+   {
+    "id": "lower_bound",
+    "name": "Binary search: first occurrence",
+    "what": "With repeats, finding the target is not enough: on a match, remember it and keep searching the left half.",
+    "time": "O(log n)",
+    "space": "O(1)"
+   },
+   {
+    "id": "search_answer",
+    "name": "Binary search on the answer",
+    "what": "Search over possible answers instead of a list: the largest x with x × x ≤ n, the integer square root.",
+    "time": "O(log n)",
+    "space": "O(1)"
+   }
+  ]
+ },
+ {
+  "chapter": "13 · Cyclic sort",
+  "items": [
+   {
+    "id": "cyclic_sort",
+    "name": "Cyclic sort",
+    "what": "Values from 1 to n: swap each one into its own slot (value v at index v − 1); the slots left wrong give the missing numbers.",
+    "time": "O(n)",
+    "space": "O(1)"
+   }
+  ]
+ },
+ {
+  "chapter": "14 · Bits",
+  "items": [
+   {
+    "id": "single_number",
+    "name": "Bits: XOR cancels pairs",
+    "what": "Every value appears twice but one: x ^ x = 0 and x ^ 0 = x, so XOR-ing them all leaves the single one.",
+    "time": "O(n)",
+    "space": "O(1)"
+   },
+   {
+    "id": "count_bits",
+    "name": "Bits: n & (n − 1)",
+    "what": "Count the 1 bits without looking at every bit: n & (n − 1) clears the lowest 1, so the loop runs once per 1 bit.",
+    "time": "O(number of 1 bits)",
+    "space": "O(1)"
+   }
+  ]
+ },
+ {
+  "chapter": "15 · Matrix",
+  "items": [
+   {
+    "id": "spiral",
+    "name": "Matrix: spiral order",
+    "what": "Walk a grid around its edge and inwards: four boundaries close in after each side is read.",
+    "time": "O(rows × cols)",
+    "space": "O(1) besides the output"
+   }
+  ]
+ },
+ {
+  "chapter": "16 · Linked lists",
+  "items": [
+   {
+    "id": "reverse_list",
+    "name": "Linked list: in-place reversal",
+    "what": "Turn every arrow of a linked list around with three pointers, prev, curr and next, without copying a single node.",
+    "time": "O(n)",
+    "space": "O(1)"
+   },
+   {
+    "id": "cycle_detect",
+    "name": "Linked list: fast and slow pointers",
+    "what": "Floyd's cycle detection: a pointer moving two steps catches one moving one step only if the list loops; then find where the loop starts.",
+    "time": "O(n)",
+    "space": "O(1)"
+   }
+  ]
+ },
+ {
+  "chapter": "17 · Stacks and queues",
+  "items": [
+   {
+    "id": "valid_parens",
+    "name": "Stack: matching brackets",
+    "what": "Last in, first out: every closing bracket must match the most recent unmatched opening one, which is the top of a stack.",
+    "time": "O(n)",
+    "space": "O(n)"
+   },
+   {
+    "id": "next_greater",
+    "name": "Monotonic stack",
+    "what": "For every value, the next larger one to its right: a stack of the values still waiting, always decreasing.",
+    "time": "O(n)",
+    "space": "O(n)"
+   },
+   {
+    "id": "window_max",
+    "name": "Monotonic deque",
+    "what": "The maximum of every window of k: a double-ended queue of indices whose values decrease; the front is always the maximum.",
+    "time": "O(n)",
+    "space": "O(k)"
+   }
+  ]
+ },
+ {
+  "chapter": "18 · Recursion patterns",
+  "items": [
+   {
+    "id": "subsets",
+    "name": "Backtracking: all subsets",
+    "what": "Choose, explore, un-choose: a recursive function grows one shared path, prints it, and undoes each choice on the way back.",
+    "time": "O(n · 2ⁿ)",
+    "space": "O(n) besides the output"
+   },
+   {
+    "id": "n_queens",
+    "name": "Backtracking: n queens",
+    "what": "Place one queen per row so that none attack each other; when a row has no safe column, go back and move the previous queen.",
+    "time": "O(n!)",
+    "space": "O(n)"
+   },
+   {
+    "id": "merge_sort_dc",
+    "name": "Divide and conquer: merge sort",
+    "what": "Split the list in half, sort each half by the same function, merge the two sorted halves: O(n log n).",
+    "time": "O(n log n)",
+    "space": "O(n)"
+   }
+  ]
+ },
+ {
+  "chapter": "19 · Trees",
+  "items": [
+   {
+    "id": "dfs_orders",
+    "name": "Binary tree: depth-first orders",
+    "what": "One recursive walk visits every node three times: before its left subtree (preorder), between (inorder), after (postorder).",
+    "time": "O(n)",
+    "space": "O(height)"
+   },
+   {
+    "id": "level_order",
+    "name": "Binary tree: level order (BFS)",
+    "what": "A queue visits the tree level by level: take the nodes of one level from the front, put their children at the back.",
+    "time": "O(n)",
+    "space": "O(width)"
+   },
+   {
+    "id": "bst_build",
+    "name": "Binary search tree",
+    "what": "Smaller keys to the left, larger to the right: inserting and searching follow one path from the root, O(height).",
+    "time": "O(height) per operation",
+    "space": "O(n)"
+   },
+   {
+    "id": "trie_words",
+    "name": "Trie: a tree of prefixes",
+    "what": "Words stored letter by letter along paths from the root; shared prefixes share nodes, and a flag marks where a word ends.",
+    "time": "O(word length) per operation",
+    "space": "O(total letters)"
+   }
+  ]
+ },
+ {
+  "chapter": "20 · Heaps",
+  "items": [
+   {
+    "id": "top_k",
+    "name": "Heap: the k-th largest",
+    "what": "A min-heap is a tree kept in a list, smallest on top; keep only k values in it and its top is the k-th largest.",
+    "time": "O(n log k)",
+    "space": "O(k)"
+   }
+  ]
+ },
+ {
+  "chapter": "21 · Intervals and greedy",
+  "items": [
+   {
+    "id": "merge_intervals",
+    "name": "Intervals: merge overlaps",
+    "what": "Sort intervals by start; then each one either overlaps the last merged interval (extend it) or starts a new one.",
+    "time": "O(n log n)",
+    "space": "O(n)"
+   },
+   {
+    "id": "jump_game",
+    "name": "Greedy: how far can you reach?",
+    "what": "Each value is the longest jump from there; keep only the farthest index reachable so far, a greedy choice that never needs undoing.",
+    "time": "O(n)",
+    "space": "O(1)"
+   }
+  ]
+ },
+ {
+  "chapter": "22 · Graphs",
+  "items": [
+   {
+    "id": "grid_islands",
+    "name": "Graphs on a grid: count the islands",
+    "what": "A grid is a graph whose neighbours are up, down, left and right; each unvisited land cell starts a flood fill that sinks its whole island.",
+    "time": "O(rows · cols)",
+    "space": "O(rows · cols) for the call stack"
+   },
+   {
+    "id": "bfs_shortest",
+    "name": "Graphs: fewest steps with BFS",
+    "what": "Breadth-first search from a start node reaches nodes in order of distance, so the first time a node is reached is along a shortest path.",
+    "time": "O(V + E)",
+    "space": "O(V)"
+   },
+   {
+    "id": "topo_sort",
+    "name": "Graphs: topological order",
+    "what": "Order tasks so every task comes after the ones it depends on: repeatedly take a task with no remaining prerequisites (Kahn's algorithm).",
+    "time": "O(V + E)",
+    "space": "O(V + E)"
+   },
+   {
+    "id": "union_find",
+    "name": "Union–find: who is connected?",
+    "what": "Each group is a tree of parent links whose root names the group; find follows parents up to the root, union hangs one root under the other.",
+    "time": "almost O(1) per operation with path compression and union by size",
+    "space": "O(n)"
+   },
+   {
+    "id": "dijkstra_paths",
+    "name": "Dijkstra: shortest weighted paths",
+    "what": "Repeatedly fix the unfinished node with the smallest distance, then relax its edges: try to reach each neighbour more cheaply through it.",
+    "time": "O(V²) as written, O((V + E) log V) with a heap",
+    "space": "O(V)"
+   }
+  ]
+ },
+ {
+  "chapter": "23 · Dynamic programming",
+  "items": [
+   {
+    "id": "climb_stairs",
+    "name": "Dynamic programming: climbing stairs",
+    "what": "Ways to climb n steps taking 1 or 2 at a time: each answer is built from the two before it, stored in a table instead of recomputed.",
+    "time": "O(n)",
+    "space": "O(n), or O(1) keeping two numbers"
+   },
+   {
+    "id": "coin_change",
+    "name": "Dynamic programming: fewest coins",
+    "what": "The fewest coins that add up to an amount: the best for every smaller amount is computed first, then each coin is tried as the last one.",
+    "time": "O(amount · coins)",
+    "space": "O(amount)"
+   },
+   {
+    "id": "knapsack01",
+    "name": "Dynamic programming: 0/1 knapsack",
+    "what": "Pick items of given weight and value to fit a capacity: row i of the table is the best using the first i items, for every capacity.",
+    "time": "O(n · W)",
+    "space": "O(n · W)"
+   },
+   {
+    "id": "lis_dp",
+    "name": "Dynamic programming: longest increasing subsequence",
+    "what": "dp[i] is the longest increasing run of values (not necessarily adjacent) that ends at i: extend the best one ending at a smaller value before it.",
+    "time": "O(n²), O(n log n) with binary search",
+    "space": "O(n)"
+   },
+   {
+    "id": "lcs_dp",
+    "name": "Dynamic programming: longest common subsequence",
+    "what": "dp[i][j] is the longest common subsequence of the first i letters of a and the first j of b: a match extends the diagonal, otherwise drop a letter.",
+    "time": "O(n · m)",
+    "space": "O(n · m)"
+   }
+  ]
+ },
+ {
+  "chapter": "24 · Math",
+  "items": [
+   {
+    "id": "gcd_euclid",
+    "name": "Math: greatest common divisor",
+    "what": "Euclid: gcd(a, b) = gcd(b, a mod b), and gcd(a, 0) = a. The remainders shrink fast, so it takes O(log min(a, b)) rounds.",
+    "time": "O(log min(a, b))",
+    "space": "O(1)"
+   },
+   {
+    "id": "sieve",
+    "name": "Math: sieve of Eratosthenes",
+    "what": "Every number up to n starts as a candidate prime; each prime p crosses out its multiples from p² on, and what survives is prime.",
+    "time": "O(n log log n)",
+    "space": "O(n)"
+   }
+  ]
  }
 ];

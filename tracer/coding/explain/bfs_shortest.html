@@ -1,0 +1,12 @@
+<section>
+  <h3>Graphs: fewest steps with BFS</h3>
+  <!--look-->
+  <p>A graph is often stored as an <b>adjacency list</b>: for each node, the list of its neighbours. Space O(V + E), and looping over a node's neighbours costs only their number.</p>
+  <p>Breadth-first search from a start explores in rings: first the start's neighbours (distance 1), then their unvisited neighbours (distance 2), and so on. The queue keeps the rings in order, so the first time a node is reached is through a path with the fewest edges, and its distance is final at once.</p>
+  <ol class="steps"><li>dist = −1 everywhere, dist[start] = 0, queue = [start].</li><li>Take u from the front; for each neighbour v with dist[v] = −1: dist[v] = dist[u] + 1, append v.</li></ol>
+  <div class="eq">time O(V + E) · space O(V)</div>
+  <table><tr><th>edges are</th><th>use</th></tr><tr><td>all the same cost</td><td>BFS</td></tr><tr><td>non-negative weights</td><td>Dijkstra</td></tr><tr><td>weights 0 or 1</td><td>0-1 BFS (a deque)</td></tr><tr><td>negative weights</td><td>Bellman–Ford</td></tr></table>
+  <div class="pitfall"><h4>Common mistake</h4>Marking a node visited when it is taken out of the queue instead of when it is added: it can be added several times, and the distances stay right only by luck.</div>
+  <div class="try"><h4>Try it</h4>Node 5 is reached from 3 first; when 4 also offers it, it is already set and skipped.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> a hexagon-like graph; 5 is three steps away from 0.</p></section>

@@ -140,6 +140,11 @@ program's output; scene updates live inside `T.at(...)…emit();` chains so the 
 Coding (`tracer/coding/`) has no C++ tracer: each program is written once as a JavaScript twin
 (`programs-*.mjs`) that records steps against line ids marked `@@N` in its Python, C++, JavaScript and Java
 sources; `node tracer/coding/build.mjs` regenerates the traces, and the code panel switches language.
+`t.show(id, piece)` draws the program's data large on the board above the memory (arrays with pointers and
+ranges, grids, linked lists, stacks, trees, graphs, maps, intervals; see `views/renderers/board.js`), coloured
+by state with a legend the program may rename (`legend`); `t.global` sets a module-level variable from inside a
+function. Steps are stored as diffs from the previous step, unpacked in the page. `node tracer/coding/check-sources.mjs
+[ids]` compiles and runs every source and compares its output with `expect` (needs python3, g++, node and a JDK).
 The robotics labs share `src/robotics/kin/model.js` (rotations, quaternions, DH, Jacobians, pseudo-inverse,
 two-link dynamics, trapezoidal and polynomial profiles); the Jaco2 DH table is the course model used in the
 Jaco2 project.

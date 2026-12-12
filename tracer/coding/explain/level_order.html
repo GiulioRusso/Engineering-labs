@@ -1,0 +1,12 @@
+<section>
+  <h3>Binary tree: level order (BFS)</h3>
+  <!--look-->
+  <p><b>Breadth-first search</b> visits nodes in order of their distance from the root: all of level 0, then all of level 1, and so on. A <b>queue</b> (first in, first out) does it: take a node from the front, put its children at the back. Children always join after every node already waiting, so nearer nodes come out first.</p>
+  <p>To print one line per level, read the queue's size at the start of each round: exactly that many nodes belong to the current level; the children added meanwhile form the next one.</p>
+  <ol class="steps"><li>queue = [root].</li><li>While the queue is not empty: size = len(queue).</li><li>Take size nodes from the front, recording them and appending their children.</li></ol>
+  <div class="eq">time O(n) · space O(width): the queue holds at most one level and a bit</div>
+  <table><tr><th></th><th>DFS (stack / recursion)</th><th>BFS (queue)</th></tr><tr><td>order</td><td>down one branch first</td><td>level by level</td></tr><tr><td>memory</td><td>the height</td><td>the width</td></tr><tr><td>good for</td><td>paths, subtree answers</td><td>shortest number of steps, levels</td></tr></table>
+  <div class="pitfall"><h4>Common mistake</h4>Using <code>len(queue)</code> inside the loop condition while appending children: the level never ends. Read the size once, before the inner loop.</div>
+  <div class="try"><h4>Try it</h4>When 2 leaves the queue, 4 and 5 join behind 3: 3 still comes first.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> three levels: 1 / 2 3 / 4 5 6.</p></section>

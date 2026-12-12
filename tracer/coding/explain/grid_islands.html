@@ -1,0 +1,11 @@
+<section>
+  <h3>Graphs on a grid: count the islands</h3>
+  <!--look-->
+  <p>A <b>graph</b> is a set of nodes joined by edges. Many problems hide one: in a grid, every cell is a node and its edges go to the cells up, down, left and right. Counting islands is counting the <b>connected components</b> of the land cells.</p>
+  <ol class="steps"><li>Scan every cell.</li><li>On land nobody has visited, count a new island and <b>flood fill</b> it: a depth-first search that visits (here: sinks) every land cell reachable from it.</li><li>The fill marks cells, so each is visited once and never starts a second island.</li></ol>
+  <div class="eq">time O(rows · cols) · space O(rows · cols) in the worst case (the recursion of one huge island)</div>
+  <table><tr><th>variant</th><th>change</th></tr><tr><td>largest island</td><td>sink returns the number of cells it sank</td></tr><tr><td>diagonal neighbours count</td><td>8 recursive calls instead of 4</td></tr><tr><td>grid must stay intact</td><td>a separate visited set instead of overwriting</td></tr><tr><td>very large grids</td><td>an explicit stack or a BFS queue, to avoid a call-stack overflow</td></tr></table>
+  <div class="pitfall"><h4>Common mistake</h4>Checking the bounds after reading <code>grid[r][c]</code>: index −1 crashes in C++ and Java, and in Python silently reads the last row. The bounds test must come first in the condition.</div>
+  <div class="try"><h4>Try it</h4>Watch the call stack grow while the second island is sunk, then shrink back to the scan.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> three islands: three cells top left, four on the right, one alone bottom left.</p></section>

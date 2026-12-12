@@ -1,0 +1,11 @@
+<section>
+  <h3>Matrix: spiral order</h3>
+  <!--look-->
+  <p>A matrix is a list of rows: <code>m[r][c]</code> is row r, column c. To read it in a spiral, keep four boundaries of the part not yet read (the dashed box): <code>top</code>, <code>bottom</code>, <code>left</code>, <code>right</code>. Read the top row left to right and move <code>top</code> down; the right column top to bottom and move <code>right</code> in; then the bottom row backwards and the left column upwards. The box shrinks by one ring per lap.</p>
+  <h4>Matrix moves worth knowing</h4>
+  <table><tr><th>move</th><th>how</th></tr><tr><td>4 neighbours</td><td>(r ± 1, c), (r, c ± 1), checked against the bounds</td></tr><tr><td>transpose</td><td>swap m[r][c] and m[c][r] for c &gt; r</td></tr><tr><td>rotate 90°</td><td>transpose, then reverse each row</td></tr><tr><td>diagonal</td><td>r − c is constant (or r + c for the other one)</td></tr></table>
+  <div class="eq">time O(rows × cols) · space O(1) besides the output</div>
+  <div class="pitfall"><h4>Common mistake</h4>Dropping the checks <code>top ≤ bottom</code> and <code>left ≤ right</code> before the last two sides: when the box is a single row or column, it would be read twice.</div>
+  <div class="try"><h4>Try it</h4>Watch the second lap: only 6 and 7 are left, a single row, and the check on line 16 stops the left side from reading 6 again.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> 1 2 3 4 8 12 11 10 9 5 6 7.</p></section>

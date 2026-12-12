@@ -1,0 +1,13 @@
+<section>
+  <h3>Linked list: fast and slow pointers</h3>
+  <!--look-->
+  <p>Two pointers walk the same list at different speeds: <code>slow</code> one node per round, <code>fast</code> two. If the list ends, fast reaches the end first. If it loops, both end up going round the loop, and fast gains one node per round on slow, so it must land on it: they <b>meet</b>. This is Floyd's "tortoise and hare".</p>
+  <p>Then, to find where the loop starts, put slow back at head and move both one step at a time: they meet exactly at the first node of the loop (if the start is μ steps from head and the loop has λ nodes, the meeting point is μ steps before the start, going round).</p>
+  <h4>Other uses of fast and slow</h4>
+  <ul><li>The middle of a list: when fast reaches the end, slow is halfway.</li><li>The k-th node from the end: start fast k nodes ahead.</li><li>"Happy numbers" and any sequence x → f(x) that might repeat.</li></ul>
+  <div class="eq">time O(n) · space O(1), against O(n) for a set of visited nodes</div>
+  <div class="pitfall"><h4>Common mistake</h4>Testing <code>fast.next.next</code> without checking <code>fast.next</code> first: on a list with no loop it dereferences null.</div>
+  <div class="try"><h4>Try it</h4>In the first case count the rounds until they meet, then the steps of the second phase.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> the loop starts at node 4.</p></section>
+<section data-case="in1"><p><b>This input:</b> fast runs off the end after two rounds.</p></section>

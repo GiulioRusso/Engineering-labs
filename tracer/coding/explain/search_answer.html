@@ -1,0 +1,13 @@
+<section>
+  <h3>Binary search on the answer</h3>
+  <!--look-->
+  <p>Binary search does not need a list, only a yes/no test that is <b>monotonic</b>: false, false, …, then true, true (or the reverse). Here the test is "x² ≤ n", true for x = 0, 1, … up to ⌊√n⌋ and false afterwards. Searching for the last true finds the integer square root without computing a square root.</p>
+  <h4>Where it is used</h4>
+  <ul><li>The minimum speed to finish in time, the minimum ship capacity, the smallest maximum load: guess, test "is it enough?", halve.</li><li>The test may cost O(n); the total is O(n log range).</li></ul>
+  <ol class="steps"><li>The range of possible answers: lo = 0, hi = n.</li><li>Test mid: works → record it, look right; fails → look left.</li></ol>
+  <div class="eq">time O(log n) tests · space O(1)</div>
+  <div class="pitfall"><h4>Common mistake</h4>Overflow: mid × mid exceeds a 32-bit int once mid passes 46 341; the C++ and Java versions use 64-bit long.</div>
+  <div class="try"><h4>Try it</h4>Green cells are proven to work, grey ones proven too big; the answer is the last green one.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> √20 ≈ 4.47, so 4.</p></section>
+<section data-case="in1"><p><b>This input:</b> a perfect square: 3 × 3 = 9.</p></section>

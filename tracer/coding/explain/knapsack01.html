@@ -1,0 +1,11 @@
+<section>
+  <h3>Dynamic programming: 0/1 knapsack</h3>
+  <!--look-->
+  <p>Each item is taken whole or left (0/1). With two things varying, items considered and capacity left, the state needs two indices: dp[i][c] is the best value using only the first i items with capacity c.</p>
+  <ol class="steps"><li><b>Skip</b> item i: dp[i − 1][c], the cell above.</li><li><b>Take</b> it, if it fits: v[i − 1] + dp[i − 1][c − w[i − 1]], a cell in the row above, w columns to the left.</li><li>dp[i][c] is the larger; the answer is the bottom-right cell.</li></ol>
+  <div class="eq">time O(n · W) · space O(n · W), or O(W) with one row filled right to left</div>
+  <p>Both reads come from row i − 1, so an item is never taken twice. Reading from the same row instead gives the <b>unbounded</b> knapsack, where items repeat (like coin change).</p>
+  <div class="pitfall"><h4>Common mistake</h4>The one-row version filled left to right: dp[c − w] has already been updated for this item, so it gets counted twice.</div>
+  <div class="try"><h4>Try it</h4>Cell (2, 4): take item 2 (20) plus the best with capacity 1 from row 1 (15) = 35.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> items (1, 15), (3, 20), (4, 30), capacity 4: 35.</p></section>

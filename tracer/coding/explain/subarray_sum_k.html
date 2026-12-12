@@ -1,0 +1,13 @@
+<section>
+  <h3>Prefix sums with a hash map</h3>
+  <!--look-->
+  <p>A stretch <code>nums[i..j]</code> sums to k exactly when <b>running(j) − running(i − 1) = k</b>, that is when an earlier running total equals <code>running − k</code>. So walking the list once, keep a map from each running total to how many times it has occurred; at each value, the number of stretches ending there is <code>seen[running − k]</code>.</p>
+  <p>This works with <b>negative values</b>, where the sliding window does not: there, adding a value may make the sum smaller, so the window cannot know when to shrink.</p>
+  <ol class="steps"><li>seen = {0: 1}: the empty prefix, so that stretches starting at index 0 are counted.</li><li>For each x: running += x.</li><li>count += seen[running − k] (0 if absent).</li><li>seen[running] += 1 — after counting, so a stretch cannot be empty.</li></ol>
+  <div class="eq">time O(n) · space O(n), against O(n²) adding up every stretch</div>
+  <div class="worked"><h4>Worked example</h4>[3, 4, 7, 2, −3, 1, 4, 2], k = 7: the stretches are [3, 4], [7], [7, 2, −3, 1] and [1, 4, 2]: 4.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Forgetting the initial {0: 1}: every stretch that starts at index 0 is then missed.</div>
+  <div class="try"><h4>Try it</h4>When count jumps, the boxed stretches end at the current value: check that each adds up to k.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> four stretches, one of them through a negative value.</p></section>
+<section data-case="in1"><p><b>This input:</b> [1, 1] twice: 2.</p></section>

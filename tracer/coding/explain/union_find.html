@@ -1,0 +1,12 @@
+<section>
+  <h3>Union–find: who is connected?</h3>
+  <!--look-->
+  <p><b>Union–find</b> (disjoint-set union) keeps items split into groups that only ever merge. Each group is a tree of parent pointers stored in one list; its root is the group's name.</p>
+  <ol class="steps"><li><b>find(x)</b>: follow parents up to the root. <b>Path compression</b>: on the way back, point every node on the path straight at the root.</li><li><b>union(a, b)</b>: find both roots; if different, hang one under the other.</li><li>a and b are connected exactly when find(a) == find(b).</li></ol>
+  <div class="eq">with path compression and union by size: O(α(n)) per operation, at most 4 for any real n</div>
+  <h4>Where it is used</h4>
+  <ul><li>Kruskal's minimum spanning tree: add the cheapest edges that join two different groups.</li><li>Detecting a cycle in an undirected graph: an edge whose ends are already connected.</li><li>Counting components while edges arrive one at a time.</li></ul>
+  <div class="pitfall"><h4>Common mistake</h4>Setting <code>parent[b] = a</code> instead of <code>parent[find(b)] = find(a)</code>: only b moves, and the rest of its group is left behind.</div>
+  <div class="try"><h4>Try it</h4>At pair 3–4, find(3) climbs 3 → 2 → 0 and then points 3 straight at 0.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> five merges join everyone; the last pair 5–1 is already connected.</p></section>

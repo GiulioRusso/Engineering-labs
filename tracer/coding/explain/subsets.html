@@ -1,0 +1,13 @@
+<section>
+  <h3>Backtracking: all subsets</h3>
+  <!--look-->
+  <p><b>Backtracking</b> builds candidate solutions one choice at a time with a recursive function: <b>choose</b> (add a value to the path), <b>explore</b> (recurse), <b>un-choose</b> (remove it again) and try the next choice. The calls form a tree; each root-to-node path is one partial solution.</p>
+  <p>For subsets, every node of the tree is a subset, so each call prints its path first. Starting the loop at <code>start</code> (not 0) means values are only added in increasing index order, so {1, 2} and {2, 1} are not both produced.</p>
+  <h4>The template</h4>
+  <ol class="steps"><li>If the path is a solution, record it.</li><li>For each choice still allowed: add it, recurse, remove it.</li><li>Prune: skip a choice as soon as it cannot lead to a solution (see n queens).</li></ol>
+  <div class="eq">time O(n · 2ⁿ): 2ⁿ subsets, up to n to print each · space O(n) for the path and the call stack</div>
+  <table><tr><th>problem</th><th>change</th></tr><tr><td>combinations of size k</td><td>record only when len(path) = k</td></tr><tr><td>permutations</td><td>loop from 0, skip values already used</td></tr><tr><td>combination sum</td><td>recurse with i (not i + 1) to reuse a value</td></tr></table>
+  <div class="pitfall"><h4>Common mistake</h4>Recording <code>path</code> itself instead of a copy: every recorded subset is the same list, which ends up empty. (Printing, as here, is safe.)</div>
+  <div class="try"><h4>Try it</h4>Look at the heap: one path list, shared by every frame on the stack.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> 8 subsets of {1, 2, 3}.</p></section>

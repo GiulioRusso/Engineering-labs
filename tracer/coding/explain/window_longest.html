@@ -1,0 +1,17 @@
+<section>
+  <h3>Sliding window: longest</h3>
+  <!--look-->
+  <p>Here the window changes size. It <b>grows</b> on the right one letter at a time, and whenever the rule breaks (a letter appears twice) its left edge moves just far enough to make it valid again. The longest valid window seen is the answer.</p>
+  <p>A map <code>last</code> remembers where each letter was last seen, so the left edge can <b>jump</b> straight past the old copy instead of creeping one step at a time.</p>
+  <ol class="steps"><li>For each right: ch = s[right].</li><li>If ch was seen at an index inside the window (≥ left), move left to that index + 1.</li><li>Record last[ch] = right.</li><li>The window right − left + 1 is valid: update best.</li></ol>
+  <div class="eq">time O(n) · space O(size of the alphabet)</div>
+  <h4>The variable-window template</h4>
+  <table><tr><th>goal</th><th>grow</th><th>shrink while</th><th>record</th></tr>
+  <tr><td>longest valid</td><td>every step</td><td>the window is invalid</td><td>after shrinking</td></tr>
+  <tr><td>shortest valid</td><td>every step</td><td>the window is still valid</td><td>before each shrink</td></tr></table>
+  <div class="worked"><h4>Worked example</h4>"abcabcbb": abc (3), then a repeats: left jumps to 1, bca (3), … best 3.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Forgetting the check <code>last[ch] ≥ left</code>: an old copy left of the window would drag left backwards.</div>
+  <div class="try"><h4>Try it</h4>In "pwwkew" the second w makes left jump by two places at once.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> "abcabcbb": the answer is 3 ("abc").</p></section>
+<section data-case="in1"><p><b>This input:</b> "pwwkew": 3 ("wke"). "pwke" is not a stretch: it skips a letter.</p></section>

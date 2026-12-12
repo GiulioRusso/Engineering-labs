@@ -1,0 +1,12 @@
+<section>
+  <h3>Monotonic deque</h3>
+  <!--look-->
+  <p>A <b>deque</b> (double-ended queue) adds and removes at both ends in O(1): Python <code>collections.deque</code>, C++ <code>std::deque</code>, Java <code>ArrayDeque</code>. For the maximum of a sliding window it holds the indices of the values that could still become a maximum, with their values decreasing from front to back.</p>
+  <ol class="steps"><li>Drop the front if it has slid out of the window.</li><li>Drop from the back every value smaller than the newcomer: it is older and smaller, so it can never be a maximum again.</li><li>Push the newcomer at the back.</li><li>Once the window is full, the front is its maximum.</li></ol>
+  <div class="eq">time O(n) · space O(k), against O(n·k) scanning each window</div>
+  <h4>Queue, stack, deque</h4>
+  <table><tr><th></th><th>adds at</th><th>removes from</th><th>used for</th></tr><tr><td>stack</td><td>top</td><td>top</td><td>nesting, DFS, undo</td></tr><tr><td>queue</td><td>back</td><td>front</td><td>BFS, scheduling, buffers</td></tr><tr><td>deque</td><td>both</td><td>both</td><td>sliding windows, 0-1 BFS</td></tr></table>
+  <div class="pitfall"><h4>Common mistake</h4>Using a plain list as a queue: removing from the front (<code>pop(0)</code>, JavaScript <code>shift</code>) moves every other element, O(n) each time. The JavaScript version here is fine for small inputs; a real deque or a moving head index is O(1).</div>
+  <div class="try"><h4>Try it</h4>When 5 enters, it clears the whole deque: −1 and −3 can never be maxima again.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> 3 3 5 5 6 7.</p></section>

@@ -1,0 +1,11 @@
+<section>
+  <h3>Two pointers: two lists</h3>
+  <!--look-->
+  <p>One pointer in each sorted list. The smallest value not yet merged must be one of the two fronts, so compare them, send the smaller to the output, and advance its pointer. When one list runs out, the rest of the other is already in order and is copied as it is.</p>
+  <ol class="steps"><li>i = 0 in a, j = 0 in b.</li><li>While both have values: append the smaller front, advance its pointer (on a tie take a: the merge stays <b>stable</b>).</li><li>Copy what is left of a, then of b (one of the two is empty).</li></ol>
+  <div class="eq">time O(n + m) · space O(n + m) for the output</div>
+  <div class="worked"><h4>Worked example</h4>[1, 4, 7, 10] and [2, 3, 8]: 1, 2, 3, 4, 7, 8, then b is empty and 10 is copied.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Forgetting the two loops after the main one: the values left in the longer list would be lost.</div>
+  <div class="try"><h4>Try it</h4>Watch the output grow by exactly one value per comparison.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> b runs out first; 10 is copied at the end.</p></section>

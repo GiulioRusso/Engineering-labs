@@ -1,0 +1,13 @@
+<section>
+  <h3>Cyclic sort</h3>
+  <!--look-->
+  <p>When the values are known to be in the range <b>1..n</b>, each has a home: value v belongs at index v − 1. Swap each value into its home until slot i holds either its own value or a duplicate whose home is already taken; then move on. Afterwards every slot that does not hold its own number tells a missing number, and the value it holds is a duplicate.</p>
+  <h4>When to use it</h4>
+  <ul><li>"Numbers from 1 to n (or 0 to n)": find the missing, the duplicate, the first missing positive.</li><li>When O(1) extra space is required: the list itself is the lookup table.</li></ul>
+  <ol class="steps"><li>j = nums[i] − 1, the home of nums[i].</li><li>If nums[j] differs, swap (i stays: a new value arrived).</li><li>Otherwise i + 1.</li><li>Scan: slot k without k + 1 means k + 1 is missing.</li></ol>
+  <div class="eq">time O(n): every swap homes one value for good · space O(1)</div>
+  <div class="pitfall"><h4>Common mistake</h4>Testing <code>i != j</code> instead of <code>nums[i] != nums[j]</code>: with a duplicate, the two values swap forever.</div>
+  <div class="try"><h4>Try it</h4>The index row shows each slot's number; count how many cells turn green per swap.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> 2 and 3 appear twice; 5 and 6 are missing.</p></section>
+<section data-case="in1"><p><b>This input:</b> 1 and 3 appear twice; 2 and 5 are missing.</p></section>

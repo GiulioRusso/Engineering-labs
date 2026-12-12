@@ -24,7 +24,7 @@ const VIS = join(root, 'tracer');
 function traceTopics(dir) {
   const box = { window: {} }; vm.runInNewContext(readFileSync(join(VIS, dir, 'views', 'catalog.js'), 'utf8'), box);
   return box.window.CATALOG.flatMap((g) => g.items.filter((it) => existsSync(join(VIS, dir, 'traces', `${it.id}.js`)))
-    .map((it) => ({ id: it.id, title: it.name, group: g.chapter.replace(/^\d+\s*·\s*/, ''), what: `time ${it.time} · space ${it.space}`, trace: true })));
+    .map((it) => ({ id: it.id, title: it.name, group: g.chapter.replace(/^\d+\s*·\s*/, ''), what: it.what || `time ${it.time} · space ${it.space}`, trace: true })));
 }
 for (const S of catalog) if (S.trace) S.topics = traceTopics(S.trace);
 // topic ids are global: they name the pictures in web/media, so two subjects must never share one
@@ -38,11 +38,13 @@ function rendererCss() {
   let rest = body; for (const k of keys) rest = rest.replace(k, '');
   return `${keys.join('\n')}\n.trace {\n${rest}\n}\n`;
 }
+// the coding programs with a board share one "what you are looking at" (<!--look--> in their explanation)
+const LOOK = `<div class="look"><h4>What you are looking at</h4>Left: the program, with the line just executed highlighted; switch language with the buttons above it (your choice is remembered). Right, on top: the <b>board</b>, the data drawn large. Named pointers sit under the cells they point at and slide when they move; a dashed box marks the window or range in play; each cell is coloured by its role (the legend is under the board). Below it: the sentence explaining the step, the condition just tested (green true, red false), the call stack with every variable (yellow = just changed), the output, and the flowchart, with the block being executed lit up. Press play, or step forward and back with the play bar; the cases at the top right run the same code on other inputs.</div>`;
 // the explanation drawer: a hand-written tracer/<dir>/explain/<id>.html if there is one; otherwise the comment
 // block heading the C++ source, complexity, and one line per input
 function traceExplain(T, code, dir) {
   const own = join(VIS, dir, 'explain', `${T.id}.html`);
-  if (existsSync(own)) return readFileSync(own, 'utf8');
+  if (existsSync(own)) return readFileSync(own, 'utf8').replace('<!--look-->', LOOK);
   const lines = []; for (const l of T.displaySource) { if (/^\s*\/\//.test(l)) lines.push(l.replace(/^\s*\/\/\s?/, '')); else if (lines.length) break; }
   const paras = lines.join('\n').split(/\n\s*\n/).map((p) => p.replace(/\n/g, ' ').trim()).filter(Boolean), [head, ...more] = paras;
   return `<section><h3>${escHtml(T.name)}</h3>${more.length ? '' : ''}${(more.length ? more : [head]).map((p) => `<p>${escHtml(p)}</p>`).join('')}

@@ -1,0 +1,12 @@
+<section>
+  <h3>Greedy: how far can you reach?</h3>
+  <!--look-->
+  <p>A <b>greedy</b> algorithm makes the locally best choice at each step and never revisits it. It is right only when a local best can be proved never to hurt later; then it is usually the simplest and fastest solution.</p>
+  <p>Here, instead of exploring every sequence of jumps, keep one number: the farthest index reachable so far. Every index up to it is reachable too, so scan left to right: if i is beyond the reach, nothing gets there; otherwise extend the reach with i + nums[i].</p>
+  <div class="eq">time O(n) · space O(1), against exponential for exploring every path</div>
+  <table><tr><th>greedy works</th><th>greedy fails</th></tr><tr><td>jump game, activity selection (earliest end first), Huffman codes, Dijkstra, Kruskal</td><td>coin change with coins 1, 3, 4 for 6 (greedy 4 + 1 + 1, best 3 + 3): use dynamic programming</td></tr></table>
+  <div class="pitfall"><h4>Common mistake</h4>Assuming greedy is right because it works on the examples. Check it against a small brute force, or argue why the local choice is safe.</div>
+  <div class="try"><h4>Try it</h4>In the second case, the box stops growing at index 3 whatever path is taken.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> reach jumps to 4 at index 1: yes.</p></section>
+<section data-case="in1"><p><b>This input:</b> reach is stuck at 3, on the 0: no.</p></section>

@@ -1,0 +1,12 @@
+<section>
+  <h3>Dynamic programming: climbing stairs</h3>
+  <!--look-->
+  <p><b>Dynamic programming</b> (DP) fits problems whose answer is built from answers to smaller versions of the same problem, when those smaller answers are needed again and again. Instead of recomputing them, store each one once.</p>
+  <ol class="steps"><li><b>State</b>: what one subproblem is. Here dp[i] = ways to reach step i.</li><li><b>Recurrence</b>: how a state follows from smaller ones. The last move was 1 or 2 steps: dp[i] = dp[i − 1] + dp[i − 2].</li><li><b>Base cases</b>: dp[0] = dp[1] = 1.</li><li><b>Order</b>: fill smaller states first, here left to right.</li></ol>
+  <div class="eq">plain recursion: O(1.6ⁿ) calls · with a table: O(n)</div>
+  <table><tr><th></th><th>top-down (memoisation)</th><th>bottom-up (tabulation)</th></tr><tr><td>how</td><td>the recursive function plus a cache</td><td>a loop filling a table</td></tr><tr><td>computes</td><td>only states actually needed</td><td>every state</td></tr><tr><td>risk</td><td>deep recursion</td><td>choosing the fill order</td></tr></table>
+  <div class="pitfall"><h4>Common mistake</h4>Overflow: the counts grow like Fibonacci numbers; in C++ and Java even long long overflows past n ≈ 90.</div>
+  <div class="try"><h4>Try it</h4>Each new cell reads only the two cells before it, so two variables would be enough: O(1) space.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> 8 ways for 5 steps.</p></section>
+<section data-case="in1"><p><b>This input:</b> 34 ways for 8 steps.</p></section>

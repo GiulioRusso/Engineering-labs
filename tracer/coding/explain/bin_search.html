@@ -1,0 +1,17 @@
+<section>
+  <h3>Binary search</h3>
+  <!--look-->
+  <p>In a <b>sorted</b> list, one look at the middle rules out half the list: if <code>nums[mid]</code> is smaller than the target, so is everything left of it; if larger, everything right of it. Keep a range <code>lo..hi</code> where the target can still be and halve it each round. After k rounds n/2ᵏ values remain, so about log₂ n rounds suffice: 20 for a million values.</p>
+  <ol class="steps"><li>lo = 0, hi = n − 1.</li><li>While lo ≤ hi: mid = lo + (hi − lo) / 2.</li><li>Equal: found. Smaller: lo = mid + 1. Larger: hi = mid − 1.</li><li>If the range empties, the target is absent.</li></ol>
+  <div class="eq">time O(log n) · space O(1)</div>
+  <h4>The variants</h4>
+  <table><tr><th>question</th><th>change</th></tr>
+  <tr><td>is it there?</td><td>the plain version</td></tr>
+  <tr><td>first / last occurrence</td><td>on a match, record it and keep searching left / right</td></tr>
+  <tr><td>where would it be inserted?</td><td>lo when the loop ends</td></tr>
+  <tr><td>the smallest value that is "enough"</td><td>search over answers, not a list (binary search on the answer)</td></tr></table>
+  <div class="pitfall"><h4>Common mistake</h4><code>while lo &lt; hi</code> with <code>hi = mid - 1</code>, or <code>lo = mid</code> instead of <code>mid + 1</code>: the loop misses the last candidate or never ends. Pick one convention (here: inclusive lo..hi) and keep it.</div>
+  <div class="try"><h4>Try it</h4>Count the rounds for the absent 4: three looks to prove it is not among nine values.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> 13 is found at index 6.</p></section>
+<section data-case="in1"><p><b>This input:</b> 4 is absent: the range shrinks to nothing between 3 and 5.</p></section>

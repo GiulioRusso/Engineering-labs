@@ -1,0 +1,12 @@
+<section>
+  <h3>Bits: n &amp; (n − 1)</h3>
+  <!--look-->
+  <p>Subtracting 1 from a binary number turns its lowest 1 into 0 and every 0 below it into 1 (like 1000 − 1 = 0111). AND-ing with the original keeps the bits above and clears all of that, so <b>n &amp; (n − 1)</b> is n with its lowest 1 bit removed. Repeating until n is 0 counts the 1 bits, one round per 1 bit instead of one per bit.</p>
+  <ol class="steps"><li>While n ≠ 0: n = n &amp; (n − 1), count + 1.</li></ol>
+  <div class="eq">time O(number of 1 bits) · space O(1)</div>
+  <p>Also: n is a power of two exactly when n &gt; 0 and n &amp; (n − 1) == 0, since a power of two has a single 1 bit.</p>
+  <div class="pitfall"><h4>Common mistake</h4>Negative numbers: in Java and JavaScript ints are signed and −1 has 32 ones; Python ints are unbounded, so the loop never ends for a negative n there. The C++ version uses unsigned.</div>
+  <div class="try"><h4>Try it</h4>Compare the rows n and n − 1: they agree above the lowest 1 and are opposite from it down.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> 44 = 00101100: three rounds.</p></section>
+<section data-case="in1"><p><b>This input:</b> 96 = 01100000: only two rounds, although the lowest 1 is at bit 5.</p></section>

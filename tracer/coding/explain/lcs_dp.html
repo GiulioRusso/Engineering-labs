@@ -1,0 +1,11 @@
+<section>
+  <h3>Dynamic programming: longest common subsequence</h3>
+  <!--look-->
+  <p>Two strings, two indices: dp[i][j] = the LCS length of the first i letters of a and the first j letters of b. Look at the two last letters.</p>
+  <ol class="steps"><li>Equal: they can be matched together, dp[i][j] = dp[i − 1][j − 1] + 1 (the diagonal).</li><li>Different: at least one is unused, dp[i][j] = max(dp[i − 1][j], dp[i][j − 1]) (above or left).</li><li>Row 0 and column 0 are 0; the answer is the bottom-right cell.</li></ol>
+  <div class="eq">time O(n · m) · space O(n · m), O(min(n, m)) keeping two rows</div>
+  <table><tr><th>problem</th><th>change to the recurrence</th></tr><tr><td>edit distance</td><td>min of insert, delete, replace, each + 1; a match costs 0</td></tr><tr><td>longest common substring</td><td>a mismatch resets to 0</td></tr><tr><td>diff of two files</td><td>LCS over lines</td></tr></table>
+  <div class="pitfall"><h4>Common mistake</h4>Off by one: dp has one extra row and column for the empty prefix, so letter i of the table is <code>a[i - 1]</code>.</div>
+  <div class="try"><h4>Try it</h4>The three green diagonal steps are the matches A, C, E.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> "ABCDE" and "ACE": 3.</p></section>

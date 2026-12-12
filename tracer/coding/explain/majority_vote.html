@@ -1,0 +1,13 @@
+<section>
+  <h3>Majority vote (Boyer–Moore)</h3>
+  <!--look-->
+  <p>A value that fills <b>more than half</b> the list can be found without counting every value. Think of an election where each vote for the current candidate is matched against a vote for anybody else, and both are thrown away. Because the majority value has more copies than all the others together, some of its votes are always left over.</p>
+  <p>Only two variables are needed: the <code>candidate</code> and its uncancelled <code>count</code> (the pile on the board). When the count drops to 0 the next value becomes the candidate.</p>
+  <ol class="steps"><li>count = 0: take the current value as candidate.</li><li>Same as the candidate: count + 1 (one more vote on the pile).</li><li>Different: count − 1 (it cancels one vote of the pile).</li><li>At the end, the candidate is the majority, if a majority exists.</li></ol>
+  <div class="eq">time O(n) · space O(1), against O(n) memory for a frequency map</div>
+  <div class="worked"><h4>Worked example</h4>[2, 2, 1, 1, 1, 2, 2]: count goes 1, 2, 1, 0, then 1 is candidate with 1, then 0, then 2 is candidate again with 1. Answer 2 (four copies out of seven).</div>
+  <div class="pitfall"><h4>Common mistake</h4>Trusting the candidate when the list may have no majority: [1, 2, 3] ends with candidate 3. If a majority is not guaranteed, count the candidate in a second pass.</div>
+  <div class="try"><h4>Try it</h4>Watch which cells turn grey: every grey pair is one vote for and one vote against, cancelled.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> the candidate changes twice; 2 wins.</p></section>
+<section data-case="in1"><p><b>This input:</b> 3 is never knocked out completely.</p></section>

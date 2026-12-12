@@ -1,0 +1,11 @@
+<section>
+  <h3>Binary search tree</h3>
+  <!--look-->
+  <p>A <b>binary search tree</b> (BST) keeps one rule at every node: every key in its left subtree is smaller, every key in its right subtree is larger. So a search compares with the root and goes left or right, discarding a whole subtree each time, like binary search on a list, but the tree can also grow and shrink cheaply.</p>
+  <ol class="steps"><li>Insert: walk down as if searching; the empty spot where the search ends is where the new key belongs.</li><li>Search: go left if smaller, right if larger, stop on equal or on an empty spot.</li><li>Inorder traversal lists the keys sorted.</li></ol>
+  <div class="eq">time O(height) per insert or search: O(log n) balanced, O(n) for a chain</div>
+  <table><tr><th>structure</th><th>search</th><th>insert</th><th>keeps order</th></tr><tr><td>sorted list</td><td>O(log n)</td><td>O(n)</td><td>yes</td></tr><tr><td>hash map</td><td>O(1)</td><td>O(1)</td><td>no</td></tr><tr><td>balanced BST</td><td>O(log n)</td><td>O(log n)</td><td>yes (min, max, ranges)</td></tr></table>
+  <div class="pitfall"><h4>Common mistake</h4>Inserting keys that are already sorted: each goes to the right of the previous one, the tree becomes a list and every operation O(n). Libraries use self-balancing trees (C++ <code>std::map</code>, Java <code>TreeMap</code>).</div>
+  <div class="try"><h4>Try it</h4>Follow the purple path of each insert: never more than the height of the tree.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> six keys, height 3; 6 is found, 13 is not.</p></section>

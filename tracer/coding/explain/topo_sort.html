@@ -1,0 +1,11 @@
+<section>
+  <h3>Graphs: topological order</h3>
+  <!--look-->
+  <p>With <b>directed</b> edges, a → b can mean "a before b": prerequisites, build steps, spreadsheet formulas. A <b>topological order</b> lists all nodes so every edge points forward. It exists exactly when the graph has no cycle (a DAG).</p>
+  <ol class="steps"><li>Count each node's <b>indegree</b>, the arrows into it.</li><li>Every node with indegree 0 is ready.</li><li>Take a ready node, append it to the order, and remove its arrows: a neighbour that drops to 0 becomes ready.</li><li>If fewer than n nodes were placed, the rest are stuck in a cycle.</li></ol>
+  <div class="eq">time O(V + E) · space O(V + E)</div>
+  <p>A depth-first search also works: a node is appended after all its descendants have finished, and the list is reversed at the end.</p>
+  <div class="pitfall"><h4>Common mistake</h4>Expecting one answer. Any ready node may go next: 0 3 4 1 2 and 3 0 1 4 2 are both valid here.</div>
+  <div class="try"><h4>Try it</h4>Watch 1: it waits for both 0 and 3 before it turns ready.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> 0 and 3 start ready; 2 comes last because it waits for 4 and 1.</p></section>

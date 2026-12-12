@@ -1,0 +1,17 @@
+<section>
+  <h3>Two pointers: converging</h3>
+  <!--look-->
+  <p>Two indices, <code>left</code> at the start and <code>right</code> at the end, walk towards each other. It works because the list is <b>sorted</b>: if <code>nums[left] + nums[right]</code> is too small, then <code>nums[left]</code> is too small even with the largest value left, so it can be dropped; if it is too big, <code>nums[right]</code> is too big even with the smallest. Every comparison rules out one value for good.</p>
+  <h4>The three flavours of two pointers</h4>
+  <table><tr><th>flavour</th><th>pointers</th><th>typical problems</th></tr>
+  <tr><td>converging</td><td>from both ends inwards</td><td>pair with a given sum, palindrome check, container with most water, reversing in place</td></tr>
+  <tr><td>read / write</td><td>both forward, one fast one slow</td><td>remove duplicates, move zeros, partition</td></tr>
+  <tr><td>two sequences</td><td>one in each list</td><td>merge sorted lists, intersection, subsequence check</td></tr></table>
+  <ol class="steps"><li>left = 0, right = n − 1.</li><li>While left &lt; right: compute the sum.</li><li>Equal: answer. Too small: left + 1. Too big: right − 1.</li></ol>
+  <div class="eq">time O(n) · space O(1), against O(n²) for every pair</div>
+  <div class="worked"><h4>Worked example</h4>[1, 3, 4, 6, 8, 11], target 10: 1+11 = 12 big, 1+8 = 9 small, 3+8 = 11 big, 3+6 = 9 small, 4+6 = 10. Five sums instead of fifteen pairs.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Using it on an unsorted list: the reasoning "too small, so drop the left value" only holds when everything to the right is bigger. Sort first (O(n log n)) or use a hash map.</div>
+  <div class="try"><h4>Try it</h4>Count the grey cells: each step greys exactly one.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> 4 + 6 = 10, at indices 2 and 3.</p></section>
+<section data-case="in1"><p><b>This input:</b> no pair reaches 12 exactly: the pointers meet.</p></section>

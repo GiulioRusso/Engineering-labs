@@ -1,0 +1,13 @@
+<section>
+  <h3>Math: greatest common divisor</h3>
+  <!--look-->
+  <p>The <b>gcd</b> of a and b is the largest number dividing both. Anything dividing a and b also divides a − b, and so a mod b; the reverse holds too. So gcd(a, b) = gcd(b, a mod b), and the numbers shrink until b = 0, where gcd(a, 0) = a.</p>
+  <div class="eq">O(log min(a, b)) rounds: every two rounds the larger number at least halves</div>
+  <h4>Where it is used</h4>
+  <ul><li>Reducing fractions: divide both parts by the gcd.</li><li>lcm(a, b) = a / gcd(a, b) · b (divide first to avoid overflow).</li><li>Modular inverses and cryptography (the extended algorithm).</li></ul>
+  <table><tr><th>language</th><th>built in</th></tr><tr><td>Python</td><td><code>math.gcd</code>, <code>math.lcm</code></td></tr><tr><td>C++17</td><td><code>std::gcd</code>, <code>std::lcm</code></td></tr><tr><td>Java</td><td><code>BigInteger.gcd</code></td></tr><tr><td>JavaScript</td><td>none: write the loop</td></tr></table>
+  <div class="pitfall"><h4>Common mistake</h4>Subtracting instead of taking the remainder: gcd(10⁹, 1) then takes a billion rounds.</div>
+  <div class="try"><h4>Try it</h4>Each row's b and a mod b become the next row's a and b.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> 48, 18 → 18, 12 → 12, 6 → 6, 0: gcd 6.</p></section>
+<section data-case="in1"><p><b>This input:</b> 17 and 5 are coprime: gcd 1.</p></section>

@@ -1,0 +1,13 @@
+<section>
+  <h3>Monotonic stack</h3>
+  <!--look-->
+  <p>A <b>monotonic stack</b> keeps its contents sorted (here decreasing from bottom to top) by popping everything that would break the order before pushing. Every value popped has just met its answer: the new value is the first larger one to its right.</p>
+  <ol class="steps"><li>For each index i: while the top's value is smaller than nums[i], pop it and set its answer to nums[i].</li><li>Push i.</li><li>Indices left on the stack have no larger value to their right: −1.</li></ol>
+  <div class="eq">time O(n): each index is pushed once and popped at most once · space O(n)</div>
+  <h4>The family</h4>
+  <table><tr><th>question</th><th>stack order</th></tr><tr><td>next greater</td><td>decreasing, pop smaller</td></tr><tr><td>next smaller</td><td>increasing, pop larger</td></tr><tr><td>previous greater / smaller</td><td>the answer is the top before pushing</td></tr><tr><td>daily temperatures, stock span, largest rectangle in a histogram</td><td>variations of these</td></tr></table>
+  <div class="pitfall"><h4>Common mistake</h4>Storing values instead of indices: you then cannot tell which slot of the answer to fill (and repeated values get confused).</div>
+  <div class="try"><h4>Try it</h4>In the second case, 7 answers three waiting values at once.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> 4 2 4 −1 −1.</p></section>
+<section data-case="in1"><p><b>This input:</b> 7 7 7 8 8 −1.</p></section>

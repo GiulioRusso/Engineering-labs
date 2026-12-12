@@ -1,0 +1,11 @@
+<section>
+  <h3>Dijkstra: shortest weighted paths</h3>
+  <!--look-->
+  <p>When edges have different lengths, the path with the fewest edges is not the cheapest one. <b>Dijkstra's algorithm</b> grows a set of nodes whose distance is final, always adding the unfinished node with the smallest known distance.</p>
+  <ol class="steps"><li>dist[start] = 0, every other = ∞.</li><li>Pick the unfinished node u with the smallest dist; it is final.</li><li><b>Relax</b> every edge u–v: if dist[u] + w &lt; dist[v], lower dist[v].</li><li>Repeat until all nodes are final.</li></ol>
+  <div class="eq">picking by scanning: O(V²) · with a binary heap: O((V + E) log V)</div>
+  <p>Why the pick is safe: any other path to u leaves the finished set through some unfinished node x with dist[x] ≥ dist[u], and the rest of the path cannot cost less than zero.</p>
+  <div class="pitfall"><h4>Common mistake</h4>Using Dijkstra with negative weights: a node fixed early could later become cheaper. Use Bellman–Ford instead.</div>
+  <div class="try"><h4>Try it</h4>Node 1 first gets 4 (directly), then drops to 3 through 2: 0 → 2 → 1.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> distances 0 3 1 4 7; the path to 4 is 0 → 2 → 1 → 3 → 4.</p></section>

@@ -1,0 +1,13 @@
+<section>
+  <h3>Bits: XOR cancels pairs</h3>
+  <!--look-->
+  <p>Numbers are stored as bits. The bitwise operators work on every bit at once: <code>&amp;</code> (and), <code>|</code> (or), <code>^</code> (xor: 1 where the bits differ), <code>~</code> (not), <code>&lt;&lt;</code> and <code>&gt;&gt;</code> (shifts). XOR has three properties that make it a trick: <b>x ^ x = 0</b>, <b>x ^ 0 = x</b>, and the order does not matter.</p>
+  <p>So XOR-ing every value of a list where everything appears twice except one leaves exactly that one: every pair cancels out.</p>
+  <h4>Bit tricks worth knowing</h4>
+  <table><tr><th>expression</th><th>meaning</th></tr><tr><td><code>x &amp; 1</code></td><td>is x odd?</td></tr><tr><td><code>x &gt;&gt; k &amp; 1</code></td><td>bit k of x</td></tr><tr><td><code>x | (1 &lt;&lt; k)</code></td><td>set bit k</td></tr><tr><td><code>x &amp; (x − 1)</code></td><td>clear the lowest 1 bit</td></tr><tr><td><code>x &amp; −x</code></td><td>keep only the lowest 1 bit</td></tr></table>
+  <div class="eq">time O(n) · space O(1)</div>
+  <div class="pitfall"><h4>Common mistake</h4>Writing <code>2 ^ 3</code> for "2 to the power 3": in Python, C++, JavaScript and Java it is XOR (= 1). Powers are <code>2 ** 3</code>, <code>pow</code> or <code>Math.pow</code>.</div>
+  <div class="try"><h4>Try it</h4>Follow one bit column: it flips each time a value with a 1 there passes.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> 1 and 2 cancel; 4 is left.</p></section>
+<section data-case="in1"><p><b>This input:</b> 7 and 3 cancel; 5 is left.</p></section>

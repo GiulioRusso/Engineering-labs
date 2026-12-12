@@ -1,0 +1,13 @@
+<section>
+  <h3>Prefix sums</h3>
+  <!--look-->
+  <p>Build, once, a second list where <code>prefix[k]</code> is the sum of the first k values (<code>prefix[0] = 0</code>). Then the sum of any stretch <code>nums[lo..hi]</code> is the first hi + 1 values minus the first lo: <b>prefix[hi + 1] − prefix[lo]</b>. One subtraction, however long the stretch.</p>
+  <h4>When to use it</h4>
+  <ul><li>Many range-sum questions on a list that does not change.</li><li>"Count the stretches whose sum is …" — together with a hash map (next topic).</li><li>In 2D: a table of rectangle sums from the top-left corner answers any rectangle in four look-ups.</li></ul>
+  <ol class="steps"><li>prefix has n + 1 slots, prefix[0] = 0.</li><li>prefix[i + 1] = prefix[i] + nums[i].</li><li>sum(lo..hi) = prefix[hi + 1] − prefix[lo].</li></ol>
+  <div class="eq">build O(n) once · each question O(1) · space O(n)</div>
+  <div class="worked"><h4>Worked example</h4>nums = [3, 1, 4, 1, 5, 9, 2, 6] → prefix = [0, 3, 4, 8, 9, 14, 23, 25, 31]. Sum of 2..5 = prefix[6] − prefix[2] = 23 − 4 = 19 (4 + 1 + 5 + 9).</div>
+  <div class="pitfall"><h4>Common mistake</h4>Off by one: with the extra 0 at the front, the stretch lo..hi uses prefix[hi + 1], not prefix[hi]. The extra slot is what makes stretches starting at 0 work without a special case.</div>
+  <div class="try"><h4>Try it</h4>For each question, check the boxed stretch against the two coloured cells of prefix.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> three questions: 6, 19 and the whole list, 31.</p></section>

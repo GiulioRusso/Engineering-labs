@@ -1,0 +1,13 @@
+<section>
+  <h3>Sliding window: shortest</h3>
+  <!--look-->
+  <p>Find the shortest stretch whose sum reaches the target. Grow on the right until the sum is enough; then, while it is <b>still</b> enough, record its length and shrink from the left. Each shrink tries a shorter window that might still work.</p>
+  <p>This relies on every value being positive: removing a value can only make the sum smaller, so once the window is too small there is no point shrinking further.</p>
+  <ol class="steps"><li>Add nums[right] to total.</li><li>While total ≥ target: record right − left + 1, remove nums[left], move left on.</li><li>If nothing was recorded, the answer is 0.</li></ol>
+  <div class="eq">time O(n): left and right each move at most n times · space O(1)</div>
+  <div class="worked"><h4>Worked example</h4>[2, 3, 1, 2, 4, 3], target 7: [2, 3, 1, 2] = 8 gives 4, … [4, 3] = 7 gives 2.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Using it with negative values: removing a value could make the sum bigger, and the window logic breaks (use prefix sums instead).</div>
+  <div class="try"><h4>Try it</h4>Watch the inner while: it can run several times on one step of right, yet left never moves back.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> [4, 3] is the shortest: 2.</p></section>
+<section data-case="in1"><p><b>This input:</b> a single 4 reaches the target: 1.</p></section>

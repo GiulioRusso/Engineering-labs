@@ -1,0 +1,11 @@
+<section>
+  <h3>Binary search: first occurrence</h3>
+  <!--look-->
+  <p>When the target repeats, plain binary search returns whichever copy it hits. To get the <b>first</b>, do not stop at a match: record it as the best answer so far and keep searching the left half (<code>hi = mid − 1</code>), where an earlier copy could be. When the range empties, the last recorded match is the leftmost.</p>
+  <ol class="steps"><li>On a match: first = mid, hi = mid − 1.</li><li>Otherwise as usual.</li><li>Searching for the <b>last</b> copy is the mirror image: on a match, lo = mid + 1.</li></ol>
+  <div class="eq">time O(log n) · space O(1); first and last together count the copies in O(log n)</div>
+  <div class="pitfall"><h4>Common mistake</h4>Finding one copy and then walking left one step at a time: with a million copies that is O(n) again.</div>
+  <div class="try"><h4>Try it</h4>Watch the purple cell (best so far) move left each time mid lands on another copy.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> four 2s; the first is at index 1.</p></section>
+<section data-case="in1"><p><b>This input:</b> three 8s; the first is at index 3.</p></section>

@@ -68,21 +68,67 @@ Each subject is one file, `web/<subject>.html`. Generated from `catalog.json` by
 
 | Topic | What you do | Status |
 |---|---|---|
-| [Sequence and variables](web/coding.html?lab=sequence) | time undefined · space undefined | done |
-| [Types and expressions](web/coding.html?lab=types) | time undefined · space undefined | done |
-| [Selection: if / else](web/coding.html?lab=selection) | time undefined · space undefined | done |
-| [Multi-way selection: else if](web/coding.html?lab=multiway) | time undefined · space undefined | done |
-| [Iteration: the counting loop](web/coding.html?lab=for_loop) | time undefined · space undefined | done |
-| [Iteration: the while loop](web/coding.html?lab=while_loop) | time undefined · space undefined | done |
-| [Nested loops](web/coding.html?lab=nested_loops) | time undefined · space undefined | done |
-| [Loop control: break and continue](web/coding.html?lab=break_continue) | time undefined · space undefined | done |
-| [Arrays and lists](web/coding.html?lab=arrays) | time undefined · space undefined | done |
-| [Strings](web/coding.html?lab=strings) | time undefined · space undefined | done |
-| [Dictionaries and maps](web/coding.html?lab=maps) | time undefined · space undefined | done |
-| [Functions](web/coding.html?lab=defining-functions) | time undefined · space undefined | done |
-| [Scope and parameter passing](web/coding.html?lab=scope) | time undefined · space undefined | done |
-| [Recursion](web/coding.html?lab=recursion) | time undefined · space undefined | done |
-| [Classes and objects](web/coding.html?lab=classes) | time undefined · space undefined | done |
+| [Sequence and variables](web/coding.html?lab=sequence) | Statements run one after another; a variable is a named box holding one value (swap two with a third). | done |
+| [Types and expressions](web/coding.html?lab=types) | Integers, decimals, text and true/false: the type decides what an operator does (7 / 2 is 3 or 3.5). | done |
+| [Selection: if / else](web/coding.html?lab=selection) | A condition chooses which block runs: one path for true, another for false. | done |
+| [Multi-way selection: else if](web/coding.html?lab=multiway) | A chain of conditions tested in order; the first true one wins, else catches the rest. | done |
+| [Iteration: the counting loop](web/coding.html?lab=for_loop) | A for loop repeats a block a known number of times; here it adds up 1 + 2 + … + n. | done |
+| [Iteration: the while loop](web/coding.html?lab=while_loop) | A while loop repeats as long as a condition holds, when the number of rounds is not known in advance. | done |
+| [Nested loops](web/coding.html?lab=nested_loops) | A loop inside a loop: for every row, the inner loop runs all its columns (a times table). | done |
+| [Loop control: break and continue](web/coding.html?lab=break_continue) | continue skips to the next round; break leaves the loop at once (find the first multiple of 7). | done |
+| [Arrays and lists](web/coding.html?lab=arrays) | Many values under one name, reached by index from 0: find the largest temperature. | done |
+| [Strings](web/coding.html?lab=strings) | Text as a sequence of characters you can loop over: count the vowels in a word. | done |
+| [Dictionaries and maps](web/coding.html?lab=maps) | Values looked up by key instead of position: count how often each word appears. | done |
+| [Functions](web/coding.html?lab=defining-functions) | Name a piece of code once, call it with different arguments, get a value back with return. | done |
+| [Scope and parameter passing](web/coding.html?lab=scope) | A number is copied into a function; a list is shared by reference, so changes to it are seen outside. | done |
+| [Recursion](web/coding.html?lab=recursion) | A function that calls itself on a smaller problem until a base case: 4! = 4 × 3 × 2 × 1. | done |
+| [Classes and objects](web/coding.html?lab=classes) | A class bundles data (fields) with the functions that act on it (methods): a bank account. | done |
+| [Big-O: counting the work](web/coding.html?lab=big_o) | Count the steps of one loop and of a loop inside a loop: n against n², the growth that decides what is fast. | done |
+| [Hashing: two sum](web/coding.html?lab=two_sum_hash) | Remember every value seen in a hash map, so the partner each number needs is found in one look-up: O(n) instead of O(n²). | done |
+| [Majority vote (Boyer–Moore)](web/coding.html?lab=majority_vote) | The value filling more than half the list survives when every vote for it cancels one vote against it: one pass, two variables. | done |
+| [Two pointers: converging](web/coding.html?lab=pair_sum_sorted) | In a sorted list, a pointer at each end walks inwards: a sum too small moves the left one, too big the right one. | done |
+| [Two pointers: read and write](web/coding.html?lab=remove_duplicates) | Both pointers move forward: read scans every value, write marks where the next value to keep goes (in place, no second list). | done |
+| [Two pointers: two lists](web/coding.html?lab=merge_sorted) | One pointer in each sorted list; the smaller value goes out first and its pointer moves on: a merge in one pass. | done |
+| [Sliding window: fixed size](web/coding.html?lab=window_fixed) | The best sum of k neighbours: slide the window one place, add the value that enters, subtract the one that leaves. | done |
+| [Sliding window: longest](web/coding.html?lab=window_longest) | The longest stretch of a word with no repeated letter: grow the window on the right, jump its left edge past a repeat. | done |
+| [Sliding window: shortest](web/coding.html?lab=window_shortest) | The shortest run whose sum reaches a target: grow until it is enough, then shrink from the left while it still is. | done |
+| [Prefix sums](web/coding.html?lab=prefix_sum) | Store the running totals once; then the sum of any stretch is one subtraction, prefix[hi + 1] − prefix[lo]. | done |
+| [Prefix sums with a hash map](web/coding.html?lab=subarray_sum_k) | Count the stretches adding up to k: a stretch ending here sums to k when an earlier running total equals running − k. | done |
+| [Kadane's algorithm](web/coding.html?lab=kadane_max) | The largest sum of a stretch: at every value, either extend the best stretch ending before it or start afresh. | done |
+| [Binary search](web/coding.html?lab=bin_search) | In a sorted list, look at the middle: the target is either there, or in the left half, or in the right half. Halve until found. | done |
+| [Binary search: first occurrence](web/coding.html?lab=lower_bound) | With repeats, finding the target is not enough: on a match, remember it and keep searching the left half. | done |
+| [Binary search on the answer](web/coding.html?lab=search_answer) | Search over possible answers instead of a list: the largest x with x × x ≤ n, the integer square root. | done |
+| [Cyclic sort](web/coding.html?lab=cyclic_sort) | Values from 1 to n: swap each one into its own slot (value v at index v − 1); the slots left wrong give the missing numbers. | done |
+| [Bits: XOR cancels pairs](web/coding.html?lab=single_number) | Every value appears twice but one: x ^ x = 0 and x ^ 0 = x, so XOR-ing them all leaves the single one. | done |
+| [Bits: n & (n − 1)](web/coding.html?lab=count_bits) | Count the 1 bits without looking at every bit: n & (n − 1) clears the lowest 1, so the loop runs once per 1 bit. | done |
+| [Matrix: spiral order](web/coding.html?lab=spiral) | Walk a grid around its edge and inwards: four boundaries close in after each side is read. | done |
+| [Linked list: in-place reversal](web/coding.html?lab=reverse_list) | Turn every arrow of a linked list around with three pointers, prev, curr and next, without copying a single node. | done |
+| [Linked list: fast and slow pointers](web/coding.html?lab=cycle_detect) | Floyd's cycle detection: a pointer moving two steps catches one moving one step only if the list loops; then find where the loop starts. | done |
+| [Stack: matching brackets](web/coding.html?lab=valid_parens) | Last in, first out: every closing bracket must match the most recent unmatched opening one, which is the top of a stack. | done |
+| [Monotonic stack](web/coding.html?lab=next_greater) | For every value, the next larger one to its right: a stack of the values still waiting, always decreasing. | done |
+| [Monotonic deque](web/coding.html?lab=window_max) | The maximum of every window of k: a double-ended queue of indices whose values decrease; the front is always the maximum. | done |
+| [Backtracking: all subsets](web/coding.html?lab=subsets) | Choose, explore, un-choose: a recursive function grows one shared path, prints it, and undoes each choice on the way back. | done |
+| [Backtracking: n queens](web/coding.html?lab=n_queens) | Place one queen per row so that none attack each other; when a row has no safe column, go back and move the previous queen. | done |
+| [Divide and conquer: merge sort](web/coding.html?lab=merge_sort_dc) | Split the list in half, sort each half by the same function, merge the two sorted halves: O(n log n). | done |
+| [Binary tree: depth-first orders](web/coding.html?lab=dfs_orders) | One recursive walk visits every node three times: before its left subtree (preorder), between (inorder), after (postorder). | done |
+| [Binary tree: level order (BFS)](web/coding.html?lab=level_order) | A queue visits the tree level by level: take the nodes of one level from the front, put their children at the back. | done |
+| [Binary search tree](web/coding.html?lab=bst_build) | Smaller keys to the left, larger to the right: inserting and searching follow one path from the root, O(height). | done |
+| [Trie: a tree of prefixes](web/coding.html?lab=trie_words) | Words stored letter by letter along paths from the root; shared prefixes share nodes, and a flag marks where a word ends. | done |
+| [Heap: the k-th largest](web/coding.html?lab=top_k) | A min-heap is a tree kept in a list, smallest on top; keep only k values in it and its top is the k-th largest. | done |
+| [Intervals: merge overlaps](web/coding.html?lab=merge_intervals) | Sort intervals by start; then each one either overlaps the last merged interval (extend it) or starts a new one. | done |
+| [Greedy: how far can you reach?](web/coding.html?lab=jump_game) | Each value is the longest jump from there; keep only the farthest index reachable so far, a greedy choice that never needs undoing. | done |
+| [Graphs on a grid: count the islands](web/coding.html?lab=grid_islands) | A grid is a graph whose neighbours are up, down, left and right; each unvisited land cell starts a flood fill that sinks its whole island. | done |
+| [Graphs: fewest steps with BFS](web/coding.html?lab=bfs_shortest) | Breadth-first search from a start node reaches nodes in order of distance, so the first time a node is reached is along a shortest path. | done |
+| [Graphs: topological order](web/coding.html?lab=topo_sort) | Order tasks so every task comes after the ones it depends on: repeatedly take a task with no remaining prerequisites (Kahn's algorithm). | done |
+| [Union–find: who is connected?](web/coding.html?lab=union_find) | Each group is a tree of parent links whose root names the group; find follows parents up to the root, union hangs one root under the other. | done |
+| [Dijkstra: shortest weighted paths](web/coding.html?lab=dijkstra_paths) | Repeatedly fix the unfinished node with the smallest distance, then relax its edges: try to reach each neighbour more cheaply through it. | done |
+| [Dynamic programming: climbing stairs](web/coding.html?lab=climb_stairs) | Ways to climb n steps taking 1 or 2 at a time: each answer is built from the two before it, stored in a table instead of recomputed. | done |
+| [Dynamic programming: fewest coins](web/coding.html?lab=coin_change) | The fewest coins that add up to an amount: the best for every smaller amount is computed first, then each coin is tried as the last one. | done |
+| [Dynamic programming: 0/1 knapsack](web/coding.html?lab=knapsack01) | Pick items of given weight and value to fit a capacity: row i of the table is the best using the first i items, for every capacity. | done |
+| [Dynamic programming: longest increasing subsequence](web/coding.html?lab=lis_dp) | dp[i] is the longest increasing run of values (not necessarily adjacent) that ends at i: extend the best one ending at a smaller value before it. | done |
+| [Dynamic programming: longest common subsequence](web/coding.html?lab=lcs_dp) | dp[i][j] is the longest common subsequence of the first i letters of a and the first j of b: a match extends the diagonal, otherwise drop a letter. | done |
+| [Math: greatest common divisor](web/coding.html?lab=gcd_euclid) | Euclid: gcd(a, b) = gcd(b, a mod b), and gcd(a, 0) = a. The remainders shrink fast, so it takes O(log min(a, b)) rounds. | done |
+| [Math: sieve of Eratosthenes](web/coding.html?lab=sieve) | Every number up to n starts as a candidate prime; each prime p crosses out its multiples from p² on, and what survives is prime. | done |
 
 ## Computer science
 
@@ -139,52 +185,52 @@ Each subject is one file, `web/<subject>.html`. Generated from `catalog.json` by
 
 | Topic | What you do | Status |
 |---|---|---|
-| [Singleton](web/design-patterns.html?lab=singleton) | time undefined · space undefined | done |
-| [Factory Method](web/design-patterns.html?lab=factory_method) | time undefined · space undefined | done |
-| [Builder](web/design-patterns.html?lab=builder) | time undefined · space undefined | done |
-| [Adapter](web/design-patterns.html?lab=adapter) | time undefined · space undefined | done |
-| [Decorator](web/design-patterns.html?lab=decorator) | time undefined · space undefined | done |
-| [Composite](web/design-patterns.html?lab=composite) | time undefined · space undefined | done |
-| [Proxy](web/design-patterns.html?lab=proxy) | time undefined · space undefined | done |
-| [Strategy](web/design-patterns.html?lab=strategy) | time undefined · space undefined | done |
-| [Observer](web/design-patterns.html?lab=observer) | time undefined · space undefined | done |
-| [Command](web/design-patterns.html?lab=command) | time undefined · space undefined | done |
-| [State](web/design-patterns.html?lab=state) | time undefined · space undefined | done |
-| [Template Method](web/design-patterns.html?lab=template_method) | time undefined · space undefined | done |
-| [Chain of Responsibility](web/design-patterns.html?lab=chain) | time undefined · space undefined | done |
+| [Singleton](web/design-patterns.html?lab=singleton) | Exactly one instance, shared through a static access function | done |
+| [Factory Method](web/design-patterns.html?lab=factory_method) | Subclasses decide which concrete class the shared code creates | done |
+| [Builder](web/design-patterns.html?lab=builder) | Assemble a complex object step by step, create it only when complete | done |
+| [Adapter](web/design-patterns.html?lab=adapter) | Make an existing class fit the interface a client expects | done |
+| [Decorator](web/design-patterns.html?lab=decorator) | Add behaviour by wrapping objects with the same interface | done |
+| [Composite](web/design-patterns.html?lab=composite) | Treat a tree of objects and a single object the same way | done |
+| [Proxy](web/design-patterns.html?lab=proxy) | A stand-in that controls access, here creating the real object lazily | done |
+| [Strategy](web/design-patterns.html?lab=strategy) | Interchangeable algorithms behind one interface, swapped at run time | done |
+| [Observer](web/design-patterns.html?lab=observer) | A subject notifies every subscribed observer through one interface | done |
+| [Command](web/design-patterns.html?lab=command) | Requests as objects: run them, keep a history, undo them | done |
+| [State](web/design-patterns.html?lab=state) | Behaviour that changes with state, one class per state | done |
+| [Template Method](web/design-patterns.html?lab=template_method) | A fixed algorithm skeleton whose steps subclasses fill in | done |
+| [Chain of Responsibility](web/design-patterns.html?lab=chain) | Pass a request along handlers until one deals with it | done |
 
 ## Agents with LangChain
 
 | Topic | What you do | Status |
 |---|---|---|
-| [Chat models and messages](web/langchain-agents.html?lab=chat-messages) | time undefined · space undefined | done |
-| [Prompt templates and chains](web/langchain-agents.html?lab=prompt-chains) | time undefined · space undefined | done |
-| [Runnables: parallel and lambda](web/langchain-agents.html?lab=runnables) | time undefined · space undefined | done |
-| [Structured output](web/langchain-agents.html?lab=structured-output) | time undefined · space undefined | done |
-| [Tools and their schemas](web/langchain-agents.html?lab=tools) | time undefined · space undefined | done |
-| [The tool-calling loop](web/langchain-agents.html?lab=tool-loop) | time undefined · space undefined | done |
-| [create_agent](web/langchain-agents.html?lab=create-agent) | time undefined · space undefined | done |
-| [Streaming tokens](web/langchain-agents.html?lab=stream-tokens) | time undefined · space undefined | done |
-| [Streaming agent steps](web/langchain-agents.html?lab=stream-agent) | time undefined · space undefined | done |
-| [When a tool fails](web/langchain-agents.html?lab=tool-errors) | time undefined · space undefined | done |
-| [A typed final answer](web/langchain-agents.html?lab=agent-structured) | time undefined · space undefined | done |
-| [Runtime context](web/langchain-agents.html?lab=runtime-context) | time undefined · space undefined | done |
-| [Short-term memory: threads](web/langchain-agents.html?lab=checkpointer) | time undefined · space undefined | done |
-| [Trimming the history](web/langchain-agents.html?lab=trim-messages) | time undefined · space undefined | done |
-| [Long-term memory: a store](web/langchain-agents.html?lab=long-term-store) | time undefined · space undefined | done |
-| [Retrieval-augmented generation](web/langchain-agents.html?lab=rag) | time undefined · space undefined | done |
-| [Retrieval as a tool](web/langchain-agents.html?lab=agentic-rag) | time undefined · space undefined | done |
-| [State, nodes and edges](web/langchain-agents.html?lab=graph-basics) | time undefined · space undefined | done |
-| [Routing with conditional edges](web/langchain-agents.html?lab=routing) | time undefined · space undefined | done |
-| [The agent graph by hand](web/langchain-agents.html?lab=agent-graph) | time undefined · space undefined | done |
-| [Human in the loop](web/langchain-agents.html?lab=human-in-the-loop) | time undefined · space undefined | done |
-| [Fan-out with Send (map-reduce)](web/langchain-agents.html?lab=map-reduce) | time undefined · space undefined | done |
-| [Supervisor and sub-agents](web/langchain-agents.html?lab=supervisor) | time undefined · space undefined | done |
-| [Plan and execute](web/langchain-agents.html?lab=plan-execute) | time undefined · space undefined | done |
-| [Reflection: write, critique, revise](web/langchain-agents.html?lab=reflection) | time undefined · space undefined | done |
-| [Middleware](web/langchain-agents.html?lab=middleware) | time undefined · space undefined | done |
-| [Tokens and cost](web/langchain-agents.html?lab=usage-cost) | time undefined · space undefined | done |
-| [Evaluating with an LLM judge](web/langchain-agents.html?lab=evaluation) | time undefined · space undefined | done |
+| [Chat models and messages](web/langchain-agents.html?lab=chat-messages) | A model call is a list of messages in, one AIMessage out; the model remembers nothing you do not resend. | done |
+| [Prompt templates and chains](web/langchain-agents.html?lab=prompt-chains) | A template fills variables into messages; prompt | model | parser pipes one step into the next. | done |
+| [Runnables: parallel and lambda](web/langchain-agents.html?lab=runnables) | Run several chains on the same input at once, mix in plain Python functions, merge the results in a dict. | done |
+| [Structured output](web/langchain-agents.html?lab=structured-output) | Ask for a Pydantic object instead of text: the schema becomes a forced tool call, the reply is validated. | done |
+| [Tools and their schemas](web/langchain-agents.html?lab=tools) | The @tool decorator turns a typed, documented function into a name, a description and a JSON schema. | done |
+| [The tool-calling loop](web/langchain-agents.html?lab=tool-loop) | A chat model asks for a tool, your code runs it and sends the result back, until the model answers. | done |
+| [create_agent](web/langchain-agents.html?lab=create-agent) | One call builds the whole loop: a graph START → model ⇄ tools → END that runs until the model stops asking. | done |
+| [Streaming tokens](web/langchain-agents.html?lab=stream-tokens) | model.stream yields AIMessageChunks as the text is generated; adding chunks rebuilds the full message. | done |
+| [Streaming agent steps](web/langchain-agents.html?lab=stream-agent) | agent.stream with stream_mode="updates" yields one dict per node as it finishes: watch the agent think. | done |
+| [When a tool fails](web/langchain-agents.html?lab=tool-errors) | Return the error as text and the model can read it, fix its arguments and try again. | done |
+| [A typed final answer](web/langchain-agents.html?lab=agent-structured) | response_format makes the agent end with a validated object, after using its tools as usual. | done |
+| [Runtime context](web/langchain-agents.html?lab=runtime-context) | Pass data to tools per call (who the user is) without putting it in the prompt or letting the model change it. | done |
+| [Short-term memory: threads](web/langchain-agents.html?lab=checkpointer) | A checkpointer saves the state after each step under a thread_id; the next invoke on that thread continues it. | done |
+| [Trimming the history](web/langchain-agents.html?lab=trim-messages) | Keep the context under a budget: trim_messages keeps the system message and the most recent turns. | done |
+| [Long-term memory: a store](web/langchain-agents.html?lab=long-term-store) | Facts saved to a store by a tool survive across conversations; another thread reads them back. | done |
+| [Retrieval-augmented generation](web/langchain-agents.html?lab=rag) | Split documents, embed the chunks, find the closest ones to the question, and answer from them. | done |
+| [Retrieval as a tool](web/langchain-agents.html?lab=agentic-rag) | Give the search to the agent: it decides whether to search, what to search for, and how many times. | done |
+| [State, nodes and edges](web/langchain-agents.html?lab=graph-basics) | A graph is a state dict passed through nodes; each node returns an update, a reducer decides how it merges. | done |
+| [Routing with conditional edges](web/langchain-agents.html?lab=routing) | A model classifies the input; a conditional edge sends the state to one of several branches. | done |
+| [The agent graph by hand](web/langchain-agents.html?lab=agent-graph) | Build create_agent yourself: MessagesState, a model node, ToolNode and tools_condition. | done |
+| [Human in the loop](web/langchain-agents.html?lab=human-in-the-loop) | interrupt() pauses the graph and saves it; Command(resume=...) continues it with a person's answer. | done |
+| [Fan-out with Send (map-reduce)](web/langchain-agents.html?lab=map-reduce) | Send launches one node per item in parallel; a reducer gathers the results for a final step. | done |
+| [Supervisor and sub-agents](web/langchain-agents.html?lab=supervisor) | A supervisor agent calls other agents through tools; each sub-agent has its own prompt, tools and context. | done |
+| [Plan and execute](web/langchain-agents.html?lab=plan-execute) | One call writes a plan; an executor agent carries out each step; a final call answers from the results. | done |
+| [Reflection: write, critique, revise](web/langchain-agents.html?lab=reflection) | A critic reviews the draft and the writer revises, in a loop that stops when the critic approves or after 3 rounds. | done |
+| [Middleware](web/langchain-agents.html?lab=middleware) | Hooks that run before every model call or wrap it: logging, retries, limits, trimming, without touching the agent loop. | done |
+| [Tokens and cost](web/langchain-agents.html?lab=usage-cost) | A callback handler sees every model call of a run and adds up the tokens; multiply by prices for the cost. | done |
+| [Evaluating with an LLM judge](web/langchain-agents.html?lab=evaluation) | Run the agent on a small dataset and let a judge model compare each answer with a reference. | done |
 
 ## Control systems
 

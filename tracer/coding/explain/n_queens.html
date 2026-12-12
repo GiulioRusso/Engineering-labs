@@ -1,0 +1,12 @@
+<section>
+  <h3>Backtracking: n queens</h3>
+  <!--look-->
+  <p>Place n chess queens on an n × n board so that no two share a row, column or diagonal. Each row gets exactly one queen, so the choice in row r is its column. The function tries each column; a column attacked by an earlier queen is <b>pruned</b> at once; a safe one is placed and the next row is solved recursively. If a row has no safe column, the call returns false and the caller <b>backtracks</b>: it removes its queen and tries its next column.</p>
+  <p>Two queens (r₁, c₁) and (r₂, c₂) share a diagonal when |c₁ − c₂| = |r₁ − r₂|; that is the test inside <code>safe</code>.</p>
+  <div class="eq">time O(n!) in the worst case, far less with pruning · space O(n)</div>
+  <div class="worked"><h4>Worked example</h4>n = 4: (0, 0) then (1, 2) leaves row 2 with no safe column; (1, 3) then (2, 1) leaves row 3 empty; so row 0 moves to column 1, and 1 3 0 2 works.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Forgetting to undo the choice (<code>cols.pop()</code>) before trying the next column: the board fills up with stale queens.</div>
+  <div class="try"><h4>Try it</h4>Compare the two cases: n = 4 needs several backtracks, n = 5 finds a solution almost straight away.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> 1 3 0 2, after backtracking out of row 0's first choice.</p></section>
+<section data-case="in1"><p><b>This input:</b> 0 2 4 1 3: no dead end on the way.</p></section>

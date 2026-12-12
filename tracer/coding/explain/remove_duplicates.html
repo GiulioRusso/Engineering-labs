@@ -1,0 +1,13 @@
+<section>
+  <h3>Two pointers: read and write</h3>
+  <!--look-->
+  <p>Both pointers move forward, at different speeds. <code>read</code> visits every value once; <code>write</code> points to where the next value worth keeping goes. Everything before <code>write</code> is the answer so far (the green box). This rewrites the list <b>in place</b>: no second list is needed.</p>
+  <ol class="steps"><li>The first value is always kept: write = 1.</li><li>For each read from 1: is nums[read] different from the last kept value, nums[write − 1]?</li><li>Yes: copy it to nums[write] and move write on. No: skip it.</li><li>write is the number of kept values.</li></ol>
+  <div class="eq">time O(n) · space O(1)</div>
+  <div class="worked"><h4>Worked example</h4>[1, 1, 2, 2, 2, 3, 4, 4] becomes [1, 2, 3, 4, …]: write ends at 4.</div>
+  <p>The same skeleton solves "move all zeros to the end", "remove every copy of a value", and the partition step of quicksort: only the keep condition changes.</p>
+  <div class="pitfall"><h4>Common mistake</h4>Deleting elements while looping over the list (<code>del</code>, <code>erase</code>, <code>splice</code>): every deletion shifts the rest, which is O(n) each, O(n²) in total, and it easily skips elements.</div>
+  <div class="try"><h4>Try it</h4>Follow the gap between write and read: it is the number of duplicates skipped so far.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> four distinct values.</p></section>
+<section data-case="in1"><p><b>This input:</b> four distinct values (0, 1, 2, 3); four duplicates skipped.</p></section>

@@ -42,17 +42,24 @@
       return scalar(v, type);
     }
 
-    let light = null;
+    let light = null, board = null;
+    const STATES = { cur: 'looked at now', win: 'window / range', sel: 'chosen', swap: 'moved', visited: 'visited', done: 'already handled', found: 'answer', skip: 'ruled out', bad: 'conflict' };
     function mount(container, trace, opts) {
       const flow = trace.flow && window.CODEFLOW;
-      container.innerHTML = `<div class="prog${flow ? ' withflow' : ''}"><div class="pleft"><div class="pcond"></div><div class="pmem"></div><div class="pout"><h4>Output</h4><pre></pre></div></div>${flow ? '<div class="pflow"><h4>Flowchart</h4><div class="pfbox"></div></div>' : ''}</div>`;
+      const states = new Set(); let hasBoard = false;
+      for (const inp of trace.inputs) for (const s of inp.steps) for (const P of Object.values(s.board || {})) { hasBoard = true;
+        for (const m of [P.marks, P.emarks]) for (const v of Object.values(m || {})) states.add(v); for (const r of P.ranges || []) states.add(r.state || 'win'); }
+      const legend = [...Object.keys(STATES)].filter((k) => states.has(k)).map((k) => `<span><i class="s-${k}"></i>${esc((trace.legend || {})[k] || STATES[k])}</span>`).join('');
+      container.innerHTML = `<div class="prog${flow ? ' withflow' : ''}">${hasBoard ? `<div class="pboard"><div class="pbbox"></div>${legend ? `<div class="pblegend">${legend}</div>` : ''}</div>` : ''}<div class="pleft"><div class="pcond"></div><div class="pmem"></div><div class="pout"><h4>Output</h4><pre></pre></div></div>${flow ? '<div class="pflow"><h4>Flowchart</h4><div class="pfbox"></div></div>' : ''}</div>`;
       root = container.firstChild; lang = (opts && opts.lang) || lang;
       light = flow ? window.CODEFLOW.draw(root.querySelector('.pfbox'), trace.flow) : null;
+      board = root.querySelector('.pbbox');
     }
 
     function render(step, prev, opts) {
       lang = (opts && opts.lang) || lang;
       if (light) light(step.line, step.cond);
+      if (board) window.CODEBOARD.render(board, step.board || {}, prev && prev.board);
       const ch = new Set(step.changed || []), f = step.focus || {};
       const c = step.cond, ct = c ? pick(c.text, lang) : '';
       root.querySelector('.pcond').innerHTML = c ? `<span class="pc-label">condition</span><code>${esc(ct)}</code><b class="pbool ${c.value}">${(BOOL[lang] || ['false', 'true'])[+c.value]}</b>` : '';
@@ -67,7 +74,7 @@
         return `<div class="pframe${i === step.frames.length - 1 ? ' top' : ''}"><div class="ph">${esc(pick(fr.fn, lang))}</div>${rows || '<div class="pempty">no variables yet</div>'}</div>`;
       }).reverse().join('');
       const heap = Object.entries(step.heap || {}).map(([id, o]) => {
-        const body = Array.isArray(o.value) ? cells(o.value) : Object.entries(o.value).filter(([, x]) => x !== null).map(([k, x]) => `<div class="pv${ch.has(`#${id}.${k}`) ? ' changed' : ''}"><span class="pn">${esc(k)}</span><span class="pt">${esc(typeOf(x))}</span><span class="pval">${scalar(x)}</span></div>`).join('');
+        const body = Array.isArray(o.value) ? cells(o.value) : Object.entries(o.value).filter(([, x]) => x !== null).map(([k, x]) => `<div class="pv${ch.has(`#${id}.${k}`) ? ' changed' : ''}"><span class="pn">${esc(k)}</span><span class="pt">${esc(typeOf(x))}</span><span class="pval">${value(x)}</span></div>`).join('');
         return `<div class="pobj${ch.has(`#${id}`) ? ' changed' : ''}"><div class="ph">#${esc(id.replace(/\D/g, ''))} · ${esc(pick(o.cls, lang))}</div>${body || '<div class="pempty">no fields yet</div>'}</div>`;
       }).join('');
       root.querySelector('.pmem').innerHTML = `<div class="pstack"><h4>Call stack · variables</h4>${frames}</div>${heap ? `<div class="pheap"><h4>Objects</h4>${heap}</div>` : ''}`;

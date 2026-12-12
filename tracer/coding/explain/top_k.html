@@ -1,0 +1,12 @@
+<section>
+  <h3>Heap: the k-th largest</h3>
+  <!--look-->
+  <p>A <b>heap</b> is a binary tree with every parent ≤ its children (a <b>min-heap</b>), so the smallest value is always at the top. It is stored in a plain list, level by level: the children of index i are at 2i + 1 and 2i + 2, its parent at (i − 1) // 2. No pointers needed.</p>
+  <ol class="steps"><li><b>push</b>: append at the end, then <b>sift up</b>: swap with the parent while the parent is larger.</li><li><b>pop</b>: move the last value to the top, then <b>sift down</b>: swap with the smaller child while it is smaller.</li><li>Both walk one root-to-leaf path: O(log n).</li></ol>
+  <p><b>Top k</b>: keep a min-heap of the k largest values seen. Each new value is pushed; if the heap grows to k + 1, pop its minimum, which cannot be among the k largest. At the end the top is the k-th largest.</p>
+  <div class="eq">time O(n log k) · space O(k), against O(n log n) to sort everything</div>
+  <table><tr><th>language</th><th>library heap</th></tr><tr><td>Python</td><td><code>heapq.heappush / heappop</code> (min-heap)</td></tr><tr><td>C++</td><td><code>std::priority_queue</code> (max-heap; <code>std::greater</code> for min)</td></tr><tr><td>Java</td><td><code>PriorityQueue</code> (min-heap)</td></tr><tr><td>JavaScript</td><td>none built in: write one as here</td></tr></table>
+  <div class="pitfall"><h4>Common mistake</h4>Using a max-heap for "the k largest": then all n values stay in it. Keep the smallest of the winners on top, so the weakest is the one dropped.</div>
+  <div class="try"><h4>Try it</h4>Compare the tree and the list views: the same values, the tree drawn from the indices.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> the three largest are 12, 11 and 5: the answer is 5.</p></section>

@@ -292,6 +292,7 @@ public class Main {
   {
     id: 'for_loop', name: 'Iteration: the counting loop', chapter: '2 · Control flow',
     what: 'A for loop repeats a block a known number of times; here it adds up 1 + 2 + … + n.',
+    legend: { cur: 'i now', done: 'already added' },
     inputs: [{ label: 'n = 5', args: { n: 5 } }, { label: 'n = 0', args: { n: 0 } }],
     expect: ({ n }) => ({ '*': [String(n * (n + 1) / 2)] }),
     src: {
@@ -338,15 +339,16 @@ public class Main {
     },
     run(t) {
       const n = t.args.n; let total = 0;
-      t.set('n', n); t.step(1, `How far to count: ${n}.`);
+      const B = (i) => t.show('nums', { kind: 'array', label: 'the values i takes', values: [...Array(n).keys()].map((k) => k + 1), ptrs: i <= n ? { i: i - 1 } : {}, marks: i <= n ? { [i - 1]: 'cur' } : {}, ranges: i > 1 ? [{ from: 0, to: Math.min(i, n + 1) - 2, state: 'done', label: `total ${total}` }] : [] });
+      t.set('n', n); B(n + 1); t.step(1, `How far to count: ${n}.`);
       t.set('total', 0); t.step(2, 'The running total starts at 0, before the loop: inside it, it would be reset every time.');
       for (let i = 1; ; i++) {
         t.setL('i', { '*': i, python: i <= n ? i : (n ? n : null) });
         const go = t.cond(i <= n ? `i <= n  →  ${i} <= ${n}` : { '*': `i <= n  →  ${i} <= ${n}`, python: 'range(1, n + 1) has no values left' }, i <= n);
         t.step(3, go ? (i === 1 ? { '*': 'Start the loop: i = 1, and check i <= n. True, so the body runs.', python: 'Start the loop: i takes the first value of range(1, n + 1), which is 1. range stops before its end, so the last value is n.' } : { '*': `i++ moves on to ${i}; ${i} <= ${n}, so the body runs again.`, python: `i takes the next value from the range: ${i}.` })
           : (n === 0 ? { '*': `i = 1 and 1 <= 0 is false: the body never runs at all.`, python: 'range(1, 1) is empty: the body never runs at all.' } : { '*': `i++ makes i ${i}; ${i} <= ${n} is false, so the loop ends.`, python: 'The range has no values left, so the loop ends.' }));
-        if (!go) break;
-        total += i; t.set('total', total); t.step(4, `total = ${total - i} + ${i} = ${total}.`);
+        B(i); if (!go) break;
+        total += i; t.set('total', total); B(i + 1); t.show('nums', { marks: { [i - 1]: 'cur' }, ptrs: { i: i - 1 } }); t.step(4, `total = ${total - i} + ${i} = ${total}.`);
       }
       t.print(String(total)); t.step(5, n ? `The loop ran ${n} times. 1 + … + ${n} = ${total}, which is also n(n + 1)/2.` : 'With n = 0 the total stays 0. Always think about the loop that runs zero times.');
     },
@@ -354,6 +356,7 @@ public class Main {
   {
     id: 'while_loop', name: 'Iteration: the while loop', chapter: '2 · Control flow',
     what: 'A while loop repeats as long as a condition holds, when the number of rounds is not known in advance.',
+    legend: { cur: 'the digit dropped next' },
     inputs: [{ label: 'n = 4096', args: { n: 4096 } }, { label: 'n = 0', args: { n: 0 } }],
     expect: ({ n }) => ({ '*': [String(n ? String(n).length : 0)] }),
     src: {
@@ -404,15 +407,16 @@ public class Main {
     },
     run(t) {
       let n = t.args.n, d = 0;
-      t.set('n', n); t.step(1, `The number to measure: ${n}.`);
+      const B = () => t.show('n', { kind: 'array', label: 'the digits still in n', values: n > 0 ? String(n).split('') : [], noindex: true, marks: n > 0 ? { [String(n).length - 1]: 'cur' } : {}, note: `digits ${d}` });
+      t.set('n', n); B(); t.step(1, `The number to measure: ${n}.`);
       t.set('digits', 0); t.step(2, 'No digits counted yet.');
       for (;;) {
         const go = t.cond(`n > 0  →  ${n} > 0`, n > 0);
         t.step(3, go ? `${n} > 0: the body runs. A while loop checks its condition before every round.` : (t.args.n ? '0 > 0 is false: the loop stops. Something inside the body had to change n, or it would never end.' : '0 > 0 is false the very first time: the body never runs.'));
         if (!go) break;
         const m = Math.floor(n / 10);
-        t.set('n', m); t.step(4, { '*': `Drop the last digit: ${n} / 10 = ${m} in integer division.`, python: `Drop the last digit: ${n} // 10 = ${m}.`, javascript: `Drop the last digit: Math.floor(${n} / 10) = ${m}; plain / would give ${n / 10}.` }); n = m;
-        d++; t.set('digits', d); t.step(5, { '*': `One more digit: ${d}. digits++ adds 1.`, python: `One more digit: ${d}. digits += 1 is short for digits = digits + 1.` });
+        t.set('n', m); n = m; B(); t.step(4, { '*': `Drop the last digit: ${n} / 10 = ${m} in integer division.`, python: `Drop the last digit: ${n * 10 + (t.args.n % 10)} // 10 = ${m}.`, javascript: `Drop the last digit: Math.floor(${n * 10 + (t.args.n % 10)} / 10) = ${m}.` });
+        d++; t.set('digits', d); B(); t.step(5, { '*': `One more digit: ${d}. digits++ adds 1.`, python: `One more digit: ${d}. digits += 1 is short for digits = digits + 1.` });
       }
       t.print(String(d)); t.step(6, t.args.n ? `${t.args.n} has ${d} digits.` : 'It prints 0, but the number 0 has one digit: a bug at the edge. A do-while loop (or a special case) would fix it.');
     },
@@ -420,6 +424,7 @@ public class Main {
   {
     id: 'nested_loops', name: 'Nested loops', chapter: '2 · Control flow',
     what: 'A loop inside a loop: for every row, the inner loop runs all its columns (a times table).',
+    legend: { cur: 'the inner body runs here' },
     inputs: [{ label: '3 × 3 table', args: {} }],
     expect: () => ({ '*': ['1 2 3 ', '2 4 6 ', '3 6 9 '] }),
     src: {
@@ -469,17 +474,18 @@ public class Main {
 }`,
     },
     run(t) {
-      let steps = 0;
+      let steps = 0; const T = [[0, 0, 0], [0, 0, 0], [0, 0, 0]].map((r) => r.map(() => ''));
+      const B = (r, c) => t.show('table', { kind: 'grid', label: 'the 3 × 3 table: the outer loop picks the row, the inner loop walks along it', values: T, rows: ['row 1', 'row 2', 'row 3'], cols: ['col 1', 'col 2', 'col 3'], cw: 52, marks: r && r <= 3 && c && c <= 3 ? { [`${r - 1},${c - 1}`]: 'cur' } : {}, ptrs: r && r <= 3 && c && c <= 3 ? { 'row,col': [r - 1, c - 1] } : {} });
       for (let row = 1; row <= 4; row++) {
         t.setL('row', { '*': row, python: Math.min(row, 3) }); const go = t.cond(row <= 3 ? `row <= 3  →  ${row} <= 3` : { '*': `row <= 3  →  ${row} <= 3`, python: 'range(1, 4) has no values left' }, row <= 3);
-        t.step(1, go ? `Outer loop, row ${row}.` : 'The outer loop is done: 3 rows × 3 columns = 9 runs of the inner body.');
+        B(row, null); t.step(1, go ? `Outer loop, row ${row}.` : 'The outer loop is done: 3 rows × 3 columns = 9 runs of the inner body.');
         if (!go) break;
         let line = ''; t.set('line', '', STR); t.step(2, 'A fresh, empty line for this row.');
         for (let col = 1; col <= 4; col++) {
           t.setL('col', { '*': col, python: Math.min(col, 3) }); const g2 = t.cond(col <= 3 ? `col <= 3  →  ${col} <= 3` : { '*': `col <= 3  →  ${col} <= 3`, python: 'range(1, 4) has no values left' }, col <= 3);
-          t.step(3, g2 ? (col === 1 ? 'The inner loop starts again from col = 1 for every row.' : `Inner loop, col ${col}.`) : 'Inner loop finished: back to the outer loop.');
+          B(row, col); t.step(3, g2 ? (col === 1 ? 'The inner loop starts again from col = 1 for every row.' : `Inner loop, col ${col}.`) : 'Inner loop finished: back to the outer loop.');
           if (!g2) break;
-          line += `${row * col} `; steps++; t.set('line', line, STR); t.step(4, `${row} × ${col} = ${row * col}, added to the line (inner body run ${steps}).`);
+          line += `${row * col} `; steps++; T[row - 1][col - 1] = row * col; t.set('line', line, STR); B(row, col); t.step(4, `${row} × ${col} = ${row * col}, added to the line (inner body run ${steps}).`);
         }
         t.print(line); t.step(5, `Print row ${row}.`);
       }
@@ -488,6 +494,7 @@ public class Main {
   {
     id: 'break_continue', name: 'Loop control: break and continue', chapter: '2 · Control flow',
     what: 'continue skips to the next round; break leaves the loop at once (find the first multiple of 7).',
+    legend: { cur: 'x now', done: 'checked', skip: 'skipped by continue', found: 'found: break' },
     inputs: [{ label: 'find the first multiple of 7', args: {} }],
     expect: () => ({ '*': ['checked 4', 'checked 9', 'found 14', 'end'] }),
     src: {
@@ -557,15 +564,16 @@ public class Main {
     },
     run(t) {
       const nums = [4, -2, 9, 14, 3, 21], LIST = L('list', 'std::vector<int>', 'Array', 'int[]');
-      t.set('nums', nums, LIST); t.step(1, 'A list of six numbers.');
+      const st = {}, B = (k, s) => t.show('nums', { kind: 'array', label: 'nums', values: nums, marks: { ...st, ...(k !== null ? { [k]: s || 'cur' } : {}) }, ptrs: k !== null ? { x: k } : {} });
+      t.set('nums', nums, LIST); B(null); t.step(1, 'A list of six numbers.');
       for (let k = 0; k < nums.length; k++) {
-        const x = nums[k]; t.set('x', x); t.focus('nums', k);
+        const x = nums[k]; t.set('x', x); t.focus('nums', k); B(k);
         t.step(2, { '*': `Take the next element: x = ${x}. This loop visits every element in order, no index needed.`, cpp: `Take the next element: x = ${x}. The range-based for visits every element in order.` });
         t.focus('nums', k); const neg = t.cond(`x < 0  →  ${x} < 0`, x < 0); t.step(3, neg ? `${x} is negative.` : `${x} is not negative.`);
-        if (neg) { t.focus('nums', k); t.step(4, 'continue: skip the rest of the body and go straight to the next element. Nothing is printed for -2.'); continue; }
+        if (neg) { st[k] = 'skip'; B(k, 'skip'); t.focus('nums', k); t.step(4, 'continue: skip the rest of the body and go straight to the next element. Nothing is printed for -2.'); continue; }
         t.focus('nums', k); const hit = t.cond(`x % 7 == 0  →  ${x} % 7 = ${x % 7}`, x % 7 === 0); t.step(5, hit ? `${x} divides by 7 exactly.` : `${x} leaves a remainder of ${x % 7}.`);
-        if (hit) { t.print(`found ${x}`); t.focus('nums', k); t.step(6, 'Found one.'); t.focus('nums', k); t.step(7, 'break: leave the loop immediately. 3 and 21 are never looked at.'); break; }
-        t.print(`checked ${x}`); t.focus('nums', k); t.step(8, `Not it: report and carry on.`);
+        if (hit) { st[k] = 'found'; B(k, 'found'); t.print(`found ${x}`); t.focus('nums', k); t.step(6, 'Found one.'); t.focus('nums', k); t.step(7, 'break: leave the loop immediately. 3 and 21 are never looked at.'); break; }
+        st[k] = 'done'; B(k, 'done'); t.print(`checked ${x}`); t.focus('nums', k); t.step(8, `Not it: report and carry on.`);
       }
       t.print('end'); t.step(9, 'Execution continues after the loop.');
     },

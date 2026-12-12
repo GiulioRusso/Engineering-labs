@@ -1,0 +1,14 @@
+<section>
+  <h3>Stack: matching brackets</h3>
+  <!--look-->
+  <p>A <b>stack</b> is a pile: you push on top and pop from the top, so the last thing in is the first out (LIFO). Python uses a list (<code>append</code>/<code>pop</code>), C++ <code>std::stack</code>, JavaScript an array, Java an <code>ArrayDeque</code>; each push and pop is O(1).</p>
+  <p>Brackets nest, so the bracket that must close next is always the most recent one still open: the top of the stack. Openers are pushed; a closer must match the top, which is then popped. At the end the stack must be empty.</p>
+  <h4>When a stack fits</h4>
+  <ul><li>Nesting: brackets, HTML tags, function calls (the call stack itself).</li><li>Undo, back buttons, depth-first search without recursion.</li><li>"The nearest previous element that …" (the monotonic stack, next topic).</li></ul>
+  <div class="eq">time O(n) · space O(n)</div>
+  <div class="pitfall"><h4>Common mistake</h4>Only counting: "([)]" has as many openers as closers of each kind and is still wrong. Order matters, and only a stack keeps it.</div>
+  <div class="try"><h4>Try it</h4>Compare the three cases: nested, crossed, never closed.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> nested three deep: valid.</p></section>
+<section data-case="in1"><p><b>This input:</b> ')' arrives while '[' is on top: invalid.</p></section>
+<section data-case="in2"><p><b>This input:</b> no mismatch, but two openers are left on the stack: invalid.</p></section>

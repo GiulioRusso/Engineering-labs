@@ -1,0 +1,20 @@
+<section>
+  <h3>Big-O: counting the work</h3>
+  <!--look-->
+  <p>Two programs can give the same answer and still differ enormously in speed. <b>Big-O</b> describes how the number of basic steps grows with the size of the input, n, ignoring constant factors and small terms: what matters is the shape of the growth, not the exact count.</p>
+  <p>A single loop over n items does n steps: <b>O(n)</b>. A loop inside a loop does n steps for each of n passes: n × n, <b>O(n²)</b>. The board counts both: the row fills one cell per pass, the grid one cell per (i, j) pair.</p>
+  <h4>The usual growth rates</h4>
+  <table><tr><th>Big-O</th><th>name</th><th>typical code</th><th>n = 10⁶</th></tr>
+  <tr><td>O(1)</td><td>constant</td><td>index a list, look up a hash map</td><td>1</td></tr>
+  <tr><td>O(log n)</td><td>logarithmic</td><td>binary search: halve every step</td><td>20</td></tr>
+  <tr><td>O(n)</td><td>linear</td><td>one loop, two pointers, sliding window</td><td>10⁶</td></tr>
+  <tr><td>O(n log n)</td><td>linearithmic</td><td>a good sort (merge sort)</td><td>2 × 10⁷</td></tr>
+  <tr><td>O(n²)</td><td>quadratic</td><td>all pairs: a loop inside a loop</td><td>10¹²</td></tr>
+  <tr><td>O(2ⁿ)</td><td>exponential</td><td>all subsets (backtracking)</td><td>hopeless</td></tr></table>
+  <ol class="steps"><li>Find the loops and how many times each runs, in terms of n.</li><li>Nested loops multiply; loops one after the other add (n + n² is O(n²): keep the biggest term).</li><li>Drop the constants: 3n + 5 is O(n).</li><li><b>Space</b> is counted the same way: the extra memory the algorithm allocates.</li></ol>
+  <div class="worked"><h4>Worked example</h4>A computer does roughly 10⁸ simple steps a second. With n = 100 000, an O(n) scan takes a millisecond; an O(n²) scan does 10¹⁰ steps, about 100 seconds. The patterns in the next chapters exist to turn O(n²) into O(n) or O(n log n).</div>
+  <div class="pitfall"><h4>Common mistake</h4>Multiplying every nested loop blindly. A <code>while</code> inside a <code>for</code> is not automatically O(n²): if the inner pointer only ever moves forward (as in the sliding window), it makes at most n moves in total, and the whole thing is O(n).</div>
+  <div class="try"><h4>Try it</h4>Compare the two cases: n = 3 needs 9 grid cells, n = 5 needs 25. The row only grows from 3 to 5.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> n = 3: 3 steps against 9.</p></section>
+<section data-case="in1"><p><b>This input:</b> n = 5: 5 steps against 25. n grew by 5/3, the grid by (5/3)².</p></section>
