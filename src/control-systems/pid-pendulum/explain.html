@@ -1,6 +1,6 @@
 <section data-case="pid">
   <h3>PID control of an inverted pendulum</h3>
-  <div class="look"><h4>What you are looking at</h4>A pendulum balanced upright by a motor at its pivot; plots show the angle and the motor torque split into P, I and D parts.</div>
+  <div class="look"><h4>What you are looking at</h4>Left: a pendulum balanced upright by a motor at its pivot; the orange arc is the motor torque (red when the motor is at its limit). Below it, the loop: error → P, I, D → sum → motor limit → pendulum. First plot: the angle and the torque actually applied. Second plot: what each term asks for, P (solid, reacts to the tilt now), I (dashed, the memory of past tilt), D (dotted, reacts to how fast the tilt changes), their sum (thick), and the motor limits. The readouts give each term at the cursor.</div>
   <p>An upright pendulum falls faster the more it tilts: it is unstable on its own. The controller measures the tilt and pushes back. P pushes in proportion to the tilt (a spring); D pushes against the tilt's speed (a damper — stops the rocking); I builds up while an error persists (removes a steady lean caused by a load).</p>
   <div class="eq">$$u(t) = K_p\,e(t) + K_i\int_0^t e\,d\tau + K_d\,\frac{de}{dt}, \qquad \text{upright needs } K_p > mgL$$</div>
   <ol class="steps">
@@ -9,6 +9,7 @@
     <li>A constant load leaves a tilt with PD; I removes it.</li>
     <li>If the motor saturates, the integral keeps growing (windup) and overshoots; anti-windup stops integrating while saturated.</li>
   </ol>
+  <div class="worked"><h4>Reading the terms</h4>At the start (10° tilt) P is the big term and D opposes the swing as the rod comes back. Under a load, watch P fade while I grows until I alone holds the load: at rest the error is zero, so P and D are zero, and the integral is the only term left. In the windup example the sum sits far beyond ±τmax for a long time: the motor cannot deliver it, and the integral keeps growing anyway.</div>
   <div class="worked"><h4>Worked example</h4>m = 1 kg, L = 0.5 m: mgL = 4.9 N·m/rad, so Kp must exceed 4.9. With Kp = 20 and Kd = 2 it recovers from 10° in about a second.</div>
   <div class="pitfall"><h4>Common mistake</h4>Cranking up D on a noisy sensor: the derivative amplifies noise and makes the motor chatter.</div>
   <div class="predict"><h4>Predict first</h4><p>With only P and D tuned, the pendulum still settles slightly off target under a constant disturbance. Which term removes that offset?</p><ul class="choices"><li>More P</li><li>More D</li><li data-correct>I</li><li>None can</li></ul><div class="answer">The integral keeps growing as long as an error remains, so the only steady state is zero error. P alone needs an error to produce the force that balances the disturbance; D sees only changes.</div></div>

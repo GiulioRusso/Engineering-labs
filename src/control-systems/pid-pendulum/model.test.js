@@ -18,4 +18,10 @@ export const tests = {
     const s = { ...base, th0: 30 * Math.PI / 180, tmax: 6, Ki: 80 };
     ok(simulate(s).fell != null, 'falls with windup'); ok(simulate({ ...s, aw: true }).fell == null, 'recovers with anti-windup');
   },
+  'P + I + D = commanded torque, clamped to ±τmax; I is the only term left at rest under a load'() {
+    const r = simulate({ ...base, load: 1, Ki: 40 }, 12);
+    for (let k = 0; k < r.t.length; k += 97) { const u = r.P[k] + r.I[k] + r.D[k]; near(r.tau[k], Math.max(-30, Math.min(30, u)), 1e-12, `sum at ${k}`); }
+    const e = r.t.length - 1; ok(Math.abs(r.P[e]) < 1e-3 && Math.abs(r.D[e]) < 1e-3, 'P and D vanish');
+    near(r.I[e], -1, 1e-3, 'integral holds the load (−1 N·m)');
+  },
 };

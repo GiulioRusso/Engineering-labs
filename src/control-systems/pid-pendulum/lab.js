@@ -41,8 +41,9 @@ export default {
       { id: 'noise', label: 'Sensor noise', unit: '°', k: 1 / deg, min: 0, max: 1 * deg, step: 0.01 * deg },
     ] },
   ],
-  plots: [{ id: 'th', title: 'Angle and torque', xLabel: 't', xUnit: 's', yUnit: '°', y2Unit: 'N·m' }],
-  hud: [{ id: 'th', label: 'angle' }, { id: 'tau', label: 'motor torque' }, 'sep', { id: 'chk', label: '' }],
+  plots: [{ id: 'th', title: 'Angle and torque', xLabel: 't', xUnit: 's', yUnit: '°', y2Unit: 'N·m' },
+    { id: 'terms', title: 'P, I, D and their sum (asked, before the limit)', xLabel: 't', xUnit: 's', yUnit: 'N·m' }],
+  hud: [{ id: 'th', label: 'angle' }, { id: 'tau', label: 'motor torque' }, 'sep', { id: 'P', label: 'P = −Kp·θ' }, { id: 'I', label: 'I = −Ki∫θ' }, { id: 'D', label: 'D = −Kd·θ̇' }, 'sep', { id: 'chk', label: '' }],
 
   setup(ctx) {
     const { scene, state, time, hud, plots, stage } = ctx;
@@ -82,6 +83,15 @@ export default {
         hud.set('chk', R.fell != null ? 'unstable or saturated' : `angle after ${D} s: ${(fin / deg).toFixed(2)}°`, R.fell != null ? 'bad' : Math.abs(fin) < 0.2 * deg ? 'good' : '');
         const T = [], A = [], U = []; for (let k = 0; k < R.t.length; k += 10) { T.push(R.t[k]); A.push(R.th[k] / deg); U.push(R.tau[k]); }
         plots.th.draw({ xlim: [0, D], cursor: t, series: [{ x: T, y: A, color: '--c-B', label: 'angle' }, { x: T, y: U, color: '--c-F', axis: 1, label: 'torque' }] });
+        hud.set('P', si(R.P[i], 'N·m')); hud.set('I', si(R.I[i], 'N·m')); hud.set('D', si(R.D[i], 'N·m'));
+        const Pp = [], Ip = [], Dp = [], S = []; for (let k = 0; k < R.t.length; k += 10) { Pp.push(R.P[k]); Ip.push(R.I[k]); Dp.push(R.D[k]); S.push(R.P[k] + R.I[k] + R.D[k]); }
+        // line styles as well as colours, so the terms read without colour
+        let big = 0; for (const a of [Pp, Ip, Dp, S]) for (const v of a) big = Math.max(big, Math.abs(v));
+        const lim = Math.min(1.6 * state.tmax, 1.15 * big || 1);   // zoom on the terms; the limit lines show once they matter
+        plots.terms.draw({ xlim: [0, D], cursor: t, ylim: [-lim, lim], series: [
+          { x: T, y: Pp, color: '--c-B', label: 'P (now)' }, { x: T, y: Ip, color: '--c-I', dash: [6, 3], label: 'I (past)' },
+          { x: T, y: Dp, color: '--c-v', dash: [2, 3], label: 'D (trend)' }, { x: T, y: S, color: '--ink', width: 2.2, label: 'sum u' },
+          { x: [0, D], y: [state.tmax, state.tmax], color: '--c-north', dash: [3, 3], width: 1, label: '±τmax' }, { x: [0, D], y: [-state.tmax, -state.tmax], color: '--c-north', dash: [3, 3], width: 1 }] });
       },
       theme() {
         for (const c of [rod, arc, up, floor, dist]) c.theme();
