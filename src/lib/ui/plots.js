@@ -54,8 +54,13 @@ export function createPlot(container, opts) {
     ctx.clearRect(0, 0, w, h);
     ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
 
-    const xl = d.xlim, X = (x) => m.l + (x - xl[0]) / (xl[1] - xl[0]) * pw;
+    let xl = d.xlim; const X = (x) => m.l + (x - xl[0]) / (xl[1] - xl[0]) * pw;
     const yr = [d.ylim || range(d.series, 0, xl), two ? d.y2lim || range(d.series, 1, xl) : null];
+    // equal: one unit is as long on both axes (a plan view stays round); the tighter axis is widened
+    if (d.equal) {
+      const sx = (xl[1] - xl[0]) / pw, sy = (yr[0][1] - yr[0][0]) / ph, grow = (r, h) => [(r[0] + r[1]) / 2 - h, (r[0] + r[1]) / 2 + h];
+      if (sx < sy) xl = grow(xl, sy * pw / 2); else yr[0] = grow(yr[0], sx * ph / 2);
+    }
     const Y = (v, a) => m.t + (1 - (v - yr[a][0]) / (yr[a][1] - yr[a][0])) * ph;
 
     if (d.shade) {
@@ -111,8 +116,9 @@ export function createPlot(container, opts) {
       ctx.globalAlpha = 1;
     }
     for (const mk of d.markers || []) {
-      ctx.fillStyle = cssVar(mk.color);
-      ctx.beginPath(); ctx.arc(X(mk.x), Y(mk.y, mk.axis || 0), 3.5, 0, 2 * Math.PI); ctx.fill();
+      // { x, y, color, r?, alpha?, ring? }: ring = hollow circle (a highlighted object)
+      ctx.fillStyle = ctx.strokeStyle = cssVar(mk.color); ctx.globalAlpha = mk.alpha ?? 1; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(X(mk.x), Y(mk.y, mk.axis || 0), mk.r || 3.5, 0, 2 * Math.PI); mk.ring ? ctx.stroke() : ctx.fill(); ctx.globalAlpha = 1;
     }
     ctx.restore();
     // title with coloured series names

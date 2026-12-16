@@ -306,6 +306,10 @@ Each subject is one file, `web/<subject>.html`. Generated from `catalog.json` by
 | [The range–Doppler map](web/electronic-warfare.html?lab=rd-map) | Place three targets and see the radar image, with folding in both range and velocity. | done |
 | [The PRF dilemma](web/electronic-warfare.html?lab=ambiguity) | Reported against true range and velocity: raise the PRF and one folds, lower it and the other does. | done |
 | [Moving-target indication](web/electronic-warfare.html?lab=mti) | Pulse cancellers remove the ground and reveal blind speeds. | done |
+| [Search: scan patterns](web/electronic-warfare.html?lab=scan-modes) | A frigate's turning radar, a sector on the threat axis, a fighter's elevation bars: dwell, hits, revisit and Pd, in 3D. | done |
+| [Range measurement](web/electronic-warfare.html?lab=ranging-mode) | A fire-control radar times the echo of a fighter pair in trail: range cells, gates, eclipse and folding, in 3D. | done |
+| [Velocity measurement](web/electronic-warfare.html?lab=velocity-mode) | Doppler from the radial part only: a fighter beaming into the clutter notch, a sea-skimmer at 19 kHz, CW and pulse-Doppler, blind speeds. | done |
+| [Angle measurement](web/electronic-warfare.html?lab=angle-modes) | A jinking fighter seen by sequential lobing, conical scan and monopulse: Σ and Δ beams in 3D, why a fluctuating echo spoils two of them. | done |
 | [Phased-array beamforming](web/electronic-warfare.html?lab=beamforming) | The instantaneous near field beside the far-field pattern: steering, taper, grating lobes. | done |
 | [Maxwell on a grid](web/electronic-warfare.html?lab=fdtd) | Solve E and H step by step (FDTD): walls, slits, standing waves, the Courant limit. | done |
 | [Pointing a beam](web/electronic-warfare.html?lab=pointing) | Gain is borrowed solid angle: fly a receiver through the beam and watch the link close. | done |

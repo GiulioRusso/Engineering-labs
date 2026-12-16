@@ -30,7 +30,7 @@ Only these files are meant to be opened. Each works by double-click, offline, wi
 
 | File | What it is |
 |---|---|
-| `index.html` (repository root) | the catalogue: one card per subject, search over every topic |
+| `index.html` (repository root) | the catalogue: one icon per area (Electronics, Control and robotics…), which opens on its subjects and their topics; search over every topic. Areas are listed in `tools/catalogue.mjs` (`AREAS`); a subject in no area shows under *More* |
 | `web/<subject>.html` | **one subject, all its topics**, e.g. `web/maths.html` |
 
 The address bar always holds the exact view, e.g. `web/maths.html?lab=vectors&case=dot&ex=perp&ax=1.2`.

@@ -854,6 +854,51 @@
     "group": "4 · Doppler"
    },
    {
+    "id": "scan-modes",
+    "title": "Search: scan patterns",
+    "what": "A frigate's turning radar, a sector on the threat axis, a fighter's elevation bars: dwell, hits, revisit and Pd, in 3D.",
+    "from": "modes",
+    "cases": [
+     "circular",
+     "sector",
+     "raster"
+    ],
+    "group": "5 · Radar modes"
+   },
+   {
+    "id": "ranging-mode",
+    "title": "Range measurement",
+    "what": "A fire-control radar times the echo of a fighter pair in trail: range cells, gates, eclipse and folding, in 3D.",
+    "from": "modes",
+    "cases": [
+     "ranging"
+    ],
+    "group": "5 · Radar modes"
+   },
+   {
+    "id": "velocity-mode",
+    "title": "Velocity measurement",
+    "what": "Doppler from the radial part only: a fighter beaming into the clutter notch, a sea-skimmer at 19 kHz, CW and pulse-Doppler, blind speeds.",
+    "from": "modes",
+    "cases": [
+     "cw",
+     "pd"
+    ],
+    "group": "5 · Radar modes"
+   },
+   {
+    "id": "angle-modes",
+    "title": "Angle measurement",
+    "what": "A jinking fighter seen by sequential lobing, conical scan and monopulse: Σ and Δ beams in 3D, why a fluctuating echo spoils two of them.",
+    "from": "modes",
+    "cases": [
+     "seqlobe",
+     "conscan",
+     "monopulse"
+    ],
+    "group": "5 · Radar modes"
+   },
+   {
     "id": "beamforming",
     "title": "Phased-array beamforming",
     "what": "The instantaneous near field beside the far-field pattern: steering, taper, grating lobes.",
@@ -861,7 +906,7 @@
     "cases": [
      "array"
     ],
-    "group": "5 · Antennas and beams"
+    "group": "6 · Antennas and beams"
    },
    {
     "id": "fdtd",
@@ -871,7 +916,7 @@
     "cases": [
      "fdtd"
     ],
-    "group": "5 · Antennas and beams"
+    "group": "6 · Antennas and beams"
    },
    {
     "id": "pointing",
@@ -881,7 +926,7 @@
     "cases": [
      "pointing"
     ],
-    "group": "5 · Antennas and beams"
+    "group": "6 · Antennas and beams"
    },
    {
     "id": "lobing",
@@ -891,7 +936,7 @@
     "cases": [
      "lobing"
     ],
-    "group": "5 · Antennas and beams"
+    "group": "6 · Antennas and beams"
    },
    {
     "id": "search",
@@ -901,7 +946,7 @@
     "cases": [
      "nodding"
     ],
-    "group": "5 · Antennas and beams"
+    "group": "6 · Antennas and beams"
    },
    {
     "id": "engagement",
@@ -911,7 +956,7 @@
     "cases": [
      "engage"
     ],
-    "group": "6 · Airborne radar"
+    "group": "7 · Airborne radar"
    },
    {
     "id": "ground-clutter",
@@ -921,7 +966,7 @@
     "cases": [
      "clutter"
     ],
-    "group": "6 · Airborne radar"
+    "group": "7 · Airborne radar"
    },
    {
     "id": "pulsed-radar-arch",
@@ -931,7 +976,7 @@
      "pulsed"
     ],
     "from": "systems",
-    "group": "7 · System architectures"
+    "group": "8 · System architectures"
    },
    {
     "id": "coherent-radar-arch",
@@ -941,7 +986,7 @@
      "coherent"
     ],
     "from": "systems",
-    "group": "7 · System architectures"
+    "group": "8 · System architectures"
    },
    {
     "id": "aesa-arch",
@@ -951,7 +996,7 @@
      "aesa"
     ],
     "from": "systems",
-    "group": "7 · System architectures"
+    "group": "8 · System architectures"
    },
    {
     "id": "esm-arch",
@@ -961,7 +1006,7 @@
      "esm"
     ],
     "from": "systems",
-    "group": "7 · System architectures"
+    "group": "8 · System architectures"
    },
    {
     "id": "drfm-arch",
@@ -971,7 +1016,7 @@
      "drfm"
     ],
     "from": "systems",
-    "group": "7 · System architectures"
+    "group": "8 · System architectures"
    },
    {
     "id": "receivers",
@@ -983,7 +1028,7 @@
      "digitalif",
      "homodyne"
     ],
-    "group": "8 · Receivers"
+    "group": "9 · Receivers"
    },
    {
     "id": "iq-receiver",
@@ -993,7 +1038,7 @@
     "cases": [
      "iqdemod"
     ],
-    "group": "8 · Receivers"
+    "group": "9 · Receivers"
    },
    {
     "id": "pulse-edges",
@@ -1003,7 +1048,7 @@
     "cases": [
      "edges"
     ],
-    "group": "9 · Pulse anatomy"
+    "group": "10 · Pulse anatomy"
    },
    {
     "id": "pulse-plateau",
@@ -1013,7 +1058,7 @@
     "cases": [
      "plateau"
     ],
-    "group": "9 · Pulse anatomy"
+    "group": "10 · Pulse anatomy"
    },
    {
     "id": "pulse-phase",
@@ -1023,7 +1068,7 @@
     "cases": [
      "phase"
     ],
-    "group": "9 · Pulse anatomy"
+    "group": "10 · Pulse anatomy"
    },
    {
     "id": "pulse-iq",
@@ -1033,7 +1078,7 @@
     "cases": [
      "iq"
     ],
-    "group": "9 · Pulse anatomy"
+    "group": "10 · Pulse anatomy"
    },
    {
     "id": "cause-effect",
@@ -1043,7 +1088,7 @@
     "cases": [
      "map"
     ],
-    "group": "9 · Pulse anatomy"
+    "group": "10 · Pulse anatomy"
    },
    {
     "id": "jamming",
@@ -1053,7 +1098,7 @@
     "cases": [
      "burn"
     ],
-    "group": "10 · Electronic attack"
+    "group": "11 · Electronic attack"
    },
    {
     "id": "noise-jamming",
@@ -1063,7 +1108,7 @@
     "cases": [
      "noise"
     ],
-    "group": "10 · Electronic attack"
+    "group": "11 · Electronic attack"
    },
    {
     "id": "rgpo",
@@ -1073,7 +1118,7 @@
     "cases": [
      "rgpo"
     ],
-    "group": "10 · Electronic attack"
+    "group": "11 · Electronic attack"
    },
    {
     "id": "vgpo",
@@ -1083,7 +1128,7 @@
     "cases": [
      "vgpo"
     ],
-    "group": "10 · Electronic attack"
+    "group": "11 · Electronic attack"
    },
    {
     "id": "false-targets",
@@ -1093,7 +1138,7 @@
     "cases": [
      "false"
     ],
-    "group": "10 · Electronic attack"
+    "group": "11 · Electronic attack"
    },
    {
     "id": "sidelobe-canceller",
@@ -1103,7 +1148,7 @@
     "cases": [
      "eccm"
     ],
-    "group": "10 · Electronic attack"
+    "group": "11 · Electronic attack"
    },
    {
     "id": "sei-intro",
@@ -1113,7 +1158,7 @@
     "cases": [
      "intro"
     ],
-    "group": "11 · Emitter fingerprinting"
+    "group": "12 · Emitter fingerprinting"
    },
    {
     "id": "tx-fingerprint",
@@ -1126,7 +1171,7 @@
      "amplifier",
      "txfilter"
     ],
-    "group": "11 · Emitter fingerprinting"
+    "group": "12 · Emitter fingerprinting"
    },
    {
     "id": "rx-effects",
@@ -1139,7 +1184,7 @@
      "iqimb",
      "adc"
     ],
-    "group": "11 · Emitter fingerprinting"
+    "group": "12 · Emitter fingerprinting"
    },
    {
     "id": "channel-drift",
@@ -1150,7 +1195,7 @@
      "channel",
      "drift"
     ],
-    "group": "11 · Emitter fingerprinting"
+    "group": "12 · Emitter fingerprinting"
    },
    {
     "id": "fingerprint-workbench",
@@ -1160,7 +1205,7 @@
     "cases": [
      "workbench"
     ],
-    "group": "11 · Emitter fingerprinting"
+    "group": "12 · Emitter fingerprinting"
    }
   ]
  },
