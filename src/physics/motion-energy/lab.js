@@ -78,6 +78,8 @@ export default {
     const cartLabels = [ctx.label('1'), ctx.label('2')]; carts.forEach((c, i) => c.add(cartLabels[i]));
     const vV = createVector(world, '--c-v', 'v', { radius: 0.03 }), vA = createVector(world, '--c-F', 'a', { radius: 0.03 });
     const vL = createVector(world, '--c-v', 'v₀', { radius: 0.03 });
+    // the two components of v, thinner: vₓ stays the same all flight (no drag), v_y shrinks, flips and grows
+    const vX = createVector(world, '--c-v', 'vₓ', { radius: 0.014 }), vY = createVector(world, '--c-v', 'v_y', { radius: 0.014 });
     const radius = createCurve(stage, { max: 1, width: 1.4, color: '--ink-dim', parent: world });
     const knob = createKnob(world, '--accent', 0.12);
     let k = 1, P = null, D = 1, KV = 0.1;
@@ -141,12 +143,13 @@ export default {
           ball.position.set(x * k, y * k, 0.01);
           const tr = []; for (let j = 0; j <= i; j += 4) tr.push(P.x[j] * k, P.y[j] * k, 0.002); tr.push(x * k, y * k, 0.002);
           trail.set(tr);
+          vX.set([x * k, y * k, 0.015], [vx, 0, 0], state.vectors ? Math.abs(vx) * 0.05 : 0); vY.set([x * k, y * k, 0.015], [0, vy, 0], state.vectors ? Math.abs(vy) * 0.05 : 0);
           vV.set([x * k, y * k, 0.02], [vx, vy, 0], state.vectors ? v * 0.05 : 0); vA.set([x * k, y * k, 0.02], [ax, ay, 0], state.vectors ? Math.hypot(ax, ay) * 0.08 : 0);
           const tip = [state.v0 * KV * Math.cos(state.angle), state.h0 * k + state.v0 * KV * Math.sin(state.angle), 0.03];
           vL.set([0, state.h0 * k, 0.02], [tip[0], tip[1] - state.h0 * k, 0], Math.hypot(tip[0], tip[1] - state.h0 * k)); knob.set(tip);
           for (let j = 0; j < P.t.length; j += 8) { const KE = 0.5 * m * (P.vx[j] ** 2 + P.vy[j] ** 2), PE = m * G * P.y[j]; T.push(P.t[j]); E1.push(KE); E2.push(PE); E3.push(KE + PE); S1.push(P.y[j]); }
           const E0 = E3[0], Enow = 0.5 * m * v * v + m * G * y;
-          hud.set('a', `x = ${si(x, 'm')}, y = ${si(y, 'm')}`); hud.set('b', `speed ${si(v, 'm/s')}`);
+          hud.set('a', `x = ${si(x, 'm')}, y = ${si(y, 'm')}`); hud.set('b', `speed ${si(v, 'm/s')} = √(vₓ² + v_y²), vₓ ${si(vx, 'm/s')}, v_y ${si(vy, 'm/s')}`);
           hud.set('c', state.drag ? `range ${si(P.x[P.x.length - 1], 'm')} (no drag: ${si(range(state.v0, state.angle, state.h0), 'm')})` : `range ${si(range(state.v0, state.angle, state.h0), 'm')}`);
           hud.set('d', `apex ${si(state.drag ? Math.max(...P.y) : apex(state.v0, state.angle, state.h0), 'm')}`);
           hud.set('chk', `E now / E start = ${(Enow / E0).toFixed(6)}`, !state.drag && Math.abs(Enow / E0 - 1) < 1e-6 ? 'good' : '');
@@ -180,10 +183,11 @@ export default {
           plots.energy.draw({ xlim: [0, D], cursor: t, series: [{ x: T, y: E1, color: '--c-v', label: 'total kinetic' }] });
           plots.second.draw({ xlim: [0, D], cursor: t, series: [{ x: T, y: S1, color: '--ink', label: 'total momentum' }, { x: T, y: S2, color: '--c-B', dash: [4, 3], label: 'cart 1' }, { x: T, y: E2, color: '--c-E', dash: [4, 3], label: 'cart 2' }] });
         }
+        if (kind !== 'projectile') { vX.set([0, 0, 0], [1, 0, 0], 0); vY.set([0, 0, 0], [0, 1, 0], 0); }
         if (kind !== 'collision') { vV.label.element.textContent = 'v'; vA.label.element.textContent = 'a'; }
       },
       theme() {
-        graph.theme(); path.theme(); trail.theme(); radius.theme(); vV.theme(); vA.theme(); vL.theme(); knob.theme();
+        graph.theme(); path.theme(); trail.theme(); radius.theme(); vV.theme(); vA.theme(); vL.theme(); vX.theme(); vY.theme(); knob.theme();
         ballMat.color.set(ctx.cssVar('--c-B')); carts[0].material.color.set(ctx.cssVar('--c-B')); carts[1].material.color.set(ctx.cssVar('--c-E'));
       },
     };
