@@ -1,0 +1,2 @@
+<div class="pitfall"><h4>Common mistake</h4>Deleting a tree in pre-order: the parent is freed first and its child pointers are read from freed memory.</div>
+<div class="predict"><h4>Predict first</h4><p>Post-order of root A with children B and C, where B has a left child D. Output?</p><ul class="choices"><li>A B D C</li><li data-correct>D B C A</li><li>D B A C</li><li>B D C A</li></ul><div class="answer">Both subtrees before the root, at every level: D, then B, then C, then A.</div></div>

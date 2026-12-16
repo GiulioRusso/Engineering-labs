@@ -6,6 +6,7 @@
   <ol class="steps"><li>A node computes the decision and stores it in the state.</li><li>A routing function <code>route(state) -> str</code> reads it.</li><li><code>add_conditional_edges("node", route, ["a", "b", "c"])</code>.</li><li>Each branch continues with its own edges.</li></ol>
   <div class="worked"><h4>Worked example</h4>“The app crashes when I upload a photo.” → Route(category="technical") → technical → “Tech support: please send us the error log.”</div>
   <div class="pitfall"><h4>Common mistakes</h4>Letting the model return free text and matching it with <code>if "bill" in text</code>. A structured <code>Literal</code> output cannot produce a category you did not plan for.</div>
+  <div class="predict"><h4>Predict first</h4><p>Why have the classifier return a Literal["billing", "tech", "other"] rather than free text?</p><ul class="choices"><li>It is faster</li><li data-correct>The conditional edge can then map every possible answer to a node</li><li>Models cannot write text</li><li>To save tokens only</li></ul><div class="answer">Structured output constrains the label to a known set, so the routing function never meets an unexpected string.</div></div>
   <div class="try"><h4>Try it</h4>Run the three cases and watch which branch lights up; the other two never run.</div>
 </section>
 <section data-case="in0"><p><b>A billing question:</b> The classifier picks billing; only that branch runs.</p></section>

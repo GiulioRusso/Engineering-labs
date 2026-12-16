@@ -19,6 +19,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>Loggers, application settings, hardware drivers (one serial port), caches. Many frameworks offer the same idea as “a service registered once” in a dependency-injection container.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Using singletons as hidden global variables: any code can reach them, so tests cannot replace them and dependencies become invisible. Prefer passing the object in, and keep Singleton for things that truly must be unique.</div>
+  <div class="predict"><h4>Predict first</h4><p>Two threads call getInstance() for the first time simultaneously (naive check-then-create). Possible result?</p><ul class="choices"><li>Always one instance</li><li data-correct>Two instances can be created</li><li>A deadlock</li><li>A compile error</li></ul><div class="answer">The check and the creation are separate steps: the same race as a lock variable. C++11 function-local statics are initialised thread-safely, which is the usual fix.</div></div>
   <div class="try"><h4>Try it</h4>Watch the counter in the Logger box: it keeps counting across the database and the network, because they write to the same object.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> the database asks first and causes the Logger to be built; the network asks next and gets the same one; the third write shows line [3].</p></section>
@@ -35,6 +36,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>GUI toolkits creating platform widgets, document editors creating the right document type, test code overriding a factory to return fakes, C++ <code>std::make_unique</code> wrapped in a virtual function for plug-ins.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Writing a big <code>switch (platform)</code> in the base class instead: every new platform means editing shared code. And creating a subclass just to change one product when a simple parameter would do.</div>
+  <div class="predict"><h4>Predict first</h4><p>Adding a new product type with a factory method requires changing…</p><ul class="choices"><li>every client</li><li data-correct>only a new creator subclass (or a new case in one factory)</li><li>the base product interface</li><li>nothing</li></ul><div class="answer">Clients ask the creator for a product through the base type; only the code that decides which concrete class to make knows the new type.</div></div>
   <div class="try"><h4>Try it</h4>Compare the two scenarios step by step: <code>render()</code> runs identical lines; only the overridden <code>createButton()</code> differs.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> a WindowsDialog creates a WinButton.</p></section>
@@ -52,6 +54,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>Request builders in HTTP libraries, <code>StringBuilder</code>, query builders for SQL, configuration objects in test code, Protocol Buffers message builders.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Using a builder for a class with two fields (a constructor is clearer), or letting <code>build()</code> skip validation, which brings the half-made objects back.</div>
+  <div class="predict"><h4>Predict first</h4><p>Why use a builder instead of a constructor with ten parameters?</p><ul class="choices"><li>It is faster</li><li data-correct>Each part is set by name, optional parts can be skipped, and the object is checked once when built</li><li>Constructors cannot take ten parameters</li><li>It avoids memory allocation</li></ul><div class="answer">Positional arguments are easy to swap by mistake; named builder steps read clearly and build() can validate the whole configuration.</div></div>
   <div class="try"><h4>Try it</h4>Watch the builder box fill up line by line while no Request exists; it appears only at <code>.build()</code>.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> a GET with two headers, assembled in one chained expression.</p></section>
@@ -69,6 +72,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>Wrapping a C library in a C++ class, connecting a third-party logger to your logging interface, <code>std::stack</code> adapting a <code>std::deque</code>, power plug adapters (the name comes from there).</div>
   <div class="pitfall"><h4>Common mistakes</h4>Putting business logic in the adapter; it should only translate. And adapting when you own both sides: then just change the interface.</div>
+  <div class="predict"><h4>Predict first</h4><p>The legacy probe gains a new method tomorrow. What must change in the climate app?</p><ul class="choices"><li>Every call site</li><li data-correct>Nothing: only the adapter knows the probe</li><li>The sensor interface</li><li>The probe</li></ul><div class="answer">The app depends only on the interface; the adapter is the single place that touches the probe.</div></div>
   <div class="try"><h4>Try it</h4>Compare the two scenarios: the app’s <code>show()</code> runs the same lines; in the second, one extra object does the conversion.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> a sensor that already speaks °C.</p></section>
@@ -86,6 +90,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>Stream classes (a buffered, compressed, encrypted stream is three wrappers around a file), middleware in web servers, Python’s <code>@decorator</code> functions, adding logging or caching around a service.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Depending on the concrete type of the object you hold (it is now a wrapper), and building chains so deep they are hard to debug.</div>
+  <div class="predict"><h4>Predict first</h4><p>Two decorators wrap a coffee: Milk(Sugar(Coffee)). Calling cost() runs…</p><ul class="choices"><li>only Milk</li><li data-correct>Milk, which calls Sugar, which calls Coffee, each adding its part</li><li>Coffee only</li><li>Sugar, then Milk, ignoring Coffee</li></ul><div class="answer">Each decorator has the same interface as what it wraps and forwards the call, adding behaviour on the way. Order matters when the additions are not commutative.</div></div>
   <div class="try"><h4>Try it</h4>Follow the orange arrows: the call travels down to the espresso, the returns climb back adding 0.40 and 0.10.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> espresso + milk + sugar = 2.00.</p></section>
@@ -103,6 +108,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>File systems, GUI layouts (a panel of panels of buttons), scene graphs in games, the HTML DOM, expression trees in compilers (a sum of products of numbers).</div>
   <div class="pitfall"><h4>Common mistakes</h4>Adding container-only methods (<code>add</code>) to the shared interface, so leaves must implement them uselessly; and forgetting that a cycle in the tree makes the recursion endless.</div>
+  <div class="predict"><h4>Predict first</h4><p>You ask a folder for its total size. How does it answer?</p><ul class="choices"><li>It counts only its files</li><li data-correct>It asks every child (files and sub-folders) for their size and adds them up</li><li>The client walks the tree</li><li>It stores a cached number only</li></ul><div class="answer">Leaves and composites share one interface; a composite delegates to its children recursively, so the client never distinguishes them.</div></div>
   <div class="try"><h4>Try it</h4>Watch the folder boxes fill in their totals from the bottom up as the returns arrive.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> docs = cv.pdf (120 KB) + photos (800 + 650 KB) = 1570 KB.</p></section>
@@ -120,6 +126,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>Lazy loading in ORMs, smart pointers (<code>std::shared_ptr</code> controls access and lifetime), remote proxies that send calls over a network (RPC stubs), access-control and caching proxies.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Hiding a slow operation behind an innocent-looking call: the first <code>display()</code> takes much longer than the rest, which surprises the caller.</div>
+  <div class="predict"><h4>Predict first</h4><p>A virtual proxy for a large image. When is the real image loaded?</p><ul class="choices"><li>At program start</li><li data-correct>At the first call that needs it</li><li>Never</li><li>Every call</li></ul><div class="answer">The proxy has the same interface and creates the real object lazily, on first real use; later calls are forwarded.</div></div>
   <div class="try"><h4>Try it</h4>Count the “loading from disk” lines in the output: one, however many times the photo is shown.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> displayed twice, loaded once.</p></section>
@@ -137,6 +144,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>The comparator passed to <code>std::sort</code>, payment methods at a checkout, compression algorithms, the loss function of a neural network, routing modes in map apps.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Creating strategy classes for a choice that never changes (a plain function would do), or leaking strategy-specific details into the context.</div>
+  <div class="predict"><h4>Predict first</h4><p>Switching the navigator from car to bicycle at run time requires…</p><ul class="choices"><li>recompiling</li><li data-correct>giving the context a different strategy object</li><li>subclassing the context</li><li>changing the data</li></ul><div class="answer">The context holds the strategy through an interface; swapping the object swaps the travel-time algorithm.</div></div>
   <div class="try"><h4>Try it</h4>Watch the grey “strategy” arrow move from one box to another; <code>plan()</code> runs the same lines each time.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> 6 km by car (14 min) then on foot (72 min).</p></section>
@@ -155,6 +163,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>GUI event listeners (a button notifies its click handlers), spreadsheet cells recomputing when a cell they use changes, model–view separation in MVC, publish/subscribe message buses, reactive libraries (signals, RxJS).</div>
   <div class="pitfall"><h4>Common mistakes</h4>Forgetting to unsubscribe an object that is about to be destroyed: the subject keeps a dangling pointer (in C++ a crash, in garbage-collected languages a memory leak). And relying on the order observers are called in: the pattern promises none.</div>
+  <div class="predict"><h4>Predict first</h4><p>An observer subscribes and is never unsubscribed. Long-term risk?</p><ul class="choices"><li>None</li><li data-correct>The subject keeps a reference: the observer is never freed (a leak) and keeps receiving events</li><li>The subject stops notifying</li><li>Events arrive twice</li></ul><div class="answer">The subject's list holds the observer alive. Unsubscribe when done, or use weak references.</div></div>
   <div class="try"><h4>Try it</h4>Step through <code>notify()</code>: the same line calls three different <code>update</code> methods, one per class. That is polymorphism doing the work.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> three observers subscribe, then the temperature changes twice. At 17 °C the thermostat turns the heating on; the station’s code never mentions heating.</p></section>
@@ -172,6 +181,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>Undo/redo in every editor, menu items and keyboard shortcuts bound to the same action, job queues and task schedulers, transactions and database migrations with an up and a down step.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Commands that do not store enough to undo themselves (a delete must remember what it deleted), and undo that is not the exact inverse of execute.</div>
+  <div class="predict"><h4>Predict first</h4><p>What makes undo easy with the Command pattern?</p><ul class="choices"><li>Commands are fast</li><li data-correct>Each command object stores what it did, so it can reverse itself</li><li>The receiver keeps a history automatically</li><li>It is not possible</li></ul><div class="answer">A command is an object, so it can be kept on a stack with the data needed for undo(); the invoker just pops and calls it.</div></div>
   <div class="try"><h4>Try it</h4>Watch the history arrows from the editor appear on run and disappear on undo, like a stack.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> type “Hello”, “, world”, “!”, then undo the last.</p></section>
@@ -189,6 +199,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>Network connections (closed, listening, established), game characters (idle, running, jumping), order workflows (placed, paid, shipped), UI tools in a drawing program, any finite-state machine.</div>
   <div class="pitfall"><h4>Common mistakes</h4>States that need lots of data from the context, or transitions scattered so widely that the overall state diagram is no longer visible anywhere. Draw the diagram first.</div>
+  <div class="predict"><h4>Predict first</h4><p>Adding a new state to a State-pattern machine means…</p><ul class="choices"><li>editing every if/else chain in the context</li><li data-correct>adding one class and the transitions that lead to it</li><li>changing the client</li><li>rewriting all states</li></ul><div class="answer">Behaviour lives in state objects; the context delegates to the current one. Only the states that transition into the new one change.</div></div>
   <div class="try"><h4>Try it</h4>Watch the “state” arrow from the turnstile jump between Locked and Unlocked; the turnstile’s own methods never test anything.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> coin (unlock), push (lock again).</p></section>
@@ -206,6 +217,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>Framework base classes (a test case’s <code>setUp</code>, test, <code>tearDown</code>), game loops (<code>update</code>, <code>draw</code>), parsers with overridable callbacks, <code>std::streambuf</code> overflow hooks.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Letting subclasses override the template method itself, which breaks the guaranteed order, and long chains of inheritance where nobody can tell which step runs where. Strategy is the alternative based on composition.</div>
+  <div class="predict"><h4>Predict first</h4><p>In the template method, who decides the order of the steps?</p><ul class="choices"><li>Each subclass</li><li data-correct>The base class's template method; subclasses fill in the steps</li><li>The client</li><li>The compiler</li></ul><div class="answer">The skeleton is fixed in the base class (often non-overridable); subclasses override only the hook steps. "Don't call us, we'll call you."</div></div>
   <div class="try"><h4>Try it</h4>In CSV, <code>footer()</code> runs the base class’s empty hook; in JSON, the override closes the bracket.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> three rows exported as CSV.</p></section>
@@ -223,6 +235,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>Event bubbling in the browser DOM (a click goes to the button, then its parents), middleware pipelines, exception handlers searched outward through the call stack, logging levels.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Requests that fall off the end unhandled, with nobody noticing; put a catch-all at the end. And long chains that make it hard to see who handled what.</div>
+  <div class="predict"><h4>Predict first</h4><p>No handler in the chain can deal with a request. What happens?</p><ul class="choices"><li>The first handler handles it anyway</li><li data-correct>It falls off the end of the chain, unless a final default handler catches it</li><li>An exception always</li><li>The chain loops</li></ul><div class="answer">Each handler either handles or passes on; the end of the chain needs a deliberate default, otherwise the request is silently dropped.</div></div>
   <div class="try"><h4>Try it</h4>Count how far each ticket travels before someone takes it: one hop, two, three.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> a question (bot), a double charge (agent) and a crash (engineer).</p></section>

@@ -6,6 +6,7 @@
   <ol class="steps"><li><code>store = InMemoryStore()</code> (a database-backed store in production).</li><li>Tools with <code>runtime: ToolRuntime</code> call <code>runtime.store.put(ns, key, value)</code> and <code>runtime.store.search(ns)</code>.</li><li><code>create_agent(..., tools=[...], store=store)</code>.</li></ol>
   <div class="worked"><h4>Worked example</h4>Conversation 1 saves “Vegetarian” and “Allergic to nuts”. Conversation 2 asks about pesto → recall → “Vegetarian; Allergic to nuts” → “Better not: classic pesto contains pine nuts.”</div>
   <div class="pitfall"><h4>Common mistakes</h4>Saving everything. A store full of trivia costs tokens on every recall and buries the facts that matter. The docstring should say what deserves saving.</div>
+  <div class="predict"><h4>Predict first</h4><p>A memory written to the store in thread A. In a new thread B for the same user…</p><ul class="choices"><li>it is lost</li><li data-correct>it can be read, because the store lives outside threads</li><li>only its first line survives</li><li>it is copied into the messages automatically</li></ul><div class="answer">Threads hold one conversation; the store is a separate database keyed by namespace. The agent sees it only through the tools that read it.</div></div>
   <div class="try"><h4>Try it</h4>Open <code>store → data</code> after the first conversation: the facts sit there, outside any message list.</div>
 </section>
 <section data-case="in0"><p><b>Dinner idea:</b> A new conversation; the agent recalls the stored facts before suggesting.</p></section>

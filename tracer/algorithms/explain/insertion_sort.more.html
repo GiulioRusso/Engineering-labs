@@ -1,0 +1,3 @@
+<ol class="steps"><li>The prefix a[0..i−1] is sorted.</li><li>Pull out key = a[i].</li><li>Shift every larger element of the prefix one cell right.</li><li>Drop key into the hole: the prefix a[0..i] is sorted.</li></ol>
+<div class="pitfall"><h4>Common mistake</h4>Thinking it is always slow. On nearly sorted input each key moves only a few cells: O(n + inversions), which is why real sorts switch to it for small or nearly sorted runs.</div>
+<div class="predict"><h4>Predict first</h4><p>Insertion sort on an array already sorted. How many shifts?</p><ul class="choices"><li>n²/2</li><li>n</li><li data-correct>0</li><li>n log n</li></ul><div class="answer">Every key is already larger than the prefix: one comparison each, no shifts, O(n) total.</div></div>

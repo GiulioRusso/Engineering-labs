@@ -6,6 +6,7 @@
   <ol class="steps"><li>Define <code>Context</code> (a dataclass) and pass <code>context_schema=Context</code>.</li><li>Add <code>runtime: ToolRuntime[Context]</code> to a tool; read <code>runtime.context</code>.</li><li>Call <code>agent.invoke(input, context=Context(...))</code>.</li></ol>
   <div class="worked"><h4>Worked example</h4>User u2 asks “Where are my orders?” → <code>my_orders()</code> with no arguments → <code>runtime.context.user_id</code> = "u2" → kettle and mug.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Adding <code>user_id: str</code> as a normal tool argument. The model would fill it in from the conversation, and a user could simply type someone else's id.</div>
+  <div class="predict"><h4>Predict first</h4><p>The user's id is passed as runtime context, not in the prompt. Can the model change which id the tool sees?</p><ul class="choices"><li>Yes, by asking</li><li data-correct>No: the tool reads it from the runtime, outside the model's arguments</li><li>Only with a system prompt</li><li>Yes, if it guesses it</li></ul><div class="answer">The model writes only the tool arguments in the schema. The ToolRuntime parameter is injected by LangChain and hidden from the model.</div></div>
   <div class="try"><h4>Try it</h4>At line 3, open <code>my_orders → args</code>: empty. The runtime parameter is invisible to the model.</div>
 </section>
 <section data-case="in0"><p><b>User u1:</b> The same question and code; the context says who is asking.</p></section>

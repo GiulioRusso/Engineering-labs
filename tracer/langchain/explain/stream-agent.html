@@ -6,6 +6,7 @@
   <ol class="steps"><li><code>for chunk in agent.stream(input, stream_mode="updates"):</code></li><li>Each chunk is <code>{node_name: update}</code>; the update holds what that node added.</li><li>Other modes: <code>"values"</code> (whole state each step), <code>"messages"</code> (tokens of every model call), or a list of modes.</li></ol>
   <div class="worked"><h4>Worked example</h4>“Is it warmer in Rome or Oslo?” gives [model] with two tool calls, then [tools] Rome, [tools] Oslo, then [model] with the answer. Four lines, four updates.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Expecting the full history in each update. With "updates" you get only the new messages; use stream_mode="values" for the whole state.</div>
+  <div class="predict"><h4>Predict first</h4><p>With stream_mode="updates", what does each item contain?</p><ul class="choices"><li>The whole state</li><li data-correct>Only what the node that just ran changed</li><li>Only tokens</li><li>The final answer</li></ul><div class="answer">Updates are per node and contain only the new messages or keys; stream_mode="values" yields the full state after each step instead.</div></div>
   <div class="try"><h4>Try it</h4>Count the printed lines: one per node update. A UI would turn each line into a progress message.</div>
 </section>
 <section data-case="in0"><p><b>Compare two cities:</b> Model (2 calls), tools (each result as it is ready), model (answer): one printed line per update.</p></section>

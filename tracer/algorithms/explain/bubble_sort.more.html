@@ -1,0 +1,2 @@
+<div class="pitfall"><h4>Common mistake</h4>Forgetting the swapped flag (no early exit) or re-scanning the sorted tail each pass. Both make the best case O(n²) instead of O(n).</div>
+<div class="predict"><h4>Predict first</h4><p>After the first pass of bubble sort, which element is guaranteed in its final place?</p><ul class="choices"><li>The smallest</li><li data-correct>The largest, at the end</li><li>The middle one</li><li>None</li></ul><div class="answer">Each comparison carries the larger value forward, so the maximum is carried all the way to the last cell.</div></div>

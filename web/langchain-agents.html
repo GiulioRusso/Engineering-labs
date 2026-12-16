@@ -15,6 +15,7 @@
   <ol class="steps"><li>Build the model: <code>init_chat_model("provider:model")</code>.</li><li>Build the list: a <code>SystemMessage</code> for the rules, then <code>HumanMessage</code>s and <code>AIMessage</code>s in order.</li><li><code>model.invoke(messages)</code> returns an <code>AIMessage</code>: <code>.content</code>, <code>.response_metadata</code>, <code>.usage_metadata</code>.</li><li>Append the reply and the next question, invoke again.</li></ol>
   <div class="worked"><h4>Worked example</h4>With a 7-token system message, a first call of about 25 input tokens and a second of about 45: the second carries the first question and answer again. After 20 turns, each call carries all 40 previous messages.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Expecting the model to remember an earlier <code>invoke</code>. Two separate calls with one message each are two strangers: “And how many people live there?” alone has no answer.</div>
+  <div class="predict"><h4>Predict first</h4><p>You call model.invoke("What is my name?") right after telling it your name in a previous invoke. It answers…</p><ul class="choices"><li>with your name</li><li data-correct>that it does not know: each call starts empty</li><li>with an error</li><li>with the previous answer</li></ul><div class="answer">The model keeps no state between calls. Only the messages in this request exist for it; to continue a conversation you resend the history.</div></div>
   <div class="try"><h4>Try it</h4>Switch to “a persona”: the same code and questions, only the system message changed. Then watch usage_metadata grow between the two calls.</div>
 </section>
 <section data-case="in0"><p><b>Concise assistant:</b> Two questions; the second ("there") only makes sense because the first exchange is resent with it.</p></section>
@@ -29,6 +30,7 @@
   <ol class="steps"><li><code>ChatPromptTemplate.from_messages([("system", ...), ("human", "{text}")])</code>.</li><li><code>prompt | model | StrOutputParser()</code> builds a <code>RunnableSequence</code>.</li><li><code>chain.invoke(dict)</code>: dict → messages → AIMessage → str.</li></ol>
   <div class="worked"><h4>Worked example</h4><code>{"source": "English", "target": "Italian", "text": "Good morning, how are you?"}</code> → system “You translate English into Italian…”, human “Good morning…” → “Buongiorno, come stai?”.</div>
   <div class="pitfall"><h4>Common mistakes</h4>A literal brace in a template, such as a JSON example: <code>{"answer": 1}</code> is read as a placeholder. Write it as <code>{{"answer": 1}}</code>.</div>
+  <div class="predict"><h4>Predict first</h4><p>prompt | model | parser is invoked with a dict. What reaches the model?</p><ul class="choices"><li>the dict</li><li data-correct>the filled-in messages from the template</li><li>the parser</li><li>a string of the dict</li></ul><div class="answer">Each Runnable passes its output to the next: the template turns the dict into messages, the model returns an AIMessage, the parser turns that into a string.</div></div>
   <div class="try"><h4>Try it</h4>Step through line 8 and watch the call stack: the chain is one call, but its three steps run one after the other, each output feeding the next.</div>
 </section>
 <section data-case="in0"><p><b>Into Italian:</b> One template, filled with Italian.</p></section>
@@ -43,6 +45,7 @@
   <ol class="steps"><li>Build each branch: a chain, or a function wrapped in <code>RunnableLambda</code>.</li><li><code>RunnableParallel(a=..., b=...)</code>, or a dict literal inside a chain.</li><li><code>invoke</code> runs the branches concurrently and returns <code>{"a": ..., "b": ...}</code>.</li><li><code>batch([...])</code> runs the whole runnable on many inputs in parallel.</li></ol>
   <div class="worked"><h4>Worked example</h4>Two model calls of about 0.6 s each and a lambda of a microsecond: in sequence about 1.2 s, in parallel about 0.6 s.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Passing a branch the wrong shape: every branch gets the same input, here the dict <code>{"text": ...}</code>, so the lambda must read <code>d["text"]</code>, not take a string.</div>
+  <div class="predict"><h4>Predict first</h4><p>RunnableParallel({"a": r1, "b": r2}).invoke(x) returns…</p><ul class="choices"><li>the output of r2</li><li data-correct>{"a": r1(x), "b": r2(x)}</li><li>a list [r1(x), r2(x)]</li><li>r2(r1(x))</li></ul><div class="answer">Both branches receive the same input and the results are collected under their keys.</div></div>
   <div class="try"><h4>Try it</h4>Step through line 7: three branches light up together; the dict appears only when the last one is done.</div>
 </section>
 <section data-case="in0"><p><b>A news line:</b> Two model calls and one Python function, run side by side.</p></section>
@@ -56,6 +59,7 @@
   <ol class="steps"><li>Describe the data: a Pydantic class whose docstring and field descriptions explain each field to the model.</li><li>Make optional what may be missing: <code>str | None = None</code>.</li><li><code>model.with_structured_output(Schema).invoke(text)</code> returns a <code>Schema</code> instance.</li></ol>
   <div class="worked"><h4>Worked example</h4>“Grace Hopper called about the compiler.” → <code>Contact(name='Grace Hopper', email=None, company=None)</code>.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Making every field required. Asked for an email that is not in the text, the model will often invent a plausible one. Optional fields with a default let it say “not found”.</div>
+  <div class="predict"><h4>Predict first</h4><p>with_structured_output(Schema) and the model returns a field of the wrong type. What happens?</p><ul class="choices"><li>It is silently converted</li><li data-correct>Validation fails with an error</li><li>The field is dropped</li><li>The model retries by itself forever</li></ul><div class="answer">The arguments are validated against the schema; a mismatch raises a validation error (which you can catch, or ask for include_raw to inspect).</div></div>
   <div class="try"><h4>Try it</h4>Open <code>extractor → first → kwargs → tools</code> at line 4: that JSON schema, built from your class, is all the model sees.</div>
 </section>
 <section data-case="in0"><p><b>Everything present:</b> All three fields are in the text.</p></section>
@@ -69,6 +73,7 @@
   <ol class="steps"><li>Type every argument; use <code>Literal[...]</code> for a fixed set of values and defaults for optional ones.</li><li>Write the docstring for the model: what the tool does, when to use it, what each argument means.</li><li>Inspect <code>tool.name</code>, <code>tool.description</code>, <code>tool.args</code>.</li><li>Test with <code>tool.invoke({...})</code> before an agent ever sees it.</li></ol>
   <div class="worked"><h4>Worked example</h4><code>{"city": "Oslo", "unit": "fahrenheit"}</code> → 9 °C → round(9 × 9/5 + 32) = 48 → “Oslo: 48°F, clear sky”.</div>
   <div class="pitfall"><h4>Common mistakes</h4>A vague docstring like “weather tool”. The model picks tools by their description. If two tools sound alike, or one says nothing about its arguments, it will guess.</div>
+  <div class="predict"><h4>Predict first</h4><p>Which part of a @tool does the model actually see?</p><ul class="choices"><li>The function body</li><li data-correct>Its name, description (docstring) and argument schema</li><li>Its return value only</li><li>Nothing until it is called</li></ul><div class="answer">The model never sees your code. It chooses tools from their names and descriptions, so a vague docstring leads to wrong or missing calls.</div></div>
   <div class="try"><h4>Try it</h4>Switch to “invalid argument”: validation stops the call before line 3. Your function never sees bad input.</div>
 </section>
 <section data-case="in0"><p><b>Defaults:</b> Only the required argument: unit takes its default.</p></section>
@@ -83,6 +88,7 @@
   <ol class="steps"><li><code>bind_tools</code> attaches the tool schemas to every request.</li><li><code>invoke(messages)</code> returns an <code>AIMessage</code> whose <code>tool_calls</code> lists the requested calls.</li><li>For each call, <code>tool.invoke(call)</code> runs your function and returns a <code>ToolMessage</code> with the same <code>tool_call_id</code>.</li><li>Append everything and invoke again, until <code>tool_calls</code> is empty.</li></ol>
   <div class="worked"><h4>Worked example</h4>“What is 12 times 7, plus 5?” takes three model calls: multiply(12, 7); then, having seen “84”, add(84, 5); then the answer in words. Human, AI, Tool, AI, Tool, AI: six messages, and each request resends all the earlier ones.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Forgetting to append the <code>AIMessage</code> before the tool results: the API rejects a tool result that answers no request. And a loop with no limit: real agents cap the number of rounds.</div>
+  <div class="predict"><h4>Predict first</h4><p>"What is 12 × 7, plus 5?" with multiply and add tools. How many model calls?</p><ul class="choices"><li>1</li><li>2</li><li data-correct>3</li><li>5</li></ul><div class="answer">Call 1 asks for multiply(12, 7); call 2, having seen 84, asks for add(84, 5); call 3 answers in words. The loop ends when a reply has no tool_calls.</div></div>
   <div class="try"><h4>Try it</h4>Switch to “two calls at once”: one AIMessage carries two tool calls, the inner <code>for</code> runs twice, and both results go back in a single request.</div>
 </section>
 <section data-case="in0"><p><b>One tool call:</b> The model asks for multiply(12, 7), reads “84” and answers. Two model calls, one tool run.</p></section>
@@ -98,6 +104,7 @@
   <ol class="steps"><li>Define the tools.</li><li><code>agent = create_agent(model="provider:model", tools=[...], system_prompt="...")</code>.</li><li><code>agent.invoke({"messages": [{"role": "user", "content": ...}]})</code>.</li><li>Read <code>result["messages"][-1]</code>.</li></ol>
   <div class="worked"><h4>Worked example</h4>“Weather and local time in Tokyo?”: model (2 calls) → tools (get_weather, get_time) → model (answer) → END. The state ends with 5 messages: Human, AI, Tool, Tool, AI.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Looking for the system prompt in <code>result["messages"]</code>. It is added at every model call and never stored in the state.</div>
+  <div class="predict"><h4>Predict first</h4><p>After the model node returns a reply with no tool calls, the graph goes to…</p><ul class="choices"><li>the tools node</li><li data-correct>END</li><li>the model again</li><li>the first node</li></ul><div class="answer">The conditional edge after the model checks for tool calls: some → tools, none → END. The last AIMessage is the answer.</div></div>
   <div class="try"><h4>Try it</h4>Compare “one tool” and “no tool”: the same graph, different paths through it. The model's reply alone decides the route.</div>
 </section>
 <section data-case="in0"><p><b>One tool:</b> One tool call, then the answer: the graph goes model → tools → model → END.</p></section>
@@ -112,6 +119,7 @@
   <ol class="steps"><li><code>for chunk in model.stream(input):</code> the request is the same, the reply arrives in pieces.</li><li>Show <code>chunk.text</code> as it comes.</li><li>Accumulate: <code>full = chunk if full is None else full + chunk</code>.</li><li>Use <code>full</code> as the final AIMessage.</li></ol>
   <div class="worked"><h4>Worked example</h4>The haiku arrives in 11 chunks. The first comes after about 0.3 s, the last after about 1.2 s. With invoke, nothing would show for the whole 1.2 s.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Joining <code>chunk.content</code> as strings. With Claude, content is a list of blocks; use <code>.text</code>, which works for every provider.</div>
+  <div class="predict"><h4>Predict first</h4><p>You add up all the AIMessageChunks of a stream. The result is…</p><ul class="choices"><li>only the last chunk</li><li data-correct>the complete message, as invoke would have returned</li><li>a list of strings</li><li>twice the text</li></ul><div class="answer">Chunks support +: concatenating them rebuilds the full message, including usage metadata.</div></div>
   <div class="try"><h4>Try it</h4>Watch <code>full.usage_metadata</code> at the last step: input tokens come in the first chunk, output tokens in the last.</div>
 </section>
 <section data-case="in0"><p><b>A haiku:</b> Eleven chunks; the bars show where each one ended.</p></section>
@@ -125,6 +133,7 @@
   <ol class="steps"><li><code>for chunk in agent.stream(input, stream_mode="updates"):</code></li><li>Each chunk is <code>{node_name: update}</code>; the update holds what that node added.</li><li>Other modes: <code>"values"</code> (whole state each step), <code>"messages"</code> (tokens of every model call), or a list of modes.</li></ol>
   <div class="worked"><h4>Worked example</h4>“Is it warmer in Rome or Oslo?” gives [model] with two tool calls, then [tools] Rome, [tools] Oslo, then [model] with the answer. Four lines, four updates.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Expecting the full history in each update. With "updates" you get only the new messages; use stream_mode="values" for the whole state.</div>
+  <div class="predict"><h4>Predict first</h4><p>With stream_mode="updates", what does each item contain?</p><ul class="choices"><li>The whole state</li><li data-correct>Only what the node that just ran changed</li><li>Only tokens</li><li>The final answer</li></ul><div class="answer">Updates are per node and contain only the new messages or keys; stream_mode="values" yields the full state after each step instead.</div></div>
   <div class="try"><h4>Try it</h4>Count the printed lines: one per node update. A UI would turn each line into a progress message.</div>
 </section>
 <section data-case="in0"><p><b>Compare two cities:</b> Model (2 calls), tools (each result as it is ready), model (answer): one printed line per update.</p></section>
@@ -138,6 +147,7 @@
   <ol class="steps"><li>Validate inside the tool.</li><li>On failure, return <code>"Error: ... Valid values: ..."</code> rather than raising.</li><li>Raise only for failures no model can fix (credentials, a bug), where stopping is right.</li></ol>
   <div class="worked"><h4>Worked example</h4><code>get_weather("Rome, Italy")</code> → “Error: unknown city 'Rome, Italy'. Known: Rome, Oslo” → <code>get_weather("Rome")</code> → “24°C, sunny”. One extra model call.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Returning an empty string or “None” on failure. The model cannot tell “no data” from “wrong input” and may make up an answer.</div>
+  <div class="predict"><h4>Predict first</h4><p>A tool returns "Error: date must be YYYY-MM-DD" instead of raising. The agent…</p><ul class="choices"><li>crashes</li><li data-correct>usually calls the tool again with corrected arguments</li><li>ignores the tool forever</li><li>returns the error to the user verbatim, always</li></ul><div class="answer">The error becomes a ToolMessage the model reads like any result; a clear message lets it fix the input. A raised exception would stop the run unless handled.</div></div>
   <div class="try"><h4>Try it</h4>Open the ToolMessage after the first call: an error is just content. The agent needed no special code for it.</div>
 </section>
 <section data-case="in0"><p><b>Self-correction:</b> The first call fails, the model reads the error and retries with "Rome".</p></section>
@@ -151,6 +161,7 @@
   <ol class="steps"><li>Describe the answer as a Pydantic class.</li><li><code>create_agent(..., response_format=ToolStrategy(Schema))</code>, or just <code>Schema</code> to let LangChain pick a strategy.</li><li>Read <code>result["structured_response"]</code>.</li></ol>
   <div class="worked"><h4>Worked example</h4>“Should I pack a jacket for Oslo?” → get_weather("Oslo") → “9°C, light rain” → Forecast(city='Oslo', temperature_c=9.0, advice='Yes: bring a waterproof jacket.').</div>
   <div class="pitfall"><h4>Common mistakes</h4>Parsing the last message's text with regular expressions. Wording changes from run to run; a schema does not.</div>
+  <div class="predict"><h4>Predict first</h4><p>With response_format=Schema, can the agent still call its tools?</p><ul class="choices"><li>No, only structured output</li><li data-correct>Yes: only the final answer is constrained to the schema</li><li>Only one tool</li><li>Only if the schema allows it</li></ul><div class="answer">The loop runs as usual; the last step produces the structured response, returned in result["structured_response"].</div></div>
   <div class="try"><h4>Try it</h4>Open the final state: <code>messages</code> keeps the whole story, <code>structured_response</code> holds the result.</div>
 </section>
 <section data-case="in0"><p><b>Oslo:</b> Tool first, then the final answer as a Forecast.</p></section>
@@ -164,6 +175,7 @@
   <ol class="steps"><li>Define <code>Context</code> (a dataclass) and pass <code>context_schema=Context</code>.</li><li>Add <code>runtime: ToolRuntime[Context]</code> to a tool; read <code>runtime.context</code>.</li><li>Call <code>agent.invoke(input, context=Context(...))</code>.</li></ol>
   <div class="worked"><h4>Worked example</h4>User u2 asks “Where are my orders?” → <code>my_orders()</code> with no arguments → <code>runtime.context.user_id</code> = "u2" → kettle and mug.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Adding <code>user_id: str</code> as a normal tool argument. The model would fill it in from the conversation, and a user could simply type someone else's id.</div>
+  <div class="predict"><h4>Predict first</h4><p>The user's id is passed as runtime context, not in the prompt. Can the model change which id the tool sees?</p><ul class="choices"><li>Yes, by asking</li><li data-correct>No: the tool reads it from the runtime, outside the model's arguments</li><li>Only with a system prompt</li><li>Yes, if it guesses it</li></ul><div class="answer">The model writes only the tool arguments in the schema. The ToolRuntime parameter is injected by LangChain and hidden from the model.</div></div>
   <div class="try"><h4>Try it</h4>At line 3, open <code>my_orders → args</code>: empty. The runtime parameter is invisible to the model.</div>
 </section>
 <section data-case="in0"><p><b>User u1:</b> The same question and code; the context says who is asking.</p></section>
@@ -177,6 +189,7 @@
   <ol class="steps"><li><code>create_agent(..., checkpointer=InMemorySaver())</code>.</li><li>Pass <code>{"configurable": {"thread_id": "..."}}</code> as the config of every call.</li><li>Same thread: the conversation continues. New thread: a fresh start.</li><li>In production, use a persistent saver (SQLite, Postgres); <code>InMemorySaver</code> forgets on restart.</li></ol>
   <div class="worked"><h4>Worked example</h4>Thread "alice": call 1 stores 2 messages; call 2 loads them, adds the question and gets the answer: 4 messages. Thread "bob": 2 messages, and no idea about sailing.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Forgetting the config: with a checkpointer and no <code>thread_id</code>, LangGraph raises an error. Reusing one fixed thread_id for every user is worse: they would all share one conversation.</div>
+  <div class="predict"><h4>Predict first</h4><p>Two invokes with the same thread_id, the second sending only the new question. The model sees…</p><ul class="choices"><li>only the new question</li><li data-correct>the whole saved conversation plus the new question</li><li>a summary</li><li>nothing</li></ul><div class="answer">The checkpointer loads the state saved under the thread and appends the new message. A different thread_id starts from empty.</div></div>
   <div class="try"><h4>Try it</h4>Switch to “another thread” and open <code>saver → storage</code> at the end: two keys, two separate memories in one checkpointer.</div>
 </section>
 <section data-case="in0"><p><b>Same thread:</b> The second call names the same thread: the agent loads the first exchange and answers.</p></section>
@@ -190,6 +203,7 @@
   <ol class="steps"><li>Pick a budget: <code>max_tokens</code> with a <code>token_counter</code>, either the model (real tokens) or <code>len</code> (messages).</li><li><code>strategy="last"</code>, <code>include_system=True</code>, <code>start_on="human"</code>.</li><li>Send <code>kept + [new_message]</code>.</li></ol>
   <div class="worked"><h4>Worked example</h4>Budget 5 messages: system + [Human “I live in Lisbon.”, AI, Human “I have a dog called Rex.”, AI]. The name was in the dropped turn, so the model can name the city but not Bob.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Trimming by count alone when messages vary wildly in size: one pasted document can be longer than fifty short turns. Count tokens with the model as token_counter.</div>
+  <div class="predict"><h4>Predict first</h4><p>trim_messages cuts the history to a token budget. Which messages does it keep by default here?</p><ul class="choices"><li>The oldest</li><li data-correct>The system message and the most recent turns, starting on a human message</li><li>Random ones</li><li>Only tool results</li></ul><div class="answer">Recent context matters most; the system message carries the instructions. It also never leaves a tool result without the call that asked for it.</div></div>
   <div class="try"><h4>Try it</h4>Compare the three cases: the same question, three budgets, three degrees of memory.</div>
 </section>
 <section data-case="in0"><p><b>Room for everything:</b> The budget fits the whole history: nothing is lost.</p></section>
@@ -204,6 +218,7 @@
   <ol class="steps"><li><code>store = InMemoryStore()</code> (a database-backed store in production).</li><li>Tools with <code>runtime: ToolRuntime</code> call <code>runtime.store.put(ns, key, value)</code> and <code>runtime.store.search(ns)</code>.</li><li><code>create_agent(..., tools=[...], store=store)</code>.</li></ol>
   <div class="worked"><h4>Worked example</h4>Conversation 1 saves “Vegetarian” and “Allergic to nuts”. Conversation 2 asks about pesto → recall → “Vegetarian; Allergic to nuts” → “Better not: classic pesto contains pine nuts.”</div>
   <div class="pitfall"><h4>Common mistakes</h4>Saving everything. A store full of trivia costs tokens on every recall and buries the facts that matter. The docstring should say what deserves saving.</div>
+  <div class="predict"><h4>Predict first</h4><p>A memory written to the store in thread A. In a new thread B for the same user…</p><ul class="choices"><li>it is lost</li><li data-correct>it can be read, because the store lives outside threads</li><li>only its first line survives</li><li>it is copied into the messages automatically</li></ul><div class="answer">Threads hold one conversation; the store is a separate database keyed by namespace. The agent sees it only through the tools that read it.</div></div>
   <div class="try"><h4>Try it</h4>Open <code>store → data</code> after the first conversation: the facts sit there, outside any message list.</div>
 </section>
 <section data-case="in0"><p><b>Dinner idea:</b> A new conversation; the agent recalls the stored facts before suggesting.</p></section>
@@ -217,6 +232,7 @@
   <ol class="steps"><li>Index once: <code>split_documents</code> → <code>vector_store.add_documents</code> (embeds every chunk).</li><li>Per question: <code>similarity_search_with_score(question, k)</code>.</li><li>Put the chunks in the prompt, with an instruction to stay within them.</li><li>Generate the answer.</li></ol>
   <div class="worked"><h4>Worked example</h4>“Can I expense dinner on a business trip?” → Expenses chunk 0.79, Vacation 0.38 → “Meals on business trips are covered up to 40 EUR per day.”</div>
   <div class="pitfall"><h4>Common mistakes</h4>Trusting the top hit blindly. Search always returns k results; with low scores, the best match can still be irrelevant. Check the scores, and tell the model it may say “not found”.</div>
+  <div class="predict"><h4>Predict first</h4><p>The question is about a topic no document covers. similarity_search with k = 3 returns…</p><ul class="choices"><li>nothing</li><li data-correct>three chunks anyway, with low scores</li><li>an error</li><li>the whole corpus</li></ul><div class="answer">A nearest-neighbour search always returns k results. Check the scores, and let the model say "not found" when they are low.</div></div>
   <div class="try"><h4>Try it</h4>Run “not in the handbook”: look at the scores at line 8, then at how the model answers.</div>
 </section>
 <section data-case="in0"><p><b>Vacation:</b> The right chunk scores far above the rest.</p></section>
@@ -231,6 +247,7 @@
   <ol class="steps"><li>Wrap <code>vector_store.similarity_search</code> in a <code>@tool</code> with a clear docstring.</li><li>Give it to <code>create_agent</code>, with a system prompt that asks it to search before answering.</li><li>The model writes the queries; the ToolMessages carry the chunks.</li></ol>
   <div class="worked"><h4>Worked example</h4>“Can I work from home on Tuesday and expense my lunch?” → search("remote work days") + search("meal expenses") → two chunks each → one answer covering both policies.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Returning whole documents from the tool. Each result goes into the context of every later model call; keep k small and the chunks short.</div>
+  <div class="predict"><h4>Predict first</h4><p>A user says "thanks!". The agentic RAG version…</p><ul class="choices"><li>always searches</li><li data-correct>can answer without searching</li><li>crashes</li><li>searches twice</li></ul><div class="answer">Search is a tool the model may or may not call. The fixed pipeline would embed and search "thanks!" every time.</div></div>
   <div class="try"><h4>Try it</h4>Compare the two cases: the agent searches twice for the two-part question and not at all for the greeting.</div>
 </section>
 <section data-case="in0"><p><b>Two topics, two searches:</b> One question, two policies: the model writes two focused queries, which retrieve better than the whole question would.</p></section>
@@ -244,6 +261,7 @@
   <ol class="steps"><li>Declare the state: a <code>TypedDict</code>, with reducers where updates should accumulate.</li><li>Write nodes: <code>def node(state) -> dict</code>, returning only what changes.</li><li><code>builder.add_node</code>, <code>add_edge(START, ...)</code>, …, <code>add_edge(..., END)</code>.</li><li><code>graph = builder.compile()</code>, then <code>graph.invoke(initial_state)</code>.</li></ol>
   <div class="worked"><h4>Worked example</h4>"  Hello LangGraph World  " → clean: text "hello langgraph world", log + ["clean"] → count: words 3, log + ["count"] → <code>{'text': 'hello langgraph world', 'words': 3, 'log': ['input', 'clean', 'count']}</code>.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Returning the whole state from a node with a list reducer: <code>{"log": state["log"] + ["x"]}</code> is appended AGAIN by operator.add, duplicating the log. Return only the new items.</div>
+  <div class="predict"><h4>Predict first</h4><p>A state key declared Annotated[list, operator.add]. Two nodes each return ["x"] for it. The key ends up as…</p><ul class="choices"><li>["x"]</li><li data-correct>["x", "x"]</li><li>an error</li><li>"xx"</li></ul><div class="answer">The reducer decides how updates merge: operator.add concatenates lists. Without a reducer the second update would replace the first.</div></div>
   <div class="try"><h4>Try it</h4>Watch <code>state</code> between nodes: text is replaced, log only ever grows.</div>
 </section>
 <section data-case="in0"><p><b>Messy text:</b> Two nodes in a row: text is overwritten, log is appended.</p></section>
@@ -257,6 +275,7 @@
   <ol class="steps"><li>A node computes the decision and stores it in the state.</li><li>A routing function <code>route(state) -> str</code> reads it.</li><li><code>add_conditional_edges("node", route, ["a", "b", "c"])</code>.</li><li>Each branch continues with its own edges.</li></ol>
   <div class="worked"><h4>Worked example</h4>“The app crashes when I upload a photo.” → Route(category="technical") → technical → “Tech support: please send us the error log.”</div>
   <div class="pitfall"><h4>Common mistakes</h4>Letting the model return free text and matching it with <code>if "bill" in text</code>. A structured <code>Literal</code> output cannot produce a category you did not plan for.</div>
+  <div class="predict"><h4>Predict first</h4><p>Why have the classifier return a Literal["billing", "tech", "other"] rather than free text?</p><ul class="choices"><li>It is faster</li><li data-correct>The conditional edge can then map every possible answer to a node</li><li>Models cannot write text</li><li>To save tokens only</li></ul><div class="answer">Structured output constrains the label to a known set, so the routing function never meets an unexpected string.</div></div>
   <div class="try"><h4>Try it</h4>Run the three cases and watch which branch lights up; the other two never run.</div>
 </section>
 <section data-case="in0"><p><b>A billing question:</b> The classifier picks billing; only that branch runs.</p></section>
@@ -271,6 +290,7 @@
   <ol class="steps"><li><code>StateGraph(MessagesState)</code>.</li><li><code>add_node("model", call_model)</code>, <code>add_node("tools", ToolNode(tools))</code>.</li><li><code>add_edge(START, "model")</code>, <code>add_conditional_edges("model", tools_condition)</code>, <code>add_edge("tools", "model")</code>.</li><li>Compile and invoke.</li></ol>
   <div class="worked"><h4>Worked example</h4>“Rome or Oslo: where is it sunny?” → model (2 calls) → ToolNode (2 ToolMessages) → model → END: 5 messages.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Forgetting <code>add_edge("tools", "model")</code>: the graph would stop after running the tools, and the model would never see their results.</div>
+  <div class="predict"><h4>Predict first</h4><p>You remove the edge from the tools node back to the model. After a tool runs…</p><ul class="choices"><li>the model sees the result</li><li data-correct>the graph ends without the model reading the tool result</li><li>the tool runs again</li><li>nothing changes</li></ul><div class="answer">That edge closes the loop. Without it the run stops after the tools node, with a ToolMessage nobody answered.</div></div>
   <div class="try"><h4>Try it</h4>Compare with the create_agent topic: same stage, same steps. Now you know every piece of it.</div>
 </section>
 <section data-case="in0"><p><b>One round:</b> model → tools → model → END, as create_agent would.</p></section>
@@ -284,6 +304,7 @@
   <ol class="steps"><li>Compile with a checkpointer and pass a <code>thread_id</code>.</li><li>In a node: <code>answer = interrupt({...what the person needs to see...})</code>.</li><li>Read <code>result["__interrupt__"][0].value</code> and ask the person.</li><li><code>graph.invoke(Command(resume=answer), config)</code>.</li></ol>
   <div class="worked"><h4>Worked example</h4>write → “LangGraph turns agents into graphs you can pause, inspect and resume.” → review pauses → a person says “no” → resume → status “discarded”.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Doing side effects before <code>interrupt</code> in the same node, such as charging a card: the node re-runs from the top on resume, and the card is charged twice. Put side effects after the interrupt, or in a separate node.</div>
+  <div class="predict"><h4>Predict first</h4><p>A node calls interrupt(), the program exits, and much later invoke(Command(resume=…)) is called on the same thread. Execution restarts…</p><ul class="choices"><li>from the first node</li><li data-correct>at the beginning of the interrupted node, where interrupt now returns the resume value</li><li>after the interrupted node</li><li>nowhere: the state is lost</li></ul><div class="answer">The checkpointer saved the state. The node is re-run from its start, so code before interrupt() runs again; keep side effects after it.</div></div>
   <div class="try"><h4>Try it</h4>Step through line 14: the review node starts over from its first line, and this time line 7 returns.</div>
 </section>
 <section data-case="in0"><p><b>Approved:</b> The person says yes: the paused run continues and publishes.</p></section>
@@ -297,6 +318,7 @@
   <ol class="steps"><li>A list key with a reducer: <code>Annotated[list, operator.add]</code>.</li><li><code>def fan_out(state): return [Send("work", {...}) for item in ...]</code>.</li><li><code>add_conditional_edges(source, fan_out, ["work"])</code>.</li><li><code>add_edge("work", "reduce")</code>: runs once, after all branches.</li></ol>
   <div class="worked"><h4>Worked example</h4>Three topics → three Sends → three jokes appended in parallel → pick sees the list of 3 → one best joke. 4 model calls, about 2 calls' worth of time.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Giving the list key no reducer: parallel branches would each write <code>jokes</code>, and LangGraph raises an error because it cannot know which value to keep.</div>
+  <div class="predict"><h4>Predict first</h4><p>A router returns five Send("summarise", doc) objects. The summarise node runs…</p><ul class="choices"><li>once with all five</li><li data-correct>five times, in parallel, each with its own input</li><li>five times in order, each seeing the previous</li><li>not at all</li></ul><div class="answer">Each Send is an independent task; a reducer on the state collects the five results, and the next step waits for all of them.</div></div>
   <div class="try"><h4>Try it</h4>Switch to “two topics”: the third joke box stays dark. The fan-out is decided by the data, not the graph.</div>
 </section>
 <section data-case="in0"><p><b>Three topics:</b> Three Sends, three joke runs in parallel, one pick.</p></section>
@@ -310,6 +332,7 @@
   <ol class="steps"><li>Build each specialist with <code>create_agent</code>.</li><li>Wrap each in a <code>@tool</code> whose docstring says what it is good at.</li><li>Give those tools to a supervisor agent.</li><li>Return only what the caller needs (here the last message) to keep contexts small.</li></ol>
   <div class="worked"><h4>Worked example</h4>Supervisor → research("octopuses") → researcher → web_search → notes → supervisor → write(notes) → writer → paragraph → supervisor → answer. 7 model calls; the supervisor's context stays at 6 short messages.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Passing the whole sub-agent transcript back as the tool result. The supervisor's context fills with snippets and steps it does not need, which is exactly what splitting was meant to avoid.</div>
+  <div class="predict"><h4>Predict first</h4><p>A sub-agent is wrapped as a tool. What does the supervisor see of its work?</p><ul class="choices"><li>Every message of the sub-agent</li><li data-correct>Only what the tool returns, typically its final message</li><li>Nothing</li><li>Its system prompt</li></ul><div class="answer">The sub-agent runs its own loop with its own context; only the returned text enters the supervisor's conversation. That isolation keeps each context small.</div></div>
   <div class="try"><h4>Try it</h4>Watch the conversation title change: supervisor, researcher, writer. Three separate message lists, and the call stack shows who called whom.</div>
 </section>
 <section data-case="in0"><p><b>A telescope:</b> Supervisor → researcher (who searches) → supervisor → writer → supervisor.</p></section>
@@ -323,6 +346,7 @@
   <ol class="steps"><li><code>planner = model.with_structured_output(Plan)</code>.</li><li>An <code>execute</code> node runs the next step with an executor agent and appends the result.</li><li>A conditional edge loops on <code>execute</code> while steps remain.</li><li>An <code>answer</code> node summarises.</li></ol>
   <div class="worked"><h4>Worked example</h4>900 EUR for 3 nights in Oslo? Plan: hotel price, food cost, total. Execute: 160 EUR/night, 60 EUR/day, 3·160 + 3·60 = 660. Answer: yes, with about 240 EUR to spare.</div>
   <div class="pitfall"><h4>Common mistakes</h4>A plan that cannot adapt. If step 1 shows the goal is impossible, a fixed plan still runs steps 2 and 3. Add a replan node, or let execute mark the goal as done early.</div>
+  <div class="predict"><h4>Predict first</h4><p>Why write the plan as structured output before executing?</p><ul class="choices"><li>It is required by LangGraph</li><li data-correct>The plan becomes data you can show, check, edit or approve before any tool runs</li><li>It is cheaper always</li><li>The model cannot plan otherwise</li></ul><div class="answer">A list of steps in the state can be inspected and modified; each executor call then sees only its step and the previous results.</div></div>
   <div class="try"><h4>Try it</h4>Watch <code>state["done"]</code> grow one entry per loop, and the condition at line 13 decide when to stop.</div>
 </section>
 <section data-case="in0"><p><b>A budget check:</b> Three planned steps: two searches and a calculation.</p></section>
@@ -336,6 +360,7 @@
   <ol class="steps"><li>A critic with structured output: <code>Review(ok: bool, feedback: str)</code>.</li><li>write → critique; a conditional edge back to write or to END.</li><li>Count rounds in the state and stop at a cap.</li></ol>
   <div class="worked"><h4>Worked example</h4>“Ride more, worry less!” → “It does not name the city.” → “Pedal Paris, your way!” → OK. 2 rounds, 4 calls.</div>
   <div class="pitfall"><h4>Common mistakes</h4>A loop with no cap. Some tasks the critic will never approve; without <code>rounds >= 3</code> the graph only stops at LangGraph's recursion limit, with an error, after many paid calls.</div>
+  <div class="predict"><h4>Predict first</h4><p>The critic never approves. What stops the loop?</p><ul class="choices"><li>Nothing</li><li data-correct>The round limit in the conditional edge</li><li>The model gets tired</li><li>An exception</li></ul><div class="answer">A conditional edge checks the verdict and the number of rounds; without a cap the writer–critic loop could run forever (and cost accordingly).</div></div>
   <div class="try"><h4>Try it</h4>Run “stopped by the cap” and watch the condition at line 11: true only because of the round count.</div>
 </section>
 <section data-case="in0"><p><b>Approved in round 2:</b> The first draft misses a requirement; the critic says which; the second draft passes.</p></section>
@@ -349,6 +374,7 @@
   <ol class="steps"><li><code>@before_model</code>: <code>(state, runtime) -> dict | None</code>.</li><li><code>@wrap_model_call</code>: <code>(request, handler) -> ModelResponse</code>; call <code>handler(request)</code> zero or more times.</li><li><code>create_agent(..., middleware=[a, b])</code>: before-hooks in order; wrappers nested, the first outermost.</li></ol>
   <div class="worked"><h4>Worked example</h4>First request: 529 overloaded → caught in retry → logged → attempt 2 succeeds. The agent sees one normal response.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Retrying errors that will never succeed, such as an invalid request (400) or a bad API key (401): three attempts, three failures, three times the wait. Retry only temporary errors (429, 500, 529).</div>
+  <div class="predict"><h4>Predict first</h4><p>A wrap_model_call middleware does not call the handler it receives. The model call…</p><ul class="choices"><li>happens anyway</li><li data-correct>does not happen: the middleware can short-circuit it</li><li>happens twice</li><li>raises an error</li></ul><div class="answer">Wrapping means controlling: the middleware decides whether, how often (retries) and with what request the real call runs.</div></div>
   <div class="try"><h4>Try it</h4>Run “API overloaded once” and look at the call stack at line 7: the exception is inside retry, the agent frame below it is untouched.</div>
 </section>
 <section data-case="in0"><p><b>Smooth run:</b> Two model calls, each logged by log_size and passed straight through retry.</p></section>
@@ -362,6 +388,7 @@
   <ol class="steps"><li><code>usage = UsageMetadataCallbackHandler()</code>.</li><li><code>agent.invoke(input, config={"callbacks": [usage]})</code>.</li><li><code>usage.usage_metadata[model_name]</code> holds input, output and total tokens.</li><li>Multiply by your provider's current prices.</li></ol>
   <div class="worked"><h4>Worked example</h4>“Weather in Rome?”: call 1 about 115 tokens in, call 2 about 140 in (it resends the history). The input dominates: the tool schema is in both calls.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Estimating cost from the text you see. Most tokens are invisible: system prompt, tool schemas, the resent history. Measure them.</div>
+  <div class="predict"><h4>Predict first</h4><p>An agent answers after 3 model calls of 1 000 input tokens each (the history grows). Roughly how do total input tokens compare with a single call?</p><ul class="choices"><li>the same</li><li data-correct>about 3 times, or more as the history grows</li><li>one third</li><li>zero</li></ul><div class="answer">Every call resends the conversation so far. Input tokens add up over calls; long agent runs pay for their history again and again.</div></div>
   <div class="try"><h4>Try it</h4>Watch <code>usage</code> in the globals: it changes at the exact step each model reply arrives.</div>
 </section>
 <section data-case="in0"><p><b>With a tool:</b> Two model calls; the handler sums both.</p></section>
@@ -375,6 +402,7 @@
   <ol class="steps"><li>Write a dataset: question + reference, from real usage.</li><li>A judge: a strong model, temperature 0, structured <code>Grade(correct, reason)</code>.</li><li>Loop: agent → answer → judge → count.</li><li>Run it on every change.</li></ol>
   <div class="worked"><h4>Worked example</h4>3 questions. After a bad edit the meal limit comes out as “30 EUR”: judge says correct=False, “Says 30 EUR; the reference is 40 EUR per day.” Score 2/3.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Judging without a reference (“is this answer good?”). The judge will often approve a fluent but wrong answer. Give it the facts to compare against.</div>
+  <div class="predict"><h4>Predict first</h4><p>Why use a judge model instead of comparing strings with the reference?</p><ul class="choices"><li>It is cheaper</li><li data-correct>Correct answers are worded differently each run; the judge checks the meaning</li><li>Strings cannot be compared</li><li>The judge never makes mistakes</li></ul><div class="answer">Exact match would fail on rephrasing. A judge with structured output gives a pass/fail you can count, though the judge itself should be spot-checked.</div></div>
   <div class="try"><h4>Try it</h4>Switch to “after a bad change” and watch the third example fail, with its reason.</div>
 </section>
 <section data-case="in0"><p><b>Current agent:</b> All three answers agree with the references: 3/3.</p></section>

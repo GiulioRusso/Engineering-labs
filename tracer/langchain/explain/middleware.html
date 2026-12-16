@@ -6,6 +6,7 @@
   <ol class="steps"><li><code>@before_model</code>: <code>(state, runtime) -> dict | None</code>.</li><li><code>@wrap_model_call</code>: <code>(request, handler) -> ModelResponse</code>; call <code>handler(request)</code> zero or more times.</li><li><code>create_agent(..., middleware=[a, b])</code>: before-hooks in order; wrappers nested, the first outermost.</li></ol>
   <div class="worked"><h4>Worked example</h4>First request: 529 overloaded → caught in retry → logged → attempt 2 succeeds. The agent sees one normal response.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Retrying errors that will never succeed, such as an invalid request (400) or a bad API key (401): three attempts, three failures, three times the wait. Retry only temporary errors (429, 500, 529).</div>
+  <div class="predict"><h4>Predict first</h4><p>A wrap_model_call middleware does not call the handler it receives. The model call…</p><ul class="choices"><li>happens anyway</li><li data-correct>does not happen: the middleware can short-circuit it</li><li>happens twice</li><li>raises an error</li></ul><div class="answer">Wrapping means controlling: the middleware decides whether, how often (retries) and with what request the real call runs.</div></div>
   <div class="try"><h4>Try it</h4>Run “API overloaded once” and look at the call stack at line 7: the exception is inside retry, the agent frame below it is untouched.</div>
 </section>
 <section data-case="in0"><p><b>Smooth run:</b> Two model calls, each logged by log_size and passed straight through retry.</p></section>

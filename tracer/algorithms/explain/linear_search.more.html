@@ -1,0 +1,2 @@
+<div class="pitfall"><h4>Common mistake</h4>Returning "not found" inside the loop after the first mismatch. Absence can only be decided after the last element.</div>
+<div class="predict"><h4>Predict first</h4><p>A key absent from an array of 1000 elements. How many comparisons?</p><ul class="choices"><li>1</li><li>500</li><li data-correct>1000</li><li>10</li></ul><div class="answer">Absence is the worst case: every element must be checked. A present key needs (n + 1)/2 comparisons on average if equally likely anywhere.</div></div>

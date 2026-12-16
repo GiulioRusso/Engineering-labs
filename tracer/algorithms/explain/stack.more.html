@@ -1,0 +1,2 @@
+<div class="pitfall"><h4>Common mistake</h4>Popping an empty stack (underflow) or pushing a full one (overflow) without checking: in C++ that reads or writes outside the array.</div>
+<div class="predict"><h4>Predict first</h4><p>push 1, push 2, push 3, pop, push 4, pop. What is on top now?</p><ul class="choices"><li>1</li><li data-correct>2</li><li>3</li><li>4</li></ul><div class="answer">After the pushes: [1, 2, 3]; pop → [1, 2]; push 4 → [1, 2, 4]; pop → [1, 2]. Top = 2.</div></div>

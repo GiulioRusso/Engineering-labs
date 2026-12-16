@@ -6,6 +6,7 @@
   <ol class="steps"><li>Describe the answer as a Pydantic class.</li><li><code>create_agent(..., response_format=ToolStrategy(Schema))</code>, or just <code>Schema</code> to let LangChain pick a strategy.</li><li>Read <code>result["structured_response"]</code>.</li></ol>
   <div class="worked"><h4>Worked example</h4>“Should I pack a jacket for Oslo?” → get_weather("Oslo") → “9°C, light rain” → Forecast(city='Oslo', temperature_c=9.0, advice='Yes: bring a waterproof jacket.').</div>
   <div class="pitfall"><h4>Common mistakes</h4>Parsing the last message's text with regular expressions. Wording changes from run to run; a schema does not.</div>
+  <div class="predict"><h4>Predict first</h4><p>With response_format=Schema, can the agent still call its tools?</p><ul class="choices"><li>No, only structured output</li><li data-correct>Yes: only the final answer is constrained to the schema</li><li>Only one tool</li><li>Only if the schema allows it</li></ul><div class="answer">The loop runs as usual; the last step produces the structured response, returned in result["structured_response"].</div></div>
   <div class="try"><h4>Try it</h4>Open the final state: <code>messages</code> keeps the whole story, <code>structured_response</code> holds the result.</div>
 </section>
 <section data-case="in0"><p><b>Oslo:</b> Tool first, then the final answer as a Forecast.</p></section>

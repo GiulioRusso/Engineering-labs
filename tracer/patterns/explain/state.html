@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>Network connections (closed, listening, established), game characters (idle, running, jumping), order workflows (placed, paid, shipped), UI tools in a drawing program, any finite-state machine.</div>
   <div class="pitfall"><h4>Common mistakes</h4>States that need lots of data from the context, or transitions scattered so widely that the overall state diagram is no longer visible anywhere. Draw the diagram first.</div>
+  <div class="predict"><h4>Predict first</h4><p>Adding a new state to a State-pattern machine means…</p><ul class="choices"><li>editing every if/else chain in the context</li><li data-correct>adding one class and the transitions that lead to it</li><li>changing the client</li><li>rewriting all states</li></ul><div class="answer">Behaviour lives in state objects; the context delegates to the current one. Only the states that transition into the new one change.</div></div>
   <div class="try"><h4>Try it</h4>Watch the “state” arrow from the turnstile jump between Locked and Unlocked; the turnstile’s own methods never test anything.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> coin (unlock), push (lock again).</p></section>

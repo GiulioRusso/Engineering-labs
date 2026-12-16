@@ -44,13 +44,17 @@ const LOOK = `<div class="look"><h4>What you are looking at</h4>Left: the progra
 // block heading the C++ source, complexity, and one line per input
 function traceExplain(T, code, dir) {
   const own = join(VIS, dir, 'explain', `${T.id}.html`);
-  if (existsSync(own)) return checkPredict(readFileSync(own, 'utf8'), own).replace('<!--look-->', LOOK);
+  // <id>.more.html: steps, worked examples, pitfalls and predictions added under the generated text
+  const extra = () => { const f = join(VIS, dir, 'explain', `${T.id}.more.html`); return existsSync(f) ? checkPredict(readFileSync(f, 'utf8'), f) : ''; };
+  const inputs = () => T.inputs.map((inp, i) => `<section data-case="in${i}"><p><b>This input:</b> ${escHtml(inp.label)} — ${inp.steps.length} steps.</p></section>`).join('\n');
+  // a hand-written explanation; the one-line sections per input are added unless it writes its own
+  if (existsSync(own)) { const h = checkPredict(readFileSync(own, 'utf8'), own).replace('<!--look-->', LOOK); return h.includes('data-case="in') ? h : `${h}\n${inputs()}`; }
   const lines = []; for (const l of T.displaySource) { if (/^\s*\/\//.test(l)) lines.push(l.replace(/^\s*\/\/\s?/, '')); else if (lines.length) break; }
   const paras = lines.join('\n').split(/\n\s*\n/).map((p) => p.replace(/\n/g, ' ').trim()).filter(Boolean), [head, ...more] = paras;
   return `<section><h3>${escHtml(T.name)}</h3>${more.length ? '' : ''}${(more.length ? more : [head]).map((p) => `<p>${escHtml(p)}</p>`).join('')}
 <div class="look"><h4>What you are looking at</h4>${code ? 'Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step.' : 'The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step.'} Press play, or step forward and back with the play bar.</div>
-<div class="eq">time ${escHtml(T.complexity.time)} · space ${escHtml(T.complexity.space)}</div></section>
-${T.inputs.map((inp, i) => `<section data-case="in${i}"><p><b>This input:</b> ${escHtml(inp.label)} — ${inp.steps.length} steps.</p></section>`).join('\n')}`;
+<div class="eq">time ${escHtml(T.complexity.time)} · space ${escHtml(T.complexity.space)}</div>${extra()}</section>
+${inputs()}`;
 }
 
 async function buildTraceSubject(S) {

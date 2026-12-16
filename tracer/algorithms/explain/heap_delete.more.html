@@ -1,0 +1,2 @@
+<div class="pitfall"><h4>Common mistake</h4>Using a heap to find an arbitrary value fast: search is O(n). Heaps are good at one question only: the top.</div>
+<div class="predict"><h4>Predict first</h4><p>Extracting the maximum from a max-heap of n elements costs…</p><ul class="choices"><li>O(1)</li><li data-correct>O(log n)</li><li>O(n)</li><li>O(n log n)</li></ul><div class="answer">Reading it is O(1); restoring the heap after moving the last element to the root takes one sift-down, O(log n).</div></div>

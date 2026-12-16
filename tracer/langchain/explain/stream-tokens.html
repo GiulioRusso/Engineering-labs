@@ -6,6 +6,7 @@
   <ol class="steps"><li><code>for chunk in model.stream(input):</code> the request is the same, the reply arrives in pieces.</li><li>Show <code>chunk.text</code> as it comes.</li><li>Accumulate: <code>full = chunk if full is None else full + chunk</code>.</li><li>Use <code>full</code> as the final AIMessage.</li></ol>
   <div class="worked"><h4>Worked example</h4>The haiku arrives in 11 chunks. The first comes after about 0.3 s, the last after about 1.2 s. With invoke, nothing would show for the whole 1.2 s.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Joining <code>chunk.content</code> as strings. With Claude, content is a list of blocks; use <code>.text</code>, which works for every provider.</div>
+  <div class="predict"><h4>Predict first</h4><p>You add up all the AIMessageChunks of a stream. The result is…</p><ul class="choices"><li>only the last chunk</li><li data-correct>the complete message, as invoke would have returned</li><li>a list of strings</li><li>twice the text</li></ul><div class="answer">Chunks support +: concatenating them rebuilds the full message, including usage metadata.</div></div>
   <div class="try"><h4>Try it</h4>Watch <code>full.usage_metadata</code> at the last step: input tokens come in the first chunk, output tokens in the last.</div>
 </section>
 <section data-case="in0"><p><b>A haiku:</b> Eleven chunks; the bars show where each one ended.</p></section>

@@ -6,6 +6,7 @@
   <ol class="steps"><li><code>StateGraph(MessagesState)</code>.</li><li><code>add_node("model", call_model)</code>, <code>add_node("tools", ToolNode(tools))</code>.</li><li><code>add_edge(START, "model")</code>, <code>add_conditional_edges("model", tools_condition)</code>, <code>add_edge("tools", "model")</code>.</li><li>Compile and invoke.</li></ol>
   <div class="worked"><h4>Worked example</h4>“Rome or Oslo: where is it sunny?” → model (2 calls) → ToolNode (2 ToolMessages) → model → END: 5 messages.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Forgetting <code>add_edge("tools", "model")</code>: the graph would stop after running the tools, and the model would never see their results.</div>
+  <div class="predict"><h4>Predict first</h4><p>You remove the edge from the tools node back to the model. After a tool runs…</p><ul class="choices"><li>the model sees the result</li><li data-correct>the graph ends without the model reading the tool result</li><li>the tool runs again</li><li>nothing changes</li></ul><div class="answer">That edge closes the loop. Without it the run stops after the tools node, with a ToolMessage nobody answered.</div></div>
   <div class="try"><h4>Try it</h4>Compare with the create_agent topic: same stage, same steps. Now you know every piece of it.</div>
 </section>
 <section data-case="in0"><p><b>One round:</b> model → tools → model → END, as create_agent would.</p></section>

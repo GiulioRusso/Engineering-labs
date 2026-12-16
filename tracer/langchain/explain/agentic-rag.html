@@ -6,6 +6,7 @@
   <ol class="steps"><li>Wrap <code>vector_store.similarity_search</code> in a <code>@tool</code> with a clear docstring.</li><li>Give it to <code>create_agent</code>, with a system prompt that asks it to search before answering.</li><li>The model writes the queries; the ToolMessages carry the chunks.</li></ol>
   <div class="worked"><h4>Worked example</h4>“Can I work from home on Tuesday and expense my lunch?” → search("remote work days") + search("meal expenses") → two chunks each → one answer covering both policies.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Returning whole documents from the tool. Each result goes into the context of every later model call; keep k small and the chunks short.</div>
+  <div class="predict"><h4>Predict first</h4><p>A user says "thanks!". The agentic RAG version…</p><ul class="choices"><li>always searches</li><li data-correct>can answer without searching</li><li>crashes</li><li>searches twice</li></ul><div class="answer">Search is a tool the model may or may not call. The fixed pipeline would embed and search "thanks!" every time.</div></div>
   <div class="try"><h4>Try it</h4>Compare the two cases: the agent searches twice for the two-part question and not at all for the greeting.</div>
 </section>
 <section data-case="in0"><p><b>Two topics, two searches:</b> One question, two policies: the model writes two focused queries, which retrieve better than the whole question would.</p></section>

@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>GUI toolkits creating platform widgets, document editors creating the right document type, test code overriding a factory to return fakes, C++ <code>std::make_unique</code> wrapped in a virtual function for plug-ins.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Writing a big <code>switch (platform)</code> in the base class instead: every new platform means editing shared code. And creating a subclass just to change one product when a simple parameter would do.</div>
+  <div class="predict"><h4>Predict first</h4><p>Adding a new product type with a factory method requires changing…</p><ul class="choices"><li>every client</li><li data-correct>only a new creator subclass (or a new case in one factory)</li><li>the base product interface</li><li>nothing</li></ul><div class="answer">Clients ask the creator for a product through the base type; only the code that decides which concrete class to make knows the new type.</div></div>
   <div class="try"><h4>Try it</h4>Compare the two scenarios step by step: <code>render()</code> runs identical lines; only the overridden <code>createButton()</code> differs.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> a WindowsDialog creates a WinButton.</p></section>

@@ -1,0 +1,4 @@
+<ol class="steps"><li>At node i, find the largest (or smallest) of i, 2i + 1, 2i + 2.</li><li>If a child wins, swap and continue from that child.</li><li>Stop when the parent wins or a leaf is reached.</li><li>Build: heapify from n/2 − 1 down to 0.</li></ol>
+<div class="worked"><h4>Worked example</h4>Building a heap bottom-up costs O(n), not O(n log n): most nodes are near the bottom and sink only a level or two.</div>
+<div class="pitfall"><h4>Common mistake</h4>Thinking a heap is sorted. Only the parent–child order holds; siblings and cousins are in no particular order.</div>
+<div class="predict"><h4>Predict first</h4><p>In a heap stored as an array, the parent of index 10 is…</p><ul class="choices"><li>5</li><li data-correct>4</li><li>20</li><li>9</li></ul><div class="answer">parent = ⌊(i − 1)/2⌋ = ⌊9/2⌋ = 4. Its children are 2i + 1 = 9 and 2i + 2 = 10.</div></div>

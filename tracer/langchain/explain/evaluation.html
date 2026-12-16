@@ -6,6 +6,7 @@
   <ol class="steps"><li>Write a dataset: question + reference, from real usage.</li><li>A judge: a strong model, temperature 0, structured <code>Grade(correct, reason)</code>.</li><li>Loop: agent → answer → judge → count.</li><li>Run it on every change.</li></ol>
   <div class="worked"><h4>Worked example</h4>3 questions. After a bad edit the meal limit comes out as “30 EUR”: judge says correct=False, “Says 30 EUR; the reference is 40 EUR per day.” Score 2/3.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Judging without a reference (“is this answer good?”). The judge will often approve a fluent but wrong answer. Give it the facts to compare against.</div>
+  <div class="predict"><h4>Predict first</h4><p>Why use a judge model instead of comparing strings with the reference?</p><ul class="choices"><li>It is cheaper</li><li data-correct>Correct answers are worded differently each run; the judge checks the meaning</li><li>Strings cannot be compared</li><li>The judge never makes mistakes</li></ul><div class="answer">Exact match would fail on rephrasing. A judge with structured output gives a pass/fail you can count, though the judge itself should be spot-checked.</div></div>
   <div class="try"><h4>Try it</h4>Switch to “after a bad change” and watch the third example fail, with its reason.</div>
 </section>
 <section data-case="in0"><p><b>Current agent:</b> All three answers agree with the references: 3/3.</p></section>

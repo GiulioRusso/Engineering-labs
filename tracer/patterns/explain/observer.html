@@ -11,6 +11,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>GUI event listeners (a button notifies its click handlers), spreadsheet cells recomputing when a cell they use changes, model–view separation in MVC, publish/subscribe message buses, reactive libraries (signals, RxJS).</div>
   <div class="pitfall"><h4>Common mistakes</h4>Forgetting to unsubscribe an object that is about to be destroyed: the subject keeps a dangling pointer (in C++ a crash, in garbage-collected languages a memory leak). And relying on the order observers are called in: the pattern promises none.</div>
+  <div class="predict"><h4>Predict first</h4><p>An observer subscribes and is never unsubscribed. Long-term risk?</p><ul class="choices"><li>None</li><li data-correct>The subject keeps a reference: the observer is never freed (a leak) and keeps receiving events</li><li>The subject stops notifying</li><li>Events arrive twice</li></ul><div class="answer">The subject's list holds the observer alive. Unsubscribe when done, or use weak references.</div></div>
   <div class="try"><h4>Try it</h4>Step through <code>notify()</code>: the same line calls three different <code>update</code> methods, one per class. That is polymorphism doing the work.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> three observers subscribe, then the temperature changes twice. At 17 °C the thermostat turns the heating on; the station’s code never mentions heating.</p></section>

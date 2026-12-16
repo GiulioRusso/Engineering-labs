@@ -1,0 +1,2 @@
+<div class="pitfall"><h4>Common mistake</h4>Swapping the order of wait() on two semaphores in two processes: each holds one and waits for the other, a deadlock.</div>
+<div class="predict"><h4>Predict first</h4><p>A semaphore starts at 1. Three processes call wait(). Its value is now…</p><ul class="choices"><li>0</li><li data-correct>−2: one inside, two queued</li><li>1</li><li>3</li></ul><div class="answer">Each wait decrements: 1 → 0 (enters), → −1 (blocks), → −2 (blocks). |S| = 2 processes waiting.</div></div>

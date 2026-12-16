@@ -1,0 +1,2 @@
+<div class="pitfall"><h4>Common mistake</h4>Walking a circular list with while (p != NULL): it never ends. Stop when you are back at the head.</div>
+<div class="predict"><h4>Predict first</h4><p>Which variant can delete a node in O(1) given only a pointer to that node?</p><ul class="choices"><li>Singly</li><li data-correct>Doubly</li><li>Circular singly</li><li>None</li></ul><div class="answer">With prev the node can re-link its neighbours itself: node->prev->next = node->next and node->next->prev = node->prev.</div></div>

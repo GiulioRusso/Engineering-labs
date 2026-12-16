@@ -1,0 +1,2 @@
+<div class="pitfall"><h4>Common mistake</h4>Building the timer into the state graph with one state per second: use a counter as a separate datapath and let the FSM read "timer expired".</div>
+<div class="predict"><h4>Predict first</h4><p>Is the traffic-light controller Moore or Mealy?</p><ul class="choices"><li>Mealy</li><li data-correct>Moore: the lights depend only on the state</li><li>Neither</li><li>Both</li></ul><div class="answer">The lit colour is a function of the current state alone; the timer only decides when to move.</div></div>

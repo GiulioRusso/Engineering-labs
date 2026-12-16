@@ -6,6 +6,7 @@
   <ol class="steps"><li>Describe the data: a Pydantic class whose docstring and field descriptions explain each field to the model.</li><li>Make optional what may be missing: <code>str | None = None</code>.</li><li><code>model.with_structured_output(Schema).invoke(text)</code> returns a <code>Schema</code> instance.</li></ol>
   <div class="worked"><h4>Worked example</h4>“Grace Hopper called about the compiler.” → <code>Contact(name='Grace Hopper', email=None, company=None)</code>.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Making every field required. Asked for an email that is not in the text, the model will often invent a plausible one. Optional fields with a default let it say “not found”.</div>
+  <div class="predict"><h4>Predict first</h4><p>with_structured_output(Schema) and the model returns a field of the wrong type. What happens?</p><ul class="choices"><li>It is silently converted</li><li data-correct>Validation fails with an error</li><li>The field is dropped</li><li>The model retries by itself forever</li></ul><div class="answer">The arguments are validated against the schema; a mismatch raises a validation error (which you can catch, or ask for include_raw to inspect).</div></div>
   <div class="try"><h4>Try it</h4>Open <code>extractor → first → kwargs → tools</code> at line 4: that JSON schema, built from your class, is all the model sees.</div>
 </section>
 <section data-case="in0"><p><b>Everything present:</b> All three fields are in the text.</p></section>

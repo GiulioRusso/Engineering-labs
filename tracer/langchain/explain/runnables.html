@@ -6,6 +6,7 @@
   <ol class="steps"><li>Build each branch: a chain, or a function wrapped in <code>RunnableLambda</code>.</li><li><code>RunnableParallel(a=..., b=...)</code>, or a dict literal inside a chain.</li><li><code>invoke</code> runs the branches concurrently and returns <code>{"a": ..., "b": ...}</code>.</li><li><code>batch([...])</code> runs the whole runnable on many inputs in parallel.</li></ol>
   <div class="worked"><h4>Worked example</h4>Two model calls of about 0.6 s each and a lambda of a microsecond: in sequence about 1.2 s, in parallel about 0.6 s.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Passing a branch the wrong shape: every branch gets the same input, here the dict <code>{"text": ...}</code>, so the lambda must read <code>d["text"]</code>, not take a string.</div>
+  <div class="predict"><h4>Predict first</h4><p>RunnableParallel({"a": r1, "b": r2}).invoke(x) returns…</p><ul class="choices"><li>the output of r2</li><li data-correct>{"a": r1(x), "b": r2(x)}</li><li>a list [r1(x), r2(x)]</li><li>r2(r1(x))</li></ul><div class="answer">Both branches receive the same input and the results are collected under their keys.</div></div>
   <div class="try"><h4>Try it</h4>Step through line 7: three branches light up together; the dict appears only when the last one is done.</div>
 </section>
 <section data-case="in0"><p><b>A news line:</b> Two model calls and one Python function, run side by side.</p></section>

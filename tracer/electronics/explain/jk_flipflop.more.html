@@ -1,0 +1,2 @@
+<div class="pitfall"><h4>Common mistake</h4>Thinking J = K = 1 toggles once per edge in a level-triggered JK latch. Without edge triggering it would toggle repeatedly while the clock is high (race-around); master–slave or edge triggering fixes it.</div>
+<div class="predict"><h4>Predict first</h4><p>Q = 1, J = 1, K = 1. After the clock edge Q is…</p><ul class="choices"><li>1</li><li data-correct>0</li><li>undefined</li><li>Z</li></ul><div class="answer">Q⁺ = J·Q̄ + K̄·Q = 1·0 + 0·1 = 0: toggle.</div></div>

@@ -1,0 +1,2 @@
+<div class="pitfall"><h4>Common mistake</h4>Decoding N with an asynchronous reset: the counter briefly shows N (a glitch) before clearing. A synchronous reset detects N − 1 and loads 0 on the next edge.</div>
+<div class="predict"><h4>Predict first</h4><p>A mod-10 (decade) counter with synchronous reset. Which count does the decoder detect?</p><ul class="choices"><li>10</li><li data-correct>9</li><li>15</li><li>0</li></ul><div class="answer">At 9 the decoder asserts reset, and the next edge loads 0 instead of 10: the counter shows 0…9 only.</div></div>

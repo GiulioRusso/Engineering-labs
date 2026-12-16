@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>Undo/redo in every editor, menu items and keyboard shortcuts bound to the same action, job queues and task schedulers, transactions and database migrations with an up and a down step.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Commands that do not store enough to undo themselves (a delete must remember what it deleted), and undo that is not the exact inverse of execute.</div>
+  <div class="predict"><h4>Predict first</h4><p>What makes undo easy with the Command pattern?</p><ul class="choices"><li>Commands are fast</li><li data-correct>Each command object stores what it did, so it can reverse itself</li><li>The receiver keeps a history automatically</li><li>It is not possible</li></ul><div class="answer">A command is an object, so it can be kept on a stack with the data needed for undo(); the invoker just pops and calls it.</div></div>
   <div class="try"><h4>Try it</h4>Watch the history arrows from the editor appear on run and disappear on undo, like a stack.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> type “Hello”, “, world”, “!”, then undo the last.</p></section>

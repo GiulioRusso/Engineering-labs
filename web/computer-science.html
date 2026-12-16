@@ -9,42 +9,60 @@
 </style>
 <template id="explain-array_access"><section><h3>Accessing</h3><p>Elements are contiguous in memory, so the address of element i is computed with one multiplication and one addition: no scanning. That is what makes access O(1), independent of both i and n.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(1) · space O(1)</div></section>
+<div class="eq">time O(1) · space O(1)</div><ol class="steps"><li>Base address of the array: where element 0 lives.</li><li>Offset of element i: i × (size of one element).</li><li>Address = base + offset: one multiplication, one addition.</li><li>Read the cell: the same cost for i = 0 and for i = n − 1.</li></ol>
+<div class="worked"><h4>Worked example</h4>An int array (4 bytes per element) starting at address 1000: element 25 is at 1000 + 25 × 4 = 1100.</div>
+<div class="pitfall"><h4>Common mistake</h4>Thinking access gets slower for later elements. The address is computed, not searched. (Caches make neighbouring reads faster in practice, but the algorithmic cost is O(1).) Reading index n is out of bounds: C/C++ will not stop you.</div>
+<div class="predict"><h4>Predict first</h4><p>An array of 1 000 000 elements. Reading a[999 999] compared with reading a[0] takes…</p><ul class="choices"><li>a million times longer</li><li data-correct>the same time: O(1)</li><li>log₂ n times longer</li><li>twice as long</li></ul><div class="answer">The address is base + i·size whatever i is: no scan.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> middle access (i = 3) — 3 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> first element (i = 0) — 3 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> last element (i = 7) — 3 steps.</p></section>
 <section data-case="in3"><p><b>This input:</b> out-of-range index (i = 9) — 3 steps.</p></section></template>
 <template id="explain-array_insert"><section><h3>Insert</h3><p>Inserting at position k costs n-k moves: the elements from k onward must shift one cell to the right, one at a time, starting from the tail. Starting from the head would overwrite values that haven't been copied yet.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(n) · space O(1)</div></section>
+<div class="eq">time O(n) · space O(1)</div><ol class="steps"><li>Check there is room (size < capacity).</li><li>Shift a[n−1], a[n−2], … a[k] one cell right, starting from the tail.</li><li>Write the new value at a[k].</li><li>size + 1.</li></ol>
+<div class="pitfall"><h4>Common mistake</h4>Shifting from the head: a[k] overwrites a[k+1] before a[k+1] has been copied, and every later cell ends up holding the same value. Copy from the tail.</div>
+<div class="predict"><h4>Predict first</h4><p>Inserting at position 0 of an array of n elements costs how many moves?</p><ul class="choices"><li>1</li><li data-correct>n</li><li>n/2</li><li>log n</li></ul><div class="answer">Every one of the n elements has to move one cell right. Inserting at the end costs 0 moves: the cost is n − k.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> insert in the middle (pos 2) — 8 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> insert at the head (pos 0) — 10 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> insert at the tail (pos = size) — 3 steps.</p></section>
 <section data-case="in3"><p><b>This input:</b> overflow (full array) — 3 steps.</p></section></template>
 <template id="explain-array_delete"><section><h3>Delete</h3><p>Deleting at position k leaves a hole that has to be closed: the elements from k+1 onward shift one cell to the left. This starts from the head of the hole, because the direction of the shift is the opposite of insertion.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(n) · space O(1)</div></section>
+<div class="eq">time O(n) · space O(1)</div><ol class="steps"><li>Read the element at k (it will be overwritten).</li><li>Shift a[k+1] … a[n−1] one cell left, starting from the head of the hole.</li><li>size − 1: the last cell is now garbage, not part of the array.</li></ol>
+<div class="pitfall"><h4>Common mistake</h4>Forgetting to decrement the size: the last element then appears twice.</div>
+<div class="predict"><h4>Predict first</h4><p>Deleting the last element of an array costs…</p><ul class="choices"><li>n moves</li><li data-correct>no moves: O(1)</li><li>n/2 moves</li><li>log n moves</li></ul><div class="answer">Nothing follows it, so nothing shifts: just size − 1. Deletion from the front is the expensive case.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> delete in the middle (pos 2) — 7 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> delete at the head (pos 0) — 9 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> delete at the tail (pos 6) — 3 steps.</p></section>
 <section data-case="in3"><p><b>This input:</b> invalid position — 2 steps.</p></section></template>
 <template id="explain-linear_search"><section><h3>Linear Search</h3><p>Scans the array from start to end, comparing every element with the key. It doesn't require a sorted array, but in the worst case (key absent) it reads all n elements.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(n) · space O(1)</div></section>
+<div class="eq">time O(n) · space O(1)</div><div class="pitfall"><h4>Common mistake</h4>Returning "not found" inside the loop after the first mismatch. Absence can only be decided after the last element.</div>
+<div class="predict"><h4>Predict first</h4><p>A key absent from an array of 1000 elements. How many comparisons?</p><ul class="choices"><li>1</li><li>500</li><li data-correct>1000</li><li>10</li></ul><div class="answer">Absence is the worst case: every element must be checked. A present key needs (n + 1)/2 comparisons on average if equally likely anywhere.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> best case (first element) — 3 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> average case (in the middle) — 8 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> worst case (key absent) — 12 steps.</p></section>
 <section data-case="in3"><p><b>This input:</b> last element — 12 steps.</p></section></template>
 <template id="explain-binary_search"><section><h3>Binary Search</h3><p>Requires a sorted array. Each step compares the key against the middle element and discards half of the search interval. The discarded half stays drawn in grey: that's where the logarithm comes from.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(log n) · space O(1)</div></section>
+<div class="eq">time O(log n) · space O(1)</div><ol class="steps"><li>lo = 0, hi = n − 1.</li><li>mid = lo + (hi − lo)/2 (avoids overflow of lo + hi).</li><li>key < a[mid]: hi = mid − 1. key > a[mid]: lo = mid + 1. Equal: found.</li><li>lo > hi: the interval is empty, the key is absent.</li></ol>
+<div class="pitfall"><h4>Common mistake</h4>Using it on unsorted data: it returns wrong answers silently. And lo + hi can overflow a 32-bit int for huge arrays.</div>
+<div class="predict"><h4>Predict first</h4><p>A sorted array of 1024 elements. At most how many comparisons to find a key or prove it absent?</p><ul class="choices"><li>1024</li><li>512</li><li data-correct>about 11</li><li>32</li></ul><div class="answer">1024 → 512 → … → 1: 10 halvings, plus the final check: ⌊log₂ n⌋ + 1 = 11.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> key present (23) — 7 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> key absent (40) — 10 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> first element (2) — 7 steps.</p></section>
 <section data-case="in3"><p><b>This input:</b> last element (91) — 9 steps.</p></section></template>
 <template id="explain-insertion_sort"><section><h3>Insertion Sort</h3><p>Keeps a sorted prefix and inserts one element into it at a time. The element to place (key) is pulled out of the array: the hole it leaves is where the larger elements shift right, one at a time.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(n^2) · space O(1)</div></section>
+<div class="eq">time O(n^2) · space O(1)</div><ol class="steps"><li>The prefix a[0..i−1] is sorted.</li><li>Pull out key = a[i].</li><li>Shift every larger element of the prefix one cell right.</li><li>Drop key into the hole: the prefix a[0..i] is sorted.</li></ol>
+<div class="pitfall"><h4>Common mistake</h4>Thinking it is always slow. On nearly sorted input each key moves only a few cells: O(n + inversions), which is why real sorts switch to it for small or nearly sorted runs.</div>
+<div class="predict"><h4>Predict first</h4><p>Insertion sort on an array already sorted. How many shifts?</p><ul class="choices"><li>n²/2</li><li>n</li><li data-correct>0</li><li>n log n</li></ul><div class="answer">Every key is already larger than the prefix: one comparison each, no shifts, O(n) total.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> textbook example — 22 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> casuale — 50 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> quasi ordinato — 20 steps.</p></section>
@@ -53,7 +71,9 @@
 <section data-case="in5"><p><b>This input:</b> gia ordinato — 16 steps.</p></section></template>
 <template id="explain-selection_sort"><section><h3>Selection Sort</h3><p>Each pass looks for the minimum of the unsorted part and brings it to the boundary. Comparisons are always n(n-1)/2, whatever the input; what changes is only the number of swaps, at most one per pass.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(n^2) · space O(1)</div></section>
+<div class="eq">time O(n^2) · space O(1)</div><div class="pitfall"><h4>Common mistake</h4>Thinking it adapts to sorted input. It always scans the whole unsorted part: n(n−1)/2 comparisons. Its virtue is few writes: at most n − 1 swaps.</div>
+<div class="predict"><h4>Predict first</h4><p>Selection sort on 10 elements, input already sorted. How many comparisons?</p><ul class="choices"><li>9</li><li data-correct>45</li><li>0</li><li>100</li></ul><div class="answer">n(n − 1)/2 = 45, whatever the input. Only the number of swaps changes (zero here if swaps of an element with itself are skipped).</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> casuale — 63 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> quasi ordinato — 48 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> invertito (caso peggiore) — 64 steps.</p></section>
@@ -61,7 +81,9 @@
 <section data-case="in4"><p><b>This input:</b> gia ordinato — 44 steps.</p></section></template>
 <template id="explain-bubble_sort"><section><h3>Bubble Sort</h3><p>Compares adjacent pairs and swaps them if they're out of order. Each pass the largest element "bubbles up" to the end, so the sorted right edge grows. The swapped flag allows an early exit: on an already-sorted array a single pass is enough, i.e. O(n).</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(n^2) · space O(1)</div></section>
+<div class="eq">time O(n^2) · space O(1)</div><div class="pitfall"><h4>Common mistake</h4>Forgetting the swapped flag (no early exit) or re-scanning the sorted tail each pass. Both make the best case O(n²) instead of O(n).</div>
+<div class="predict"><h4>Predict first</h4><p>After the first pass of bubble sort, which element is guaranteed in its final place?</p><ul class="choices"><li>The smallest</li><li data-correct>The largest, at the end</li><li>The middle one</li><li>None</li></ul><div class="answer">Each comparison carries the larger value forward, so the maximum is carried all the way to the last cell.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> casuale — 62 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> quasi ordinato — 22 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> invertito (caso peggiore) — 72 steps.</p></section>
@@ -69,7 +91,11 @@
 <section data-case="in4"><p><b>This input:</b> gia ordinato — 12 steps.</p></section></template>
 <template id="explain-merge_sort"><section><h3>Merge Sort</h3><p>Divide and conquer: split the array in half, sort the two halves recursively, then merge them. The merge works on two temporary arrays leftArr and rightArr and copies them back into a[] by comparing their heads: that's where all the work is.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(n log n) · space O(n)</div></section>
+<div class="eq">time O(n log n) · space O(n)</div><ol class="steps"><li>Split at mid until each piece has one element (already sorted).</li><li>Merge two sorted pieces: compare their heads, copy the smaller, advance.</li><li>When one side runs out, copy the rest of the other.</li><li>Copy back into a[].</li></ol>
+<div class="worked"><h4>Worked example</h4>Depth log₂ n levels, each merging n elements in total: n log n. For n = 8: 3 levels × 8 = 24 element moves.</div>
+<div class="pitfall"><h4>Common mistake</h4>Taking from the right on ties: the sort becomes unstable (equal keys swap order). Take from the left when equal.</div>
+<div class="predict"><h4>Predict first</h4><p>Merging [1, 4, 9] and [2, 3, 10] takes at most how many comparisons?</p><ul class="choices"><li>3</li><li data-correct>5</li><li>6</li><li>9</li></ul><div class="answer">Each comparison outputs one element; the last element needs none. At most n₁ + n₂ − 1 = 5.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> casuale — 71 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> quasi ordinato — 67 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> invertito (caso peggiore) — 67 steps.</p></section>
@@ -77,42 +103,57 @@
 <section data-case="in4"><p><b>This input:</b> gia ordinato — 67 steps.</p></section></template>
 <template id="explain-quick_sort"><section><h3>Quick Sort</h3><p>Picks a pivot (here the last element), partitions the array into "less than the pivot" and "not less", then recursively sorts the two parts. The pivot ends up in its final position and never moves again.</p><p>On already-sorted input the pivot is always the maximum: one partition stays empty, the recursion becomes n deep, and the cost degenerates to O(n²).</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(n log n) average, O(n²) worst · space O(log n)</div></section>
+<div class="eq">time O(n log n) average, O(n²) worst · space O(log n)</div><ol class="steps"><li>Choose a pivot (here the last element).</li><li>Partition: everything smaller to the left, the rest to the right.</li><li>Place the pivot between them: it is final.</li><li>Recurse on both sides.</li></ol>
+<div class="pitfall"><h4>Common mistake</h4>Assuming it is always O(n log n). With the last element as pivot, sorted input gives the worst case O(n²) and recursion depth n. Random or median-of-three pivots avoid it in practice.</div>
+<div class="predict"><h4>Predict first</h4><p>Quick sort (last-element pivot) on an array already sorted in increasing order. The recursion depth is…</p><ul class="choices"><li>log₂ n</li><li data-correct>n</li><li>1</li><li>√n</li></ul><div class="answer">The pivot is always the maximum, so one side is empty and the other has n − 1 elements: n levels, n²/2 comparisons.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> random — 47 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> already sorted (degenerates to O(n²)) — 94 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> reversed — 78 steps.</p></section>
 <section data-case="in3"><p><b>This input:</b> with duplicates — 51 steps.</p></section></template>
 <template id="explain-kadane"><section><h3>Kadane</h3><p>Finds the maximum sum of a contiguous subarray in a single pass. The insight: a prefix with a negative sum can never help the subarray that follows it, so it gets thrown away and the search restarts from zero.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(n) · space O(1)</div></section>
+<div class="eq">time O(n) · space O(1)</div><ol class="steps"><li>cur = best sum of a subarray ending here; best = best seen.</li><li>cur = max(a[i], cur + a[i]): extend, or restart at a[i].</li><li>best = max(best, cur).</li></ol>
+<div class="worked"><h4>Worked example</h4>[−2, 1, −3, 4, −1, 2, 1, −5, 4]: cur = −2, 1, −2, 4, 3, 5, 6, 1, 5; best = 6 (the subarray 4, −1, 2, 1).</div>
+<div class="pitfall"><h4>Common mistake</h4>Initialising best to 0: on an all-negative array the answer is the largest element, not 0 (unless empty subarrays are allowed).</div>
+<div class="predict"><h4>Predict first</h4><p>Array [3, −5, 4]. The maximum subarray sum is…</p><ul class="choices"><li>3</li><li data-correct>4</li><li>2</li><li>7</li></ul><div class="answer">cur: 3, then max(−5, −2) = −2, then max(4, 2) = 4. The negative prefix is dropped and the run restarts at 4.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> classic example — 18 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> all negative — 14 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> all positive — 14 steps.</p></section>
 <section data-case="in3"><p><b>This input:</b> maximum straddling a negative — 10 steps.</p></section></template>
 <template id="explain-stack"><section><h3>Stack: push / pop / peek</h3><p>LIFO on a static array. top is the index of the last inserted element and is -1 when the stack is empty: that -1 is what makes the underflow check a single condition. Every operation costs O(1), nothing ever shifts.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(1) per operation · space O(n)</div></section>
+<div class="eq">time O(1) per operation · space O(n)</div><div class="pitfall"><h4>Common mistake</h4>Popping an empty stack (underflow) or pushing a full one (overflow) without checking: in C++ that reads or writes outside the array.</div>
+<div class="predict"><h4>Predict first</h4><p>push 1, push 2, push 3, pop, push 4, pop. What is on top now?</p><ul class="choices"><li>1</li><li data-correct>2</li><li>3</li><li>4</li></ul><div class="answer">After the pushes: [1, 2, 3]; pop → [1, 2]; push 4 → [1, 2, 4]; pop → [1, 2]. Top = 2.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> textbook sequence (push 10, 20, 30 → pop) — 6 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> overflow (7 pushes on capacity 6) — 8 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> underflow (pop on an empty stack) — 5 steps.</p></section>
 <section data-case="in3"><p><b>This input:</b> mixed sequence — 9 steps.</p></section></template>
 <template id="explain-queue"><section><h3>Circular Queue: enqueue / dequeue / peek</h3><p>FIFO on a static array. front and rear advance with the modulo, so when they reach the end of the array they wrap back to the start instead of wasting the cells already freed. count tells a full queue apart from an empty one, which would otherwise leave front and rear in the same configuration.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(1) per operation · space O(n)</div></section>
+<div class="eq">time O(1) per operation · space O(n)</div><div class="pitfall"><h4>Common mistake</h4>Telling full from empty by front == rear alone: both states look the same in a circular buffer. Keep a count, or leave one cell unused.</div>
+<div class="predict"><h4>Predict first</h4><p>Capacity 5, front = 3, rear = 4. One more enqueue puts the new element at index…</p><ul class="choices"><li>5</li><li data-correct>0 (wraps round)</li><li>3</li><li>error</li></ul><div class="answer">rear = (rear + 1) mod 5 = 0: the freed cells at the start are reused.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> basic enqueue and dequeue — 7 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> wrap-around (rear and front wrap) — 12 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> full queue (overflow) — 7 steps.</p></section>
 <section data-case="in3"><p><b>This input:</b> empty queue (underflow) — 5 steps.</p></section></template>
 <template id="explain-list_access"><section><h3>Accessing</h3><p>A list has no address arithmetic: reaching element i means starting at the head and following pointers i times. That's the difference that matters versus an array: O(n) access instead of O(1).</p><p>The book doesn't implement this operation: getAt() is an addition.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(n) · space O(1)</div></section>
+<div class="eq">time O(n) · space O(1)</div><div class="pitfall"><h4>Common mistake</h4>Writing for (i = 0; i < n; i++) get(i) on a linked list: each get walks from the head, so the loop is O(n²). Walk the pointers once instead.</div>
+<div class="predict"><h4>Predict first</h4><p>Reading the 1000th node of a singly linked list follows how many next pointers?</p><ul class="choices"><li>1</li><li data-correct>999</li><li>log₂ 1000</li><li>0</li></ul><div class="answer">There is no address arithmetic: from the head, one hop per node.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> first position (i = 0) — 3 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> middle position (i = 2) — 5 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> last position (i = 4) — 7 steps.</p></section>
 <section data-case="in3"><p><b>This input:</b> nonexistent position (i = 7) — 8 steps.</p></section></template>
 <template id="explain-list_insert"><section><h3>Insert (head / tail / position)</h3><p>Insertion is O(1) if you're already holding the previous node: you allocate and re-hook two pointers, no data ever moves. The cost, when there is one, is entirely in reaching that previous node.</p><p>The book only implements head and tail: insert-at-position is an addition.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(1) at the head, O(n) at the tail or a position · space O(1)</div></section>
+<div class="eq">time O(1) at the head, O(n) at the tail or a position · space O(1)</div><div class="pitfall"><h4>Common mistake</h4>Re-linking in the wrong order: setting prev->next = newNode before newNode->next = prev->next loses the rest of the list.</div>
+<div class="predict"><h4>Predict first</h4><p>Inserting at the head of a list with a million nodes costs…</p><ul class="choices"><li>a million steps</li><li data-correct>O(1): two pointer writes</li><li>log n</li><li>it is impossible</li></ul><div class="answer">newNode->next = head; head = newNode. Nothing moves: the cost of an insertion is only in reaching the place.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> at the head (O(1)) — 4 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> at the tail (O(n)) — 5 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> at position 2 — 5 steps.</p></section>
@@ -120,7 +161,9 @@
 <section data-case="in4"><p><b>This input:</b> position past the end — 6 steps.</p></section></template>
 <template id="explain-list_delete"><section><h3>Delete (head / tail / value / position)</h3><p>Deleting means having the node's predecessor jump over it, then freeing it. Between those two steps the node still exists but is no longer reachable: it's an orphan, and forgetting the delete would be a memory leak.</p><p>The book only implements delete-by-value: delete-by-position is an addition.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(1) at the head, O(n) elsewhere · space O(1)</div></section>
+<div class="eq">time O(1) at the head, O(n) elsewhere · space O(1)</div><div class="pitfall"><h4>Common mistake</h4>Unlinking a node and never freeing it (memory leak), or freeing it before reading its next pointer (use after free).</div>
+<div class="predict"><h4>Predict first</h4><p>To delete a node from a singly linked list you need a pointer to…</p><ul class="choices"><li>the node only</li><li data-correct>its predecessor</li><li>the tail</li><li>the head only</li></ul><div class="answer">The predecessor's next must jump over the node. With a doubly linked list the node itself knows its predecessor.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> at the head (O(1)) — 3 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> at the tail (O(n)) — 6 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> by value (30) — 4 steps.</p></section>
@@ -128,58 +171,78 @@
 <section data-case="in4"><p><b>This input:</b> by position (2) — 4 steps.</p></section></template>
 <template id="explain-list_search"><section><h3>Search</h3><p>Node-by-node comparison starting from the head. Even if the list were sorted, a binary search wouldn't be possible: there is no way to jump to the middle without walking the pointers.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(n) · space O(1)</div></section>
+<div class="eq">time O(n) · space O(1)</div><div class="pitfall"><h4>Common mistake</h4>Trying binary search on a sorted linked list: finding the middle already costs O(n), so nothing is gained.</div>
+<div class="predict"><h4>Predict first</h4><p>Sorted linked list of n nodes, key absent. Best possible search cost?</p><ul class="choices"><li>O(log n)</li><li data-correct>O(n) worst case, though you may stop early once nodes exceed the key</li><li>O(1)</li><li>O(n²)</li></ul><div class="answer">Sorting lets you stop as soon as a node exceeds the key, but you still reach nodes one hop at a time.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> key at the head (10) — 3 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> key in the middle (30) — 5 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> key at the tail (50) — 7 steps.</p></section>
 <section data-case="in3"><p><b>This input:</b> key absent (35) — 7 steps.</p></section></template>
 <template id="explain-list_types"><section><h3>Singly / Doubly / Circular</h3><p>Not an algorithm but a comparison: the same operations on the three variants, to see what changes in the pointers and what that makes possible. The book defines them without implementing them: here they are implemented.</p><p>singly   : one next only, the tail points to NULL, no going back   doubly   : also prev, walkable in both directions, one extra pointer per node   circular : the tail points to the head, there is no NULL to stop at</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(1) insert at head · space O(n)</div></section>
+<div class="eq">time O(1) insert at head · space O(n)</div><div class="pitfall"><h4>Common mistake</h4>Walking a circular list with while (p != NULL): it never ends. Stop when you are back at the head.</div>
+<div class="predict"><h4>Predict first</h4><p>Which variant can delete a node in O(1) given only a pointer to that node?</p><ul class="choices"><li>Singly</li><li data-correct>Doubly</li><li>Circular singly</li><li>None</li></ul><div class="answer">With prev the node can re-link its neighbours itself: node->prev->next = node->next and node->next->prev = node->prev.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> pointer structure compared — 3 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> traversal — 5 steps.</p></section></template>
 <template id="explain-tree_basics"><section><h3>N-ary Tree: addChild, display, deleteTree</h3><p>A generic tree has no two-child constraint: each node holds a vector of children, and the number of children is its degree. The root is the only node with no parent, leaves are the nodes with no children, a node's depth is its distance from the root, and the tree's height is the maximum depth.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(n) · space O(h)</div></section>
+<div class="eq">time O(n) · space O(h)</div><div class="pitfall"><h4>Common mistake</h4>Mixing up depth (distance from the root, per node) and height (the maximum depth, per tree).</div>
+<div class="predict"><h4>Predict first</h4><p>A tree with n nodes has how many edges?</p><ul class="choices"><li>n</li><li data-correct>n − 1</li><li>2n</li><li>it depends on the shape</li></ul><div class="answer">Every node except the root has exactly one parent edge.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> building with addChild — 6 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> display (n-ary pre-order) — 7 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> deleteTree (post-order) — 14 steps.</p></section></template>
 <template id="explain-tree_bfs"><section><h3>Breadth-First (Level-Order)</h3><p>Visits the tree one level at a time. It isn't recursive: the structure standing in for the recursion is a queue, and it's the same circular queue from the previous chapter. Every node is enqueued when it's encountered and dequeued when it's visited, so it comes out in the order it went in.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(n) · space O(w) with w = maximum width</div></section>
+<div class="eq">time O(n) · space O(w) with w = maximum width</div><div class="pitfall"><h4>Common mistake</h4>Using a stack instead of a queue: the traversal becomes depth-first.</div>
+<div class="predict"><h4>Predict first</h4><p>Level-order traversal of a complete binary tree with 3 levels. Which node comes 4th?</p><ul class="choices"><li>The root</li><li data-correct>The leftmost leaf</li><li>The right child of the root</li><li>The rightmost leaf</li></ul><div class="answer">Order: root (1), its two children (2, 3), then the leaves from the left: the 4th is the leftmost leaf.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> book tree — 20 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> full tree — 16 steps.</p></section></template>
 <template id="explain-tree_preorder"><section><h3>Pre-order (DFS)</h3><p>Root → left → right. The node is emitted as soon as it's reached, before descending: it's the right order to copy or serialize a tree, because rebuilding it in the same order always finds the parent already created.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(n) · space O(h)</div></section>
+<div class="eq">time O(n) · space O(h)</div><div class="pitfall"><h4>Common mistake</h4>Confusing pre, in and post: the name says where the root goes relative to its subtrees (before, between, after).</div>
+<div class="predict"><h4>Predict first</h4><p>Pre-order of root A with children B (left) and C (right), where B has a left child D. Output?</p><ul class="choices"><li>D B A C</li><li data-correct>A B D C</li><li>A B C D</li><li>D B C A</li></ul><div class="answer">Root, then the whole left subtree in pre-order (B, D), then the right (C).</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> book tree — 30 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> small tree — 18 steps.</p></section></template>
 <template id="explain-tree_inorder"><section><h3>In-order (DFS)</h3><p>Left → root → right. On a binary search tree this order produces the values in ascending order, and it's the cheapest way to verify that a BST really is one.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(n) · space O(h)</div></section>
+<div class="eq">time O(n) · space O(h)</div><div class="pitfall"><h4>Common mistake</h4>Expecting sorted output on any binary tree: only a binary search tree gives ascending order.</div>
+<div class="predict"><h4>Predict first</h4><p>In-order traversal of a BST built from 5, 3, 8, 1, 4. Output?</p><ul class="choices"><li>5 3 8 1 4</li><li data-correct>1 3 4 5 8</li><li>1 4 3 8 5</li><li>5 3 1 4 8</li></ul><div class="answer">Left subtree, root, right subtree at every node: for a BST that is the sorted order.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> book tree — 30 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> small tree — 18 steps.</p></section></template>
 <template id="explain-tree_postorder"><section><h3>Post-order (DFS)</h3><p>Left → right → root. The node is emitted only once both children have already been handled: it's the right order to delete a tree, because a parent is never freed while its children still point to it.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(n) · space O(h)</div></section>
+<div class="eq">time O(n) · space O(h)</div><div class="pitfall"><h4>Common mistake</h4>Deleting a tree in pre-order: the parent is freed first and its child pointers are read from freed memory.</div>
+<div class="predict"><h4>Predict first</h4><p>Post-order of root A with children B and C, where B has a left child D. Output?</p><ul class="choices"><li>A B D C</li><li data-correct>D B C A</li><li>D B A C</li><li>B D C A</li></ul><div class="answer">Both subtrees before the root, at every level: D, then B, then C, then A.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> book tree — 30 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> small tree — 18 steps.</p></section></template>
 <template id="explain-bst_search"><section><h3>Search</h3><p>At every node, one question, and the answer throws away half the work: if the key is smaller you go left and the whole right subtree is never looked at. The cost is the tree's height, O(h), not the number of nodes.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(h), O(log n) if balanced · space O(1)</div></section>
+<div class="eq">time O(h), O(log n) if balanced · space O(1)</div><div class="pitfall"><h4>Common mistake</h4>Assuming O(log n) always. Inserting sorted keys gives a chain of height n; balanced trees (AVL, red–black) keep h ≈ log n.</div>
+<div class="predict"><h4>Predict first</h4><p>A BST built by inserting 1, 2, 3, …, 100 in order. Searching for 100 visits how many nodes?</p><ul class="choices"><li>7</li><li data-correct>100</li><li>50</li><li>1</li></ul><div class="answer">Each key goes to the right of the previous: the tree is a linked list of height 100.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> search for 4 (book's example) — 9 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> search for 13 (to the right) — 9 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> search for 8 (the root) — 3 steps.</p></section>
 <section data-case="in3"><p><b>This input:</b> search for 5 (absent) — 10 steps.</p></section></template>
 <template id="explain-bst_insert"><section><h3>Insertion</h3><p>Insertion is the same descent as search: look for the key, and wherever the search would fail — a null pointer — hook the new node on. It follows that a new node is always a leaf, and that the insertion order determines the tree's shape.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(h), O(log n) if balanced · space O(h)</div></section>
+<div class="eq">time O(h), O(log n) if balanced · space O(h)</div><div class="pitfall"><h4>Common mistake</h4>Thinking the tree reorganises itself. A plain BST never rotates: its shape is entirely decided by the insertion order.</div>
+<div class="predict"><h4>Predict first</h4><p>Inserting the same keys {1, 2, 3} in the orders 2, 1, 3 and 1, 2, 3 gives trees of height…</p><ul class="choices"><li>2 and 2</li><li data-correct>2 and 3</li><li>3 and 3</li><li>1 and 3</li></ul><div class="answer">2, 1, 3 gives a balanced tree (2 levels); 1, 2, 3 a chain (3 levels).</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> the book's tree — 37 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> inserting a duplicate — 14 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> already-sorted values (degenerate tree) — 29 steps.</p></section></template>
 <template id="explain-bst_delete"><section><h3>Delete (3 cases)</h3><p>This is the most delicate piece of the chapter, because deletion has to leave the BST property intact. Three cases, and the trace always states which one is being applied:</p><p>1. leaf            -> just detach it   2. one child only   -> the child takes the parent's place   3. two children     -> copy the in-order successor (the minimum of the                          right subtree) in, then delete that one, which by                          construction falls into case 1 or case 2</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(h) · space O(h)</div></section>
+<div class="eq">time O(h) · space O(h)</div><div class="pitfall"><h4>Common mistake</h4>In the two-children case, replacing the node with any child: the BST order breaks. Only the in-order successor (or predecessor) keeps every left key smaller and every right key larger.</div>
+<div class="predict"><h4>Predict first</h4><p>Deleting the root of a BST whose root has two children. Which value replaces it?</p><ul class="choices"><li>Its left child</li><li data-correct>The minimum of its right subtree</li><li>The maximum of the whole tree</li><li>Its right child</li></ul><div class="answer">The in-order successor is larger than everything on the left and smaller than everything else on the right. It has no left child, so removing it from its old place is case 1 or 2.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> case 1 - leaf (delete 1) — 6 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> case 2 - one child (delete 14) — 6 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> case 3 - two children (delete 3) — 12 steps.</p></section>
@@ -187,113 +250,158 @@
 <section data-case="in4"><p><b>This input:</b> absent key (delete 5) — 7 steps.</p></section></template>
 <template id="explain-heap_heapify"><section><h3>Heapify (bubble down)</h3><p>A heap is an array; the tree is just a way of reading it. Both views here are indispensable: the tree explains the property (every parent has priority over its children), the array explains the implementation, and the link between the two is entirely in three formulas.</p><p>left = 2i + 1      right = 2i + 2      parent = (i - 1) / 2</p><p>buildHeap starts from the last non-leaf node, n/2 - 1: leaves are already valid one-element heaps and there's nothing to fix.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(log n) per heapify, O(n) for buildHeap · space O(log n)</div></section>
+<div class="eq">time O(log n) per heapify, O(n) for buildHeap · space O(log n)</div><ol class="steps"><li>At node i, find the largest (or smallest) of i, 2i + 1, 2i + 2.</li><li>If a child wins, swap and continue from that child.</li><li>Stop when the parent wins or a leaf is reached.</li><li>Build: heapify from n/2 − 1 down to 0.</li></ol>
+<div class="worked"><h4>Worked example</h4>Building a heap bottom-up costs O(n), not O(n log n): most nodes are near the bottom and sink only a level or two.</div>
+<div class="pitfall"><h4>Common mistake</h4>Thinking a heap is sorted. Only the parent–child order holds; siblings and cousins are in no particular order.</div>
+<div class="predict"><h4>Predict first</h4><p>In a heap stored as an array, the parent of index 10 is…</p><ul class="choices"><li>5</li><li data-correct>4</li><li>20</li><li>9</li></ul><div class="answer">parent = ⌊(i − 1)/2⌋ = ⌊9/2⌋ = 4. Its children are 2i + 1 = 9 and 2i + 2 = 10.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> min-heap (the book) — 23 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> max-heap (same procedure, reversed comparison) — 14 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> array already a heap — 11 steps.</p></section>
 <section data-case="in3"><p><b>This input:</b> worst case (minimum root has to sink all the way down) — 26 steps.</p></section></template>
 <template id="explain-heap_insert"><section><h3>Insert (bubble up)</h3><p>The new element goes into the array's first free slot, which in the tree is the last level's first free slot: it's the only spot that keeps the tree complete. From there it bubbles up as long as it has priority over its parent.</p><p>parent = (i - 1) / 2</p><p>The climb touches at most one node per level, so O(log n).</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(log n) · space O(1)</div></section>
+<div class="eq">time O(log n) · space O(1)</div><div class="pitfall"><h4>Common mistake</h4>Inserting at the root and sinking: the tree would no longer be complete. A new element goes to the first free slot and bubbles up.</div>
+<div class="predict"><h4>Predict first</h4><p>Inserting into a max-heap of 1023 elements. At most how many swaps?</p><ul class="choices"><li>1023</li><li data-correct>10</li><li>511</li><li>1</li></ul><div class="answer">A complete tree of 1023 nodes has 10 levels; the new element climbs at most one level per swap.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> insertion that climbs to the root — 6 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> insertion that stops right away — 3 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> building by successive insertions — 19 steps.</p></section>
 <section data-case="in3"><p><b>This input:</b> max-heap — 6 steps.</p></section></template>
 <template id="explain-heap_delete"><section><h3>Delete (root and by index)</h3><p>Extracting the root is the operation a heap exists for: swap it with the last element, shrink the size, and sink the new head down.</p><p>Deleting an arbitrary element is a different story: you first have to FIND it, and a heap isn't built for searching — there's no order between siblings, so the search is linear, O(n). Once the index is found, the value is set to INT_MIN (the sentinel), bubbled up to the root, and the root is extracted.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(log n) at the root, O(n) by index · space O(log n)</div></section>
+<div class="eq">time O(log n) at the root, O(n) by index · space O(log n)</div><div class="pitfall"><h4>Common mistake</h4>Using a heap to find an arbitrary value fast: search is O(n). Heaps are good at one question only: the top.</div>
+<div class="predict"><h4>Predict first</h4><p>Extracting the maximum from a max-heap of n elements costs…</p><ul class="choices"><li>O(1)</li><li data-correct>O(log n)</li><li>O(n)</li><li>O(n log n)</li></ul><div class="answer">Reading it is O(1); restoring the heap after moving the last element to the root takes one sift-down, O(log n).</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> extracting the minimum — 9 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> three extractions in a row — 23 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> deletion by value (8): O(n) search + sentinel — 17 steps.</p></section>
 <section data-case="in3"><p><b>This input:</b> extracting from a single-element heap — 6 steps.</p></section></template>
 <template id="explain-graph_repr"><section><h3>Adjacency: Matrix and List</h3><p>The two representations hold the same information at different costs. The matrix answers "is there an edge between i and j?" in O(1) but always takes V^2 cells, even for a graph with very few edges. The list takes O(V+E) but has to walk a list for the same question.</p><p>Here the two are filled together, one edge at a time. Hovering an edge of the graph jumps the view to the matching step, showing exactly which cells and which list entries represent it.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time matrix O(V^2) space, list O(V+E) · space —</div></section>
+<div class="eq">time matrix O(V^2) space, list O(V+E) · space —</div><div class="pitfall"><h4>Common mistake</h4>Using an adjacency matrix for a large sparse graph: a million nodes need 10¹² cells even with only a few million edges.</div>
+<div class="predict"><h4>Predict first</h4><p>A graph with 10 000 nodes and 30 000 edges. Which representation uses less memory?</p><ul class="choices"><li>Matrix</li><li data-correct>Adjacency list</li><li>Same</li><li>Depends on the weights</li></ul><div class="answer">Matrix: 10⁸ cells. List: about V + 2E = 70 000 entries (undirected).</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> undirected graph — 9 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> graph with a cycle — 7 steps.</p></section></template>
 <template id="explain-graph_bfs"><section><h3>Breadth-First Search</h3><p>Level-by-level visit: first every node at distance 1 from the source, then every node at distance 2, and so on. The structure that enforces this order is the queue: a node comes out in the order it went in, so nearer nodes, enqueued earlier, come out earlier.</p><p>visited[] has to be set true at ENQUEUE time, not at visit time. Otherwise the same node, reachable from two different neighbours, would end up in the queue twice.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(V + E) with a list, O(V^2) with a matrix · space O(V)</div></section>
+<div class="eq">time O(V + E) with a list, O(V^2) with a matrix · space O(V)</div><div class="pitfall"><h4>Common mistake</h4>Marking visited when dequeuing: a node can be enqueued several times, inflating the work and (with distances) recording a wrong parent.</div>
+<div class="predict"><h4>Predict first</h4><p>BFS from A on the path A–B–C–D plus the edge A–D. In which order are the nodes visited?</p><ul class="choices"><li>A B C D</li><li data-correct>A B D C</li><li>A D C B</li><li>A C B D</li></ul><div class="answer">B and D are both at distance 1 (enqueued from A); C is at distance 2. Neighbours in increasing order: A, B, D, C.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> undirected graph, source A — 23 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> graph with a cycle, source A — 18 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> undirected graph, source F — 23 steps.</p></section></template>
 <template id="explain-graph_dfs"><section><h3>Depth-First Search</h3><p>Goes as deep as it can along one branch, then backs up. The structure that enforces this order is the stack: the last node pushed is the first one out, so the search always descends into the neighbour it just discovered.</p><p>Neighbours are pushed in DECREASING index order. That looks odd, and it's exactly to compensate for LIFO: pushing F, E, D pops D first, so the exploration order comes out increasing, the way the recursive version would.</p><p>Backtracking is the moment a popped node's neighbours are all already visited: the stack shrinks and the search resumes from a branch left behind.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(V + E) with a list, O(V^2) with a matrix · space O(V)</div></section>
+<div class="eq">time O(V + E) with a list, O(V^2) with a matrix · space O(V)</div><div class="pitfall"><h4>Common mistake</h4>Forgetting the visited set on a graph with cycles: DFS loops forever.</div>
+<div class="predict"><h4>Predict first</h4><p>DFS runs in O(V + E). For a dense graph (E ≈ V²) that is…</p><ul class="choices"><li>O(V)</li><li data-correct>O(V²)</li><li>O(V log V)</li><li>O(E log V)</li></ul><div class="answer">Each vertex is visited once and each edge examined once (twice undirected): with E ≈ V² that is O(V²).</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> undirected graph, source A — 27 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> graph with a cycle, source A — 22 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> undirected graph, source F — 27 steps.</p></section></template>
 <template id="explain-dijkstra"><section><h3>Dijkstra</h3><p>Shortest paths from one source, over non-negative edge weights. The idea: pull out the not-yet-visited node with the smallest provisional distance, declare it final, and try to improve its neighbours. The extracted node is final because any other path would have to go through a node whose distance is already larger, and non-negative weights can't make it shrink from there. This is exactly the point that breaks with a negative edge.</p><p>The book's code extracts the minimum with a linear scan, not a priority queue: hence the O(V^2) cost. That's the version implemented here, even though the book's prose talks about a priority queue.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(V^2) with a linear scan · space O(V)</div></section>
+<div class="eq">time O(V^2) with a linear scan · space O(V)</div><ol class="steps"><li>dist[source] = 0, every other ∞.</li><li>Pick the unvisited node u with the smallest dist; mark it final.</li><li>For each neighbour v: if dist[u] + w < dist[v], update dist[v] and parent[v] = u (relaxation).</li><li>Repeat until every reachable node is final.</li></ol>
+<div class="pitfall"><h4>Common mistake</h4>Using it with negative edges: a node already declared final could later be reached more cheaply. Use Bellman–Ford.</div>
+<div class="predict"><h4>Predict first</h4><p>With a binary-heap priority queue instead of the linear scan, Dijkstra costs…</p><ul class="choices"><li>O(V²)</li><li data-correct>O((V + E) log V)</li><li>O(V³)</li><li>O(E)</li></ul><div class="answer">Each extraction and each decrease-key costs log V. On sparse graphs (E ≪ V²) this beats the O(V²) scan; on dense graphs the scan can win.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> weighted graph, source A — 22 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> weighted graph, source F — 22 steps.</p></section></template>
 <template id="explain-floyd_warshall"><section><h3>Floyd-Warshall</h3><p>Shortest paths between EVERY pair, not from a single source. The content of the algorithm is the evolving matrix, not the graph: that's why the primary view here is the matrix and the graph is a side panel.</p><p>The whole idea is in the meaning of the outer loop: after pass k, cell [i][j] holds the shortest path from i to j that can use only the first k+1 vertices as intermediate nodes. The passes produce the sequence A^0, A^1, A^2, ... and the last one is the answer.</p><p>dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j])</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(V^3) · space O(V^2)</div></section>
+<div class="eq">time O(V^3) · space O(V^2)</div><div class="pitfall"><h4>Common mistake</h4>Putting k as an inner loop. k must be the outermost: the matrix after pass k is the induction step "paths through vertices 0..k".</div>
+<div class="predict"><h4>Predict first</h4><p>How can Floyd–Warshall detect a negative cycle?</p><ul class="choices"><li>It cannot</li><li data-correct>A negative value appears on the diagonal dist[i][i]</li><li>The matrix becomes symmetric</li><li>It never terminates</li></ul><div class="answer">dist[i][i] < 0 means a round trip from i that costs less than nothing: a negative cycle through i.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> directed graph — 21 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> negative edge (no negative cycle) — 20 steps.</p></section></template>
 <template id="explain-bellman_ford"><section><h3>Bellman-Ford</h3><p>Shortest paths from one source, and unlike Dijkstra it also works with negative edge weights. In exchange it's slower: instead of picking the best node each time, it relaxes EVERY edge, and does so V-1 times.</p><p>Why exactly V-1? A simple shortest path touches at most V nodes, so it has at most V-1 edges. After pass number p, every distance reachable with p edges is correct; after V-1 passes, all of them are.</p><p>If a V-th pass can still improve something, then there's a path with V edges or more that keeps getting shorter: a NEGATIVE CYCLE, and the shortest path simply doesn't exist.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(V*E) · space O(V)</div></section>
+<div class="eq">time O(V*E) · space O(V)</div><div class="pitfall"><h4>Common mistake</h4>Stopping early is fine (no change in a pass means done), but skipping the V-th check misses negative cycles and returns meaningless distances.</div>
+<div class="predict"><h4>Predict first</h4><p>A graph with 5 vertices. How many passes over all edges does Bellman–Ford need in the worst case?</p><ul class="choices"><li>5</li><li data-correct>4</li><li>25</li><li>1</li></ul><div class="answer">A shortest simple path has at most V − 1 = 4 edges; pass p fixes all paths of p edges. A 5th pass is only the negative-cycle check.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> negative edge (no negative cycle), source A — 30 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> negative cycle, source A — 17 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> directed graph, source A — 26 steps.</p></section></template>
 <template id="explain-a_star"><section><h3>A*</h3><p>Dijkstra that knows where it's going. Instead of always expanding the node closest to the source, it expands whichever minimizes</p><p>f(n) = g(n) + h(n)</p><p>where g is the REAL cost travelled so far and h is an ESTIMATE of the cost remaining to the goal. If h never overestimates the true cost — that is, it is admissible — the path found is just as optimal as Dijkstra's, but far fewer nodes get expanded, because the estimate discourages the wrong directions.</p><p>With h == 0, A* is Dijkstra. The more informed h is, the fewer nodes open.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(E) with a perfect heuristic, O(V^2) worst case · space O(V)</div></section>
+<div class="eq">time O(E) with a perfect heuristic, O(V^2) worst case · space O(V)</div><div class="pitfall"><h4>Common mistake</h4>An inadmissible heuristic (overestimating) can return a longer path. Straight-line distance on a road map is admissible; "number of turns × 1 km" may not be.</div>
+<div class="predict"><h4>Predict first</h4><p>A* with h(n) = 0 everywhere behaves like…</p><ul class="choices"><li>BFS</li><li data-correct>Dijkstra</li><li>DFS</li><li>greedy best-first</li></ul><div class="answer">f = g: it always expands the node closest to the source. With f = h only, it would be greedy best-first: fast but not optimal.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> Manhattan heuristic — 12 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> Euclidean heuristic — 12 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> h = 0 (i.e. Dijkstra) — 15 steps.</p></section></template>
 <template id="explain-ford_fulkerson"><section><h3>Ford-Fulkerson</h3><p>Maximum flow from a source to a sink. The idea is simple: as long as there's a path from source to sink in the RESIDUAL graph, push as much flow through it as fits — the bottleneck Δ, i.e. the minimum residual capacity along the path — and repeat.</p><p>The part everyone gets wrong is the BACKWARD edge. When flow is sent from u to v, capacity from v to u is added in the residual graph. That backward edge isn't a bookkeeping trick: using it means DECREASING the flow on u->v, i.e. undoing an earlier choice. Without that possibility the algorithm would stay stuck with a first wrong decision.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(E · max flow) · space O(V²)</div></section>
+<div class="eq">time O(E · max flow) · space O(V²)</div><div class="worked"><h4>Worked example</h4>Max-flow min-cut theorem: when no augmenting path is left, the nodes reachable from the source in the residual graph define a cut whose capacity equals the flow. That certifies optimality.</div>
+<div class="pitfall"><h4>Common mistake</h4>Ignoring backward edges. Without them a greedy first path can block the optimum, and the algorithm stops short.</div>
+<div class="predict"><h4>Predict first</h4><p>All capacities are integers. The maximum flow is…</p><ul class="choices"><li>possibly fractional</li><li data-correct>an integer, reached by integer augmentations</li><li>always equal to the smallest capacity</li><li>unbounded</li></ul><div class="answer">Each bottleneck Δ is an integer, so the flow stays integral and rises by at least 1 per round: it terminates within f* rounds.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> classic network — 61 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> network where the backward edge is needed — 35 steps.</p></section></template>
 <template id="explain-kruskal"><section><h3>Kruskal</h3><p>Minimum spanning tree. Greedy strategy in its purest form: sort all the edges by weight and take them one at a time, lightest first, skipping any that would close a cycle. It stops at V-1 edges, exactly as many as are needed to connect V nodes with no cycles.</p><p>The question "does this edge close a cycle?" becomes "are the two endpoints already in the same component?", answered by Union-Find: findSet walks up to the component's representative, unionSets merges two components by attaching the shorter tree under the taller one (union by rank), so the chains stay short.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(E log E) · space O(V)</div></section>
+<div class="eq">time O(E log E) · space O(V)</div><div class="pitfall"><h4>Common mistake</h4>Checking for a cycle by DFS for every edge: O(E·V). Union–Find with ranks and path compression answers in nearly constant time.</div>
+<div class="predict"><h4>Predict first</h4><p>A connected graph with 8 vertices. How many edges does its minimum spanning tree have?</p><ul class="choices"><li>8</li><li data-correct>7</li><li>28</li><li>it depends on the weights</li></ul><div class="answer">Any spanning tree on V vertices has V − 1 edges; the weights only decide which ones.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> weighted graph — 14 steps.</p></section></template>
 <template id="explain-fcfs"><section><h3>First Come First Served</h3><p>The simplest scheduler possible: processes are served in arrival order, and once started they run to completion. Non-preemptive, no choice to make, no structure beyond a queue.</p><p>Its flaw has a name: CONVOY EFFECT. If the first process is long, every other one waits behind it even if they're very short, and the average wait skyrockets. Compare the two inputs to see it.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(n log n) for the sort · space O(n)</div></section>
+<div class="eq">time O(n log n) for the sort · space O(n)</div><div class="worked"><h4>Worked example</h4>Bursts 24, 3, 3 arriving in that order: waits 0, 24, 27, average 17. Reverse the order (3, 3, 24): waits 0, 3, 6, average 3. Same work, very different waits.</div>
+<div class="pitfall"><h4>Common mistake</h4>Judging a scheduler on throughput alone. FCFS finishes all jobs at the same time as any other non-idle scheduler; what differs is who waits.</div>
+<div class="predict"><h4>Predict first</h4><p>Under FCFS, a 100 ms job arrives just before four 1 ms jobs. Average waiting time of the five?</p><ul class="choices"><li>about 1 ms</li><li data-correct>about 81 ms</li><li>100 ms</li><li>20 ms</li></ul><div class="answer">Waits 0, 100, 101, 102, 103: average 81.2 ms. The convoy effect: short jobs stuck behind a long one.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> book data — 6 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> convoy effect (long process first) — 6 steps.</p></section></template>
 <template id="explain-sjf"><section><h3>Shortest Job First</h3><p>Among the processes that have already arrived, picks the one with the shortest burst. Provably optimal for average wait — no other scheduler does better — but it needs to know each process's duration in advance, which in reality isn't known. And a long process risks starvation.</p><p>Two variants, two inputs:   non-preemptive: whoever starts finishes   preemptive (SRTF, Shortest Remaining Time First): a process arriving   with less work left than the one currently running preempts it</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(n²) with a linear scan · space O(n)</div></section>
+<div class="eq">time O(n²) with a linear scan · space O(n)</div><div class="pitfall"><h4>Common mistake</h4>Thinking SJF is practical as stated. Burst lengths are unknown; real schedulers estimate them (exponential averaging of past bursts).</div>
+<div class="predict"><h4>Predict first</h4><p>Jobs of 6, 8, 7 and 3 ms all at time 0. SJF average waiting time?</p><ul class="choices"><li>10.25 ms</li><li data-correct>7 ms</li><li>3 ms</li><li>6 ms</li></ul><div class="answer">Order 3, 6, 7, 8: waits 0, 3, 9, 16, average 7 ms. FCFS in the given order: 0, 6, 14, 21, average 10.25 ms.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> non-preemptive (book data) — 9 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> preemptive / SRTF (book data) — 6 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> non-preemptive (convoy) — 9 steps.</p></section></template>
 <template id="explain-priority_scheduling"><section><h3>Priority Scheduling</h3><p>Every process carries a priority number; among those that have arrived, the one with the highest priority runs. Here, as in the book, a LOWER number means a higher priority.</p><p>The problem is STARVATION: a low-priority process can sit idle indefinitely, because more important processes just keep arriving. In the book's data P2 has priority 5, the worst, and indeed it runs last despite arriving third. The usual fix is AGING: raise the priority of whoever has been waiting too long.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(n²) with a linear scan · space O(n)</div></section>
+<div class="eq">time O(n²) with a linear scan · space O(n)</div><div class="pitfall"><h4>Common mistake</h4>Assuming "high number = high priority". Conventions differ; here, as in many textbooks, a lower number is more important.</div>
+<div class="predict"><h4>Predict first</h4><p>A low-priority process waits while high-priority ones keep arriving. Without aging it…</p><ul class="choices"><li>runs after a fixed delay</li><li data-correct>may never run (starvation)</li><li>gets its priority raised automatically</li><li>is killed</li></ul><div class="answer">Nothing in plain priority scheduling bounds its wait. Aging raises the priority of waiting processes over time.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> book data — 9 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> low-priority process starves — 9 steps.</p></section></template>
 <template id="explain-round_robin"><section><h3>Round Robin</h3><p>Every process is given a time QUANTUM; once the quantum expires, if the process isn't finished it's preempted and put back at the TAIL of the ready queue. It's FCFS with a timer, and the timer is the algorithm.</p><p>The quantum decides everything: too large, and round robin degenerates into FCFS; too small, and the CPU spends its time context-switching instead of working. Round robin doesn't minimize average wait — on this data it's the worst of the four — but it's the only fair one: nobody waits indefinitely, and RESPONSE time is low for everyone.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(n) per preemption · space O(n)</div></section>
+<div class="eq">time O(n) per preemption · space O(n)</div><div class="pitfall"><h4>Common mistake</h4>Choosing a quantum close to the context-switch cost: the CPU spends a large share of time switching. Quanta of 10–100 ms against switches of µs are typical.</div>
+<div class="predict"><h4>Predict first</h4><p>Round robin with a huge quantum (larger than any burst) behaves like…</p><ul class="choices"><li>SJF</li><li data-correct>FCFS</li><li>priority</li><li>random</li></ul><div class="answer">No process is ever preempted, so they run to completion in queue order.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> quantum = 3 (book data) — 18 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> quantum = 1 (many preemptions) — 46 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> quantum = 10 (degenerates into FCFS) — 10 steps.</p></section></template>
 <template id="explain-scheduling_compare"><section><h3>Comparing All Four Schedulers</h3><p>The same four processes from the book, fed to the four algorithms. It's the comparison that gives the numbers meaning: taken alone, an average wait of 5.75 says nothing.</p><p>The implementations here are rewritten in compact form, with no instrumentation. They're deliberately independent from the traced ones in the other four files: if the two groups gave different results, one of them would be wrong, and the automated check catches it.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time — · space —</div></section>
+<div class="eq">time — · space —</div><div class="pitfall"><h4>Common mistake</h4>Comparing only the average wait. Round robin often loses on it but wins on response time and fairness; SJF wins on average wait but can starve long jobs.</div>
+<div class="predict"><h4>Predict first</h4><p>Which scheduler minimises the average waiting time when all bursts are known?</p><ul class="choices"><li>FCFS</li><li data-correct>SJF (SRTF when preemption is allowed)</li><li>Round robin</li><li>Priority</li></ul><div class="answer">Running shorter jobs first reduces the time everyone else waits behind them; an exchange argument proves it optimal.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> book data — 5 steps.</p></section></template>
 <template id="explain-lock_variable"><section><h3>Lock variable</h3><p>The most naive attempt at mutual exclusion: a shared lock variable. Whoever wants in waits for it to be 0, then sets it to 1.</p><p>while (lock != 0);   // wait     lock = 1;            // take the lock     ... critical section ...     lock = 0;             // release</p><p>And it doesn't work. Between the test and the assignment there's an instant where the process can be suspended, and in that instant another process can do the same test and still find 0. Both get in.</p><p>The flaw isn't in the logic but in ATOMICITY: "read then write" are two operations, and anything can happen in between. It needs a hardware instruction that does both together (test-and-set), or a software protocol like Peterson's.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time — · space O(1)</div></section>
+<div class="eq">time — · space O(1)</div><div class="pitfall"><h4>Common mistake</h4>Thinking "it worked in my tests". Race conditions depend on timing; the bad interleaving may happen once in a million runs, in production.</div>
+<div class="predict"><h4>Predict first</h4><p>Two processes run while(lock != 0); lock = 1; at the same time. Can both enter the critical section?</p><ul class="choices"><li>No</li><li data-correct>Yes, if both test before either writes</li><li>Only on multi-core</li><li>Only if lock starts at 1</li></ul><div class="answer">Test and set are two steps. If P1 is preempted between them, P2 also sees 0, and both write 1 and enter. It happens on a single core too.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> interleaving THAT BREAKS mutual exclusion — 16 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> interleaving that works (and shows busy waiting) — 19 steps.</p></section></template>
 <template id="explain-petersons_solution"><section><h3>Peterson's Solution</h3><p>Correct mutual exclusion for two processes, with no hardware support at all: just two shared variables and three lines of protocol.</p><p>flag[i] = true;                  // I declare I want in     turn = j;                        // yield the turn to the other     while (flag[j] &amp;&amp; turn == j);    // wait only if it's really needed     ... critical section ...     flag[i] = false;</p><p>The line that looks absurd is the second: why yield the turn right when you want to get in? That's where everything lives. If both declare their intent, both yield, but turn is ONE variable: the second write erases the first, so turn ends up pointing at only one of the two. Whoever wrote last loses, the other gets in. There's no way the waiting condition is false for both at the same moment.</p><p>The same interleaving that breaks the lock variable holds up here.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time — · space O(1)</div></section>
+<div class="eq">time — · space O(1)</div><div class="pitfall"><h4>Common mistake</h4>Using Peterson on modern CPUs without memory barriers: compilers and processors reorder memory accesses, and the proof assumes they do not. Real code uses atomics.</div>
+<div class="predict"><h4>Predict first</h4><p>Both processes set their flag and then turn at the same moment. Who enters?</p><ul class="choices"><li>Both</li><li>Neither, forever</li><li data-correct>The one that wrote turn first</li><li>The one that wrote turn last</li></ul><div class="answer">turn holds the last write. The last writer yielded to the other, so the other enters; the last writer waits. Mutual exclusion and no deadlock.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> the interleaving that broke the lock variable — 22 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> both declare, then contend for the turn — 22 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> P0 gets a head start — 20 steps.</p></section></template>
 <template id="explain-semaphores"><section><h3>Semaphores</h3><p>A semaphore is an integer with only two operations, both atomic:</p><p>wait(S):    S--;  if S &lt; 0  →  the process BLOCKS and joins the queue     signal(S):  S++;  if S &lt;= 0 →  wakes one process from the queue</p><p>Two things to watch, and they're why semaphores beat the lock variable's busy waiting.</p><p>The first: S can go NEGATIVE, and when it's negative its absolute value IS the number of processes in the queue. It's not a side effect, it's information: S = -2 means "resource busy and two waiting".</p><p>The second: a blocked process doesn't spin idle. It leaves the ready queue and burns no CPU until it's woken up.</p><p>With S initialized to 1 the semaphore is a MUTEX and guarantees mutual exclusion. With S initialized to n it manages n copies of a resource. And used wrong — two semaphores taken in opposite order by two processes — it produces a DEADLOCK.</p>
 <div class="look"><h4>What you are looking at</h4>Left: the real C++ code, with the line being executed highlighted. Right: the data at this step, the variables that just changed, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(1) per wait/signal · space O(n) for the queue</div></section>
+<div class="eq">time O(1) per wait/signal · space O(n) for the queue</div><div class="pitfall"><h4>Common mistake</h4>Swapping the order of wait() on two semaphores in two processes: each holds one and waits for the other, a deadlock.</div>
+<div class="predict"><h4>Predict first</h4><p>A semaphore starts at 1. Three processes call wait(). Its value is now…</p><ul class="choices"><li>0</li><li data-correct>−2: one inside, two queued</li><li>1</li><li>3</li></ul><div class="answer">Each wait decrements: 1 → 0 (enters), → −1 (blocks), → −2 (blocks). |S| = 2 processes waiting.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> wait / signal: the value goes below zero — 20 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> binary semaphore (mutex) — 14 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> counting semaphore: 5 printers, 6 processes — 38 steps.</p></section>

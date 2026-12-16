@@ -6,6 +6,7 @@
   <ol class="steps"><li><code>planner = model.with_structured_output(Plan)</code>.</li><li>An <code>execute</code> node runs the next step with an executor agent and appends the result.</li><li>A conditional edge loops on <code>execute</code> while steps remain.</li><li>An <code>answer</code> node summarises.</li></ol>
   <div class="worked"><h4>Worked example</h4>900 EUR for 3 nights in Oslo? Plan: hotel price, food cost, total. Execute: 160 EUR/night, 60 EUR/day, 3·160 + 3·60 = 660. Answer: yes, with about 240 EUR to spare.</div>
   <div class="pitfall"><h4>Common mistakes</h4>A plan that cannot adapt. If step 1 shows the goal is impossible, a fixed plan still runs steps 2 and 3. Add a replan node, or let execute mark the goal as done early.</div>
+  <div class="predict"><h4>Predict first</h4><p>Why write the plan as structured output before executing?</p><ul class="choices"><li>It is required by LangGraph</li><li data-correct>The plan becomes data you can show, check, edit or approve before any tool runs</li><li>It is cheaper always</li><li>The model cannot plan otherwise</li></ul><div class="answer">A list of steps in the state can be inspected and modified; each executor call then sees only its step and the previous results.</div></div>
   <div class="try"><h4>Try it</h4>Watch <code>state["done"]</code> grow one entry per loop, and the condition at line 13 decide when to stop.</div>
 </section>
 <section data-case="in0"><p><b>A budget check:</b> Three planned steps: two searches and a calculation.</p></section>

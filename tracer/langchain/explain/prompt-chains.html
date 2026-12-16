@@ -6,6 +6,7 @@
   <ol class="steps"><li><code>ChatPromptTemplate.from_messages([("system", ...), ("human", "{text}")])</code>.</li><li><code>prompt | model | StrOutputParser()</code> builds a <code>RunnableSequence</code>.</li><li><code>chain.invoke(dict)</code>: dict → messages → AIMessage → str.</li></ol>
   <div class="worked"><h4>Worked example</h4><code>{"source": "English", "target": "Italian", "text": "Good morning, how are you?"}</code> → system “You translate English into Italian…”, human “Good morning…” → “Buongiorno, come stai?”.</div>
   <div class="pitfall"><h4>Common mistakes</h4>A literal brace in a template, such as a JSON example: <code>{"answer": 1}</code> is read as a placeholder. Write it as <code>{{"answer": 1}}</code>.</div>
+  <div class="predict"><h4>Predict first</h4><p>prompt | model | parser is invoked with a dict. What reaches the model?</p><ul class="choices"><li>the dict</li><li data-correct>the filled-in messages from the template</li><li>the parser</li><li>a string of the dict</li></ul><div class="answer">Each Runnable passes its output to the next: the template turns the dict into messages, the model returns an AIMessage, the parser turns that into a string.</div></div>
   <div class="try"><h4>Try it</h4>Step through line 8 and watch the call stack: the chain is one call, but its three steps run one after the other, each output feeding the next.</div>
 </section>
 <section data-case="in0"><p><b>Into Italian:</b> One template, filled with Italian.</p></section>

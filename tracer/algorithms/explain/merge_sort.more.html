@@ -1,0 +1,4 @@
+<ol class="steps"><li>Split at mid until each piece has one element (already sorted).</li><li>Merge two sorted pieces: compare their heads, copy the smaller, advance.</li><li>When one side runs out, copy the rest of the other.</li><li>Copy back into a[].</li></ol>
+<div class="worked"><h4>Worked example</h4>Depth log₂ n levels, each merging n elements in total: n log n. For n = 8: 3 levels × 8 = 24 element moves.</div>
+<div class="pitfall"><h4>Common mistake</h4>Taking from the right on ties: the sort becomes unstable (equal keys swap order). Take from the left when equal.</div>
+<div class="predict"><h4>Predict first</h4><p>Merging [1, 4, 9] and [2, 3, 10] takes at most how many comparisons?</p><ul class="choices"><li>3</li><li data-correct>5</li><li>6</li><li>9</li></ul><div class="answer">Each comparison outputs one element; the last element needs none. At most n₁ + n₂ − 1 = 5.</div></div>

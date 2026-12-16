@@ -6,6 +6,7 @@
   <ol class="steps"><li>Pick a budget: <code>max_tokens</code> with a <code>token_counter</code>, either the model (real tokens) or <code>len</code> (messages).</li><li><code>strategy="last"</code>, <code>include_system=True</code>, <code>start_on="human"</code>.</li><li>Send <code>kept + [new_message]</code>.</li></ol>
   <div class="worked"><h4>Worked example</h4>Budget 5 messages: system + [Human “I live in Lisbon.”, AI, Human “I have a dog called Rex.”, AI]. The name was in the dropped turn, so the model can name the city but not Bob.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Trimming by count alone when messages vary wildly in size: one pasted document can be longer than fifty short turns. Count tokens with the model as token_counter.</div>
+  <div class="predict"><h4>Predict first</h4><p>trim_messages cuts the history to a token budget. Which messages does it keep by default here?</p><ul class="choices"><li>The oldest</li><li data-correct>The system message and the most recent turns, starting on a human message</li><li>Random ones</li><li>Only tool results</li></ul><div class="answer">Recent context matters most; the system message carries the instructions. It also never leaves a tool result without the call that asked for it.</div></div>
   <div class="try"><h4>Try it</h4>Compare the three cases: the same question, three budgets, three degrees of memory.</div>
 </section>
 <section data-case="in0"><p><b>Room for everything:</b> The budget fits the whole history: nothing is lost.</p></section>

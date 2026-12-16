@@ -6,6 +6,7 @@
   <ol class="steps"><li>A list key with a reducer: <code>Annotated[list, operator.add]</code>.</li><li><code>def fan_out(state): return [Send("work", {...}) for item in ...]</code>.</li><li><code>add_conditional_edges(source, fan_out, ["work"])</code>.</li><li><code>add_edge("work", "reduce")</code>: runs once, after all branches.</li></ol>
   <div class="worked"><h4>Worked example</h4>Three topics → three Sends → three jokes appended in parallel → pick sees the list of 3 → one best joke. 4 model calls, about 2 calls' worth of time.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Giving the list key no reducer: parallel branches would each write <code>jokes</code>, and LangGraph raises an error because it cannot know which value to keep.</div>
+  <div class="predict"><h4>Predict first</h4><p>A router returns five Send("summarise", doc) objects. The summarise node runs…</p><ul class="choices"><li>once with all five</li><li data-correct>five times, in parallel, each with its own input</li><li>five times in order, each seeing the previous</li><li>not at all</li></ul><div class="answer">Each Send is an independent task; a reducer on the state collects the five results, and the next step waits for all of them.</div></div>
   <div class="try"><h4>Try it</h4>Switch to “two topics”: the third joke box stays dark. The fan-out is decided by the data, not the graph.</div>
 </section>
 <section data-case="in0"><p><b>Three topics:</b> Three Sends, three joke runs in parallel, one pick.</p></section>

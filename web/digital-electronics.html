@@ -9,7 +9,10 @@
 </style>
 <template id="explain-gates_truth"><section><h3>The Seven Gates</h3><p>Each of the book's seven gates, one at a time: the same schematic, driven through every input combination, with the truth table lighting up the row that matches what is on screen right now.</p>
 <div class="look"><h4>What you are looking at</h4>The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time 1 t_p · space 1 gate</div></section>
+<div class="eq">time 1 t_p · space 1 gate</div><ol class="steps"><li>AND: 1 only if all inputs are 1. OR: 1 if any is 1. NOT: inverts.</li><li>NAND, NOR: AND and OR followed by NOT.</li><li>XOR: 1 if the inputs differ (odd number of 1s). XNOR: 1 if they are equal.</li></ol>
+<div class="pitfall"><h4>Common mistake</h4>Reading XOR as "or": 1 XOR 1 = 0. Everyday "or" is usually inclusive, i.e. the OR gate.</div>
+<div class="predict"><h4>Predict first</h4><p>A two-input gate outputs 0 only when both inputs are 1. Which gate is it?</p><ul class="choices"><li>NOR</li><li data-correct>NAND</li><li>XOR</li><li>AND</li></ul><div class="answer">NAND = NOT(AND): AND is 1 only for 1,1, so NAND is 0 only there.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> AND — 4 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> OR — 4 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> NAND — 4 steps.</p></section>
@@ -19,7 +22,9 @@
 <section data-case="in6"><p><b>This input:</b> NOT — 2 steps.</p></section></template>
 <template id="explain-gates_timing"><section><h3>Gates Over Time</h3><p>A gate does not care whether its inputs are static or toggling: the output waveform is just the truth table applied instant by instant. Watching AND against OR on the same A/B waveforms is what makes "logical AND" and "electrical AND gate" the same idea.</p>
 <div class="look"><h4>What you are looking at</h4>The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time 1 t_p · space 1 gate</div></section>
+<div class="eq">time 1 t_p · space 1 gate</div><div class="pitfall"><h4>Common mistake</h4>Forgetting propagation delay: a real output changes a few tens of picoseconds after its inputs, so two signals that should change "together" may briefly disagree and produce a glitch.</div>
+<div class="predict"><h4>Predict first</h4><p>A toggles every 1 ns, B every 2 ns, both starting at 0. How often is A AND B equal to 1?</p><ul class="choices"><li>Never</li><li data-correct>One quarter of the time</li><li>Half the time</li><li>Always</li></ul><div class="answer">Together they run through 00, 10, 01, 11 every 4 ns; only 11 gives 1: one quarter of the time.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> AND — 16 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> OR — 16 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> NAND — 16 steps.</p></section>
@@ -29,7 +34,10 @@
 <section data-case="in6"><p><b>This input:</b> NOT — 16 steps.</p></section></template>
 <template id="explain-nand_universal"><section><h3>NAND Is Universal</h3><p>not_from_nand(a) = NAND(a, a); and_from_nand(a, b) = NAND(n, n) where n = NAND(a, b); or_from_nand(a, b) = NAND(NAND(a, a), NAND(b, b)). Every other gate is redundant once NAND exists.</p>
 <div class="look"><h4>What you are looking at</h4>The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time 2 t_p · space 3 NAND</div></section>
+<div class="eq">time 2 t_p · space 3 NAND</div><div class="worked"><h4>Worked example</h4>OR from NAND: NAND(NOT a, NOT b) = NOT(NOT a · NOT b) = a + b by De Morgan. Three NAND gates.</div>
+<div class="pitfall"><h4>Common mistake</h4>Thinking universality makes NAND-only designs optimal. It shows any function can be built; real libraries use whichever cells are smallest and fastest.</div>
+<div class="predict"><h4>Predict first</h4><p>How many NAND gates does an AND gate need?</p><ul class="choices"><li>1</li><li data-correct>2</li><li>3</li><li>4</li></ul><div class="answer">One NAND, then a second wired as an inverter: NAND(n, n) = NOT n.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> NOT: A=0 — 1 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> NOT: A=1 — 1 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> AND: A=1 B=1 — 2 steps.</p></section>
@@ -38,11 +46,15 @@
 <section data-case="in5"><p><b>This input:</b> OR: A=0 B=0 — 3 steps.</p></section></template>
 <template id="explain-tri_state"><section><h3>Tri-State Buffer</h3><p>EN=1: OUT follows D. EN=0: OUT is neither 0 nor 1, it's disconnected — high impedance (Z). This is what lets multiple drivers share the same bus without short-circuiting, as long as at most one is enabled at a time.</p>
 <div class="look"><h4>What you are looking at</h4>The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time 1 t_p · space 1 buffer</div></section>
+<div class="eq">time 1 t_p · space 1 buffer</div><div class="pitfall"><h4>Common mistake</h4>Enabling two drivers on the same bus with different values: one pulls up, the other down, a short circuit through both outputs (bus contention).</div>
+<div class="predict"><h4>Predict first</h4><p>A bus with three tri-state drivers, all disabled. The bus voltage is…</p><ul class="choices"><li>0</li><li>1</li><li data-correct>undefined (floating) unless a pull-up or pull-down holds it</li><li>Z, which reads as 0</li></ul><div class="answer">Z means nobody drives the wire; its voltage drifts with leakage and noise. Buses use pull resistors or bus keepers to give it a defined idle level.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> D and EN independent — 16 steps.</p></section></template>
 <template id="explain-half_adder"><section><h3>Half Adder</h3><p>S = A XOR B, Cout = A AND B. The two gates share both inputs and neither depends on the other's output — which is exactly why a half adder cannot accept a carry-in: there is nowhere for one to arrive.</p>
 <div class="look"><h4>What you are looking at</h4>The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time 2 t_p · space 2 gate</div></section>
+<div class="eq">time 2 t_p · space 2 gate</div><div class="pitfall"><h4>Common mistake</h4>Chaining half adders to add multi-bit numbers: each column except the first must also add the incoming carry, which needs a full adder.</div>
+<div class="predict"><h4>Predict first</h4><p>A = 1, B = 1. Half adder outputs?</p><ul class="choices"><li>S = 1, C = 0</li><li data-correct>S = 0, C = 1</li><li>S = 1, C = 1</li><li>S = 0, C = 0</li></ul><div class="answer">1 + 1 = 2 = binary 10: the sum bit is 0 (XOR) and the carry 1 (AND).</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> A=0 B=0 — 4 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> A=0 B=1 — 4 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> A=1 B=0 — 4 steps.</p></section>
@@ -84,18 +96,25 @@
 </template>
 <template id="explain-adder_delay_compare"><section><h3>Ripple vs Carry-Look-Ahead</h3><p>An n-bit ripple-carry has to wait for n cascaded carries: the delay grows linearly with the width. A carry-look-ahead computes every carry directly from the inputs with a fixed level of gates: the delay stays constant. Same result, different circuit shape.</p>
 <div class="look"><h4>What you are looking at</h4>The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(n) · space O(1)</div></section>
+<div class="eq">time O(n) · space O(1)</div><div class="worked"><h4>Worked example</h4>Carry-look-ahead writes c₁ = g₀ + p₀c₀, c₂ = g₁ + p₁g₀ + p₁p₀c₀, … with gᵢ = aᵢbᵢ and pᵢ = aᵢ ⊕ bᵢ: every carry is a two-level AND–OR of the inputs. The gates grow quickly with width, so wide adders use groups of 4 and a look-ahead of look-aheads (≈ log n delay).</div>
+<div class="pitfall"><h4>Common mistake</h4>Thinking look-ahead is free: it trades delay for area and fan-in.</div>
+<div class="predict"><h4>Predict first</h4><p>Going from 16-bit to 32-bit ripple-carry, the worst-case delay…</p><ul class="choices"><li>stays the same</li><li data-correct>doubles</li><li>quadruples</li><li>grows by one gate</li></ul><div class="answer">The carry has to cross every stage: delay ∝ n.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> Delay as width grows — 8 steps.</p></section></template>
 <template id="explain-comparator_1bit"><section><h3>1-Bit Comparator</h3><p>GT = A AND (NOT B); LT = (NOT A) AND B; EQ = XNOR(A, B). Exactly one of the three is always 1: they are mutually exclusive by construction.</p>
 <div class="look"><h4>What you are looking at</h4>The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time 2 t_p · space 5 gate</div></section>
+<div class="eq">time 2 t_p · space 5 gate</div><div class="pitfall"><h4>Common mistake</h4>Comparing multi-bit numbers bit by bit from the least significant end: the most significant differing bit decides, so cascades go from the top.</div>
+<div class="predict"><h4>Predict first</h4><p>A = 0, B = 0. Which outputs are 1?</p><ul class="choices"><li>GT</li><li data-correct>EQ only</li><li>LT and EQ</li><li>none</li></ul><div class="answer">GT = A·B̄ = 0, LT = Ā·B = 0, EQ = XNOR = 1. Exactly one output is always 1.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> A=0 B=0 — 3 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> A=0 B=1 — 3 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> A=1 B=0 — 3 steps.</p></section>
 <section data-case="in3"><p><b>This input:</b> A=1 B=1 — 3 steps.</p></section></template>
 <template id="explain-parity_tree"><section><h3>Parity Generator</h3><p>XOR is the parity gate: its output is 1 exactly when an odd number of its inputs are 1. A tree of XORs extends the idea to a whole word in log2(n) levels, instead of a linear chain of n-1 gates.</p>
 <div class="look"><h4>What you are looking at</h4>The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time 2 t_p · space 3 XOR</div></section>
+<div class="eq">time 2 t_p · space 3 XOR</div><div class="pitfall"><h4>Common mistake</h4>Parity detects any odd number of flipped bits but no even number: two errors cancel.</div>
+<div class="predict"><h4>Predict first</h4><p>A 16-bit word through an XOR tree. How many levels of gates?</p><ul class="choices"><li>15</li><li>8</li><li data-correct>4</li><li>16</li></ul><div class="answer">Each level halves the number of signals: 16 → 8 → 4 → 2 → 1, log₂ 16 = 4 levels (still 15 two-input gates in total).</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> 0000 (even) — 3 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> 1000 (odd) — 3 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> 1100 (even) — 3 steps.</p></section>
@@ -103,14 +122,19 @@
 <section data-case="in4"><p><b>This input:</b> 1111 (even) — 3 steps.</p></section></template>
 <template id="explain-sr_latch_nor"><section><h3>SR Latch (NOR)</h3><p>Q = NOR(R, Qb); Qb = NOR(S, Q). Each gate reads the other's output: there is no "correct" order to evaluate them in, only a succession of gate delays until the circuit stops changing. This is settling, and it genuinely takes several gate-delay steps to complete — not a detail to hide, it's the whole lesson of this example.</p>
 <div class="look"><h4>What you are looking at</h4>The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time level-sensitive · space 2 NOR</div></section>
+<div class="eq">time level-sensitive · space 2 NOR</div><ol class="steps"><li>S = 1: the lower NOR is forced to 0 (Q̄ = 0), so the upper one sees R = 0, Q̄ = 0 and outputs Q = 1.</li><li>S back to 0: Q = 1 keeps Q̄ at 0, which keeps Q at 1: the loop holds itself.</li><li>R = 1: the same in reverse, Q = 0.</li><li>S = R = 1: both outputs 0, not complementary; releasing both together leaves a race.</li></ol>
+<div class="pitfall"><h4>Common mistake</h4>Treating S = R = 1 as "set". It is the forbidden input: Q = Q̄ = 0, and the state after both return to 0 depends on which falls last.</div>
+<div class="predict"><h4>Predict first</h4><p>Q = 1, then S = 0 and R = 0. Q becomes…</p><ul class="choices"><li>0</li><li data-correct>1: it holds</li><li>undefined</li><li>it oscillates</li></ul><div class="answer">With both inputs inactive each NOR only sees the other's output, and the pair keeps whatever state it was in. That is the memory.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> SET: S=1 R=0 — 3 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> HOLD: S=0 R=0 — 2 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> RESET: S=0 R=1 — 2 steps.</p></section>
 <section data-case="in3"><p><b>This input:</b> FORBIDDEN: S=1 R=1 — 2 steps.</p></section></template>
 <template id="explain-sr_latch_timing"><section><h3>SR Over Time</h3><p>The same cross-coupled NOR pair from the schematic view, now watched as a waveform: a pulse on S raises Q and holds it even after S returns to 0 — that's memory. The gate-by-gate settling detail stays in the "SR Latch (NOR)" example; here the interest is the behaviour over time.</p>
 <div class="look"><h4>What you are looking at</h4>The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time level-sensitive · space 2 NOR</div></section>
+<div class="eq">time level-sensitive · space 2 NOR</div><div class="pitfall"><h4>Common mistake</h4>Expecting Q to fall when S returns to 0. S sets; only R resets.</div>
+<div class="predict"><h4>Predict first</h4><p>A short pulse on S, then nothing for a long time. Q…</p><ul class="choices"><li>pulses with S</li><li data-correct>goes to 1 and stays there</li><li>stays 0</li><li>toggles</li></ul><div class="answer">The pulse sets the latch and the feedback holds it after S is released.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> Pulse on S then pulse on R — 20 steps.</p></section></template>
 <template id="explain-d_latch"><section>
   <h3>The D latch: an SR latch that cannot be told S = R = 1</h3>
@@ -128,27 +152,37 @@
 </template>
 <template id="explain-d_latch_transparency"><section><h3>Transparency</h3><p>As long as EN=1 the latch is transparent: Q copies D instant by instant, even several times within the same enable pulse. Only when EN falls does Q latch onto the last value seen. This — sensitive to the LEVEL of EN, not one of its edges — is what tells a latch apart from a flip-flop.</p>
 <div class="look"><h4>What you are looking at</h4>The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time level-sensitive · space 4 NAND</div></section>
+<div class="eq">time level-sensitive · space 4 NAND</div><div class="pitfall"><h4>Common mistake</h4>Assuming Q samples D once per enable pulse. It copies every change for as long as EN is high.</div>
+<div class="predict"><h4>Predict first</h4><p>EN high for 5 ns; D changes 3 times during it. How many times does Q change?</p><ul class="choices"><li>0</li><li>1</li><li data-correct>3</li><li>it depends on the clock</li></ul><div class="answer">Transparent: each change of D appears on Q (after the gate delay).</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> D changes both inside and outside the EN pulse — 24 steps.</p></section></template>
 <template id="explain-sr_nor_vs_nand"><section><h3>NOR vs NAND: Duality</h3><p>Same intent (set / hold / reset / forbidden), two circuits that read it oppositely: the NOR core rests at 0 and is commanded with 1 (active-high), the NAND core rests at 1 and is commanded with 0 (active-low). Even the forbidden state is inverted: NOR forces it to 0,0, NAND to 1,1.</p>
 <div class="look"><h4>What you are looking at</h4>The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time level-sensitive · space 2+2 gates</div></section>
+<div class="eq">time level-sensitive · space 2+2 gates</div><div class="pitfall"><h4>Common mistake</h4>Driving a NAND SR latch with active-high signals: its inputs (S̄, R̄) rest at 1 and are asserted with 0.</div>
+<div class="predict"><h4>Predict first</h4><p>In a NAND SR latch, which input combination is forbidden?</p><ul class="choices"><li>S̄ = R̄ = 1</li><li data-correct>S̄ = R̄ = 0</li><li>S̄ = 1, R̄ = 0</li><li>none</li></ul><div class="answer">Both active-low inputs asserted (0, 0) force Q = Q̄ = 1, the dual of the NOR latch's 0, 0.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> SET: NOR S=1 R=0 -- NAND Sb=0 Rb=1 — 5 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> HOLD: NOR S=0 R=0 -- NAND Sb=1 Rb=1 — 4 steps.</p></section>
 <section data-case="in2"><p><b>This input:</b> RESET: NOR S=0 R=1 -- NAND Sb=1 Rb=0 — 5 steps.</p></section>
 <section data-case="in3"><p><b>This input:</b> FORBIDDEN: NOR S=1 R=1 -- NAND Sb=0 Rb=0 — 4 steps.</p></section></template>
 <template id="explain-latch_glitch"><section><h3>The Glitch That Survives</h3><p>A very brief pulse on D, entirely inside the window where EN=1, gets copied onto Q just like any other value — the latch has no way to tell a "real" data change from a one-instant disturbance apart. If the same pulse arrived while EN was already low, Q would never see it: the difference is all in the timing, not in the latch itself.</p>
 <div class="look"><h4>What you are looking at</h4>The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time level-sensitive · space 4 NAND</div></section>
+<div class="eq">time level-sensitive · space 4 NAND</div><div class="pitfall"><h4>Common mistake</h4>Thinking a glitch is harmless because it is short. If it arrives while a latch is transparent and EN falls during it, the glitch becomes the stored value.</div>
+<div class="predict"><h4>Predict first</h4><p>A 1 ns glitch on D arrives while EN = 0. Q…</p><ul class="choices"><li>copies the glitch</li><li data-correct>ignores it</li><li>goes to Z</li><li>becomes metastable</li></ul><div class="answer">With EN = 0 the input gates are blocked; only the timing relative to the enable window decides.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> Glitch inside the EN=1 window: survives onto Q — 20 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> Same glitch at EN=0: latched, Q does not change — 20 steps.</p></section></template>
 <template id="explain-sr_flipflop"><section><h3>SR Flip-Flop</h3><p>Two SR latches in cascade, enabled in antiphase: the MASTER is transparent while CLK=0 and tracks S/R; the SLAVE is transparent while CLK=1 and copies what the master just froze. The output moves exactly at the instant CLK rises from 0 to 1 — not before, not after: that's the difference between a "flip-flop" and a "latch". Each individual latch's NOR core is already covered in the "SR Latch (NOR)" example; here the level of detail is the block.</p>
 <div class="look"><h4>What you are looking at</h4>The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time edge-triggered · space 2 latches</div></section>
+<div class="eq">time edge-triggered · space 2 latches</div><div class="pitfall"><h4>Common mistake</h4>Expecting the output to follow S and R while CLK is high. The master is closed then; changes reach Q only at the next rising edge.</div>
+<div class="predict"><h4>Predict first</h4><p>S = 1 while CLK = 0, then S = 0 just before CLK rises. Q at the rising edge becomes…</p><ul class="choices"><li>0, because S is 0 at the edge</li><li data-correct>1: the master was set while S = 1 and still holds it</li><li>Z</li><li>its old value, whatever it was</li></ul><div class="answer">The master was set while S = 1 and holds 1 after S returns to 0 (S = R = 0 is hold). At the edge the slave copies 1. An SR master remembers a pulse; a D master would not.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> Set then Reset, one CLK cycle per group — 8 steps.</p></section></template>
 <template id="explain-d_flipflop_master_slave"><section><h3>D Master-Slave</h3><p>Master transparent while CLK=0 (tracks D), slave transparent while CLK=1 (copies the master). The result: Q changes only at CLK's rising edge, to whatever value D had right at that instant — never mid-level, unlike the D latch from the previous chapter.</p>
 <div class="look"><h4>What you are looking at</h4>The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time edge-triggered · space 2 D-latches</div></section>
+<div class="eq">time edge-triggered · space 2 D-latches</div><div class="pitfall"><h4>Common mistake</h4>Using the falling edge in the analysis: this master–slave arrangement (master open on CLK = 0) captures on the rising edge.</div>
+<div class="predict"><h4>Predict first</h4><p>D changes while CLK = 1. When does Q see it?</p><ul class="choices"><li>Immediately</li><li data-correct>At the next rising edge, if D still has the new value then</li><li>At the falling edge</li><li>Never</li></ul><div class="answer">While CLK = 1 the master is closed. It reopens when CLK falls, tracks D, and its value at the next rising edge is what the slave copies.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> D changes during both CLK phases — 20 steps.</p></section></template>
 <template id="explain-latch_vs_flipflop"><section>
   <h3>Latch vs flip-flop: level or edge</h3>
@@ -164,11 +198,15 @@
 </template>
 <template id="explain-jk_flipflop"><section><h3>JK Flip-Flop</h3><p>next(Q) = J AND (NOT Q), OR (NOT K) AND Q. Unlike SR, J=K=1 is not forbidden: it resolves to TOGGLE, Q flips. It's exactly this feedback — the new Q depends on the old Q — that lets a JK act as a counter, something an SR can't do.</p>
 <div class="look"><h4>What you are looking at</h4>The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time edge-triggered · space 2 latches</div></section>
+<div class="eq">time edge-triggered · space 2 latches</div><div class="pitfall"><h4>Common mistake</h4>Thinking J = K = 1 toggles once per edge in a level-triggered JK latch. Without edge triggering it would toggle repeatedly while the clock is high (race-around); master–slave or edge triggering fixes it.</div>
+<div class="predict"><h4>Predict first</h4><p>Q = 1, J = 1, K = 1. After the clock edge Q is…</p><ul class="choices"><li>1</li><li data-correct>0</li><li>undefined</li><li>Z</li></ul><div class="answer">Q⁺ = J·Q̄ + K̄·Q = 1·0 + 0·1 = 0: toggle.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> Set, hold, then repeated toggle (J=K=1) — 8 steps.</p></section></template>
 <template id="explain-t_flipflop_divider"><section><h3>T as a Frequency Divider</h3><p>T = J = K = 1 always: every rising edge of its own clock flips the output, so the output has half the frequency of the input. Chaining three stages, each driven by the previous one's output, gives /2, /4, /8 of the same starting clock — a tiny binary counter.</p>
 <div class="look"><h4>What you are looking at</h4>The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time edge-triggered · space 3 T-FF</div></section>
+<div class="eq">time edge-triggered · space 3 T-FF</div><div class="pitfall"><h4>Common mistake</h4>Expecting each stage to divide by its own number: stages multiply, three stages give ÷8.</div>
+<div class="predict"><h4>Predict first</h4><p>A 100 MHz clock through four toggle flip-flops in a chain. The last output runs at…</p><ul class="choices"><li>25 MHz</li><li data-correct>6.25 MHz</li><li>400 MHz</li><li>12.5 MHz</li></ul><div class="answer">100 / 2⁴ = 6.25 MHz, with a 50 % duty cycle.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> Three stages in cascade — 32 steps.</p></section></template>
 <template id="explain-setup_hold"><section>
   <h3>Setup and hold: the sampling window</h3>
@@ -226,17 +264,24 @@
 </template>
 <template id="explain-mod_n_counter"><section><h3>Mod-N Counter</h3><p>A 4-bit counter would naturally count up to 15. To stop earlier (mod 6, mod 10, ...) it needs to detect the target count and force a synchronous reset, one cycle before the natural ripple would have done it on its own.</p>
 <div class="look"><h4>What you are looking at</h4>The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(1) per stage · space 4 T-FF + decoder</div></section>
+<div class="eq">time O(1) per stage · space 4 T-FF + decoder</div><div class="pitfall"><h4>Common mistake</h4>Decoding N with an asynchronous reset: the counter briefly shows N (a glitch) before clearing. A synchronous reset detects N − 1 and loads 0 on the next edge.</div>
+<div class="predict"><h4>Predict first</h4><p>A mod-10 (decade) counter with synchronous reset. Which count does the decoder detect?</p><ul class="choices"><li>10</li><li data-correct>9</li><li>15</li><li>0</li></ul><div class="answer">At 9 the decoder asserts reset, and the next edge loads 0 instead of 10: the counter shows 0…9 only.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> Mod 6 — 24 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> Mod 10 — 24 steps.</p></section></template>
 <template id="explain-ring_johnson"><section><h3>Ring and Johnson</h3><p>A ring counter closes the last bit back onto the first without inverting it: a single 1 goes around in a circle, N states. A Johnson counter inverts that bit before closing the loop: the sequence takes twice as long to repeat, 2N states, because it takes N steps to fill the register with 1s and another N to empty it out again.</p>
 <div class="look"><h4>What you are looking at</h4>The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(1) per step · space 4 flip-flops</div></section>
+<div class="eq">time O(1) per step · space 4 flip-flops</div><div class="pitfall"><h4>Common mistake</h4>Starting a ring counter with all zeros: nothing circulates. It must be initialised with exactly one 1.</div>
+<div class="predict"><h4>Predict first</h4><p>A 4-bit Johnson counter cycles through how many states?</p><ul class="choices"><li>4</li><li data-correct>8</li><li>16</li><li>2</li></ul><div class="answer">2N = 8: 0000, 1000, 1100, 1110, 1111, 0111, 0011, 0001, then back.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> Ring (4 states) — 9 steps.</p></section>
 <section data-case="in1"><p><b>This input:</b> Johnson (8 states) — 17 steps.</p></section></template>
 <template id="explain-gray_counter"><section><h3>Gray Code</h3><p>Ordinary binary can change several bits in the same step (011 -> 100 changes three): in a real circuit those bits don't switch at the exact same instant, and the transient state read mid-switch is garbage. Gray code guarantees exactly one bit changes per step, eliminating that problem by construction: g = n XOR (n >> 1).</p>
 <div class="look"><h4>What you are looking at</h4>The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(1) per step · space XOR + shift</div></section>
+<div class="eq">time O(1) per step · space XOR + shift</div><div class="worked"><h4>Worked example</h4>n = 5 = 101: g = 101 ⊕ 010 = 111. n = 6 = 110: g = 110 ⊕ 011 = 101. One bit changed.</div>
+<div class="pitfall"><h4>Common mistake</h4>Doing arithmetic on Gray codes: they are for position and crossing clock domains, not for adding. Convert back to binary first.</div>
+<div class="predict"><h4>Predict first</h4><p>Binary 0111 → 1000 changes four bits. In Gray code (0100 → 1100) how many change?</p><ul class="choices"><li>4</li><li data-correct>1</li><li>2</li><li>3</li></ul><div class="answer">That is the point of Gray code: exactly one bit per step, so a reading caught mid-change is off by at most one.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> 0 .. 15 in Gray code — 16 steps.</p></section></template>
 <template id="explain-moore_vs_mealy"><section>
   <h3>Moore vs Mealy machines</h3>
@@ -264,11 +309,15 @@
 </template>
 <template id="explain-moore_mealy_timing"><section><h3>Same Input, Different Outputs</h3><p>The '1'-detector machine from the Moore/Mealy comparison, driven by the same bit stream: the Mealy output reacts in the same cycle as the input that caused it, the Moore output waits for the state to update and so arrives one cycle later. On the same graph, the gap is a single step to the right.</p>
 <div class="look"><h4>What you are looking at</h4>The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(1) per symbol · space 2 states</div></section>
+<div class="eq">time O(1) per symbol · space 2 states</div><div class="pitfall"><h4>Common mistake</h4>Concluding Mealy is always better: its output also passes on input glitches immediately, and a combinational path from input to output can create timing loops between machines.</div>
+<div class="predict"><h4>Predict first</h4><p>The same detector as Moore and as Mealy. On the timing diagram the Moore output, relative to the Mealy one, is…</p><ul class="choices"><li>identical</li><li data-correct>shifted one clock period later</li><li>shifted earlier</li><li>inverted</li></ul><div class="answer">Mealy reacts to the input within the cycle; Moore waits for the state change at the next edge.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> Same bit stream on both machines — 10 steps.</p></section></template>
 <template id="explain-traffic_light"><section><h3>Traffic Light</h3><p>Three states, one timer per state: Red lasts longer than Yellow because it also has to cover the cross-traffic clearance time, Yellow is the shortest because it's just a warning. The output (the lit colour) depends only on the state, never on an external input — a pure, free-running Moore machine.</p>
 <div class="look"><h4>What you are looking at</h4>The circuit (or its timing diagram) at this step: wires at logic 1 are highlighted, the gate just evaluated is marked; beside it the truth table or second view, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar.</div>
-<div class="eq">time O(1) per tick · space 3 states</div></section>
+<div class="eq">time O(1) per tick · space 3 states</div><div class="pitfall"><h4>Common mistake</h4>Building the timer into the state graph with one state per second: use a counter as a separate datapath and let the FSM read "timer expired".</div>
+<div class="predict"><h4>Predict first</h4><p>Is the traffic-light controller Moore or Mealy?</p><ul class="choices"><li>Mealy</li><li data-correct>Moore: the lights depend only on the state</li><li>Neither</li><li>Both</li></ul><div class="answer">The lit colour is a function of the current state alone; the timer only decides when to move.</div></div>
+</section>
 <section data-case="in0"><p><b>This input:</b> Two full cycles — 16 steps.</p></section></template>
 <script>// Renderer: array
 //

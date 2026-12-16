@@ -1,0 +1,2 @@
+<div class="pitfall"><h4>Common mistake</h4>Trying binary search on a sorted linked list: finding the middle already costs O(n), so nothing is gained.</div>
+<div class="predict"><h4>Predict first</h4><p>Sorted linked list of n nodes, key absent. Best possible search cost?</p><ul class="choices"><li>O(log n)</li><li data-correct>O(n) worst case, though you may stop early once nodes exceed the key</li><li>O(1)</li><li>O(n²)</li></ul><div class="answer">Sorting lets you stop as soon as a node exceeds the key, but you still reach nodes one hop at a time.</div></div>

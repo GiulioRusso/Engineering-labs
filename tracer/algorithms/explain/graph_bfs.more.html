@@ -1,0 +1,2 @@
+<div class="pitfall"><h4>Common mistake</h4>Marking visited when dequeuing: a node can be enqueued several times, inflating the work and (with distances) recording a wrong parent.</div>
+<div class="predict"><h4>Predict first</h4><p>BFS from A on the path A–B–C–D plus the edge A–D. In which order are the nodes visited?</p><ul class="choices"><li>A B C D</li><li data-correct>A B D C</li><li>A D C B</li><li>A C B D</li></ul><div class="answer">B and D are both at distance 1 (enqueued from A); C is at distance 2. Neighbours in increasing order: A, B, D, C.</div></div>

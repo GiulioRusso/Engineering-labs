@@ -6,6 +6,7 @@
   <ol class="steps"><li>Type every argument; use <code>Literal[...]</code> for a fixed set of values and defaults for optional ones.</li><li>Write the docstring for the model: what the tool does, when to use it, what each argument means.</li><li>Inspect <code>tool.name</code>, <code>tool.description</code>, <code>tool.args</code>.</li><li>Test with <code>tool.invoke({...})</code> before an agent ever sees it.</li></ol>
   <div class="worked"><h4>Worked example</h4><code>{"city": "Oslo", "unit": "fahrenheit"}</code> → 9 °C → round(9 × 9/5 + 32) = 48 → “Oslo: 48°F, clear sky”.</div>
   <div class="pitfall"><h4>Common mistakes</h4>A vague docstring like “weather tool”. The model picks tools by their description. If two tools sound alike, or one says nothing about its arguments, it will guess.</div>
+  <div class="predict"><h4>Predict first</h4><p>Which part of a @tool does the model actually see?</p><ul class="choices"><li>The function body</li><li data-correct>Its name, description (docstring) and argument schema</li><li>Its return value only</li><li>Nothing until it is called</li></ul><div class="answer">The model never sees your code. It chooses tools from their names and descriptions, so a vague docstring leads to wrong or missing calls.</div></div>
   <div class="try"><h4>Try it</h4>Switch to “invalid argument”: validation stops the call before line 3. Your function never sees bad input.</div>
 </section>
 <section data-case="in0"><p><b>Defaults:</b> Only the required argument: unit takes its default.</p></section>

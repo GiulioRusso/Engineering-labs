@@ -1,0 +1,2 @@
+<div class="pitfall"><h4>Common mistake</h4>Writing for (i = 0; i < n; i++) get(i) on a linked list: each get walks from the head, so the loop is O(n²). Walk the pointers once instead.</div>
+<div class="predict"><h4>Predict first</h4><p>Reading the 1000th node of a singly linked list follows how many next pointers?</p><ul class="choices"><li>1</li><li data-correct>999</li><li>log₂ 1000</li><li>0</li></ul><div class="answer">There is no address arithmetic: from the head, one hop per node.</div></div>

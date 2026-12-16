@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>File systems, GUI layouts (a panel of panels of buttons), scene graphs in games, the HTML DOM, expression trees in compilers (a sum of products of numbers).</div>
   <div class="pitfall"><h4>Common mistakes</h4>Adding container-only methods (<code>add</code>) to the shared interface, so leaves must implement them uselessly; and forgetting that a cycle in the tree makes the recursion endless.</div>
+  <div class="predict"><h4>Predict first</h4><p>You ask a folder for its total size. How does it answer?</p><ul class="choices"><li>It counts only its files</li><li data-correct>It asks every child (files and sub-folders) for their size and adds them up</li><li>The client walks the tree</li><li>It stores a cached number only</li></ul><div class="answer">Leaves and composites share one interface; a composite delegates to its children recursively, so the client never distinguishes them.</div></div>
   <div class="try"><h4>Try it</h4>Watch the folder boxes fill in their totals from the bottom up as the returns arrive.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> docs = cv.pdf (120 KB) + photos (800 + 650 KB) = 1570 KB.</p></section>

@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>Loggers, application settings, hardware drivers (one serial port), caches. Many frameworks offer the same idea as “a service registered once” in a dependency-injection container.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Using singletons as hidden global variables: any code can reach them, so tests cannot replace them and dependencies become invisible. Prefer passing the object in, and keep Singleton for things that truly must be unique.</div>
+  <div class="predict"><h4>Predict first</h4><p>Two threads call getInstance() for the first time simultaneously (naive check-then-create). Possible result?</p><ul class="choices"><li>Always one instance</li><li data-correct>Two instances can be created</li><li>A deadlock</li><li>A compile error</li></ul><div class="answer">The check and the creation are separate steps: the same race as a lock variable. C++11 function-local statics are initialised thread-safely, which is the usual fix.</div></div>
   <div class="try"><h4>Try it</h4>Watch the counter in the Logger box: it keeps counting across the database and the network, because they write to the same object.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> the database asks first and causes the Logger to be built; the network asks next and gets the same one; the third write shows line [3].</p></section>

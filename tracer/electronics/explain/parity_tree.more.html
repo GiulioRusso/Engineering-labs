@@ -1,0 +1,2 @@
+<div class="pitfall"><h4>Common mistake</h4>Parity detects any odd number of flipped bits but no even number: two errors cancel.</div>
+<div class="predict"><h4>Predict first</h4><p>A 16-bit word through an XOR tree. How many levels of gates?</p><ul class="choices"><li>15</li><li>8</li><li data-correct>4</li><li>16</li></ul><div class="answer">Each level halves the number of signals: 16 → 8 → 4 → 2 → 1, log₂ 16 = 4 levels (still 15 two-input gates in total).</div></div>

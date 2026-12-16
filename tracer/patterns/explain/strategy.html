@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>The comparator passed to <code>std::sort</code>, payment methods at a checkout, compression algorithms, the loss function of a neural network, routing modes in map apps.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Creating strategy classes for a choice that never changes (a plain function would do), or leaking strategy-specific details into the context.</div>
+  <div class="predict"><h4>Predict first</h4><p>Switching the navigator from car to bicycle at run time requires…</p><ul class="choices"><li>recompiling</li><li data-correct>giving the context a different strategy object</li><li>subclassing the context</li><li>changing the data</li></ul><div class="answer">The context holds the strategy through an interface; swapping the object swaps the travel-time algorithm.</div></div>
   <div class="try"><h4>Try it</h4>Watch the grey “strategy” arrow move from one box to another; <code>plan()</code> runs the same lines each time.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> 6 km by car (14 min) then on foot (72 min).</p></section>

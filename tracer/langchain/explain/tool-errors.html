@@ -6,6 +6,7 @@
   <ol class="steps"><li>Validate inside the tool.</li><li>On failure, return <code>"Error: ... Valid values: ..."</code> rather than raising.</li><li>Raise only for failures no model can fix (credentials, a bug), where stopping is right.</li></ol>
   <div class="worked"><h4>Worked example</h4><code>get_weather("Rome, Italy")</code> → “Error: unknown city 'Rome, Italy'. Known: Rome, Oslo” → <code>get_weather("Rome")</code> → “24°C, sunny”. One extra model call.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Returning an empty string or “None” on failure. The model cannot tell “no data” from “wrong input” and may make up an answer.</div>
+  <div class="predict"><h4>Predict first</h4><p>A tool returns "Error: date must be YYYY-MM-DD" instead of raising. The agent…</p><ul class="choices"><li>crashes</li><li data-correct>usually calls the tool again with corrected arguments</li><li>ignores the tool forever</li><li>returns the error to the user verbatim, always</li></ul><div class="answer">The error becomes a ToolMessage the model reads like any result; a clear message lets it fix the input. A raised exception would stop the run unless handled.</div></div>
   <div class="try"><h4>Try it</h4>Open the ToolMessage after the first call: an error is just content. The agent needed no special code for it.</div>
 </section>
 <section data-case="in0"><p><b>Self-correction:</b> The first call fails, the model reads the error and retries with "Rome".</p></section>

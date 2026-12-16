@@ -6,6 +6,7 @@
   <ol class="steps"><li><code>usage = UsageMetadataCallbackHandler()</code>.</li><li><code>agent.invoke(input, config={"callbacks": [usage]})</code>.</li><li><code>usage.usage_metadata[model_name]</code> holds input, output and total tokens.</li><li>Multiply by your provider's current prices.</li></ol>
   <div class="worked"><h4>Worked example</h4>“Weather in Rome?”: call 1 about 115 tokens in, call 2 about 140 in (it resends the history). The input dominates: the tool schema is in both calls.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Estimating cost from the text you see. Most tokens are invisible: system prompt, tool schemas, the resent history. Measure them.</div>
+  <div class="predict"><h4>Predict first</h4><p>An agent answers after 3 model calls of 1 000 input tokens each (the history grows). Roughly how do total input tokens compare with a single call?</p><ul class="choices"><li>the same</li><li data-correct>about 3 times, or more as the history grows</li><li>one third</li><li>zero</li></ul><div class="answer">Every call resends the conversation so far. Input tokens add up over calls; long agent runs pay for their history again and again.</div></div>
   <div class="try"><h4>Try it</h4>Watch <code>usage</code> in the globals: it changes at the exact step each model reply arrives.</div>
 </section>
 <section data-case="in0"><p><b>With a tool:</b> Two model calls; the handler sums both.</p></section>

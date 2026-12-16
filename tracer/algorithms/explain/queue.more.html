@@ -1,0 +1,2 @@
+<div class="pitfall"><h4>Common mistake</h4>Telling full from empty by front == rear alone: both states look the same in a circular buffer. Keep a count, or leave one cell unused.</div>
+<div class="predict"><h4>Predict first</h4><p>Capacity 5, front = 3, rear = 4. One more enqueue puts the new element at index…</p><ul class="choices"><li>5</li><li data-correct>0 (wraps round)</li><li>3</li><li>error</li></ul><div class="answer">rear = (rear + 1) mod 5 = 0: the freed cells at the start are reused.</div></div>

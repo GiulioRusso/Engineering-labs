@@ -6,6 +6,7 @@
   <ol class="steps"><li>Define the tools.</li><li><code>agent = create_agent(model="provider:model", tools=[...], system_prompt="...")</code>.</li><li><code>agent.invoke({"messages": [{"role": "user", "content": ...}]})</code>.</li><li>Read <code>result["messages"][-1]</code>.</li></ol>
   <div class="worked"><h4>Worked example</h4>“Weather and local time in Tokyo?”: model (2 calls) → tools (get_weather, get_time) → model (answer) → END. The state ends with 5 messages: Human, AI, Tool, Tool, AI.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Looking for the system prompt in <code>result["messages"]</code>. It is added at every model call and never stored in the state.</div>
+  <div class="predict"><h4>Predict first</h4><p>After the model node returns a reply with no tool calls, the graph goes to…</p><ul class="choices"><li>the tools node</li><li data-correct>END</li><li>the model again</li><li>the first node</li></ul><div class="answer">The conditional edge after the model checks for tool calls: some → tools, none → END. The last AIMessage is the answer.</div></div>
   <div class="try"><h4>Try it</h4>Compare “one tool” and “no tool”: the same graph, different paths through it. The model's reply alone decides the route.</div>
 </section>
 <section data-case="in0"><p><b>One tool:</b> One tool call, then the answer: the graph goes model → tools → model → END.</p></section>

@@ -6,6 +6,7 @@
   <ol class="steps"><li>Index once: <code>split_documents</code> → <code>vector_store.add_documents</code> (embeds every chunk).</li><li>Per question: <code>similarity_search_with_score(question, k)</code>.</li><li>Put the chunks in the prompt, with an instruction to stay within them.</li><li>Generate the answer.</li></ol>
   <div class="worked"><h4>Worked example</h4>“Can I expense dinner on a business trip?” → Expenses chunk 0.79, Vacation 0.38 → “Meals on business trips are covered up to 40 EUR per day.”</div>
   <div class="pitfall"><h4>Common mistakes</h4>Trusting the top hit blindly. Search always returns k results; with low scores, the best match can still be irrelevant. Check the scores, and tell the model it may say “not found”.</div>
+  <div class="predict"><h4>Predict first</h4><p>The question is about a topic no document covers. similarity_search with k = 3 returns…</p><ul class="choices"><li>nothing</li><li data-correct>three chunks anyway, with low scores</li><li>an error</li><li>the whole corpus</li></ul><div class="answer">A nearest-neighbour search always returns k results. Check the scores, and let the model say "not found" when they are low.</div></div>
   <div class="try"><h4>Try it</h4>Run “not in the handbook”: look at the scores at line 8, then at how the model answers.</div>
 </section>
 <section data-case="in0"><p><b>Vacation:</b> The right chunk scores far above the rest.</p></section>

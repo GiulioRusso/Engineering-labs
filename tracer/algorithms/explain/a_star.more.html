@@ -1,0 +1,2 @@
+<div class="pitfall"><h4>Common mistake</h4>An inadmissible heuristic (overestimating) can return a longer path. Straight-line distance on a road map is admissible; "number of turns × 1 km" may not be.</div>
+<div class="predict"><h4>Predict first</h4><p>A* with h(n) = 0 everywhere behaves like…</p><ul class="choices"><li>BFS</li><li data-correct>Dijkstra</li><li>DFS</li><li>greedy best-first</li></ul><div class="answer">f = g: it always expands the node closest to the source. With f = h only, it would be greedy best-first: fast but not optimal.</div></div>

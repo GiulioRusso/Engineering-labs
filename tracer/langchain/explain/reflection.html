@@ -6,6 +6,7 @@
   <ol class="steps"><li>A critic with structured output: <code>Review(ok: bool, feedback: str)</code>.</li><li>write → critique; a conditional edge back to write or to END.</li><li>Count rounds in the state and stop at a cap.</li></ol>
   <div class="worked"><h4>Worked example</h4>“Ride more, worry less!” → “It does not name the city.” → “Pedal Paris, your way!” → OK. 2 rounds, 4 calls.</div>
   <div class="pitfall"><h4>Common mistakes</h4>A loop with no cap. Some tasks the critic will never approve; without <code>rounds >= 3</code> the graph only stops at LangGraph's recursion limit, with an error, after many paid calls.</div>
+  <div class="predict"><h4>Predict first</h4><p>The critic never approves. What stops the loop?</p><ul class="choices"><li>Nothing</li><li data-correct>The round limit in the conditional edge</li><li>The model gets tired</li><li>An exception</li></ul><div class="answer">A conditional edge checks the verdict and the number of rounds; without a cap the writer–critic loop could run forever (and cost accordingly).</div></div>
   <div class="try"><h4>Try it</h4>Run “stopped by the cap” and watch the condition at line 11: true only because of the round count.</div>
 </section>
 <section data-case="in0"><p><b>Approved in round 2:</b> The first draft misses a requirement; the critic says which; the second draft passes.</p></section>

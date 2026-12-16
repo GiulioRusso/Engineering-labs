@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>Request builders in HTTP libraries, <code>StringBuilder</code>, query builders for SQL, configuration objects in test code, Protocol Buffers message builders.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Using a builder for a class with two fields (a constructor is clearer), or letting <code>build()</code> skip validation, which brings the half-made objects back.</div>
+  <div class="predict"><h4>Predict first</h4><p>Why use a builder instead of a constructor with ten parameters?</p><ul class="choices"><li>It is faster</li><li data-correct>Each part is set by name, optional parts can be skipped, and the object is checked once when built</li><li>Constructors cannot take ten parameters</li><li>It avoids memory allocation</li></ul><div class="answer">Positional arguments are easy to swap by mistake; named builder steps read clearly and build() can validate the whole configuration.</div></div>
   <div class="try"><h4>Try it</h4>Watch the builder box fill up line by line while no Request exists; it appears only at <code>.build()</code>.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> a GET with two headers, assembled in one chained expression.</p></section>

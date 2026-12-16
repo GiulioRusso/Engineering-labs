@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>Stream classes (a buffered, compressed, encrypted stream is three wrappers around a file), middleware in web servers, Python’s <code>@decorator</code> functions, adding logging or caching around a service.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Depending on the concrete type of the object you hold (it is now a wrapper), and building chains so deep they are hard to debug.</div>
+  <div class="predict"><h4>Predict first</h4><p>Two decorators wrap a coffee: Milk(Sugar(Coffee)). Calling cost() runs…</p><ul class="choices"><li>only Milk</li><li data-correct>Milk, which calls Sugar, which calls Coffee, each adding its part</li><li>Coffee only</li><li>Sugar, then Milk, ignoring Coffee</li></ul><div class="answer">Each decorator has the same interface as what it wraps and forwards the call, adding behaviour on the way. Order matters when the additions are not commutative.</div></div>
   <div class="try"><h4>Try it</h4>Follow the orange arrows: the call travels down to the espresso, the returns climb back adding 0.40 and 0.10.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> espresso + milk + sugar = 2.00.</p></section>

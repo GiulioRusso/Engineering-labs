@@ -1,0 +1,2 @@
+<div class="pitfall"><h4>Common mistake</h4>Re-linking in the wrong order: setting prev->next = newNode before newNode->next = prev->next loses the rest of the list.</div>
+<div class="predict"><h4>Predict first</h4><p>Inserting at the head of a list with a million nodes costs…</p><ul class="choices"><li>a million steps</li><li data-correct>O(1): two pointer writes</li><li>log n</li><li>it is impossible</li></ul><div class="answer">newNode->next = head; head = newNode. Nothing moves: the cost of an insertion is only in reaching the place.</div></div>

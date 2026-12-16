@@ -13,6 +13,7 @@ import memory from './programs-3-memory.mjs';
 import graphs from './programs-4-langgraph.mjs';
 import multi from './programs-5-multi.mjs';
 import production from './programs-6-production.mjs';
+import { PREDICT } from './predict.mjs';
 
 export const PROGRAMS = [...foundations, ...agents, ...memory, ...graphs, ...multi, ...production];
 const clone = (v) => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
@@ -67,9 +68,11 @@ export function traceOf(P) {
 
 // The explanation drawer, from the program's doc: { intro, steps, worked, pitfall, try, look? }
 const LOOK = 'Left: the real Python program, with the line being executed highlighted. Right, from the top: the sentence explaining the step; the stage, every actor of the program (your code, the chat model behind its API, tools, graph nodes) with a bright arrow for what travels at this step; the conversation, the messages the model will receive (blue human, purple AI, green tool results, grey system; yellow = new); the condition just tested; the output; and the call stack with every variable as an expandable object, like a debugger (click a row to open it; yellow = changed at this step). The cases at the top right replay the same code on other inputs. The model\'s replies are recorded, so no API key is needed here.';
+const predictOf = (id) => { const q = PREDICT[id]; if (!q) return ''; const [t, ch, k, a] = q;
+  return `  <div class="predict"><h4>Predict first</h4><p>${t}</p><ul class="choices">${ch.map((c, j) => `<li${j === k ? ' data-correct' : ''}>${c}</li>`).join('')}</ul><div class="answer">${a}</div></div>\n`; };
 export function explainOf(P) {
   const d = P.doc;
-  return `<section>\n  <h3>${P.name}</h3>\n  <div class="look"><h4>What you are looking at</h4>${d.look || LOOK}</div>\n  ${d.intro}\n  <ol class="steps">${d.steps.map((x) => `<li>${x}</li>`).join('')}</ol>\n  <div class="worked"><h4>Worked example</h4>${d.worked}</div>\n  <div class="pitfall"><h4>Common mistakes</h4>${d.pitfall}</div>\n  <div class="try"><h4>Try it</h4>${d.try}</div>\n</section>\n${P.inputs.map((inp, i) => `<section data-case="in${i}"><p><b>${inp.label[0].toUpperCase() + inp.label.slice(1)}:</b> ${inp.about}</p></section>`).join('\n')}\n`;
+  return `<section>\n  <h3>${P.name}</h3>\n  <div class="look"><h4>What you are looking at</h4>${d.look || LOOK}</div>\n  ${d.intro}\n  <ol class="steps">${d.steps.map((x) => `<li>${x}</li>`).join('')}</ol>\n  <div class="worked"><h4>Worked example</h4>${d.worked}</div>\n  <div class="pitfall"><h4>Common mistakes</h4>${d.pitfall}</div>\n${predictOf(P.id)}  <div class="try"><h4>Try it</h4>${d.try}</div>\n</section>\n${P.inputs.map((inp, i) => `<section data-case="in${i}"><p><b>${inp.label[0].toUpperCase() + inp.label.slice(1)}:</b> ${inp.about}</p></section>`).join('\n')}\n`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

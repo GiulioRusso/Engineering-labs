@@ -1,0 +1,2 @@
+<div class="pitfall"><h4>Common mistake</h4>Unlinking a node and never freeing it (memory leak), or freeing it before reading its next pointer (use after free).</div>
+<div class="predict"><h4>Predict first</h4><p>To delete a node from a singly linked list you need a pointer to…</p><ul class="choices"><li>the node only</li><li data-correct>its predecessor</li><li>the tail</li><li>the head only</li></ul><div class="answer">The predecessor's next must jump over the node. With a doubly linked list the node itself knows its predecessor.</div></div>

@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Where you meet it</h4>Wrapping a C library in a C++ class, connecting a third-party logger to your logging interface, <code>std::stack</code> adapting a <code>std::deque</code>, power plug adapters (the name comes from there).</div>
   <div class="pitfall"><h4>Common mistakes</h4>Putting business logic in the adapter; it should only translate. And adapting when you own both sides: then just change the interface.</div>
+  <div class="predict"><h4>Predict first</h4><p>The legacy probe gains a new method tomorrow. What must change in the climate app?</p><ul class="choices"><li>Every call site</li><li data-correct>Nothing: only the adapter knows the probe</li><li>The sensor interface</li><li>The probe</li></ul><div class="answer">The app depends only on the interface; the adapter is the single place that touches the probe.</div></div>
   <div class="try"><h4>Try it</h4>Compare the two scenarios: the app’s <code>show()</code> runs the same lines; in the second, one extra object does the conversion.</div>
 </section>
 <section data-case="in0"><p><b>This scenario:</b> a sensor that already speaks °C.</p></section>

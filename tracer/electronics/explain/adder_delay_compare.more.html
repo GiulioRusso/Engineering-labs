@@ -1,0 +1,3 @@
+<div class="worked"><h4>Worked example</h4>Carry-look-ahead writes c₁ = g₀ + p₀c₀, c₂ = g₁ + p₁g₀ + p₁p₀c₀, … with gᵢ = aᵢbᵢ and pᵢ = aᵢ ⊕ bᵢ: every carry is a two-level AND–OR of the inputs. The gates grow quickly with width, so wide adders use groups of 4 and a look-ahead of look-aheads (≈ log n delay).</div>
+<div class="pitfall"><h4>Common mistake</h4>Thinking look-ahead is free: it trades delay for area and fan-in.</div>
+<div class="predict"><h4>Predict first</h4><p>Going from 16-bit to 32-bit ripple-carry, the worst-case delay…</p><ul class="choices"><li>stays the same</li><li data-correct>doubles</li><li>quadruples</li><li>grows by one gate</li></ul><div class="answer">The carry has to cross every stage: delay ∝ n.</div></div>
