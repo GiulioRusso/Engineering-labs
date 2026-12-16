@@ -28,6 +28,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>Four symbols, error probability 0.1, uniform input: I = 2 − H_b(0.1) − 0.1·log₂3 = 2 − 0.469 − 0.158 = 1.37 bits per symbol, the capacity. Skew the input (skew 1) and H(X) drops to 0.66 bit, I to 0.42.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Confusing correlation with mutual information. I catches any dependence, not only a linear one, and it is measured in bits, not on a −1 to 1 scale.</div>
+  <div class="predict"><h4>Predict first</h4><p>X and Y are independent. Their mutual information I(X;Y) is…</p><ul class="choices"><li>H(X)</li><li data-correct>0</li><li>H(X) + H(Y)</li><li>1 bit</li></ul><div class="answer">I(X;Y) = H(X) − H(X|Y); if knowing Y tells nothing, H(X|Y) = H(X). Zero correlation does not imply zero mutual information, but independence does.</div></div>
   <div class="try"><h4>Try it</h4>Raise the error probability from 0 to 0.75: the green overlap shrinks from all of H(X) to nothing. Then lower it a little and skew the input.</div>
 </section>
 <section data-case="mutual" data-example="clean"><h3>e = 0: I = H(X)</h3><p>The output is the input: the two entropy bars overlap completely, and H(X|Y) = 0.</p></section>
@@ -46,6 +47,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>The textbook case: 11010011101100 divided by 1011 (x³ + x + 1) leaves 100. For 1101011011 the codeword is 1101011011100. Flipping bits 4, 6 and 7 adds 1011 shifted, a multiple of the generator, and the receiver's remainder is 000: missed. One flip anywhere is always caught.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Expecting a CRC to correct errors. It only detects them (the receiver asks for a resend). And it is not security: anyone can recompute it for a tampered message.</div>
+  <div class="predict"><h4>Predict first</h4><p>A CRC with a degree-16 generator polynomial detects every burst of errors up to length…</p><ul class="choices"><li>8</li><li data-correct>16</li><li>32</li><li>any length</li></ul><div class="answer">A burst of length ≤ r (the degree) is a polynomial of degree < r times x^k, which a generator with nonzero constant term cannot divide. Longer bursts slip through with probability about 2⁻¹⁶.</div></div>
   <div class="try"><h4>Try it</h4>Flip one bit anywhere: the receiver's remainder is never zero. Then switch to CRC-8 and try three flips: patterns that fooled the 3-bit CRC are now caught.</div>
 </section>
 <section data-case="crc" data-example="one"><h3>One flipped bit: caught</h3><p>A single error is x^k, never a multiple of a generator with more than one term: always detected.</p></section>

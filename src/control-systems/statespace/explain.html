@@ -28,6 +28,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>m = 1, k = 4, c = 0.4, poles at ωn = 3 rad/s, ζ = 0.7: K = [9 − 4, 4.2 − 0.4] = [5, 3.8], N = 9. The first instant the feedback pushes with 9 N. Double ωn to 6 rad/s: K = [32, 8], and the push is 36 N, four times as much.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Placing poles very far left to make the system fast, forgetting the actuator. Real motors saturate, and very high gains also amplify sensor noise.</div>
+  <div class="predict"><h4>Predict first</h4><p>A system is not controllable. With state feedback u = −Kx you can…</p><ul class="choices"><li>place all poles anywhere</li><li data-correct>place only the controllable poles; the others stay where they are</li><li>place no poles</li><li>make it controllable</li></ul><div class="answer">Feedback only acts through B. Modes that the input cannot reach keep their eigenvalues whatever K is; if one of them is unstable, no state feedback stabilises the system.</div></div>
   <div class="try"><h4>Try it</h4>Slide ωn from 1 to 10 and watch the green step get faster while the force on the bottom right grows with the square.</div>
 </section>
 <section data-case="placement" data-example="fast"><h3>Twice as fast: four times the force</h3><p>ωn = 6 rad/s: the step settles in half the time, and the initial push is 36 N instead of 9.</p></section>
@@ -46,6 +47,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>Position noise 2 cm sampled every 5 ms, a disturbance of 1 N rms: differencing gives a velocity error of 5.7 m/s rms. An observer at ωo = 1.5 rad/s is off by 0.54 m/s (it lags the disturbance), at 12 rad/s by 0.12 m/s, at 60 rad/s by 0.46 m/s (it follows the noise). The Kalman filter tuned to the true noise levels gets 0.13 m/s without any trial and error.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Making the observer as fast as possible. Past a point it stops filtering and becomes a noisy differentiator again.</div>
+  <div class="predict"><h4>Predict first</h4><p>You place the observer poles much faster than the controller poles. The estimate…</p><ul class="choices"><li>never converges</li><li data-correct>converges quickly, but amplifies measurement noise more</li><li>is exact from t = 0</li><li>slows the closed loop</li></ul><div class="answer">A fast observer has a large gain L: the estimation error dies quickly, but L also multiplies the sensor noise. By the separation principle the controller poles are unchanged.</div></div>
   <div class="try"><h4>Try it</h4>Sweep the observer speed ωo from 0.5 to 60 rad/s and watch the velocity error: large, then small, then large again.</div>
 </section>
 <section data-case="observer" data-example="slow"><h3>Slow observer: smooth but late</h3><p>ωo = 1.5 rad/s: the estimate is smooth, but the disturbance moves the mass faster than the observer can follow.</p></section>

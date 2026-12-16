@@ -28,6 +28,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>Target (30°, 60°): holding it needs g = (46.7, 0) N·m (the second link is vertical, so the elbow needs nothing). With K_P = 100 and no ĝ the arm settles at (−5.1°, 55.7°): the shoulder sags 35°, because 46.7/100 rad is 27° and the sag also lowers the load.</div>
   <div class="pitfall"><h4>Common mistake</h4>Raising K_P to shrink the gravity sag. It shrinks only as 1/K_P and needs ever larger torques; compensating gravity removes it.</div>
+  <div class="predict"><h4>Predict first</h4><p>A PD controller holds a robot arm against gravity. The arm settles…</p><ul class="choices"><li>exactly on target</li><li data-correct>a little below target, by K_P⁻¹ g</li><li>above target</li><li>oscillating</li></ul><div class="answer">At rest the D term is zero; the P term must supply the gravity torque g(q), which needs an error e = K_P⁻¹g. Gravity compensation or an integral term removes it.</div></div>
   <div class="try"><h4>Try it</h4>Untick gravity compensation and raise K_P: the sag shrinks, never vanishes.</div>
 </section>
 <section data-case="pd" data-example="nog"><h3>No compensation</h3><p>The arm stops short, hanging 35° low at the shoulder: the spring K_P(q_d − q) is holding the weight.</p></section>

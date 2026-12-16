@@ -22,6 +22,7 @@
   <div class="eq">$$\det A = a_{11}a_{22} - a_{12}a_{21}, \qquad \det(AB) = \det A\,\det B$$</div>
   <div class="worked"><h4>Worked example</h4>[[2, 1], [1, 2]]: det = 3 — every shape becomes 3 times bigger. A shear [[1, 1.5], [0, 1]] slants the square but keeps det = 1.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking det = 0 means the matrix is zero: it means the columns are parallel, so the plane collapses onto a line and A cannot be undone.</div>
+  <div class="predict"><h4>Predict first</h4><p>Two columns of a 2×2 matrix are parallel. The system Ax = b has…</p><ul class="choices"><li>exactly one solution</li><li data-correct>no solution or infinitely many</li><li>always two solutions</li><li>one solution if b ≠ 0</li></ul><div class="answer">Parallel columns: det = 0 and the two lines are parallel. If b is on their common direction there are infinitely many solutions, otherwise none.</div></div>
   <div class="try"><h4>Try it</h4>Make the second column a multiple of the first: the parallelogram flattens and the determinant goes to zero. Swap the two columns and its sign flips.</div>
 </section>
 <section data-case="det" data-example="shear"><h3>A shear</h3><p>The parallelogram leans over but keeps base and height: area 1.</p></section>
@@ -38,6 +39,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>[[2, 1], [1, 2]]: λ² − 4λ + 3 = 0 → λ = 3 along (1, 1), λ = 1 along (1, −1). The circle becomes an ellipse with semi-axes 3 and 1 along those lines.</div>
   <div class="pitfall"><h4>Common mistake</h4>Expecting every matrix to have real eigenvectors: a rotation turns every direction, so its eigenvalues are complex.</div>
+  <div class="predict"><h4>Predict first</h4><p>A matrix with eigenvalues 2 and 0.5. Applying it many times to a random vector, the vector ends up pointing…</p><ul class="choices"><li>in a random direction</li><li data-correct>along the eigenvector of 2</li><li>along the eigenvector of 0.5</li><li>at the origin</li></ul><div class="answer">Write the vector in the eigenbasis: after n steps the components scale by 2ⁿ and 0.5ⁿ, so the first dominates. This is the power method, and the reason the largest eigenvalue governs long-term behaviour.</div></div>
   <div class="try"><h4>Try it</h4>Tick sweep the test vector: it changes direction except along the eigenvectors, where it only stretches. Make the matrix a rotation and no such direction is left.</div>
 </section>
 <section data-case="eigen" data-example="diag"><h3>Diagonal</h3><p>The axes are the eigenvectors, the diagonal entries the eigenvalues.</p></section>

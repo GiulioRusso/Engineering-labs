@@ -1,0 +1,11 @@
+<section>
+  <h3>Synchronous counter: every bit on the same edge</h3>
+  <div class="look"><h4>What you are looking at</h4>The circuit at this step (wires at logic 1 highlighted, the gate just evaluated marked), the timing diagram with the current instant, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar (← →).</div>
+  <p>Here every flip-flop gets the same clock. Each one decides <i>whether</i> to toggle from the current outputs: bit i toggles when all lower bits are 1 (T_i = Q0·Q1·…·Q_(i−1)). Because they all switch on the same edge, the outputs jump directly from one value to the next: no ripple, no intermediate wrong values.</p>
+  <div class="eq">T₀ = 1 &nbsp;·&nbsp; T₁ = Q₀ &nbsp;·&nbsp; T₂ = Q₀Q₁ &nbsp;·&nbsp; T₃ = Q₀Q₁Q₂</div>
+  <ol class="steps"><li>Before the edge, the AND gates compute which bits will toggle.</li><li>The edge arrives at every flip-flop at once.</li><li>All selected bits toggle together, one t_cq later.</li><li>The clock period must allow the AND chain to settle before the next edge.</li></ol>
+  <div class="pitfall"><h4>Common mistake</h4>Thinking "synchronous" means no delay. There is still logic between the outputs and the T inputs; it just has to finish within one clock period, rather than adding up at the outputs.</div>
+  <div class="predict"><h4>Predict first</h4><p>Count = 1011. Which bits toggle at the next edge?</p><ul class="choices"><li>Only bit 0</li><li data-correct>Bits 0, 1 and 2 (→ 1100)</li><li>All four</li><li>Bits 0 and 1</li></ul><div class="answer">Bit 0 always toggles; bit 1 because Q₀ = 1; bit 2 because Q₀Q₁ = 1; bit 3 does not because Q₂ = 0. 1011 + 1 = 1100.</div></div>
+  <div class="try"><h4>Try it</h4>Watch the 0111 → 1000 step and compare it with the ripple counter: here it happens in one go.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> counting 0 to 15 and wrapping round to 0.</p></section>

@@ -28,6 +28,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>90° about z, then 90° about the new x: R = R_z R_x = [[0, 0, 1], [1, 0, 0], [0, 1, 0]]. The same two about fixed axes: R_x R_z = [[0, −1, 0], [0, 0, −1], [1, 0, 0]]: x′ ends along world y in the first case, along world z in the second.</div>
   <div class="pitfall"><h4>Common mistake</h4>Multiplying the matrices in the order the rotations are listed without asking about which frame each one is made.</div>
+  <div class="predict"><h4>Predict first</h4><p>Two rotations, 90° about x then 90° about z (fixed axes). Swapping the order gives…</p><ul class="choices"><li>the same orientation</li><li data-correct>a different orientation in general</li><li>the identity</li><li>the inverse</li></ul><div class="answer">Rotation matrices do not commute in 3D: R_z R_x ≠ R_x R_z. Try it with a book: the final pose differs. Only rotations about the same axis commute.</div></div>
   <div class="try"><h4>Try it</h4>Keep the angles and flip “current” to “fixed”: the final frame jumps, the intermediate one does not.</div>
 </section>
 <section data-case="compose" data-example="fixed"><h3>About fixed axes</h3><p>The second 90° is about the world x axis, not the turned one: R = R_x R_z. A different orientation from the same two moves.</p></section>
@@ -46,6 +47,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>ZYZ with φ = 30°, θ = 45°, ψ = 60°: third column of R = (0.612, 0.354, 0.707), so θ = atan2(√(0.612² + 0.354²), 0.707) = 45°, and φ = atan2(0.354, 0.612) = 30°.</div>
   <div class="pitfall"><h4>Common mistake</h4>Averaging or interpolating Euler angles. Halfway between two orientations is not the orientation at half the angles, especially near a singularity.</div>
+  <div class="predict"><h4>Predict first</h4><p>ZYX Euler angles with the pitch at exactly 90°. What happens?</p><ul class="choices"><li>Nothing special</li><li data-correct>Yaw and roll turn about the same axis: one degree of freedom is lost (gimbal lock)</li><li>The matrix is no longer orthogonal</li><li>The rotation is undefined</li></ul><div class="answer">With pitch = 90° the first and third rotation axes line up, so only yaw − roll (or their sum) matters: infinitely many angle triples give the same pose. The rotation itself is fine; the parametrisation is singular. Quaternions have no such point.</div></div>
   <div class="try"><h4>Try it</h4>In ZYZ set θ = 0 and move φ, then ψ: they turn the body about the same axis.</div>
 </section>
 <section data-case="euler" data-example="lock"><h3>Gimbal lock (ZYZ)</h3><p>θ = 0: the second rotation does nothing, so the first and third are both about z. Only φ + ψ = 90° can be recovered; the panel reports ψ = 0 by convention.</p></section>
@@ -64,6 +66,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>θ = 120° about r = (0.81, 0.30, 0.50): η = cos 60° = 0.5, ε = sin 60° × r = (0.70, 0.26, 0.43). Error from the start: |e_O| = sin 60° = 0.866.</div>
   <div class="pitfall"><h4>Common mistake</h4>Forgetting the half angle: a quaternion with η = 0 is a 180° rotation, not 90°.</div>
+  <div class="predict"><h4>Predict first</h4><p>The quaternions q and −q represent…</p><ul class="choices"><li>opposite rotations</li><li data-correct>the same rotation</li><li>rotations about opposite axes by the same angle, different results</li><li>no rotation</li></ul><div class="answer">q = (cos θ/2, n sin θ/2); −q corresponds to angle θ + 2π about n, the same physical rotation. Interpolation picks the sign that takes the shorter path.</div></div>
   <div class="try"><h4>Try it</h4>Play the clock and watch |e_O| grow as sin(θ/2): almost linear for small errors, which is why a proportional controller on e_O works well.</div>
 </section>
 <section data-case="quaternion" data-example="small"><h3>A small error</h3><p>10°: |ε| = sin 5° = 0.087 ≈ θ/2 in radians. Close to the target, the quaternion error is just half the rotation vector.</p></section>

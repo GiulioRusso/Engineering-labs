@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>50 eV electrons: λ = 1.226 nm/√50 = 0.173 nm. Through slits 200 nm apart the fringes are 0.17 nm / 200 nm = 0.87 mrad apart. At 500 eV, λ = 0.055 nm and the fringes are three times closer.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Thinking each electron splits in two, or that many electrons interfere with each other. They arrive one at a time; each one's own wave goes through both slits.</div>
+  <div class="predict"><h4>Predict first</h4><p>Electrons are sent through two slits one at a time. What builds up on the screen?</p><ul class="choices"><li>Two bright stripes behind the slits</li><li data-correct>An interference pattern, dot by dot</li><li>A uniform smear</li><li>Nothing: one electron cannot interfere</li></ul><div class="answer">Each electron lands at one random point, with probability |ψ₁ + ψ₂|². Many single detections reproduce the fringes. Finding out which slit each one took destroys them.</div></div>
   <div class="try"><h4>Try it</h4>Let the dots pile up, then tick the detector: the same dots now fall into two plain humps.</div>
 </section>
 <section data-case="slits" data-example="detector"><h3>Watch which slit: no fringes</h3><p>A detector at the slits records each electron's path, and the interference term disappears: the screen shows only the sum of two single-slit patterns.</p></section>
@@ -27,6 +28,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>σ = 1: Δx = 1, Δk = 0.5, product 0.5. σ = 0.3: Δk = 1.67, still 0.5. With a chirp c = 0.4 at σ = 1: Δx is unchanged but Δk grows to 0.94, a product of 0.94.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Reading it as a limit of clumsy instruments. It is a statement about the wave itself: a state with both spreads small does not exist.</div>
+  <div class="predict"><h4>Predict first</h4><p>You squeeze a wavepacket to half its width in x. Its spread in momentum…</p><ul class="choices"><li>halves</li><li data-correct>doubles (at least)</li><li>stays the same</li><li>goes to zero</li></ul><div class="answer">Δx Δp ≥ ħ/2: a narrower packet needs more wavelengths to build it. This is a property of waves (Fourier), not a measurement disturbance.</div></div>
   <div class="try"><h4>Try it</h4>Squeeze σ from 4 to 0.2: the packet narrows on the left while its momentum distribution spreads on the right, and the product stays pinned at ½.</div>
 </section>
 <section data-case="uncertainty" data-example="narrow"><h3>Squeeze the packet</h3><p>σ = 0.3: a sharply located particle, with a momentum spread more than three times that of σ = 1.</p></section>
@@ -44,6 +46,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>A 2 eV electron on a 5 eV barrier: κ = 8.9 nm⁻¹. Through 0.5 nm the transmission is 5.4·10⁻⁴; through 1 nm it is 7.5·10⁻⁸, ten thousand times less for twice the width. At 6 eV, above the barrier, 24 % still reflects from a 0.5 nm step.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Thinking the electron "borrows" energy or loses energy inside. The transmitted wave has the same energy as the incoming one; only its amplitude is smaller.</div>
+  <div class="predict"><h4>Predict first</h4><p>You double the width of a tall barrier. The tunnelling probability roughly…</p><ul class="choices"><li>halves</li><li data-correct>is squared (becomes far smaller)</li><li>doubles</li><li>is unchanged</li></ul><div class="answer">For a thick barrier T ≈ e^(−2κa). Doubling a gives e^(−4κa) = (e^(−2κa))²: if T was 10⁻³ it becomes 10⁻⁶. This exponential sensitivity is what a scanning tunnelling microscope exploits.</div></div>
   <div class="try"><h4>Try it</h4>Widen the barrier step by step and watch the log transmission fall along a straight line on the bottom right.</div>
 </section>
 <section data-case="tunnel" data-example="thick"><h3>Twice as thick</h3><p>1 nm instead of 0.5 nm: the transmission drops from 5·10⁻⁴ to 8·10⁻⁸, because the exponent doubles. The tunnelling current of a scanning tunnelling microscope changes by about ten times for every 0.1 nm of height.</p></section>
@@ -61,6 +64,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>A 10 pm X-ray (124 keV) scattered at 90°: λ′ = 12.43 pm, the photon keeps 99.8 keV and the electron flies off with 24.2 keV at 39°. Green light at 500 nm, even backscattered, shifts by 4.9 pm, one part in 10⁵: invisible.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Expecting the shift to grow with the wavelength. It is the same few picometres for any photon; what changes is how big it is compared with λ.</div>
+  <div class="predict"><h4>Predict first</h4><p>An X-ray photon scatters straight back (θ = 180°) off a free electron. Its wavelength shift is…</p><ul class="choices"><li>0</li><li data-correct>2h/(m_e c) ≈ 4.85 pm</li><li>h/(m_e c) ≈ 2.43 pm</li><li>equal to the initial wavelength</li></ul><div class="answer">Δλ = (h/m_e c)(1 − cos θ); at 180°, 1 − cos θ = 2. The shift does not depend on the initial wavelength, so it is only noticeable for short (X-ray) wavelengths.</div></div>
   <div class="try"><h4>Try it</h4>Sweep θ from 0 to 180°: the shift climbs from nothing to 2λc = 4.85 pm, and the electron's recoil swings from sideways to straight ahead.</div>
 </section>
 <section data-case="compton" data-example="back"><h3>Backscatter: Δλ = 2λc</h3><p>θ = 180°: the photon bounces straight back, hands the electron the most energy possible, and its wavelength grows by 4.85 pm.</p></section>

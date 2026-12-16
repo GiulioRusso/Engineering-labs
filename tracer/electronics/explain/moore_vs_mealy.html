@@ -1,0 +1,12 @@
+<section>
+  <h3>Moore vs Mealy machines</h3>
+  <div class="look"><h4>What you are looking at</h4>The circuit at this step (wires at logic 1 highlighted, the gate just evaluated marked), the timing diagram with the current instant, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar (← →).</div>
+  <p>A finite-state machine keeps a state (stored in flip-flops) and, on every clock edge, moves to the next state chosen by the current state and input. The two styles differ only in where the output comes from. In a <b>Moore</b> machine the output depends on the state alone, so it changes only after a clock edge. In a <b>Mealy</b> machine it depends on the state <i>and</i> the current input, so it can react within the same cycle, but it also follows any glitch on the input.</p>
+  <div class="eq">next state = δ(state, input) &nbsp;·&nbsp; Moore: out = λ(state) &nbsp;·&nbsp; Mealy: out = λ(state, input)</div>
+  <ol class="steps"><li>Read the current state (the lit circle) and the input bit.</li><li>Follow the arrow labelled with that input: that is the next state.</li><li>Moore: the output is written inside the state. Mealy: it is written on the arrow (input / output).</li></ol>
+  <div class="worked"><h4>Trade-off</h4>A Mealy machine often needs fewer states and answers one cycle sooner; a Moore machine has registered-looking, glitch-free outputs that are easier to time.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Reading a Mealy output on a state circle. Its output belongs to the transition, and it is valid while the input is held, before the edge.</div>
+  <div class="predict"><h4>Predict first</h4><p>Both machines have the same states and transitions and see the same input. Which output reacts first when the input changes?</p><ul class="choices"><li>Moore</li><li data-correct>Mealy, one clock cycle earlier</li><li>They always agree on the timing</li><li>It depends on the clock frequency</li></ul><div class="answer">The Mealy output is a function of the input itself, so it responds while that input bit is present; the Moore output can only change once the machine has moved to the new state, at the next clock edge.</div></div>
+  <div class="try"><h4>Try it</h4>Step through the input and compare the two output traces on the timing diagram.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> the bit stream 1101001, fed one bit per clock.</p></section>

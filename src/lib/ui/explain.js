@@ -20,6 +20,24 @@ export function initExplain(drawer, onHighlight) {
     s.addEventListener('click', pick);
     s.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
   }
+  // prediction exercises: <div class="predict"><h4>Predict</h4><p>question</p><ul class="choices"><li>…</li>
+  // <li data-correct>…</li></ul><div class="answer">why</div></div>. The answer stays hidden until a choice is made.
+  for (const pr of drawer.querySelectorAll('.predict')) {
+    const ans = pr.querySelector('.answer'), items = [...pr.querySelectorAll('.choices > li')];
+    if (ans) ans.hidden = true;
+    pr.addEventListener('click', (e) => e.stopPropagation());
+    for (const li of items) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'choice'; b.innerHTML = li.innerHTML; li.replaceChildren(b);
+      b.addEventListener('click', () => {
+        for (const x of items) x.classList.remove('picked');
+        li.classList.add('picked'); pr.classList.add('done');
+        for (const x of items) x.classList.toggle('right', 'correct' in x.dataset);
+        const ok = 'correct' in li.dataset;
+        pr.dataset.result = ok ? 'right' : 'wrong';
+        if (ans) { ans.hidden = false; ans.querySelector('.verdict')?.remove(); ans.insertAdjacentHTML('afterbegin', `<b class="verdict">${ok ? '✓ Right.' : '✗ Not quite.'}</b> `); }
+      });
+    }
+  }
   drawer.inert = true;
   let current = null;
   const reveal = () => { if (current && drawer.classList.contains('open')) current.scrollIntoView({ block: 'nearest' }); };

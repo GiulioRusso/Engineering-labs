@@ -9,6 +9,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>a = (1.6, 0.3), b = (0.6, 1.4): a·b = 0.96 + 0.42 = 1.38; |a| = 1.63, |b| = 1.52; cos θ = 0.557, θ = 56°.</div>
   <div class="pitfall"><h4>Common mistake</h4>Expecting a vector: the dot product is a number.</div>
+  <div class="predict"><h4>Predict first</h4><p>a·b = 0 for two nonzero vectors. They are…</p><ul class="choices"><li>parallel</li><li data-correct>perpendicular</li><li>opposite</li><li>equal</li></ul><div class="answer">a·b = |a||b|cos θ; with both lengths nonzero, cos θ = 0, θ = 90°.</div></div>
   <div class="try"><h4>Try it</h4>Turn b around a: the dot product is largest when they agree, zero at 90°, negative past it.</div>
 </section>
 <section data-case="dot" data-example="perp"><h3>Perpendicular</h3><p>\(\theta = 90°\), \(\cos\theta = 0\): \(\mathbf b\) casts no shadow on \(\mathbf a\), so \(\mathbf a\cdot\mathbf b = 0\). This is the test for perpendicular vectors.</p></section>
@@ -23,6 +24,7 @@
   <div class="eq">$$|\mathbf a\times\mathbf b| = |\mathbf a||\mathbf b|\sin\theta, \qquad \mathbf a\times\mathbf b = -\,\mathbf b\times\mathbf a, \qquad \hat x\times\hat y = \hat z$$</div>
   <div class="worked"><h4>Worked example</h4>a = (1.5, 0, 0), b = (0.6, 1.4, 0): a × b = (0, 0, 2.1), the area of the parallelogram.</div>
   <div class="pitfall"><h4>Common mistake</h4>Swapping the order: it flips the direction.</div>
+  <div class="predict"><h4>Predict first</h4><p>You swap the order: b × a compared with a × b is…</p><ul class="choices"><li>the same</li><li data-correct>the opposite vector</li><li>perpendicular to it</li><li>zero</li></ul><div class="answer">The cross product is anti-commutative: b × a = −(a × b). Same magnitude |a||b| sin θ, opposite direction by the right-hand rule.</div></div>
   <div class="try"><h4>Try it</h4>Turn b toward a: the cross product shrinks to zero when they are parallel. Swap them and it points the other way.</div>
 </section>
 <section data-case="cross" data-example="axes"><h3>The axes</h3><p>Unit vectors along \(x\) and \(y\): the square they span has area 1 and the cross product is the unit vector along \(z\).</p></section>
@@ -63,6 +65,7 @@
   <div class="eq">$$(\nabla\times\mathbf F)_z = \frac{\partial F_y}{\partial x} - \frac{\partial F_x}{\partial y}$$</div>
   <div class="worked"><h4>Worked example</h4>F = (−y, x): curl = 1 + 1 = 2 everywhere. F = (y, 0) (shear): curl = −1, though every arrow is horizontal.</div>
   <div class="pitfall"><h4>Common mistake</h4>Judging curl by whether the arrows go round in circles.</div>
+  <div class="predict"><h4>Predict first</h4><p>A field rotates like a whirlpool, v = (−y, x). Its divergence is…</p><ul class="choices"><li>positive</li><li data-correct>0</li><li>negative</li><li>equal to its curl</li></ul><div class="answer">∂(−y)/∂x + ∂x/∂y = 0: the flow neither spreads nor converges, it only swirls. Its curl is 2 (out of the plane).</div></div>
   <div class="try"><h4>Try it</h4>Choose the shear: the arrows are all parallel, yet a small paddle wheel would spin. Curl measures that spin.</div>
 </section>
 <section data-case="curl" data-example="source"><h3>A source</h3><p>Straight out from the centre: nothing goes round, the curl is 0.</p></section>

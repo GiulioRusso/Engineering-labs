@@ -11,6 +11,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>These 40 points, C = 100: street width 1.15, set by just 3 support vectors; every point has y·f ≥ 1. Trying every direction by brute force gives the same widest gap (the model test).</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking all training points shape the boundary. Only the support vectors (α &gt; 0) appear in w.</div>
+  <div class="predict"><h4>Predict first</h4><p>You delete a training point that is not a support vector and retrain. The SVM boundary…</p><ul class="choices"><li>changes a lot</li><li data-correct>does not change</li><li>flips</li><li>gets a wider margin always</li></ul><div class="answer">The solution depends only on the support vectors (α_i > 0). Points outside the margin have α_i = 0 and do not influence it.</div></div>
   <div class="try"><h4>Try it</h4>Lower C step by step: the street widens and more points become support vectors.</div>
 </section>
 <section data-case="margin" data-example="soft"><h3>Small C</h3><p>C = 0.05: violations are cheap, so the street widens to 2.55 and 20 points end up inside it, all of them support vectors. Still 100 % right: being inside the street is not the same as being on the wrong side.</p></section>
@@ -29,6 +30,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>120 points, C = 10: γ = 0.01 gets only 73 % (too smooth, nearly linear); γ = 0.3, 100 % on unseen points with 14 support vectors; γ = 100, 100 % on training but 87 % on unseen points, with 116 of 120 points as support vectors.</div>
   <div class="pitfall"><h4>Common mistake</h4>Picking γ by training accuracy: large γ always reaches 100 % there. Choose it on held-out data, as the bottom-right chart does.</div>
+  <div class="predict"><h4>Predict first</h4><p>Two classes on concentric circles. A linear SVM in (x, y) cannot separate them. Adding the feature x² + y²…</p><ul class="choices"><li>does not help</li><li data-correct>makes them linearly separable</li><li>requires a neural network</li><li>reduces accuracy</li></ul><div class="answer">In (x, y, r²) the inner class sits low and the outer high, so a flat plane separates them; mapped back it is a circle. The kernel trick does this without computing the features explicitly.</div></div>
   <div class="try"><h4>Try it</h4>Sweep γ from 0.01 to 100 and watch the boundary go from a blurry ellipse to a ring to islands.</div>
 </section>
 <section data-case="kernel" data-example="smooth"><h3>γ = 0.01</h3><p>Every point is similar to every other: the bumps are so wide that the boundary can barely bend. 73 % right, and almost every point is a support vector.</p></section>

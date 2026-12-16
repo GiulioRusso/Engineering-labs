@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>R1 = 10 kΩ, R2 = 100 kΩ, 0.5 V in: 50 µA through both resistors, output −5 V. With 2 V in it would need −20 V: the op-amp stops at the rail (here ±12 V).</div>
   <div class="pitfall"><h4>Common mistakes</h4>Applying the virtual short without negative feedback (e.g. a comparator): it only holds when the output is fed back to the − input. Forgetting the rails.</div>
+  <div class="predict"><h4>Predict first</h4><p>An inverting amplifier with R_f = 10 kΩ and R_in = 1 kΩ gets +0.5 V. The output is…</p><ul class="choices"><li>+5 V</li><li data-correct>−5 V</li><li>+5.5 V</li><li>−0.5 V</li></ul><div class="answer">Virtual short: v₋ = v₊ = 0, so the input current is 0.5 V/1 kΩ = 0.5 mA; it cannot enter the op-amp, so it flows through R_f, and v_out = −0.5 mA × 10 kΩ = −5 V.</div></div>
   <div class="try"><h4>Try it</h4>Switch between the three configurations and watch the bottom slope.</div>
 </section>
 <section data-case="ideal" data-example="non"><h3>Non-inverting</h3><p>The input drives the + pin directly: input resistance practically infinite, gain 1 + R2/R1 = 11, no inversion.</p></section>
@@ -34,6 +35,7 @@
   <div class="eq">$$f_{-3\text{dB}}=\frac{\text{GBW}}{G},\qquad \text{slew-free if } 2\pi f V_\text{out}\le SR,\qquad f_\text{FPBW}=\frac{SR}{2\pi V_\text{out}}$$</div>
   <div class="worked"><h4>Worked example</h4>GBW 1 MHz, G = 10: bandwidth 100 kHz. A 10 V-peak output at 30 kHz needs 2π·30k·10 = 1.9 V/µs; with SR = 0.5 V/µs it is slew-limited even though 30 kHz is well inside the bandwidth.</div>
   <div class="pitfall"><h4>Common mistake</h4>Checking only one limit. Small fast signals hit the bandwidth; big fast signals hit the slew rate first.</div>
+  <div class="predict"><h4>Predict first</h4><p>An op-amp with a gain–bandwidth product of 1 MHz is set to a gain of 100. Bandwidth?</p><ul class="choices"><li>1 MHz</li><li>100 kHz</li><li data-correct>10 kHz</li><li>100 MHz</li></ul><div class="answer">With one dominant pole, gain × bandwidth is constant: 1 MHz / 100 = 10 kHz. Asking for more gain costs bandwidth one for one.</div></div>
   <div class="try"><h4>Try it</h4>Raise the frequency until the output shrinks (bandwidth), then raise the amplitude instead until the output becomes a triangle (slew rate).</div>
 </section>
 <section data-case="speed" data-example="bw"><h3>Above the bandwidth</h3><p>200 kHz at gain 10 with 1 MHz GBW: the output is reduced and lags, but keeps its sine shape.</p></section>
@@ -56,6 +58,7 @@
   <div class="eq">$$\text{PM}=180°+\angle A\beta\big|_{|A\beta|=1}\qquad \text{PM}\gtrsim 60° \Rightarrow \text{little overshoot}$$</div>
   <div class="worked"><h4>Worked example</h4>First pole 10 Hz (GBW 1 MHz), second pole 2 MHz, follower (β = 1): the loop crosses 0 dB near 0.8 MHz with about 66° margin. Move the second pole to 0.3 MHz: margin about 30°, the step overshoots by ~40%.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking the follower is the "easiest" configuration. With β = 1 it has the most loop gain and the least margin; many fast op-amps are unstable as followers.</div>
+  <div class="predict"><h4>Predict first</h4><p>A feedback loop has a phase margin close to 0°. The step response…</p><ul class="choices"><li>is slow and smooth</li><li data-correct>rings for a long time (barely stable)</li><li>has no overshoot</li><li>is the fastest possible</li></ul><div class="answer">A small phase margin means 1 + Aβ comes close to zero at the crossover: the closed loop has a lightly damped pole pair, so it rings. Around 60° gives little overshoot.</div></div>
   <div class="try"><h4>Try it</h4>Lower the second pole toward the gain–bandwidth: the step response starts to ring. Raise the closed-loop gain and it calms down.</div>
 </section>
 <section data-case="stability" data-example="ring"><h3>Ringing</h3><p>Second pole close to the crossover: the step overshoots and rings before settling.</p></section>

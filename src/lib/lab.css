@@ -129,6 +129,7 @@ button, input, select { font: inherit; color: inherit; }
 .playbar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 6px;
   width: min(560px, calc(100% - 24px)); padding: 6px 8px; border-radius: 12px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); }
 .playbar .pb { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; font-size: 13px; flex: none; }
+.playbar .pb[hidden] { display: none; }
 .playbar .pb.play { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 700; }
 .playbar input[type=range] { flex: 1; min-width: 60px; accent-color: var(--accent); }
 .playbar .t { font: 12px var(--mono); color: var(--ink-dim); min-width: 92px; text-align: right; }
@@ -214,7 +215,17 @@ button, input, select { font: inherit; color: inherit; }
 .explain .worked { background: color-mix(in srgb, var(--accent) 9%, transparent); border-left: 3px solid var(--accent); }
 .explain .pitfall { background: color-mix(in srgb, var(--c-north) 9%, transparent); border-left: 3px solid var(--c-north); }
 .explain .try { background: color-mix(in srgb, var(--c-v) 9%, transparent); border-left: 3px solid var(--c-v); }
-.explain .look h4, .explain .worked h4, .explain .pitfall h4, .explain .try h4 { margin-top: 0; }
+.explain .look h4, .explain .worked h4, .explain .pitfall h4, .explain .try h4, .explain .predict h4 { margin-top: 0; }
+/* prediction: pick an answer before the explanation is revealed (explain.js) */
+.explain .predict { border-radius: 8px; padding: 8px 12px; margin: 10px 0; font-size: 13.5px; border: 1px dashed var(--ink-dim); }
+.explain .predict ul.choices { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 4px; }
+.explain .predict .choice { width: 100%; text-align: left; font: inherit; color: var(--ink); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; cursor: pointer; }
+.explain .predict .choice:hover, .explain .predict .choice:focus-visible { border-color: var(--accent); }
+.explain .predict.done li.right .choice { border-color: var(--c-v); border-width: 2px; }
+.explain .predict.done li.right .choice::after { content: '  ✓ correct'; color: var(--ink-dim); font-size: 12px; }
+.explain .predict li.picked:not(.right) .choice { border-color: var(--c-north); border-style: dashed; }
+.explain .predict li.picked:not(.right) .choice::after { content: '  ✗ your pick'; color: var(--ink-dim); font-size: 12px; }
+.explain .predict .answer { margin-top: 6px; }
 .explain ol.steps { padding-left: 20px; margin: 6px 0; } .explain ol.steps li { margin: 4px 0; }
 .explain .key { font-weight: 650; color: var(--ink); }
 

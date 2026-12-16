@@ -6,6 +6,7 @@
   <h4>Across languages</h4>
   <table><tr><th></th><th>Python</th><th>C++</th><th>JavaScript</th><th>Java</th></tr><tr><td>the same in every language</td><td><code>if n &lt;= 1: return 1<br>return n * fact(n - 1)</code></td><td><code>if (n &lt;= 1) return 1;<br>return n * fact(n - 1);</code></td><td><code>if (n &lt;= 1) return 1;<br>return n * fact(n - 1);</code></td><td><code>if (n &lt;= 1) return 1;<br>return n * fact(n - 1);</code></td></tr></table>
   <div class="pitfall"><h4>Common mistake</h4>A missing or unreachable base case: the calls never stop and the stack overflows (RecursionError in Python, a crash in C++). Also, each level costs memory: a loop is often the better choice for long chains.</div>
+  <div class="predict"><h4>Predict first</h4><p>factorial(n) is called with n = 4. How many frames are on the call stack at the deepest point?</p><ul class="choices"><li>1</li><li data-correct>4</li><li>5</li><li>24</li></ul><div class="answer">factorial(4) → (3) → (2) → (1): four frames, each waiting for the next. factorial(1) is the base case and returns at once; then they unwind in reverse order.</div></div>
   <div class="try"><h4>Try it</h4>Count the frames at the deepest point: four fact calls stacked on top of the global frame.</div>
 </section>
 <section data-case="in0"><p><b>This input:</b> fact(4) = 4 × 3 × 2 × 1 = 24.</p></section>

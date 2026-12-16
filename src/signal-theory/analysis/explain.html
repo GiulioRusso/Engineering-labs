@@ -21,6 +21,7 @@
   <div class="eq">$$w[n] = 0.54 - 0.46\cos\frac{2\pi n}{N-1}$$</div>
   <div class="worked"><h4>Worked example</h4>100 Hz at amplitude 1, 118 Hz at 0.01 (−40 dB), 7.8 Hz bins: 2.3 bins apart. Rectangular sidelobes there ≈ −19 dB: the weak tone is invisible. Hamming's sidelobes are near −43 dB: the weak tone just clears them as a separate peak.</div>
   <div class="pitfall"><h4>Common mistake</h4>Windowing when you need to separate two equal tones very close together: the wider main lobe can merge them. Choose the window for the job.</div>
+  <div class="predict"><h4>Predict first</h4><p>You switch from a rectangular to a Hann window. The main lobe gets…</p><ul class="choices"><li>narrower, sidelobes higher</li><li data-correct>wider, sidelobes much lower</li><li>unchanged</li><li>narrower, sidelobes lower</li></ul><div class="answer">Tapering the edges removes the jump that causes slow sidelobe decay (−31 dB first sidelobe vs −13 dB), at the price of about twice the main-lobe width. Window choice trades resolution for dynamic range.</div></div>
   <div class="try"><h4>Try it</h4>Lower tone 2 to −60 dB: Hamming fails, Blackman (−58 dB) only just copes.</div>
 </section>
 <section data-case="window" data-example="rect"><h3>No window</h3><p>The weak tone sits under the strong tone's sidelobes: you cannot see it.</p></section>

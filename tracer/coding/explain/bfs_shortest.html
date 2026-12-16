@@ -7,6 +7,7 @@
   <div class="eq">time O(V + E) · space O(V)</div>
   <table><tr><th>edges are</th><th>use</th></tr><tr><td>all the same cost</td><td>BFS</td></tr><tr><td>non-negative weights</td><td>Dijkstra</td></tr><tr><td>weights 0 or 1</td><td>0-1 BFS (a deque)</td></tr><tr><td>negative weights</td><td>Bellman–Ford</td></tr></table>
   <div class="pitfall"><h4>Common mistake</h4>Marking a node visited when it is taken out of the queue instead of when it is added: it can be added several times, and the distances stay right only by luck.</div>
+  <div class="predict"><h4>Predict first</h4><p>On an unweighted graph, why does BFS find shortest paths?</p><ul class="choices"><li>It is lucky</li><li data-correct>It visits nodes in order of distance: all at distance d before any at d + 1</li><li>It uses a stack</li><li>It tries every path</li></ul><div class="answer">The queue holds the frontier layer by layer, so the first time a node is reached it is by a shortest path. With weights you need Dijkstra; with a stack (DFS) the guarantee is lost.</div></div>
   <div class="try"><h4>Try it</h4>Node 5 is reached from 3 first; when 4 also offers it, it is already set and skipped.</div>
 </section>
 <section data-case="in0"><p><b>This input:</b> a hexagon-like graph; 5 is three steps away from 0.</p></section>

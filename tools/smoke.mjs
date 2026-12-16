@@ -58,6 +58,20 @@ for (const topic of topics) {
       if (!explained) fail(`${topic}/${id}/${s}: no explanation for this ${s.includes('/') ? 'example' : 'case'}`);
       drawn.push(`${s} ${(frac * 100).toFixed(0)}%`);
     }
+    // prediction blocks: picking a choice reveals the answer and marks the correct one
+    const pred = await p.evaluate(() => [...document.querySelectorAll('.explain .predict')].map((pr) => {
+      const b = pr.querySelector('.choice'); if (!b) return 'no buttons';
+      b.click(); const a = pr.querySelector('.answer');
+      return a && !a.hidden && pr.querySelectorAll('li.right').length === 1 ? '' : 'answer not revealed';
+    }).filter(Boolean));
+    for (const e of pred) fail(`${topic}/${id}: predict block: ${e}`);
+    // step back rewinds a scrubbable clock
+    const back = await p.evaluate(() => {
+      const b = document.querySelector('.playbar [data-a=back]'); if (!b || b.hidden || document.querySelector('.playbar').hidden) return '';
+      const L = window.__lab; L.setPlaying(false); L.ctx.time.t = L.ctx.time.D / 2; b.click();
+      return L.ctx.time.t < L.ctx.time.D / 2 ? '' : 'step back did not rewind';
+    });
+    if (back) fail(`${topic}/${id}: ${back}`);
     await sleep(1500);
     const f = await p.evaluate(() => window.__lab.stage.frameStats());
     console.log(`  ok   ${id.padEnd(20)} ${scenarios.length} scenarios · frame ${f.cpuMedian.toFixed(1)} ms median, ${f.cpuP95.toFixed(1)} ms p95 · ${drawn.join(', ')}`);

@@ -7,6 +7,7 @@
   <p>A degree-d polynomial contains every lower-degree one, so raising d can only lower the <i>training</i> error. Training error measures capacity, not quality. The test error falls while the model learns the curve, then rises when it starts fitting the noise.</p>
   <div class="worked"><h4>Worked example</h4>20 points: degree 3 gives test error ≈ 0.1 (close to the noise σ² = 0.09); degree 12 drives training error toward zero and test error up about fivefold.</div>
   <div class="pitfall"><h4>Common mistake</h4>Reporting the training score. More data (the "60 points" example) pushes the overfitting point to higher degrees.</div>
+  <div class="predict"><h4>Predict first</h4><p>As model complexity grows, the validation error typically…</p><ul class="choices"><li>falls monotonically</li><li data-correct>falls, reaches a minimum, then rises</li><li>rises monotonically</li><li>stays constant</li></ul><div class="answer">Training error keeps falling, but beyond the sweet spot the model fits noise and the validation error climbs: the bias–variance trade-off. Pick the complexity at the validation minimum.</div></div>
   <div class="try"><h4>Try it</h4>Raise the polynomial degree: the training error always falls, the test error first falls then rises. Add training points and the high-degree fit calms down.</div>
 </section>
 <section data-case="capacity" data-example="under"><h3>Degree 1</h3><p>A straight line cannot follow the curve: both errors high — underfitting.</p></section>
@@ -49,6 +50,7 @@
   <div class="look"><h4>What you are looking at</h4>Top: the classifier's score for 920 healthy (blue) and 80 ill (orange) people, and the decision threshold. Bottom: true positives, false negatives, false positives, true negatives. Bottom plot: accuracy, precision and recall against the threshold.</div>
   <div class="eq">$$\text{precision}=\frac{TP}{TP+FP},\qquad \text{recall}=\frac{TP}{TP+FN},\qquad \text{accuracy}=\frac{TP+TN}{N}$$</div>
   <div class="worked"><h4>Worked example</h4>With 8% positives, answering "healthy" to everyone is 92% accurate and finds no one: recall 0.</div>
+  <div class="predict"><h4>Predict first</h4><p>A dataset is 99 % negative. A classifier that always says "negative" has accuracy…</p><ul class="choices"><li>50 %</li><li data-correct>99 %</li><li>1 %</li><li>0 %</li></ul><div class="answer">99 % accuracy and zero recall on the class you care about. On imbalanced data look at precision, recall, F1, or the ROC/PR curves instead of accuracy.</div></div>
   <div class="try"><h4>Try it</h4>Raise the decision threshold until nothing is flagged: accuracy stays high while every rare case is missed. Lower it to catch them all and watch the false alarms.</div>
 </section>
 <section data-case="imbalance" data-example="never"><h3>Always negative</h3><p>Accuracy 92%, recall 0%: useless, and accuracy hides it.</p></section>

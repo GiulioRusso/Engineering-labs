@@ -17,6 +17,7 @@
   <p>The sample mean of f at random points estimates its integral. Each estimate is random; their spread is σ_f/√n — the central limit theorem at work.</p>
   <div class="eq">$$\hat I=\frac1n\sum_{i=1}^nf(x_i),\qquad \operatorname{sd}(\hat I)=\frac{\sigma_f}{\sqrt n}$$</div>
   <p>Slow in one dimension (a simple grid beats it), but the rate is the same in any dimension — which is why Monte Carlo rules physics simulations, finance and rendering.</p>
+  <div class="predict"><h4>Predict first</h4><p>A Monte Carlo estimate with N samples has error ε. To get ε/10 you need…</p><ul class="choices"><li>10 N</li><li data-correct>100 N</li><li>N + 10</li><li>√10 N</li></ul><div class="answer">The error scales as σ/√N, independent of the dimension. Ten times more accuracy, a hundred times more samples; variance reduction (importance sampling…) lowers σ instead.</div></div>
   <div class="try"><h4>Try it</h4>Raise the points per estimate 100×: the spread of the estimates narrows only 10×.</div>
 </section>
 <section data-case="error" data-example="small"><h3>n = 10</h3><p>A wide histogram: single estimates can be far off.</p></section>

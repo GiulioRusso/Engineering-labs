@@ -14,6 +14,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>f = x² + y² at (1.5, 1): ∇f = (3, 2), length 3.6, pointing away from the bottom. Tangent plane: z ≈ 3.25 + 3(x − 1.5) + 2(y − 1).</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking the gradient lives on the surface: it is a 2D vector on the floor, telling you which way to walk.</div>
+  <div class="predict"><h4>Predict first</h4><p>On a contour map, the gradient at a point is…</p><ul class="choices"><li>tangent to the contour line</li><li data-correct>perpendicular to the contour line, pointing uphill</li><li>perpendicular, pointing downhill</li><li>zero everywhere except at the minimum</li></ul><div class="answer">Along a contour f does not change, so ∇f·t = 0: the gradient is perpendicular to it, pointing in the direction of steepest increase. Its length is the slope.</div></div>
   <div class="try"><h4>Try it</h4>Move the point: the arrow always crosses the floor contours at right angles, and gets longer where the contours are closer.</div>
 </section>
 <section data-case="bowl" data-example="bottom"><h3>At the bottom</h3><p>The tangent plane is horizontal: \(\nabla f = 0\). A point where the gradient vanishes is a critical point; here it is a minimum.</p></section>
@@ -24,6 +25,7 @@
   <p>At the centre the gradient is zero, yet it is neither a top nor a bottom: in one direction it is a minimum, in the other a maximum. A mountain pass. The second derivatives decide (Hessian).</p>
   <div class="eq">$$f = x^2 - y^2, \qquad \nabla f = (2x, -2y), \qquad f_{xx}f_{yy} - f_{xy}^2 = -4 < 0 \Rightarrow \text{saddle}$$</div>
   <div class="pitfall"><h4>Common mistake</h4>Concluding "∇f = 0 so it is a minimum".</div>
+  <div class="predict"><h4>Predict first</h4><p>At the centre of the saddle z = x² − y², the gradient is zero. Is it a minimum?</p><ul class="choices"><li>Yes</li><li data-correct>No: it rises along x and falls along y</li><li>It is a maximum</li><li>It cannot be decided</li></ul><div class="answer">Eigenvalues of the Hessian: +2 and −2, opposite signs, so it is a saddle point. A zero gradient only says the point is stationary.</div></div>
   <div class="try"><h4>Try it</h4>Move the point through the centre along x, then along y: one way f rises, the other way it falls, and at the centre ∇f = 0 without an extremum.</div>
 </section>
 <section data-case="saddle" data-example="centre"><h3>A saddle point</h3><p>\(\nabla f = 0\) and the tangent plane is flat, yet it is neither a top nor a bottom: a critical point need not be an extremum.</p></section>

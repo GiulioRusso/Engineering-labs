@@ -14,6 +14,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>k = 0.5, y₀ = 0.4, h = 0.5: Euler multiplies by 1.25 each step; the truth multiplies by e^{0.25} = 1.284. After 6 steps: Euler 1.53, true 1.79.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Thinking a small step is always enough: for fast decay (k = −3) with h = 0.8, Euler's factor 1 + kh = −1.4 makes the numbers oscillate and grow — a numerical instability, not physics.</div>
+  <div class="predict"><h4>Predict first</h4><p>y′ = −2y with y(0) = 1. After 1 time unit, y is…</p><ul class="choices"><li>−1</li><li data-correct>e^(−2) ≈ 0.135</li><li>0.5</li><li>0</li></ul><div class="answer">y = e^(−2t): the rate of decrease is proportional to what is left, so it never reaches zero in finite time.</div></div>
   <div class="try"><h4>Try it</h4>Drag the starting point: every solution is the same curve shifted. Then shrink h and watch the dots close onto the curve.</div>
 </section>
 <section data-case="growth" data-example="decay"><h3>Decay</h3><p>\(k < 0\): every solution falls towards 0, and halves every \(\ln 2/|k|\).</p></section>
@@ -31,6 +32,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>K = 2, r = 0.5, y₀ = 0.1: growth is almost exponential until y ≈ 0.5, fastest at y = 1, and the curve levels near 2 after about 12 units.</div>
   <div class="pitfall"><h4>Common mistake</h4>Extrapolating early exponential data: the S-curve and the exponential look identical at the start.</div>
+  <div class="predict"><h4>Predict first</h4><p>In logistic growth, when is the population growing fastest?</p><ul class="choices"><li>At the start</li><li data-correct>At half the carrying capacity</li><li>Near the carrying capacity</li><li>It grows at a constant rate</li></ul><div class="answer">dN/dt = rN(1 − N/K) is a parabola in N, largest at N = K/2. Early on there are few individuals, near K little room.</div></div>
   <div class="try"><h4>Try it</h4>Start below K, then above K: both curves end at K. Raise the growth rate and they get there faster, the same S-shape compressed.</div>
 </section>
 <section data-case="logistic" data-example="above"><h3>Above the capacity</h3><p>Too many: the slope is negative and the population falls back to \(K\). \(K\) is a stable equilibrium.</p></section>

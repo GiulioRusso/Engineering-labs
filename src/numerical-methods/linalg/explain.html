@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>2x₁ + x₂ − x₃ = 8, −3x₁ − x₂ + 2x₃ = −11, −2x₁ + x₂ + 2x₃ = −3. With pivoting, the −3 is swapped to the top; three eliminations and three back substitutions give x = (2, 3, −1). With a first pivot ε = 10⁻¹⁵ and no pivoting the multipliers are 10¹⁵ and x₁ comes out 0.777 instead of 0.75.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Computing A⁻¹ to solve Ax = b. It costs three times as much and is less accurate; factorise once and substitute.</div>
+  <div class="predict"><h4>Predict first</h4><p>Gaussian elimination hits a pivot of 10⁻²⁰ followed by entries of order 1. You should…</p><ul class="choices"><li>continue</li><li data-correct>swap rows to use a larger pivot (partial pivoting)</li><li>stop: the matrix is singular</li><li>scale the whole matrix</li></ul><div class="answer">Dividing by a tiny pivot produces huge multipliers that swamp the other entries in rounding. Partial pivoting picks the largest entry in the column; the matrix may be perfectly well conditioned.</div></div>
   <div class="try"><h4>Try it</h4>Choose the tiny pivot, untick pivoting, and lower ε: the orange residual climbs as 10⁻¹⁶/ε. Tick pivoting and it drops back to round-off.</div>
 </section>
 <section data-case="gauss" data-example="zero"><h3>Zero pivot: swap rows</h3><p>The first column starts with 0. Partial pivoting swaps the row with the largest entry to the top, and elimination proceeds; the swaps are recorded in P.</p></section>
@@ -46,6 +47,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>Two unit-length rows at 90° give κ = 1. At 3° they give κ = cot(1.5°) = 38: a 1 % error in b can become a 38 % error in x.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Judging a solution by its residual. For an ill-conditioned matrix |Ax − b| can be tiny while x is far from the truth.</div>
+  <div class="predict"><h4>Predict first</h4><p>Ax = b with cond(A) = 10⁸, solved in double precision. Roughly how many correct digits can you expect in x?</p><ul class="choices"><li>16</li><li data-correct>about 8</li><li>0</li><li>24</li></ul><div class="answer">Relative error ≲ cond(A) × ε ≈ 10⁸ × 10⁻¹⁶ = 10⁻⁸. The condition number measures how much the problem itself amplifies errors, whatever the algorithm.</div></div>
   <div class="try"><h4>Try it</h4>Close the angle from 90° to 1° and watch the green cloud stretch along the lines and the ellipse on the right grow long and thin.</div>
 </section>
 <section data-case="condition" data-example="square"><h3>At 90°: κ = 1</h3><p>Perpendicular lines: an error in b moves x by the same amount, in every direction. The cloud is a square, the ellipse a circle.</p></section>

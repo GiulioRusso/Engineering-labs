@@ -11,6 +11,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>196 → 32 → 10: 196 · 32 + 32 + 32 · 10 + 10 = 6634 parameters. Test accuracy after 1, 3, 6 and 12 epochs: 81 %, 88 %, 89 %, 90 %; on the training digits it keeps climbing (96 % at 12): the gap is overfitting starting.</div>
   <div class="pitfall"><h4>Common mistake</h4>Reading the confusion matrix by columns. Rows are the true digit, columns the answer: off-diagonal brightness in row 4, column 9 means fours mistaken for nines.</div>
+  <div class="predict"><h4>Predict first</h4><p>Training accuracy 99 %, test accuracy 85 %. The most likely problem is…</p><ul class="choices"><li>underfitting</li><li data-correct>overfitting</li><li>a bug in the loss</li><li>too little capacity</li></ul><div class="answer">A big gap between training and test performance means the model learned the training set rather than the task. More data, augmentation, regularisation or early stopping help.</div></div>
   <div class="try"><h4>Try it</h4>Watch the confusion matrix sharpen into a bright diagonal, and see which off-diagonal cells stay lit.</div>
 </section>
 <section data-case="train" data-example="linear"><h3>No hidden layer</h3><p>Softmax regression: 1970 parameters, each digit's score a weighted sum of the pixels. It still reaches 87.5 % after 12 epochs: most digits are told apart by where their ink is.</p></section>

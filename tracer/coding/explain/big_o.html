@@ -14,6 +14,7 @@
   <ol class="steps"><li>Find the loops and how many times each runs, in terms of n.</li><li>Nested loops multiply; loops one after the other add (n + n² is O(n²): keep the biggest term).</li><li>Drop the constants: 3n + 5 is O(n).</li><li><b>Space</b> is counted the same way: the extra memory the algorithm allocates.</li></ol>
   <div class="worked"><h4>Worked example</h4>A computer does roughly 10⁸ simple steps a second. With n = 100 000, an O(n) scan takes a millisecond; an O(n²) scan does 10¹⁰ steps, about 100 seconds. The patterns in the next chapters exist to turn O(n²) into O(n) or O(n log n).</div>
   <div class="pitfall"><h4>Common mistake</h4>Multiplying every nested loop blindly. A <code>while</code> inside a <code>for</code> is not automatically O(n²): if the inner pointer only ever moves forward (as in the sliding window), it makes at most n moves in total, and the whole thing is O(n).</div>
+  <div class="predict"><h4>Predict first</h4><p>An O(n²) algorithm takes 1 s for n = 1000. About how long for n = 10 000?</p><ul class="choices"><li>10 s</li><li data-correct>100 s</li><li>1000 s</li><li>2 s</li></ul><div class="answer">Ten times the input, 10² = 100 times the work. Big-O tells how the cost scales, not the absolute time.</div></div>
   <div class="try"><h4>Try it</h4>Compare the two cases: n = 3 needs 9 grid cells, n = 5 needs 25. The row only grows from 3 to 5.</div>
 </section>
 <section data-case="in0"><p><b>This input:</b> n = 3: 3 steps against 9.</p></section>

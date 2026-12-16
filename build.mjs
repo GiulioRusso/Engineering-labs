@@ -44,7 +44,7 @@ const LOOK = `<div class="look"><h4>What you are looking at</h4>Left: the progra
 // block heading the C++ source, complexity, and one line per input
 function traceExplain(T, code, dir) {
   const own = join(VIS, dir, 'explain', `${T.id}.html`);
-  if (existsSync(own)) return readFileSync(own, 'utf8').replace('<!--look-->', LOOK);
+  if (existsSync(own)) return checkPredict(readFileSync(own, 'utf8'), own).replace('<!--look-->', LOOK);
   const lines = []; for (const l of T.displaySource) { if (/^\s*\/\//.test(l)) lines.push(l.replace(/^\s*\/\/\s?/, '')); else if (lines.length) break; }
   const paras = lines.join('\n').split(/\n\s*\n/).map((p) => p.replace(/\n/g, ' ').trim()).filter(Boolean), [head, ...more] = paras;
   return `<section><h3>${escHtml(T.name)}</h3>${more.length ? '' : ''}${(more.length ? more : [head]).map((p) => `<p>${escHtml(p)}</p>`).join('')}
@@ -83,6 +83,16 @@ async function buildTraceSubject(S) {
 // Symbols coloured like the objects they name: placeholder colours, swapped for CSS variables below.
 const COLORS = { cB: ['#0000b1', '--c-B'], cE: ['#0000e1', '--c-E'], cI: ['#0000a1', '--c-I'], cF: ['#0000f1', '--c-F'], cv: ['#0000c1', '--c-v'] };
 const macros = Object.fromEntries(Object.entries(COLORS).map(([k, [hex]]) => [`\\${k}`, `\\textcolor{#${hex}}{#1}`]));
+// a prediction block needs exactly one correct choice and an answer, or the student is left guessing
+function checkPredict(html, where) {
+  for (const m of html.matchAll(/<div class="predict">([\s\S]*?)<div class="answer">/g)) {
+    const n = (m[1].match(/<li data-correct/g) || []).length;
+    if (n !== 1) throw new Error(`${where}: a predict block has ${n} correct choices (needs 1)`);
+  }
+  const a = (html.match(/<div class="predict">/g) || []).length, b = (html.match(/<div class="answer">/g) || []).length;
+  if (a !== b) throw new Error(`${where}: ${a} predict blocks but ${b} answers`);
+  return html;
+}
 function renderMath(html) {
   const tex = (s, displayMode) => {
     let out = katex.renderToString(s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'), { output: 'mathml', displayMode, macros, throwOnError: true });
@@ -115,7 +125,7 @@ async function buildSubject(S) {
   const css = res.outputFiles.find((f) => f.path.endsWith('.css'))?.text || '';
   const templates = topics.map((t) => {
     const f = join(srcOf(S.subject, t), 'explain.html');
-    return `<template id="explain-${t.id}">${existsSync(f) ? renderMath(readFileSync(f, 'utf8')) : ''}</template>`;
+    return `<template id="explain-${t.id}">${existsSync(f) ? renderMath(checkPredict(readFileSync(f, 'utf8'), f)) : ''}</template>`;
   }).join('\n');
   const html = readFileSync(join(root, 'src', 'lib', 'topic.html'), 'utf8')
     .replace(/<!-- source-only -->[\s\S]*?<!-- \/source-only -->\n?/, '')

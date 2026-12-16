@@ -110,8 +110,17 @@ A case section is written for a student meeting the idea for the first time, wit
 <ol class="steps"><li>how to reason, step by step</li></ol>
 <div class="worked"><h4>Worked example</h4>real numbers, checked</div>
 <div class="pitfall"><h4>Common mistakes</h4>what students usually get wrong</div>
+<div class="predict"><h4>Predict first</h4><p>a question about what will happen</p>
+  <ul class="choices"><li>…</li><li data-correct>…</li><li>…</li></ul>
+  <div class="answer">why the right answer is right</div></div>
 <div class="try"><h4>Try it</h4>one thing to do with the controls</div>
 ```
+
+A **predict** block asks the student to commit to an answer before seeing it: the choices become buttons,
+and the answer (with ✓/✗ on the choices, not colour alone) appears only after a pick. Use it for one
+cause-and-effect question per case, the kind a student usually gets wrong (doubling R, halving L, the
+sign of a gradient). `build.mjs` refuses a block without exactly one `data-correct` choice and one answer;
+`npm run smoke` clicks every block. Trace subjects take the same blocks in `tracer/<dir>/explain/<id>.html`.
 
 Example sections stay short: what this preset shows and why.
 
@@ -196,4 +205,6 @@ share one small network engine, `src/deep-learning/net/model.js` (dense layers, 
   case or example without its explanation; checks that the catalogue links every topic.
 
 Drag the top edge of the plots to make them taller (double-click: large). Sizes are remembered.
-Keyboard: `Space` play/pause, `R` reset the case or example, `1`–`4` cameras, `Esc` close.
+Keyboard: `Space` play/pause, `←`/`→` step back/forward, `R` reset the case or example, `1`–`4` cameras, `Esc` close.
+The play bar shows simulated time (`t = …`); the speed menu is simulated seconds per real second. Step back
+appears only where the lab computes its state from t (a scrubbable clock), so rewinding is exact.

@@ -27,6 +27,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>A bowl with κ = 50 from (2.4, 1.6): the line search loses only a factor (49/51)² = 0.92 per step and is still at f = 5·10⁻⁴ after 40 steps; a fixed step of 0.15 is above 2/50 = 0.04 and diverges; Newton lands on the minimum in one step. On Rosenbrock's valley from (−1.2, 1) Newton reaches the minimum in 5 steps.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Raising the learning rate to go faster: past 2/λmax gradient descent does not go faster, it explodes. And Newton is not free: it needs second derivatives and a linear solve per step, which in many dimensions costs more than many gradient steps.</div>
+  <div class="predict"><h4>Predict first</h4><p>Newton's method for minimisation on a pure quadratic. How many steps to the minimum?</p><ul class="choices"><li>Many</li><li data-correct>One</li><li>Two</li><li>It never gets there</li></ul><div class="answer">Newton models the function with its second-order Taylor expansion; for a quadratic that model is exact, so the first step lands on the minimum. Gradient descent needs many steps if the Hessian is ill-conditioned.</div></div>
   <div class="try"><h4>Try it</h4>With the line search alone, raise κ from 1 to 100: the path turns from one straight step into a long zig-zag across the valley.</div>
 </section>
 <section data-case="descent" data-example="round"><h3>Round bowl (κ = 1)</h3><p>The gradient points straight at the minimum: the line search and Newton arrive in one step, fixed-step descent on a straight line.</p></section>

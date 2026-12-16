@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>Square wave: \(b_n = 4/(n\pi)\) for odd \(n\): 1.27, 0.42, 0.25, 0.18… Only odd harmonics appear because the wave has half-wave symmetry: its second half is the first half flipped, and even harmonics cannot have that property.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Thinking the first harmonic has amplitude 1 for a square wave of height 1: it is 4/π ≈ 1.27, taller than the wave itself. Thinking more harmonics fix everything: at the jumps an overshoot remains (see the Gibbs case).</div>
+  <div class="predict"><h4>Predict first</h4><p>A square wave is built from sines. Which harmonics does a symmetric (odd, 50 % duty) square wave contain?</p><ul class="choices"><li>All integers</li><li data-correct>Only odd harmonics, amplitudes 1/n</li><li>Only even harmonics</li><li>Only the fundamental</li></ul><div class="answer">Half-wave symmetry kills every even harmonic; the odd ones have amplitude 4/(πn). The 1/n decay comes from the jumps: a smoother wave would decay faster.</div></div>
   <div class="try"><h4>Try it</h4>Tick "show each harmonic" with N = 5 and see the three sines that add up. Switch to the triangle: three circles already look perfect, because its higher circles are tiny.</div>
 </section>
 <section data-case="series" data-example="one"><h3>One harmonic</h3><p>A single circle: its tip moves up and down as a pure sine of amplitude 4/π. This is the best one-sine approximation of the square wave (in the least-squares sense).</p></section>
@@ -36,6 +37,7 @@
   <p>The reason: a partial sum is the signal seen through an ideal low-pass filter, whose impulse response is a sinc with ripples. Each jump gets smeared by that sinc, and the integral of a sinc overshoots by the same fraction whatever its width.</p>
   <div class="worked"><h4>Worked example</h4>N = 5 harmonics: peak ≈ 1.18 at 1/20 of a period from the jump. N = 100: peak still ≈ 1.179, now at 1/400 of a period.</div>
   <div class="pitfall"><h4>Common mistake</h4>Calling it a numerical error. It is exact mathematics: the series converges at every point (the spike moves away) but not uniformly (the maximum error does not shrink). Windows (tapering the coefficients) are what remove it, in filters as in spectra.</div>
+  <div class="predict"><h4>Predict first</h4><p>You add more and more harmonics to a square wave. The overshoot next to the jump…</p><ul class="choices"><li>shrinks to zero</li><li data-correct>stays near 9 % of the jump, getting narrower</li><li>grows without bound</li><li>moves away from the jump</li></ul><div class="answer">The Gibbs overshoot converges to ≈ 8.95 % of the jump, not to zero; it only gets squeezed closer to the discontinuity. The energy of the error does go to zero.</div></div>
   <div class="try"><h4>Try it</h4>Push N to 200 and watch the zoom panel: the spike narrows, the red line does not move.</div>
 </section>
 <section data-case="gibbs" data-example="few"><h3>5 harmonics</h3><p>The overshoot is wide and easy to see, already about 9 %.</p></section>
@@ -65,6 +67,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>5.5 cycles with no window: the two nearest bins read only 0.64 (−3.9 dB, "scalloping loss") and the skirt is still −30 dB ten bins away. With Hann: peak 0.85 (−1.4 dB), skirts below −60 dB.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Thinking leakage is noise: it is deterministic and comes from the record length. Thinking more samples fix it: they make the bins finer but a non-integer tone still leaks. Forgetting the window's gain: a window reduces the signal amplitude, so readings must be corrected (done here).</div>
+  <div class="predict"><h4>Predict first</h4><p>A DFT of a sine whose period does not fit an integer number of times in the window shows…</p><ul class="choices"><li>one clean line</li><li data-correct>a main peak smeared across neighbouring bins</li><li>nothing</li><li>two lines</li></ul><div class="answer">The DFT treats the window as one period of a repeating signal: the non-integer fit creates a jump at the seam, which spreads energy to other bins. A window (Hann, …) tapers the seam and reduces the far leakage.</div></div>
   <div class="try"><h4>Try it</h4>Slide the tone slowly from 5 to 6 and watch the seam in the repeated record and the bins spreading. Then pick Blackman and repeat.</div>
 </section>
 <section data-case="leakage" data-example="onbin"><h3>On a bin</h3><p>Exactly 5 cycles: the repeated record joins without a seam. One bin reads 1, all others 0 (in dB: below −100).</p></section>

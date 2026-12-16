@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>1 + ½ + ¼ + … = 1/(1 − ½) = 2. The repeating decimal 0.999… = 9/10 + 9/100 + … = 0.9/(1 − 0.1) = 1.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking "infinitely many terms" must give infinity. It depends on how fast they shrink.</div>
+  <div class="predict"><h4>Predict first</h4><p>The series 1 + r + r² + … with r = 0.5 adds up to…</p><ul class="choices"><li>∞</li><li data-correct>2</li><li>1.5</li><li>1</li></ul><div class="answer">S = 1/(1 − r) = 2 for |r| < 1. With |r| ≥ 1 the terms do not shrink to zero and the series diverges.</div></div>
   <div class="try"><h4>Try it</h4>Move r toward 1: the limit grows and the sums take longer and longer to get inside the band.</div>
 </section>
 <section data-case="geometric" data-example="neg"><h3>Negative ratio</h3><p>With \(r = -\tfrac12\) the steps alternate up and down, closing in on \(\frac{1}{1 + 1/2} = \tfrac23\) from both sides.</p></section>
@@ -24,6 +25,7 @@
   <div class="eq">$$\sum_{n=1}^\infty \frac{1}{n^p} \text{ converges} \iff p > 1, \qquad \sum \frac{1}{n^2} = \frac{\pi^2}{6}, \qquad \sum_{n\le N}\frac1n \approx \ln N + 0.577$$</div>
   <div class="worked"><h4>Worked example</h4>Harmonic series: 200 terms sum to 5.88; a million terms to only 14.4 — but it never stops growing.</div>
   <div class="pitfall"><h4>Common mistake</h4>"The terms go to zero, so it converges": false — the harmonic series is the counter-example.</div>
+  <div class="predict"><h4>Predict first</h4><p>Does 1 + 1/2 + 1/3 + 1/4 + … converge?</p><ul class="choices"><li>Yes, to about 2</li><li data-correct>No: it grows without bound, very slowly</li><li>Yes, to ln 2</li><li>Yes, to π²/6</li></ul><div class="answer">The harmonic series diverges like ln n, even though its terms go to zero: terms shrinking is necessary but not sufficient. Σ1/n² converges (to π²/6), and so does the alternating version (to ln 2).</div></div>
   <div class="try"><h4>Try it</h4>Sweep p across 1: above 1 the partial sums level off, at 1 and below they keep climbing, however slowly.</div>
 </section>
 <section data-case="pseries" data-example="harmonic"><h3>The harmonic series</h3><p>\(1 + \tfrac12 + \tfrac13 + \dots\) grows like \(\ln n\): after 200 terms it is only about 5.9, yet it passes every number eventually. Terms going to zero do not guarantee convergence.</p></section>

@@ -22,6 +22,7 @@
   <div class="eq">$$\sigma_{1,2}=c\pm R,\quad c=\frac{\sigma_x+\sigma_y}2,\quad R=\sqrt{\Big(\frac{\sigma_x-\sigma_y}2\Big)^2+\tau_{xy}^2},\quad \tan2\theta_p=\frac{2\tau_{xy}}{\sigma_x-\sigma_y}$$</div>
   <div class="worked"><h4>Worked example</h4>σx = 80, σy = −20, τxy = 30 MPa: c = 30, R = √(50² + 30²) = 58.3. σ₁ = 88.3 MPa, σ₂ = −28.3 MPa at θp = ½ atan(60/100) = 15.5°; maximum shear 58.3 MPa at 60.5°.</div>
   <div class="pitfall"><h4>Common mistake</h4>Forgetting the factor 2: 90° on the element is 180° on the circle, so the faces x and y are always at opposite ends of a diameter.</div>
+  <div class="predict"><h4>Predict first</h4><p>A shaft in pure torsion with shear stress τ. The largest normal stress is…</p><ul class="choices"><li>0</li><li data-correct>τ, on planes at 45°</li><li>2τ</li><li>τ/2</li></ul><div class="answer">Mohr's circle for pure shear is centred at the origin with radius τ: principal stresses ±τ on planes at 45° to the axis. That is why brittle chalk twisted breaks along a 45° helix.</div></div>
   <div class="try"><h4>Try it</h4>Turn the element angle θ: the point runs round Mohr's circle at 2θ. Find the angle where the shear is zero: the principal stresses.</div>
 </section>
 <section data-case="mohr" data-example="principal"><h3>Principal angle</h3><p>At θp the orange points sit on the σ axis: no shear, and the normal stresses are the largest and smallest possible.</p></section>
@@ -35,6 +36,7 @@
   <ol class="steps"><li>Effective length factor K: pinned–pinned 1, fixed–free 2, fixed–fixed 0.5.</li><li>Slender columns (λ above λc = √(2π²E/σy) ≈ 126 for this steel) follow Euler.</li><li>Stocky columns yield before they buckle: Johnson's parabola.</li></ol>
   <div class="worked"><h4>Worked example</h4>A 50 mm bar, 3 m long, pinned: I = π·0.05⁴/64 = 3.07·10⁻⁷ m⁴, P_cr = π²·200·10⁹·3.07·10⁻⁷/9 = 67 kN. Its stress is then only 34 MPa, far below yield.</div>
   <div class="pitfall"><h4>Common mistake</h4>Checking only σ = P/A &lt; σy. A slender column fails at a small fraction of the yield stress.</div>
+  <div class="predict"><h4>Predict first</h4><p>A pinned column: you double its length. The critical buckling load…</p><ul class="choices"><li>halves</li><li data-correct>falls to a quarter</li><li>is unchanged</li><li>doubles</li></ul><div class="answer">Euler: P_cr = π² E I/L². Twice the length, a quarter of the load. Fixing both ends (effective length L/2) instead quadruples it.</div></div>
   <div class="try"><h4>Try it</h4>Switch the ends from pinned to fixed–free: the critical load drops to a quarter. Make the column short and thick: it yields before it buckles.</div>
 </section>
 <section data-case="buckling" data-example="flagpole"><h3>Fixed–free</h3><p>A flagpole behaves like half of a pinned column twice as long: K = 2, a quarter of the critical load.</p></section>

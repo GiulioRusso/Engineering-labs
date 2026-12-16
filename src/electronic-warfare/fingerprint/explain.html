@@ -50,6 +50,7 @@
   </ul>
   <div class="worked"><h4>Worked example</h4>20 ppm at 9.4 GHz = 188 kHz: over a 1 µs pulse the phase turns by 2π × 188 kHz × 1 µs = 1.18 rad = 68°. A 50 kHz linewidth gives an rms phase walk of √(2π × 50 kHz × 1 µs) = 0.56 rad, 32°, by the end of the pulse.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Thinking a frequency offset shows in the amplitude: |z| is exactly the same. And taking the measured offset as the emitter's: Doppler and the receiver's LO add theirs, and a single pulse cannot say whose is whose. Detrending removes all three together.</div>
+  <div class="predict"><h4>Predict first</h4><p>Two transmitters of the same model on the same nominal frequency. Can a receiver tell them apart?</p><ul class="choices"><li>Never</li><li data-correct>Often, from tiny hardware differences (frequency offset, phase noise, edge shape)</li><li>Only if they are far apart</li><li>Only by their callsign</li></ul><div class="answer">Manufacturing tolerances leave each unit with its own small offsets and distortions. Fingerprinting measures these features; drift and the channel are what make it hard.</div></div>
   <div class="try"><h4>Try it</h4>Set an offset and switch the phase between unwrapped and detrended: the ramp disappears, and what is left is the fingerprint.</div>
 </section>
 <section data-case="oscillator" data-example="offset"><h3>Offset: phase ramp, flat amplitude</h3><p>20 ppm: the unwrapped phase is a straight ramp of 68° across the pulse, the IQ plane shows an arc, the amplitude has not moved.</p></section>

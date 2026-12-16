@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>ωn = 2 rad/s, ζ = 0.3: s = −0.6 ± 1.91j. With T = 0.3 s, z has radius e^(−0.18) = 0.84 and angle 0.57 rad: 11 samples per oscillation. With T = 1.65 s the angle reaches π and the pole sits on the negative real axis: the samples just alternate.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Reading stability off the real part of z. In the z-plane the boundary is the circle |z| = 1, not the imaginary axis.</div>
+  <div class="predict"><h4>Predict first</h4><p>A continuous pole at s = −1 sampled with T = 0.1 s maps to z = …</p><ul class="choices"><li>−0.1</li><li data-correct>0.905</li><li>1.105</li><li>−0.905</li></ul><div class="answer">z = e^(sT) = e^(−0.1) ≈ 0.905: inside the unit circle, so stable. The left half s-plane maps inside the unit circle, the imaginary axis onto it.</div></div>
   <div class="try"><h4>Try it</h4>Raise T slowly: the red poles slide along their spirals toward the origin and the stems spread out. Then make ζ negative and see them leave the circle.</div>
 </section>
 <section data-case="zplane" data-example="fast"><h3>Fast sampling: poles near z = 1</h3><p>T = 0.05 s: e^{sT} ≈ 1 + sT, so the z-poles hug the point 1. The samples trace the continuous curve closely.</p></section>

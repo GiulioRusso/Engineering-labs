@@ -7,6 +7,7 @@
   <p>Why n log n: the tree of calls has about log₂ n levels, and the merges on each level handle n values in total.</p>
   <table><tr><th>divide and conquer</th><th>split</th><th>combine</th></tr><tr><td>merge sort</td><td>halves (trivial)</td><td>merge (the work)</td></tr><tr><td>quick sort</td><td>partition around a pivot (the work)</td><td>nothing</td></tr><tr><td>binary search</td><td>keep one half</td><td>nothing</td></tr><tr><td>fast power xⁿ</td><td>xⁿᐟ² squared</td><td>one multiplication</td></tr></table>
   <div class="pitfall"><h4>Common mistake</h4>Splitting at mid but recursing on <code>a[:mid + 1]</code>: a list of two never gets smaller, and the recursion never ends.</div>
+  <div class="predict"><h4>Predict first</h4><p>Merge sort on an already sorted list of n values takes…</p><ul class="choices"><li>O(n)</li><li data-correct>O(n log n), the same as on any input</li><li>O(n²)</li><li>O(1)</li></ul><div class="answer">Merge sort always splits down to single values and merges back up, whatever the order: n log n in every case. Insertion sort, by contrast, is O(n) on sorted input.</div></div>
   <div class="try"><h4>Try it</h4>Watch the boxes turn from unsorted (on the way down) to sorted (on the way up).</div>
 </section>
 <section data-case="in0"><p><b>This input:</b> 7 values, 13 calls, 3 levels.</p></section>

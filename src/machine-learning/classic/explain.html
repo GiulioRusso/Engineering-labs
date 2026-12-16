@@ -6,6 +6,7 @@
   <ol class="steps"><li>Measure the distance from the query to every training point.</li><li>Keep the k smallest.</li><li>The majority class wins.</li></ol>
   <div class="worked"><h4>Worked example</h4>k = 5, neighbours: 3 yellow and 2 blue → class 1, with p̂ = 0.6.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Judging k on the training points: k = 1 is always 100% right there, because every point is its own nearest neighbour. And forgetting to scale the inputs: a feature in metres and one in millimetres do not weigh the same in a distance.</div>
+  <div class="predict"><h4>Predict first</h4><p>k-nearest neighbours with k = 1. The training accuracy is…</p><ul class="choices"><li>about 50 %</li><li data-correct>100 % (each point is its own neighbour)</li><li>equal to the test accuracy</li><li>always the worst possible</li></ul><div class="answer">Every training point is classified by itself, so training error is zero (barring duplicates with different labels), yet the boundary follows every noisy point. Larger k smooths it: more bias, less variance.</div></div>
   <div class="try"><h4>Try it</h4>Sweep k from 1 to 51: the border goes from islands around every point to a smooth curve. Move the query onto the border and watch the vote split.</div>
 </section>
 <section data-case="knn" data-example="one"><h3>k = 1</h3><p>Islands around every noisy point: perfect on training data, worse on new data. Overfitting.</p></section>
@@ -18,6 +19,7 @@
   <div class="eq">$$\text{Gini}=2p(1-p),\qquad \text{split}=\arg\min\;\frac{n_L\,\text{Gini}_L+n_R\,\text{Gini}_R}{n}$$</div>
   <div class="worked"><h4>Worked example</h4>A node with 10 points, 5 of each class: Gini = 0.5. A split into (5 blue, 1 yellow) and (0 blue, 4 yellow) gives (6·0.28 + 4·0)/10 = 0.17: a large drop, a good question.</div>
   <div class="pitfall"><h4>Common mistake</h4>Growing the tree until every leaf is pure. It then has a box for every noisy point. Limit the depth, or average many trees (a random forest).</div>
+  <div class="predict"><h4>Predict first</h4><p>You let a decision tree grow until every leaf is pure. On new data it typically…</p><ul class="choices"><li>does best</li><li data-correct>overfits: perfect on training, worse on test</li><li>underfits</li><li>gives the same result as k-NN</li></ul><div class="answer">A fully grown tree memorises the noise. Limiting depth, minimum leaf size or pruning trades a little training error for better generalisation; random forests average many deep trees instead.</div></div>
   <div class="try"><h4>Try it</h4>Raise the maximum depth from 1 to 10: the boxes get smaller and start to wrap single noisy points.</div>
 </section>
 <section data-case="tree" data-example="stump"><h3>A stump</h3><p>One question, two boxes: easy to read, but far too simple for the moons.</p></section>
@@ -31,6 +33,7 @@
   <div class="eq">$$J=\sum_i\big\|\mathbf x_i-\boldsymbol\mu_{c(i)}\big\|^2\quad\text{never increases}$$</div>
   <div class="worked"><h4>Choosing k</h4>J always falls when k grows (k = number of points gives J = 0). Look for the elbow: the k after which adding a cluster gains little.</div>
   <div class="pitfall"><h4>Common mistake</h4>Trusting one run. The result depends on where the centres start; run it several times and keep the lowest J.</div>
+  <div class="predict"><h4>Predict first</h4><p>Does k-means always find the same clusters from different random starts?</p><ul class="choices"><li>Yes</li><li data-correct>No: it converges to a local optimum that depends on the start</li><li>Only for k = 2</li><li>Only on 2D data</li></ul><div class="answer">Each step lowers the within-cluster sum of squares, so it always converges, but only to a local minimum. Several restarts (or k-means++ seeding) and keeping the best are standard.</div></div>
   <div class="try"><h4>Try it</h4>Change the random start: some starts put two centres in one cluster. Set k higher than the real number of groups and see clusters being split.</div>
 </section>
 <section data-case="kmeans" data-example="badstart"><h3>Unlucky start</h3><p>Two centres start in the same group: they split it, and two real groups are merged. A local minimum.</p></section>
@@ -44,6 +47,7 @@
   <ol class="steps"><li>Centre the data.</li><li>Compute the covariance matrix.</li><li>Its eigenvectors are the principal directions, its eigenvalues the variances along them.</li></ol>
   <div class="worked"><h4>Two views of the same thing</h4>At every θ, variance along + left over = total. So the direction with the largest variance is also the one with the smallest error after squashing to 1D.</div>
   <div class="pitfall"><h4>Common mistake</h4>Running PCA on features with different units without standardizing: the feature with the largest numbers wins regardless of its meaning.</div>
+  <div class="predict"><h4>Predict first</h4><p>Data stretched along a diagonal line. The first principal component points…</p><ul class="choices"><li>along the x-axis</li><li data-correct>along the diagonal (direction of largest variance)</li><li>perpendicular to the diagonal</li><li>towards the origin</li></ul><div class="answer">PC1 is the eigenvector of the covariance matrix with the largest eigenvalue: the direction along which the projected data vary most. PC2 is perpendicular to it. Scaling a feature changes the answer, so standardise first when units differ.</div></div>
   <div class="try"><h4>Try it</h4>Rotate the cloud and change width/length: the first component follows the long direction, and its share of the variance grows as the cloud thins.</div>
 </section>
 <section data-case="pca" data-example="thin"><h3>Almost a line</h3><p>PC1 keeps over 99% of the variance: one number per point describes it.</p></section>

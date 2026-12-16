@@ -29,6 +29,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>Prevalence 1 %, sensitivity 99 %, specificity 95 %: 10 ill → 10 positive; 990 healthy → 50 false positives. P(ill | +) = 10/60 = 17 %.</div>
   <div class="pitfall"><h4>Common mistake</h4>Confusing P(+ | ill) (the test's sensitivity) with P(ill | +) (what the patient wants to know).</div>
+  <div class="predict"><h4>Predict first</h4><p>A test is 99 % sensitive and 95 % specific; 1 % of people have the disease. You test positive. Probability you have it?</p><ul class="choices"><li>99 %</li><li data-correct>about 17 %</li><li>95 %</li><li>50 %</li></ul><div class="answer">Out of 10 000: 100 sick, 99 test positive; 9 900 healthy, 495 false positives. 99/(99 + 495) ≈ 16.7 %. The prior (base rate) matters as much as the test quality.</div></div>
   <div class="try"><h4>Try it</h4>Lower the prevalence to 0.1 %: even with a 99 % test most positives are false. Raise the specificity to 99.9 % and they become true.</div>
 </section>
 <section data-case="bayes" data-example="common"><h3>A common disease</h3><p>At 20 % prevalence the same test is right about 83 % of the time it says positive.</p></section>
@@ -40,6 +41,7 @@
   <div class="eq">$$\bar X = \frac{1}{n}\sum X_i \;\approx\; \mathcal N\!\left(\mu,\ \frac{\sigma}{\sqrt n}\right)$$</div>
   <div class="worked"><h4>Worked example</h4>A poll of 1000 people with an opinion split 50/50: σ of one answer is 0.5, of the average 0.5/√1000 = 1.6 %: the result is within ±3.2 % 95 % of the time.</div>
   <div class="pitfall"><h4>Common mistake</h4>Expecting the error to fall like 1/n: it falls like 1/√n — four times the sample for half the error.</div>
+  <div class="predict"><h4>Predict first</h4><p>Means of n = 30 samples from a very skewed (exponential) distribution. Their histogram looks…</p><ul class="choices"><li>just as skewed</li><li data-correct>close to a normal bell, width σ/√30</li><li>uniform</li><li>like a single spike</li></ul><div class="answer">The central limit theorem: the sample mean is approximately normal with standard deviation σ/√n, whatever the shape of the population (finite variance). Some skew remains at n = 30; it fades as n grows.</div></div>
   <div class="try"><h4>Try it</h4>Raise the sample size n from 1 to 50: the histogram of means turns from the skewed parent into a narrow bell, as wide as σ/√n.</div>
 </section>
 <section data-case="clt" data-example="one"><h3>n = 1</h3><p>One value at a time: the histogram is just the skewed parent.</p></section>

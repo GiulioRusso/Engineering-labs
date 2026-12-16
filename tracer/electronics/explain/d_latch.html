@@ -1,0 +1,13 @@
+<section>
+  <h3>The D latch: an SR latch that cannot be told S = R = 1</h3>
+  <div class="look"><h4>What you are looking at</h4>The circuit at this step (wires at logic 1 highlighted, the gate just evaluated marked), the timing diagram with the current instant, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar (← →).</div>
+  <p>An SR latch has a forbidden input (S = R = 1). The D latch removes it: one input D drives S, and its inverse drives R, both gated by an enable EN. With EN = 1 the latch is <b>transparent</b> (Q = D). With EN = 0 both gates are blocked, the cross-coupled pair keeps feeding itself, and Q holds the last value.</p>
+  <div class="eq">EN = 1: Q⁺ = D &nbsp;&nbsp;·&nbsp;&nbsp; EN = 0: Q⁺ = Q</div>
+  <ol class="steps"><li>EN = 1: the input NANDs pass D and D̄ to the latch.</li><li>The cross-coupled NANDs settle so that Q = D.</li><li>EN falls to 0: the input NANDs output 1 (inactive) whatever D does.</li><li>The loop alone holds Q: this is memory.</li></ol>
+  <div class="pitfall"><h4>Common mistake</h4>Calling this a flip-flop. It changes during the whole time EN is high, not at an edge; see <i>Latch vs flip-flop</i>.</div>
+  <div class="predict"><h4>Predict first</h4><p>EN = 0 and Q = 0. D goes to 1. Then EN goes to 1. When does Q become 1?</p><ul class="choices"><li>When D goes to 1</li><li data-correct>When EN goes to 1</li><li>Never</li><li>At the next falling edge of EN</li></ul><div class="answer">With EN = 0 the latch ignores D. As soon as EN rises the latch is transparent and Q takes D (after the gate delays).</div></div>
+  <div class="try"><h4>Try it</h4>Compare the three inputs: transparent with D = 1, transparent with D = 0, and latched.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> EN = 1, D = 1: transparent, Q goes to 1.</p></section>
+<section data-case="in1"><p><b>This input:</b> EN = 1, D = 0: transparent, Q goes to 0.</p></section>
+<section data-case="in2"><p><b>This input:</b> EN = 0, D = 1: latched, Q keeps its old value.</p></section>

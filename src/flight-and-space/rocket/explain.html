@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>Isp 300 s, 90 % propellant: vₑ = 2942 m/s, Δv = 2942 × ln 10 = 6.77 km/s, less than the 7.8 km/s of a low orbit (and about 9.4 km/s are needed counting the losses on the way up). Thrust is constant, so acceleration climbs from 2.25 g to 22.5 g as the mass falls tenfold.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking twice the propellant gives twice the speed. Going from 90 % to 95 % propellant doubles the mass ratio but adds only vₑ ln 2 = 2.0 km/s.</div>
+  <div class="predict"><h4>Predict first</h4><p>A rocket's mass ratio m₀/m_f goes from 4 to 16, same exhaust speed. Its Δv…</p><ul class="choices"><li>quadruples</li><li data-correct>doubles</li><li>grows by 12 units</li><li>is unchanged</li></ul><div class="answer">Δv = v_e ln(m₀/m_f): ln 16 = 2 ln 4. Each extra unit of Δv costs exponentially more propellant, which is why rockets stage.</div></div>
   <div class="try"><h4>Try it</h4>Push the propellant share towards 96 %: the curve on the top right flattens, each extra km/s costs more and more.</div>
 </section>
 <section data-case="equation" data-example="hydrogen"><h3>Hydrogen</h3><p>Isp 450 s, the best chemical engines: the same tanks now give 10.2 km/s. Exhaust speed is worth far more than extra propellant, which is why upper stages burn hydrogen despite its huge, light tanks.</p></section>
@@ -48,6 +49,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>T/W 1.5, kick 2°: 215 s burn, ideal 8.67 km/s, gravity loss 1.22 km/s, drag 0.11 km/s; burnout at 134 km and 7.34 km/s, still climbing at 13°. Real launchers lose about 1–1.5 km/s to gravity and 0.1–0.3 km/s to drag.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking rockets go up to get into space and then turn. They start turning almost at once: at burnout they are nearly horizontal, because what an orbit needs is 7.8 km/s sideways.</div>
+  <div class="predict"><h4>Predict first</h4><p>A rocket hovers motionless with its engine at thrust equal to its weight. Its gravity loss rate is…</p><ul class="choices"><li>zero</li><li data-correct>g per second of burn: all Δv is lost</li><li>half its thrust</li><li>it gains speed</li></ul><div class="answer">Gravity loss = ∫ g sin γ dt; hovering vertically every second costs g with no gain in speed. Launchers pitch over (gravity turn) to spend less time fighting gravity vertically.</div></div>
   <div class="try"><h4>Try it</h4>Step the kick from 0 to 3° in tenths: watch gravity loss fall and drag loss rise, then explode.</div>
 </section>
 <section data-case="ascent" data-example="vertical"><h3>Straight up</h3><p>No kick: the rocket goes straight up and falls straight back. Gravity takes 2.05 km/s during the burn. It reaches 4145 km, far higher than any orbit, but with no sideways speed it cannot stay there.</p></section>

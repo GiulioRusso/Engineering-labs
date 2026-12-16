@@ -20,6 +20,7 @@
   </ol>
   <div class="worked"><h4>Worked example: the image</h4>The mixer cannot tell above from below: a signal at \(f_{LO} - f_{IF} = 260\) MHz also produces a 70 MHz difference. That is the <b>image frequency</b>, and once it lands on the IF no later filter can separate it. Only the RF filter, <i>before</i> the mixer, can remove it — which is why its bandwidth matters.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking the mixer "moves" the signal. It multiplies, so it creates two copies (sum and difference) and folds everything symmetric about the LO onto the same IF.</div>
+  <div class="predict"><h4>Predict first</h4><p>A superheterodyne receiver with LO at 1.0 GHz and IF at 100 MHz tunes 1.1 GHz. Which other input also lands on the IF?</p><ul class="choices"><li>1.2 GHz</li><li data-correct>0.9 GHz (the image)</li><li>1.0 GHz</li><li>100 MHz</li></ul><div class="answer">The mixer gives |f − f_LO|: both 1.1 and 0.9 GHz produce 100 MHz. The image must be filtered off before the mixer, which is why the IF and the preselector are chosen together.</div></div>
   <div class="try"><h4>Try it</h4>At the mixer stage, change the LO and watch the IF line move. Then widen the RF filter and look at the IF stage: the image signal now sits on top of the pulse.</div>
 </section>
 <section data-case="superhet" data-example="mixer"><h3>Sum and difference</h3><p>At the mixer output there are two copies of the pulse: at 70 MHz and at 730 MHz, plus mixed versions of everything else that got through.</p></section>
@@ -54,6 +55,7 @@
   <h4>The filter trade-off</h4>
   <p>The low-pass must remove the sum term and the noise, but every filter takes time to respond: rise time ≈ \(0.48/B\) here. A 16 MHz filter rises in 30 ns; a 2 MHz filter in 240 ns. When the rise time approaches the pulse length there is no flat top left to measure, and the amplitude reading collapses.</p>
   <div class="pitfall"><h4>Common mistake</h4>Narrowing the filter "to reduce noise" without checking the pulse: noise goes down as \(\sqrt B\), but so does the pulse's own peak once the filter is too slow.</div>
+  <div class="predict"><h4>Predict first</h4><p>An IQ demodulator sees a tone 1 kHz above the LO. In the IQ plane the point…</p><ul class="choices"><li>stays still</li><li data-correct>rotates anticlockwise at 1 kHz</li><li>rotates clockwise at 1 kHz</li><li>moves along a line</li></ul><div class="answer">I + jQ = A e^(j2π·Δf·t): a positive offset turns anticlockwise, a negative one clockwise. With a single real channel these two would look the same; I and Q together tell positive from negative frequency.</div></div>
   <div class="try"><h4>Try it</h4>Detune the LO by 2 MHz: I and Q start to rotate and the IQ plane draws an arc. Then narrow the low-pass until the pulse loses its flat top.</div>
 </section>
 <section data-case="iqdemod" data-example="detune"><h3>LO detuned</h3><p>I and Q are sines at 2 MHz: the complex value spins. |z| is still right; the phase is not constant any more.</p></section>

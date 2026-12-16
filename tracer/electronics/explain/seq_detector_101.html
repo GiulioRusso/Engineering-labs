@@ -1,0 +1,10 @@
+<section>
+  <h3>A '101' sequence detector (Moore)</h3>
+  <div class="look"><h4>What you are looking at</h4>The circuit at this step (wires at logic 1 highlighted, the gate just evaluated marked), the timing diagram with the current instant, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar (← →).</div>
+  <p>The machine has to remember just enough of the past to recognise the pattern: how much of "101" it has seen so far. Each state is one answer to that question: nothing useful (S0), "1" (S1), "10" (S2), and "101" seen (S3, output 1). Overlaps count: after "101", the final 1 is already the start of the next match.</p>
+  <ol class="steps"><li>S0 + 1 → S1; S0 + 0 → S0.</li><li>S1 + 0 → S2; S1 + 1 → S1 (a new "1" is still a valid start).</li><li>S2 + 1 → S3 (match, output 1); S2 + 0 → S0.</li><li>S3 + 0 → S2 (the last "1" plus this "0" is "10"); S3 + 1 → S1.</li></ol>
+  <div class="pitfall"><h4>Common mistake</h4>Going back to S0 after every match: that misses overlapping occurrences such as 10101 (two matches).</div>
+  <div class="predict"><h4>Predict first</h4><p>How many times does the output go to 1 on the input 0010110101?</p><ul class="choices"><li>1</li><li>2</li><li data-correct>3</li><li>4</li></ul><div class="answer">Matches end at positions 5 (0010<b>1</b>…), 8 and 10: the last two overlap ("10101"). Three detections.</div></div>
+  <div class="try"><h4>Try it</h4>Step through and, before each edge, predict which arrow the machine will take.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> 0010110101, one bit per clock.</p></section>

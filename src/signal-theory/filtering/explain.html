@@ -54,6 +54,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>fs = 512 Hz, 101 taps: transition ≈ 17 Hz wide, stop band below −50 dB. With 15 taps: 113 Hz wide — barely a filter.</div>
   <div class="pitfall"><h4>Common mistake</h4>Choosing the cut-off but forgetting the transition width: the filter needs room between "pass" and "stop", and that room costs taps.</div>
+  <div class="predict"><h4>Predict first</h4><p>A moving-average filter of length N is a low-pass. Its first frequency null is at…</p><ul class="choices"><li>f_s/2</li><li data-correct>f_s/N</li><li>N f_s</li><li>0</li></ul><div class="answer">Averaging over N samples cancels a tone that completes exactly one cycle in N samples: f = f_s/N (and multiples). Longer averages smooth more and cut lower.</div></div>
   <div class="try"><h4>Try it</h4>Set a band-pass around 60 Hz: only the hum survives.</div>
 </section>
 <section data-case="fir" data-example="hp"><h3>High-pass at 40 Hz</h3><p>The square wave's low harmonics are removed: what remains is the hum, the noise, and spikes at the edges (an edge has energy at all frequencies).</p></section>

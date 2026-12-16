@@ -17,6 +17,7 @@
   <div class="eq">$$\sum I_\text{in}=\sum I_\text{out}$$</div>
   <div class="worked"><h4>Worked example</h4>10 V across 100, 200, 300 Ω: 100 + 50 + 33 = 183 mA from the source. Open branch 3: 150 mA — the other branches don't change at all.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking a new branch "steals" current from the others. With an ideal source each branch is independent; only the total changes.</div>
+  <div class="predict"><h4>Predict first</h4><p>Three wires meet at a node. 2 A flows in on one, 5 A flows out on another. What is on the third?</p><ul class="choices"><li data-correct>3 A flowing in</li><li>3 A flowing out</li><li>7 A flowing in</li><li>Anything: it depends on the resistors</li></ul><div class="answer">Charge does not pile up in a node, so the currents in equal the currents out: 2 + i = 5, i = 3 A flowing in. The resistors decide how the currents arise, not whether they balance.</div></div>
   <div class="try"><h4>Try it</h4>Disconnect branch 3: its current goes to zero, and the others rearrange so the currents into the node still add to zero.</div>
 </section>
 <section data-case="kcl" data-example="open"><h3>Branch 3 open</h3><p>No dots in branch 3; total current drops by exactly its share.</p></section>
@@ -28,6 +29,7 @@
   <div class="eq">$$V_\text{th}=V\frac{R_2}{R_1+R_2},\qquad R_\text{th}=R_1\parallel R_2,\qquad P_L\ \text{max when}\ R_L=R_\text{th}$$</div>
   <div class="worked"><h4>Worked example</h4>10 V, 100 Ω, 200 Ω: V_th = 6.67 V, R_th = 66.7 Ω. A 470 Ω load gets 5.84 V. Maximum power with 66.7 Ω: 3.33 V, 167 mW.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking maximum power means maximum efficiency: at the match only half the power reaches the load (aux plot).</div>
+  <div class="predict"><h4>Predict first</h4><p>A source with Thévenin resistance R_th = 50 Ω drives a load. Which load takes the most power?</p><ul class="choices"><li>R_L → 0 (short)</li><li data-correct>R_L = 50 Ω</li><li>R_L → ∞ (open)</li><li>R_L = 100 Ω</li></ul><div class="answer">P = V_th² R_L/(R_th + R_L)², maximal at R_L = R_th. A short gives the largest current but no voltage, an open the largest voltage but no current. At the match, efficiency is only 50 %.</div></div>
   <div class="try"><h4>Try it</h4>Sweep the load and watch the power curve: it peaks exactly when the load equals R_th.</div>
 </section>
 <section data-case="thevenin" data-example="match"><h3>Matched load</h3><p>The dot sits at the top of the power curve.</p></section>
@@ -59,6 +61,7 @@
   <ol class="steps"><li>ζ &lt; 1: complex poles, overshoot and ringing at about ω₀.</li><li>ζ = 1: critically damped, the fastest response with no overshoot.</li><li>ζ &gt; 1: two real poles, a slow creep.</li></ol>
   <div class="worked"><h4>Worked example</h4>L = 10 mH, C = 1 µF: ω₀ = 10 000 rad/s. Critical R = 2√(L/C) = 200 Ω. With 20 Ω, ζ = 0.1: overshoot ≈ 73%.</div>
   <div class="pitfall"><h4>Common mistake</h4>Reading "more R → more oscillation". It is the opposite: R damps.</div>
+  <div class="predict"><h4>Predict first</h4><p>In a series RLC step response, you raise R. The ringing…</p><ul class="choices"><li>rings longer</li><li data-correct>dies out faster, and above a threshold stops overshooting</li><li>changes frequency only</li><li>is unaffected</li></ul><div class="answer">ζ = (R/2)√(C/L) grows with R: the decay rate R/2L increases; at ζ = 1 (critical damping) the response no longer overshoots.</div></div>
   <div class="try"><h4>Try it</h4>Sweep R from small to large: ringing, then the fastest no-overshoot response at critical damping, then a slow crawl.</div>
 </section>
 <section data-case="rlc" data-example="under"><h3>ζ = 0.1</h3><p>Poles close to the imaginary axis: long ringing.</p></section>

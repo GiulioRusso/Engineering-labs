@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>10 % thick, 6 % camber, α = 5°: C_L = 0.97. A flat plate gives 2π × 0.087 = 0.55; the extra comes from the camber, which puts the zero-lift angle at −3.1°, so the airfoil is effectively at 8.1°. The lowest pressure, Cp = −1.93, is near the leading edge on top.</div>
   <div class="pitfall"><h4>Common mistake</h4>“Air over the top has further to go, so it must go faster to meet the air from below at the trailing edge.” Nothing forces them to meet. Watch the parcels: those over the top arrive well <i>before</i> those underneath.</div>
+  <div class="predict"><h4>Predict first</h4><p>Below stall, you raise the angle of attack by 2°. Roughly how does C_L change (thin-airfoil theory)?</p><ul class="choices"><li>It doubles</li><li data-correct>It grows by about 0.22</li><li>It stays the same</li><li>It falls</li></ul><div class="answer">dC_L/dα ≈ 2π per radian ≈ 0.11 per degree, so +0.22. The line holds until the flow separates from the upper surface; then C_L stops rising and falls (stall).</div></div>
   <div class="try"><h4>Try it</h4>Raise α from 0 to 12° and watch the blue suction peak at the leading edge grow far faster than anything on the lower surface.</div>
 </section>
 <section data-case="airfoil" data-example="sym"><h3>Symmetric, 0°</h3><p>No camber, no angle: the flow above and below is a mirror image, Γ = 0, C_L = 0. The speed-up over both surfaces (Cp = −0.48) is just thickness.</p></section>
@@ -29,6 +30,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>Sea level, 45 m/s: C_L = 0.49, drag 796 N (543 friction, 254 induced). The least drag, 742 N, is at 37.2 m/s, where L/D = 13.2; the least power is at 28.3 m/s. Power needed meets the 107 kW available near 72 m/s.</div>
   <div class="pitfall"><h4>Common mistake</h4>Expecting weight or altitude to change the best L/D. They change the <i>speed</i> at which it happens (∝ √(W/ρ)); the ratio itself depends only on the shape, through C_D0, aspect ratio and e.</div>
+  <div class="predict"><h4>Predict first</h4><p>For best glide (maximum L/D), the induced drag compared with the parasite drag is…</p><ul class="choices"><li>much larger</li><li data-correct>equal</li><li>much smaller</li><li>zero</li></ul><div class="answer">C_D = C_D0 + K C_L². L/D = C_L/C_D is maximal where d(C_D/C_L)/dC_L = 0, which gives C_D0 = K C_L²: the two drags are equal.</div></div>
   <div class="try"><h4>Try it</h4>Raise the aspect ratio: the green induced curve sinks, and the minimum moves to a slower speed and lower drag.</div>
 </section>
 <section data-case="polar" data-example="glider"><h3>Aspect ratio 20</h3><p>A long, thin wing: k drops from 0.053 to 0.020, L/D max rises to 21.6 at 29 m/s. That is why gliders have long wings.</p></section>

@@ -11,6 +11,7 @@
   <tr><td>where would it be inserted?</td><td>lo when the loop ends</td></tr>
   <tr><td>the smallest value that is "enough"</td><td>search over answers, not a list (binary search on the answer)</td></tr></table>
   <div class="pitfall"><h4>Common mistake</h4><code>while lo &lt; hi</code> with <code>hi = mid - 1</code>, or <code>lo = mid</code> instead of <code>mid + 1</code>: the loop misses the last candidate or never ends. Pick one convention (here: inclusive lo..hi) and keep it.</div>
+  <div class="predict"><h4>Predict first</h4><p>Binary search on 1 000 000 sorted values needs at most about how many comparisons?</p><ul class="choices"><li>1 000 000</li><li>1000</li><li data-correct>20</li><li>500 000</li></ul><div class="answer">Each comparison halves the range: 2²⁰ ≈ 10⁶, so about 20. A linear scan needs up to a million. The list must be sorted.</div></div>
   <div class="try"><h4>Try it</h4>Count the rounds for the absent 4: three looks to prove it is not among nine values.</div>
 </section>
 <section data-case="in0"><p><b>This input:</b> 13 is found at index 6.</p></section>

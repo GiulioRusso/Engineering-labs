@@ -31,6 +31,7 @@
   <div class="eq">$$h_j=f(\mathbf w_j\cdot\mathbf x+b_j),\qquad p=\sigma\Big(\sum_j v_jh_j+c\Big)$$</div>
   <div class="worked"><h4>Worked example</h4>With 2 hidden units the hidden space is a plane again: watch the two moons get pulled apart in the top-right chart until the orange line separates them.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking more units is always better: 16 units fit these 200 points easily, but with noisy data they also fit the noise (see Generalization).</div>
+  <div class="predict"><h4>Predict first</h4><p>Can a single neuron (a line) solve XOR?</p><ul class="choices"><li>Yes</li><li data-correct>No: XOR is not linearly separable; one hidden layer is enough</li><li>Only with a sigmoid</li><li>Only with more data</li></ul><div class="answer">(0,0),(1,1) → 0 and (0,1),(1,0) → 1: no line separates them. Two hidden units can draw two lines and the output combines them.</div></div>
   <div class="try"><h4>Try it</h4>Add hidden units from 1 to 16: the boundary bends more and more. Switch tanh to ReLU: the bends become straight pieces.</div>
 </section>
 <section data-case="hidden" data-example="two"><h3>Two units</h3><p>The smallest network that can do it: the hidden plane shows the bending directly.</p></section>

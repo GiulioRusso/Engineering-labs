@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>10 sigmoid layers with Xavier weights: the gradient reaching layer 1 is 3·10⁻⁵ of what layer 10 gets (the HUD ratio). The activations sit around 0.5 with a spread of only 0.1–0.2.</div>
   <div class="pitfall"><h4>Common mistake</h4>Blaming the learning rate. Raising it to rescue the first layers makes the last layers overshoot; the cure is a better activation, initialisation or architecture (residual connections, normalisation).</div>
+  <div class="predict"><h4>Predict first</h4><p>A deep network of sigmoid layers. The gradient reaching the first layer is…</p><ul class="choices"><li>larger than at the last layer</li><li data-correct>much smaller: each layer multiplies it by σ′ ≤ 0.25</li><li>the same</li><li>always zero</li></ul><div class="answer">The chain rule multiplies one σ′(z)·w per layer; with σ′ ≤ 0.25 and modest weights the product shrinks geometrically. ReLU (slope 1 when active), good initialisation and residual connections keep it alive.</div></div>
   <div class="try"><h4>Try it</h4>Increase the depth one layer at a time and watch the ratio fall by a factor of about four each time.</div>
 </section>
 <section data-case="vanish" data-example="tanh"><h3>tanh</h3><p>Slope 1 at zero and zero-centred outputs: the gradient is about the same size at every layer. The activations do narrow slowly (spread 0.6 → 0.23).</p></section>
@@ -28,6 +29,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>n = 64: Xavier std 1/8 = 0.125, He 0.177. With 0.1/√n the spread falls ten times per layer: 0.1, 0.01, … 10⁻¹⁰ at layer 10.</div>
   <div class="pitfall"><h4>Common mistake</h4>Initialising all weights to 0 (or one constant). Then every unit in a layer computes the same thing and receives the same gradient: they never become different.</div>
+  <div class="predict"><h4>Predict first</h4><p>All weights initialised to exactly 0 (tanh hidden layer). What happens during training?</p><ul class="choices"><li>It trains normally</li><li data-correct>All hidden units stay identical forever</li><li>It diverges</li><li>Only the biases learn</li></ul><div class="answer">Every hidden unit computes the same output and receives the same gradient, so they stay copies of each other: the layer is as good as one unit. Random initialisation breaks the symmetry.</div></div>
   <div class="try"><h4>Try it</h4>Switch between the four scales and watch the left picture: a vanishing dot, a healthy spread, or two bright stripes at ±1.</div>
 </section>
 <section data-case="init" data-example="small"><h3>Too small</h3><p>Each layer multiplies the spread by about 0.1: after ten layers, \(10^{-10}\). The output no longer depends on the input, and the gradients are \(10^{-8}\).</p></section>

@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>120 rolls of a fair die, expected 20 per face: observed 16, 21, 22, 18, 26, 17 give χ² = 0.8 + 0.05 + 0.2 + 0.2 + 1.8 + 0.45 = 3.5 on 5 df. Its expected value is 5 and the 5 % critical value is 11.07, so p = 0.62: nothing unusual.</div>
   <div class="pitfall"><h4>Common mistake</h4>“Not significant, so the die is fair.” A small sample cannot detect a modest bias; the test only says the data don't contradict fairness.</div>
+  <div class="predict"><h4>Predict first</h4><p>A die rolled 60 times: you expect 10 of each face. If the counts were exactly 10, 10, 10, 10, 10, 10, χ² would be…</p><ul class="choices"><li>large: suspicious</li><li data-correct>0</li><li>6</li><li>60</li></ul><div class="answer">χ² = Σ(O − E)²/E = 0. A perfect fit is itself unusual (p close to 1), which is how forged data like Mendel's are sometimes questioned.</div></div>
   <div class="try"><h4>Try it</h4>Load the die (six at 0.25) and watch the χ² line below: it wanders at first, then climbs steadily past the critical value as the rolls pile up.</div>
 </section>
 <section data-case="gof" data-example="loaded"><h3>Loaded, 60 rolls</h3><p>The six has probability 1 in 4, yet in 60 rolls it came up only 10 times, exactly as expected for a fair die. χ² = 5.0, p = 0.42: the bias is real but invisible at this sample size.</p></section>

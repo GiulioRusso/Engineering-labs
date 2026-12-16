@@ -6,6 +6,7 @@
   <div class="eq">time O(n · W) · space O(n · W), or O(W) with one row filled right to left</div>
   <p>Both reads come from row i − 1, so an item is never taken twice. Reading from the same row instead gives the <b>unbounded</b> knapsack, where items repeat (like coin change).</p>
   <div class="pitfall"><h4>Common mistake</h4>The one-row version filled left to right: dp[c − w] has already been updated for this item, so it gets counted twice.</div>
+  <div class="predict"><h4>Predict first</h4><p>Items of value/weight 60/10, 100/20, 120/30, capacity 50. Does taking the best value-per-kg first (greedy) find the optimum?</p><ul class="choices"><li>Yes</li><li data-correct>No: greedy gives 160, the optimum is 220</li><li>Only with sorting</li><li>There is no optimum</li></ul><div class="answer">Greedy takes 60/10 and 100/20 (ratio 6 and 5) and then cannot fit 30 kg: value 160. The DP tries both "take" and "skip" for every item and capacity and finds 100 + 120 = 220.</div></div>
   <div class="try"><h4>Try it</h4>Cell (2, 4): take item 2 (20) plus the best with capacity 1 from row 1 (15) = 35.</div>
 </section>
 <section data-case="in0"><p><b>This input:</b> items (1, 15), (3, 20), (4, 30), capacity 4: 35.</p></section>

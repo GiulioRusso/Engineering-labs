@@ -36,6 +36,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>Tones at 6 and 17 with N = 48: bars at 6, 17, and at their mirrors 48 − 6 = 42 and 48 − 17 = 31. Everything else is exactly zero.</div>
   <div class="pitfall"><h4>Common mistake</h4>Reading bins above N/2 as high frequencies. For a real signal they repeat the first half (complex conjugates); spectrum plots usually show only 0 … N/2.</div>
+  <div class="predict"><h4>Predict first</h4><p>A DFT of N = 1000 samples taken at 10 kHz. What is the spacing between bins?</p><ul class="choices"><li>1 Hz</li><li data-correct>10 Hz</li><li>100 Hz</li><li>5 kHz</li></ul><div class="answer">Δf = f_s/N = 1/(N T) = 1/(observation time 0.1 s) = 10 Hz. Finer resolution needs a longer record, not a higher sample rate.</div></div>
   <div class="try"><h4>Try it</h4>Watch bin 42 light up with the same height as bin 6.</div>
 </section>
 <section data-case="bins" data-example="tone"><h3>Bin 6</h3><p>Exactly six turns: the 6-cycle tone stacks up, the 17-cycle tone cancels perfectly. Bar height N/2 = 24.</p></section>

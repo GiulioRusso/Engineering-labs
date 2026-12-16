@@ -11,6 +11,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>m = 1 kg, k = 10 N/m, pulled out 30 cm: ω₀ = √10 = 3.16 rad/s, T = 1.99 s. Energy ½·10·0.3² = 0.45 J, so the top speed is √(2·0.45/1) = 0.95 m/s, which is also ω₀x₀. With 4 kg: T = 3.97 s.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Thinking the force is largest in the middle: there it is zero, and the speed is largest. Thinking a bigger swing takes longer: it goes further but also faster.</div>
+  <div class="predict"><h4>Predict first</h4><p>You double the mass on the spring, same k. The period becomes…</p><ul class="choices"><li>twice as long</li><li data-correct>√2 times as long</li><li>half as long</li><li>unchanged</li></ul><div class="answer">T = 2π√(m/k): twice the mass, √2 ≈ 1.41 times the period. The amplitude does not enter at all (ideal spring).</div></div>
   <div class="try"><h4>Try it</h4>Change the pull-out distance and read the measured period: it does not move.</div>
 </section>
 <section data-case="spring" data-example="heavy"><h3>Four times the mass</h3><p>More inertia, same pull: \(T \propto \sqrt m\), so the period doubles.</p></section>
@@ -24,6 +25,7 @@
   <div class="eq">$$\ddot\theta = -\frac{g}{L}\sin\theta, \qquad T_0 = 2\pi\sqrt{\frac{L}{g}}, \qquad T \approx T_0\left(1 + \frac{\theta_0^2}{16}\right)$$</div>
   <div class="worked"><h4>Worked example</h4>L = 1 m: T₀ = 2.01 s. At θ₀ = 2 rad (115°) the period is about 30 % longer. A 4 m pendulum: T = 4 s.</div>
   <div class="pitfall"><h4>Common mistake</h4>A heavier bob does not swing faster: mass cancels out.</div>
+  <div class="predict"><h4>Predict first</h4><p>A pendulum swings with a small amplitude. You double the amplitude (still small). The period…</p><ul class="choices"><li>doubles</li><li data-correct>stays almost exactly the same</li><li>halves</li><li>increases by √2</li></ul><div class="answer">For small angles sin θ ≈ θ and T = 2π√(L/g), independent of amplitude (isochronism). At large angles the period does grow: about 18 % longer at 90°.</div></div>
   <div class="try"><h4>Try it</h4>Make the pendulum 4× longer: the period doubles. Change the mass: nothing. Release it from a large angle: the period grows beyond the small-angle formula.</div>
 </section>
 <section data-case="pendulum" data-example="long"><h3>Four times longer</h3><p>\(T \propto \sqrt L\): twice the period. A 1 m pendulum ticks about once a second each way.</p></section>
@@ -47,6 +49,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>ω₀ = 3.16 rad/s, γ = 0.08 /s: ω₁ = 3.161 rad/s, the period hardly changes. After 10 s the amplitude is e^(−0.8) = 0.45 of the start; it drops below 1 % after ln(100)/γ ≈ 58 s. Critical damping (γ = 3.16 /s) gets within 1 % in 2.1 s; heavy overdamping (γ = 8 /s) needs 7.1 s.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking more damping always settles faster. Past critical damping it gets slower again: the friction holds the mass back too.</div>
+  <div class="predict"><h4>Predict first</h4><p>Where in a swing is the mass moving fastest, and where is the restoring force largest?</p><ul class="choices"><li>Both at the turning points</li><li data-correct>Fastest at the centre, largest force at the turning points</li><li>Fastest at the turning points, largest force at the centre</li><li>Both at the centre</li></ul><div class="answer">F = −kx is largest where |x| is largest (turning points, where v = 0). At the centre x = 0, so the force is zero and the speed (all the energy kinetic) is maximal.</div></div>
   <div class="try"><h4>Try it</h4>Slide γ up from 0 to 8 and watch the overshoot disappear at γ = ω₀.</div>
 </section>
 <section data-case="damped" data-example="critical"><h3>Critical damping</h3><p>\(\gamma = \omega_0\): the fastest return to rest without overshooting. Car suspensions and door closers are tuned close to this.</p></section>
@@ -65,6 +68,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>m = 1 kg, k = 10 N/m, γ = 0.2 /s, F₀ = 1 N. At ω_d = 1 rad/s: A = 0.111 m, lag 2.5° (the static stretch F₀/k is 0.1 m). At ω_d = ω₀ = 3.16 rad/s: A = 0.79 m, lag 90°. At ω_d = 7 rad/s: A = 0.026 m, lag 176°.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking it oscillates at its own frequency once driven. In the steady state it follows the drive; ω₀ only sets how big the response is.</div>
+  <div class="predict"><h4>Predict first</h4><p>A lightly damped oscillator is driven far above its natural frequency. The motion relative to the drive is…</p><ul class="choices"><li>in phase, large</li><li data-correct>about 180° out of phase, small</li><li>90° behind, at maximum amplitude</li><li>unaffected by the drive</li></ul><div class="answer">Above resonance inertia dominates: the mass cannot follow and moves opposite to the force, with amplitude ≈ F₀/(mω²). At resonance the lag is exactly 90°.</div></div>
   <div class="try"><h4>Try it</h4>Sweep ω_d across ω₀ and read the lag in the readout: 0°, then 90° at the peak, then towards 180°.</div>
 </section>
 <section data-case="driven" data-example="below"><h3>Driven slowly</h3><p>At ω_d = 1 rad/s, about three times below ω₀: the mass simply follows the force, stretched by about F₀/k, almost in phase.</p></section>

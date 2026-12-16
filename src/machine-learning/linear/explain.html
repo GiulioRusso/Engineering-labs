@@ -30,6 +30,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>η = 0.01 on raw x: after 200 steps the slope has only reached 0.23, still far from 0.643. η = 0.032 diverges. With x standardised and η = 0.3 it lands on the least-squares line in 6 steps.</div>
   <div class="pitfall"><h4>Common mistake</h4>Blaming the learning rate alone for slow training. Badly scaled inputs make any single step size wrong; normalising them is usually the first fix.</div>
+  <div class="predict"><h4>Predict first</h4><p>Gradient descent on least squares: what happens if the learning rate is too large?</p><ul class="choices"><li>It converges faster</li><li data-correct>It overshoots and diverges</li><li>It finds a different minimum</li><li>Nothing</li></ul><div class="answer">For a quadratic loss the iteration is stable only for η < 2/λ_max of the Hessian. Above that each step overshoots by more than it corrects, and the error grows geometrically.</div></div>
   <div class="try"><h4>Try it</h4>Raise η towards 0.03 and watch the path start to zigzag across the valley, then cross the limit.</div>
 </section>
 <section data-case="gradient" data-example="unstable"><h3>Step too large</h3><p>η = 0.032 is just over the stability limit for the steep direction: each step overshoots further, and within 60 steps the slope is in the millions.</p></section>
@@ -47,6 +48,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>These 40 points: Newton gives w = 1.27, b = −6.68, boundary at x = 5.28 (the labels were drawn around 5), average loss 0.28. The starting curve, w = 0.8, b = −4, has loss 0.31.</div>
   <div class="pitfall"><h4>Common mistake</h4>Treating the probability as a hard answer. 0.6 means "class 1, not sure"; thresholds other than ½ are often better (see ROC curves).</div>
+  <div class="predict"><h4>Predict first</h4><p>Logistic regression on two perfectly separable classes, no regularisation. The weights…</p><ul class="choices"><li>converge to a finite value</li><li data-correct>grow without bound</li><li>go to zero</li><li>oscillate</li></ul><div class="answer">Any separating line can be made sharper by scaling w up, which always lowers the cross-entropy. Without regularisation the optimum is at infinity; L2 regularisation gives a finite answer.</div></div>
   <div class="try"><h4>Try it</h4>Make w large: the curve becomes a step, and the points on the wrong side of the boundary get very tall loss bars.</div>
 </section>
 <section data-case="logistic" data-example="lfit"><h3>Maximum likelihood</h3><p>w = 1.27, b = −6.68: the marker sits at the bottom of the loss curve. The points near x = 5, where labels are mixed, carry most of the loss.</p></section>

@@ -35,6 +35,7 @@
   <h4>The bill</h4>
   <p>Unweighted, the sidelobes are at −13.3 dB — the same number as a uniformly lit antenna, because it is the same Fourier transform of a rectangle. Weighting the filter (Hamming) brings them to about −42 dB, at the price of a main lobe about 1.5 times wider and a dB or so of SNR.</p>
   <div class="pitfall"><h4>Common mistake</h4>Thinking the chirp's long pulse ruins resolution. Resolution is set by the bandwidth, not the duration — after compression.</div>
+  <div class="predict"><h4>Predict first</h4><p>A 10 µs pulse is swept over 10 MHz and compressed. Its range resolution is about…</p><ul class="choices"><li>1.5 km (like an uncoded 10 µs pulse)</li><li data-correct>15 m</li><li>150 m</li><li>1.5 m</li></ul><div class="answer">After matched filtering the width is ≈ 1/B = 0.1 µs, so ΔR = c/(2B) = 15 m, while the long pulse keeps its energy. Compression ratio B·τ = 100.</div></div>
   <div class="try"><h4>Try it</h4>Double B and watch the spike halve. Switch Hamming on and compare the sidelobes in the bottom-right panel.</div>
 </section>
 <section data-case="chirp" data-example="wide"><h3>More bandwidth</h3><p>20 MHz → 7.5 m resolution with the same 20 µs pulse; compression ratio 400 (26 dB).</p></section>

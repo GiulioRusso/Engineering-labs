@@ -25,6 +25,7 @@
   <div class="eq">$$\text{RC:}\; h(t) = \frac{1}{\tau}e^{-t/\tau}u(t), \qquad \text{2nd order:}\; h(t) = \frac{\omega_n^2}{\omega_d}e^{-\zeta\omega_n t}\sin(\omega_d t)\,u(t)$$</div>
   <div class="worked"><h4>Worked example</h4>RC with τ = 1 s: any pulse much shorter than 1 s (0.05 s, say) gives an output indistinguishable from h(t). A 1.5 s pulse is not "short" for this system: the output is visibly different.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking an impulse must be infinitely tall to work. It only needs to be short compared with the system's own time scale — the hammer tap used to test a bridge is a perfectly good impulse.</div>
+  <div class="predict"><h4>Predict first</h4><p>You know an LTI system's impulse response h(t). Its response to any input x is…</p><ul class="choices"><li>x(t)·h(t)</li><li data-correct>x * h (convolution)</li><li>x(t) + h(t)</li><li>only known for sines</li></ul><div class="answer">Any input is a sum of shifted, scaled impulses; by linearity and time invariance the output is the same sum of shifted, scaled copies of h: y = x * h.</div></div>
   <div class="try"><h4>Try it</h4>Narrow the pulse and watch the bottom-panel error fall.</div>
 </section>
 <section data-case="impulse" data-example="wide"><h3>A wide pulse</h3><p>1.5 s: the system has time to react during the pulse, so the output is smoother and later than h(t).</p></section>
@@ -86,6 +87,7 @@
   <p>Switching the sine on is itself a sudden event, so the system first rings with its own natural modes. Those die out (if it is stable) and what is left oscillates at the <i>input</i> frequency, with exactly the gain and phase the Bode plot predicts.</p>
   <div class="worked"><h4>Worked example</h4>ζ = 0.3, ωn = 2, ω = 1: |H| = 4/√(3² + 1.2²) = 1.24, phase −21.8°. After about 4/(ζωn) = 6.7 s the blue and dashed curves are indistinguishable.</div>
   <div class="pitfall"><h4>Common mistake</h4>Applying the Bode plot to the first instants after switching on: the transient is not in it.</div>
+  <div class="predict"><h4>Predict first</h4><p>A sine goes into a stable LTI system. In steady state the output is…</p><ul class="choices"><li>a sine at a different frequency</li><li data-correct>a sine at the same frequency, with new amplitude and phase</li><li>a square wave</li><li>zero</li></ul><div class="answer">Complex exponentials are eigenfunctions of LTI systems: e^(jωt) → H(jω)e^(jωt). Only |H| and ∠H change; new frequencies need a nonlinear system.</div></div>
   <div class="try"><h4>Try it</h4>Put ω = ωn with low damping: a large output, lagging by a quarter cycle (−90°), after a long transient.</div>
 </section>
 <section data-case="steady" data-example="resonance"><h3>At resonance</h3><p>ω = ωn = 2 with ζ = 0.15: gain 1/(2ζ) = 3.3, phase −90°. The transient lasts long because the damping is small.</p></section>

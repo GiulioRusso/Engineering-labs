@@ -28,6 +28,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>Cape Canaveral (28.5°) to GEO with the whole turn at apogee: 2430 + 1830 = 4260 m/s, against 3890 m/s with no turn. The best split (8 % at perigee) gives 4230 m/s: the 28.5° turn costs only 340 m/s extra, against 3800 m/s if done alone at LEO.</div>
   <div class="pitfall"><h4>Common mistake</h4>Treating Δv for a turn and for a speed change as separate additions. Done in one burn, the two partly cancel, and the combined burn is often barely more than the speed change alone.</div>
+  <div class="predict"><h4>Predict first</h4><p>A plane change of 30° at speed v costs a Δv of…</p><ul class="choices"><li>30 % of v</li><li data-correct>2v sin 15° ≈ 0.52 v</li><li>v</li><li>0.15 v</li></ul><div class="answer">Δv = 2v sin(Δi/2): the velocity vector rotates without changing length. At orbital speeds this is very expensive, so plane changes are done where v is smallest (at apoapsis).</div></div>
   <div class="try"><h4>Try it</h4>Slide the share from 0 to 100 %: the total climbs by 2.2 km/s, because the turn moves to where the spacecraft is fast.</div>
 </section>
 <section data-case="plane" data-example="leo"><h3>All at the first burn</h3><p>The full 28.5° at LEO speed: 4990 + 1470 = 6460 m/s, 2.2 km/s more than the best. No real mission does this.</p></section>
@@ -47,6 +48,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>10 km behind, a 1 m/s prograde burn: the chaser climbs 3.6 km and after one orbit is 26.7 km behind (16.7 km more), the speed-up having slowed it down. A 1 m/s retrograde burn instead brings it 16.7 km forward per orbit: past the target in the first orbit.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thrusting towards the target. Orbital mechanics is not driving: pointing at the target and burning sends you on a curve that misses it. Approaches are planned with exactly these equations.</div>
+  <div class="predict"><h4>Predict first</h4><p>You are behind a target in the same circular orbit and want to catch up. You should first…</p><ul class="choices"><li>burn prograde (forward)</li><li data-correct>burn retrograde, dropping to a lower, faster orbit</li><li>burn towards the Earth</li><li>burn sideways</li></ul><div class="answer">A retrograde burn lowers the orbit and shortens the period, so after one lap you have gained on the target; a second burn raises you back. Pushing forward raises the orbit and makes you fall further behind.</div></div>
   <div class="try"><h4>Try it</h4>In “One burn”, switch the along-track burn between +1 and −1 m/s and watch the loops reverse direction.</div>
 </section>
 <section data-case="rendezvous" data-example="retro"><h3>Brake 1 m/s</h3><p>The chaser dips 3.6 km below and moves 16.7 km forward each orbit, overtaking the target from below.</p></section>

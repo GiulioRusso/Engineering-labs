@@ -30,6 +30,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>AND with w = (1, 1), b = −1.5: z = −1.5, −0.5, −0.5, +0.5 at (0,0), (0,1), (1,0), (1,1): only the last fires. ✓</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking a cleverer choice of weights can do XOR. No single straight line puts (0,1) and (1,0) on one side and (0,0), (1,1) on the other.</div>
+  <div class="predict"><h4>Predict first</h4><p>A neuron with step activation, weights (1, 1) and bias −1.5 on binary inputs implements…</p><ul class="choices"><li>OR</li><li data-correct>AND</li><li>XOR</li><li>NOT</li></ul><div class="answer">Only (1, 1) gives 1 + 1 − 1.5 > 0. With bias −0.5 it would be OR. No choice of weights gives XOR.</div></div>
   <div class="try"><h4>Try it</h4>Starting from AND, slide only the bias until it becomes OR.</div>
 </section>
 <section data-case="gates" data-example="or"><h3>OR</h3><p>b = −0.5: now one active input is enough, z = 0.5 at (0,1) and (1,0).</p></section>

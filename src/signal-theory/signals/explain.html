@@ -15,6 +15,7 @@
   <div class="eq">$$x(t) = A\,\text{rect}\!\left(\frac{t-t_0}{\tau}\right) \;\longleftrightarrow\; X(f) = A\tau\,\text{sinc}(f\tau)\,e^{-j2\pi f t_0}, \qquad \text{sinc}(u) = \frac{\sin \pi u}{\pi u}$$</div>
   <p>Why a sinc? At \(f = 0\) the integral is just the area, \(A\tau\). At \(f = 1/\tau\) the phasor makes exactly one full turn during the pulse: positive and negative halves cancel, a zero. At \(1.5/\tau\) one and a half turns: one half-turn is left over, a sidelobe. So the zeros sit at every multiple of \(1/\tau\).</p>
   <div class="worked"><h4>Worked example</h4>τ = 1 s: main lobe from −1 to +1 Hz, first sidelobe at 1.43 Hz, 13.3 dB down (21 % of the peak). τ = 0.25 s: the lobe is four times wider (±4 Hz) and four times lower.</div>
+  <div class="predict"><h4>Predict first</h4><p>You make a rectangular pulse twice as short. Its spectrum…</p><ul class="choices"><li>narrows by half</li><li data-correct>widens by two (first null twice as far)</li><li>is unchanged</li><li>shifts up in frequency</li></ul><div class="answer">rect(t/T) ↔ T sinc(fT): first null at 1/T. Shorter in time means wider in frequency; the time–bandwidth product is fixed.</div></div>
   <div class="try"><h4>Try it</h4>Change τ and watch the zeros move as 1/τ. Shift t₀: the top two panels stay still while the phase panel tilts.</div>
 </section>
 <section data-case="rect" data-example="wide"><h3>A wider pulse</h3><p>τ = 3 s: zeros every 1/3 Hz, a peak three times higher. Energy is concentrated near zero frequency.</p></section>

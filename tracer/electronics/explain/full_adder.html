@@ -1,0 +1,19 @@
+<section>
+  <h3>The full adder: one column of a sum</h3>
+  <div class="look"><h4>What you are looking at</h4>The circuit at this step (wires at logic 1 highlighted, the gate just evaluated marked), the timing diagram with the current instant, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar (← →).</div>
+  <p>Adding two binary numbers by hand, each column has three bits to add: A, B, and the carry from the column to the right. The total is 0, 1, 2 or 3, which needs two bits: the sum bit S (stays in this column) and the carry C_out (goes to the next).</p>
+  <div class="eq">S = A ⊕ B ⊕ C_in &nbsp;&nbsp;·&nbsp;&nbsp; C_out = A·B + C_in·(A ⊕ B) &nbsp;&nbsp;·&nbsp;&nbsp; A + B + C_in = 2·C_out + S</div>
+  <ol class="steps"><li>First half adder: A ⊕ B and A·B.</li><li>Second half adder: (A ⊕ B) ⊕ C_in gives S; (A ⊕ B)·C_in.</li><li>C_out = A·B OR (A ⊕ B)·C_in: a carry is <i>generated</i> when both are 1, or <i>propagated</i> when exactly one is 1 and a carry comes in.</li></ol>
+  <div class="worked"><h4>Check</h4>A = 1, B = 1, C_in = 1: 1 + 1 + 1 = 3 = binary 11, so S = 1 and C_out = 1. The XOR of three ones is 1; A·B = 1 gives the carry.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Writing C_out = A ⊕ B ⊕ C_in-style: the carry is a <i>majority</i> function (at least two inputs are 1), the sum is the <i>parity</i>.</div>
+  <div class="predict"><h4>Predict first</h4><p>A = 1, B = 0, C_in = 1. What are S and C_out?</p><ul class="choices"><li>S = 1, C_out = 0</li><li data-correct>S = 0, C_out = 1</li><li>S = 1, C_out = 1</li><li>S = 0, C_out = 0</li></ul><div class="answer">1 + 0 + 1 = 2 = binary 10. Two of the three inputs are 1 (majority → carry), and the parity of two ones is 0.</div></div>
+  <div class="try"><h4>Try it</h4>Step through all eight inputs and check A + B + C_in = 2·C_out + S for each.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> A=0 B=0 C_in=0: total 0, so S = 0, C_out = 0.</p></section>
+<section data-case="in1"><p><b>This input:</b> A=0 B=0 C_in=1: total 1, so S = 1, C_out = 0.</p></section>
+<section data-case="in2"><p><b>This input:</b> A=0 B=1 C_in=0: total 1, so S = 1, C_out = 0.</p></section>
+<section data-case="in3"><p><b>This input:</b> A=0 B=1 C_in=1: total 2, so S = 0, C_out = 1.</p></section>
+<section data-case="in4"><p><b>This input:</b> A=1 B=0 C_in=0: total 1, so S = 1, C_out = 0.</p></section>
+<section data-case="in5"><p><b>This input:</b> A=1 B=0 C_in=1: total 2, so S = 0, C_out = 1.</p></section>
+<section data-case="in6"><p><b>This input:</b> A=1 B=1 C_in=0: total 2, so S = 0, C_out = 1.</p></section>
+<section data-case="in7"><p><b>This input:</b> A=1 B=1 C_in=1: total 3, so S = 1, C_out = 1.</p></section>

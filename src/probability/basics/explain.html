@@ -30,6 +30,7 @@
   <ol class="steps"><li>Multiply along a branch of the tree to get a joint probability.</li><li>Add the branches that end in B to get P(B).</li><li>Divide one branch by the total to reverse the condition (Bayes).</li></ol>
   <div class="worked"><h4>Worked example</h4>P(A) = 0.3, P(B|A) = 0.8, P(B|¬A) = 0.1: P(B) = 0.24 + 0.07 = 0.31, P(A|B) = 0.24/0.31 ≈ 0.77.</div>
   <div class="pitfall"><h4>Common mistake</h4>Confusing P(B | A) with P(A | B) — "most smokers don't get cancer" vs "most lung-cancer patients smoked".</div>
+  <div class="predict"><h4>Predict first</h4><p>You roll two dice and learn that at least one shows a 6. Probability both are 6?</p><ul class="choices"><li>1/6</li><li data-correct>1/11</li><li>1/36</li><li>1/2</li></ul><div class="answer">Of the 36 outcomes, 11 contain at least one 6; only one is (6, 6): P = 1/11. Conditioning shrinks the sample space; it does not just divide by 6.</div></div>
   <div class="try"><h4>Try it</h4>Make P(B | A) equal to P(B | not A): the two columns have the same split and A tells you nothing about B, so they are independent.</div>
 </section>
 <section data-case="conditional" data-example="indep"><h3>Independent</h3><p>The B parts have the same height in both columns: knowing A changes nothing, and P(A and B) = P(A)·P(B).</p></section>
@@ -40,6 +41,7 @@
   <p>Probability is what relative frequency settles to in the long run. Early frequencies are wild; as n grows they squeeze toward p, with a typical error that shrinks like 1/√n.</p>
   <div class="eq">$$\frac{S_n}{n}\xrightarrow{n\to\infty}p,\qquad \text{typical error}\approx\sqrt{\frac{p(1-p)}{n}}$$</div>
   <div class="pitfall"><h4>Common mistake</h4>The gambler's fallacy: after five tails, heads is not "due". The frequency converges because later trials swamp the early ones, not because the coin compensates.</div>
+  <div class="predict"><h4>Predict first</h4><p>After 10 heads in a row with a fair coin, the next toss is…</p><ul class="choices"><li>more likely tails</li><li data-correct>still 50/50</li><li>more likely heads</li><li>certain tails</li></ul><div class="answer">Tosses are independent: the coin has no memory. The law of large numbers works by dilution of early streaks over many tosses, not by compensation (the gambler's fallacy).</div></div>
   <div class="try"><h4>Try it</h4>Lower P(success) to 0.05 and watch the running frequency: the swings around p last longer, but the band still narrows as 1/√n.</div>
 </section>
 <section data-case="lln" data-example="rare"><h3>p = 0.05</h3><p>Rare successes: many trials pass before the first one, and the relative error stays large for longer.</p></section>
@@ -50,6 +52,7 @@
   <p>The expected value is the long-run average per play. The standard deviation measures how far single outcomes typically land from it.</p>
   <div class="worked"><h4>Worked example</h4>Roulette, €1 on red: E = 1·18/37 − 1·19/37 = −1/37 ≈ −€0.027 per play.</div>
   <div class="pitfall"><h4>Common mistake</h4>Judging a game by its best prize or its most likely outcome. A lottery's top prize is huge, its mean still negative.</div>
+  <div class="predict"><h4>Predict first</h4><p>A fair die: E[X] = 3.5. What is the probability of rolling exactly the expected value?</p><ul class="choices"><li>1/6</li><li data-correct>0</li><li>1/2</li><li>1</li></ul><div class="answer">The expectation is a long-run average, not necessarily a possible outcome. No face shows 3.5.</div></div>
   <div class="try"><h4>Try it</h4>Switch from the fair die to roulette: the running average settles below zero, the house edge. Pick the lottery and see how rare big wins make the average jump.</div>
 </section>
 <section data-case="expect" data-example="roulette"><h3>Roulette</h3><p>The running average sinks toward −0.027.</p></section>

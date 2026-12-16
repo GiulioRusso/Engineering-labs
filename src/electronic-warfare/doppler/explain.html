@@ -22,6 +22,7 @@
   <ol class="steps"><li>Fire N pulses, one every PRI.</li><li>For each range cell, take the N complex samples (one per pulse).</li><li>A target at \(v\) makes them rotate by \(2\pi f_d\,\text{PRI}\) each pulse.</li><li>FFT the N samples: the peak bin gives \(f_d\), hence \(v = \lambda f_d / 2\).</li></ol>
   <div class="worked"><h4>Worked example</h4>10 GHz, PRF 10 kHz, 64 pulses: \(\Delta v = 0.03 \cdot 10^4 / 128 = 2.3\) m/s, \(v_u = \pm 75\) m/s. A target at 300 m/s exceeds \(v_u\) and wraps to a wrong velocity.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking the Doppler spectrum is measured inside one pulse. A 1 µs pulse at 20 kHz Doppler sees only 0.02 of a cycle — the information comes from the sequence of pulses.</div>
+  <div class="predict"><h4>Predict first</h4><p>An X-band radar (λ = 3 cm) sees a target closing at 150 m/s. The Doppler shift is…</p><ul class="choices"><li>5 kHz</li><li data-correct>10 kHz</li><li>150 Hz</li><li>300 Hz</li></ul><div class="answer">f_D = 2v/λ = 2 × 150 / 0.03 = 10 kHz. The factor 2 is again the round trip: the target sees a shifted wave and re-radiates it shifted once more.</div></div>
   <div class="try"><h4>Try it</h4>Quadruple N: the Doppler peak gets four times narrower. Push the speed past ±75 m/s and watch the peak reappear at the other side.</div>
 </section>
 <section data-case="dashboard" data-example="more"><h3>More pulses</h3><p>256 pulses: 0.6 m/s resolution — at the cost of 25 ms in one beam direction.</p></section>
@@ -47,6 +48,7 @@
   <div class="eq">$$R_u = \frac{c}{2\,\text{PRF}}, \qquad v_u = \frac{\lambda\,\text{PRF}}{4}, \qquad R_u\, v_u = \frac{c\lambda}{8} = \text{const}$$</div>
   <p>Raise the PRF and velocity becomes honest while range folds; lower it and the opposite. You cannot have both large: that is why radars talk of <b>low</b> PRF (range honest), <b>high</b> PRF (velocity honest) and <b>medium</b> PRF (both ambiguous, resolved with several PRFs).</p>
   <div class="worked"><h4>Worked example</h4>At 10 GHz the product is \(3\times10^8 \cdot 0.03 / 8 \approx 1.1\times10^6\) m²/s: with \(R_u = 15\) km you get \(v_u = 75\) m/s, never both 100 km and 300 m/s.</div>
+  <div class="predict"><h4>Predict first</h4><p>Raising the PRF of a pulse-Doppler radar…</p><ul class="choices"><li>improves both range and Doppler ambiguity</li><li data-correct>extends unambiguous velocity but shortens unambiguous range</li><li>extends unambiguous range but shortens velocity</li><li>changes neither</li></ul><div class="answer">R_u = c/(2 PRF) and v_u = ±λ PRF/4: the product is fixed by c λ/8. No single PRF can be unambiguous in both for long-range fast targets; radars use several PRFs and resolve the ambiguities.</div></div>
   <div class="try"><h4>Try it</h4>Drag the PRF and watch one green segment grow while the other shrinks.</div>
 </section>
 <section data-case="ambiguity" data-example="inside"><h3>Inside both limits</h3><p>10 km and 40 m/s at 10 kHz: both honest.</p></section>

@@ -11,6 +11,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>A 20 ns switch and a 4th-order receiver at 8 MHz: t_Rx ≈ 0.39 / 8 MHz ≈ 48 ns, so the measured rise is √(20² + 48² + …) ≈ 53 ns. The receiver, not the radar, sets the edge.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Adding rise times linearly. Two equal 20 ns stages give about 28 ns, not 40. And blaming the transmitter for a slow edge without checking the receiver's bandwidth.</div>
+  <div class="predict"><h4>Predict first</h4><p>You make the rise time of a pulse shorter. Its spectrum…</p><ul class="choices"><li>narrows</li><li data-correct>spreads wider (more energy far from the carrier)</li><li>is unchanged</li><li>shifts in frequency</li></ul><div class="answer">Fast edges need high-frequency content: bandwidth ≈ 0.35/t_r for a first-order edge. That spread is why transmitters shape their edges and why edges are a useful fingerprint.</div></div>
   <div class="try"><h4>Try it</h4>Sweep the Tx filter bandwidth and watch the curve below: flat while the switch dominates, then rising as 1/B once the filter is the slowest stage.</div>
 </section>
 <section data-case="edges" data-example="narrow"><h3>A narrow Tx filter</h3><p>At 15 MHz (7.5 MHz at baseband) the filter alone needs about 50 ns. It now dominates the front, and the bar under the Tx filter tops the chain.</p></section>
@@ -69,6 +70,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>g = 1.5 dB = ×1.19, δ = 0: IRR = (2.19 / 0.19)² ≈ 133 = 21.2 dB, so the image is at −21 dBc.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Concluding that a transmitter has no IQ mismatch because a plain pulse shows none. With a constant phase the mismatch cannot appear; use a waveform whose phase moves.</div>
+  <div class="predict"><h4>Predict first</h4><p>A pulse at exactly the receiver's tuned frequency. In the IQ plane, during the pulse, the point…</p><ul class="choices"><li>rotates</li><li data-correct>stays still at an angle set by the phase</li><li>jumps randomly</li><li>sits at the origin</li></ul><div class="answer">Zero frequency offset means a constant phasor A e^(jφ). Any offset turns it at Δf turns per second; this is how the IQ view reveals frequency.</div></div>
   <div class="try"><h4>Try it</h4>Compare “Rx gain mismatch” with “Tx IQ mismatch on a plain pulse”: the same 1 dB, a clear ellipse in one and nothing at all in the other.</div>
 </section>
 <section data-case="iq" data-example="rxg"><h3>Receiver gain mismatch</h3><p>The circle is squeezed, the amplitude ripples at 3 MHz, and the image bar jumps. The plateau's ripple and overshoot bars move too: one cause, several features.</p></section>

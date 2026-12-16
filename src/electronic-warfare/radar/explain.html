@@ -11,6 +11,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>100 kW = +50 dBW. Gain 35 dBi twice: +70. λ = 3 cm: λ² = −30.5. σ = 1 m²: 0. (4π)³: −33. R = 40 km: −184. Sum: S ≈ −128 dBW. Noise in 1 MHz with F = 3 dB: −204 + 60 + 3 = −141 dBW. SNR ≈ 13 dB: just detectable.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Forgetting that gain counts twice (transmit and receive). Using 20 log for powers (it is 10 log; 20 log is for amplitudes — that is why \(R^4\) becomes 40 log R). Thinking more power is the cheap way to more range: 16× the power buys only 2× the range.</div>
+  <div class="predict"><h4>Predict first</h4><p>Radar equation: you double the range to a target. The echo power falls to…</p><ul class="choices"><li>1/2</li><li>1/4</li><li data-correct>1/16</li><li>1/8</li></ul><div class="answer">P_r ∝ 1/R⁴: 1/R² on the way out, 1/R² again on the way back. Twice the range, 16 times (12 dB) weaker; to keep the same SNR you would need 16 times the transmitted power.</div></div>
   <div class="try"><h4>Try it</h4>Double the range and watch only the R⁴ bar move, by 12 dB. Switch to "Link": the R⁴ and σ bars are replaced by R² — the one-way path a warning receiver listens on.</div>
 </section>
 <section data-case="budget" data-example="double"><h3>Twice as far</h3><p>\(40\log 2 = 12\) dB: the SNR drops from 13 to 1 dB and the target disappears into the noise. Every other bar stays the same.</p></section>
@@ -31,6 +32,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>For \(P_{fa} = 10^{-6}\) and \(P_d = 90\%\) you need about 13 dB. At 12 dB Pd is already far lower: the curve is steep, so a radar goes from "always sees it" to "never sees it" within a few kilometres.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking detection is yes/no at a fixed range. It is a probability; the "detection range" quoted for a radar is where Pd reaches a chosen value (often 50% or 90%) for a stated RCS and Pfa.</div>
+  <div class="predict"><h4>Predict first</h4><p>You lower the detection threshold. What happens?</p><ul class="choices"><li>More detections and fewer false alarms</li><li data-correct>More detections, but more false alarms</li><li>Fewer of both</li><li>Nothing changes</li></ul><div class="answer">The threshold sits on two overlapping distributions, noise alone and target plus noise. Lowering it captures more of the target distribution (higher P_d) and more of the noise tail (higher P_fa). Only more SNR improves both.</div></div>
   <div class="try"><h4>Try it</h4>Slide the range out until the spike sinks into the grass. Then integrate more pulses and watch it come back.</div>
 </section>
 <section data-case="detect" data-example="far"><h3>Twice as far</h3><p>The echo has to go out and come back: power falls as \(1/R^4\), 12 dB per doubling. Pd collapses.</p></section>
@@ -51,6 +53,7 @@
   <div class="eq">$$v_\text{blind} = k\,\frac{\lambda\,\text{PRF}}{2}, \quad k = 1, 2, \dots$$</div>
   <div class="worked"><h4>Worked example</h4>λ = 3 cm, PRF = 1 kHz: first blind speed 15 m/s. A target at 15 m/s moves exactly half a wavelength (one full round-trip phase turn) between pulses — it looks frozen. At 7.5 m/s it is a half turn: maximum response.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking a faster target is always easier. At 30, 45, 60 m/s it is blind again. Cascading cancellers (three-pulse, four-pulse) widens the clutter notch but does not remove blind speeds — only changing the PRF does.</div>
+  <div class="predict"><h4>Predict first</h4><p>A two-pulse MTI canceller subtracts consecutive echoes. A target whose Doppler equals the PRF appears…</p><ul class="choices"><li>strongest</li><li data-correct>cancelled, like clutter (blind speed)</li><li>twice</li><li>at the wrong range</li></ul><div class="answer">The phase advances 2π f_D T between pulses; at f_D = PRF it is a whole turn and the two echoes are identical, so the subtraction removes them. Blind speeds sit at multiples of λ·PRF/2; staggered PRFs move them.</div></div>
   <div class="try"><h4>Try it</h4>Slide the target speed to a blind speed and watch it vanish from the blue profile. Then change the PRF: the notches move, the target reappears. Radars stagger their PRF for exactly this reason.</div>
 </section>
 <section data-case="mti" data-example="two"><h3>Two-pulse canceller</h3><p>The simplest filter: one subtraction. Its notch at zero is narrow, so slowly-moving clutter (trees in the wind, sea) leaks through. Compare with three pulses: \((1 - z^{-1})^2\), deeper and wider notch.</p></section>

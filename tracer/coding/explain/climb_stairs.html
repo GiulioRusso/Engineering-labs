@@ -6,6 +6,7 @@
   <div class="eq">plain recursion: O(1.6ⁿ) calls · with a table: O(n)</div>
   <table><tr><th></th><th>top-down (memoisation)</th><th>bottom-up (tabulation)</th></tr><tr><td>how</td><td>the recursive function plus a cache</td><td>a loop filling a table</td></tr><tr><td>computes</td><td>only states actually needed</td><td>every state</td></tr><tr><td>risk</td><td>deep recursion</td><td>choosing the fill order</td></tr></table>
   <div class="pitfall"><h4>Common mistake</h4>Overflow: the counts grow like Fibonacci numbers; in C++ and Java even long long overflows past n ≈ 90.</div>
+  <div class="predict"><h4>Predict first</h4><p>Without the table, plain recursion for climb(30) makes roughly how many calls?</p><ul class="choices"><li>30</li><li>60</li><li data-correct>about 2.7 million</li><li>900</li></ul><div class="answer">Each call branches into two, re-solving the same subproblems: the call count grows like the Fibonacci numbers, ≈ 1.6ⁿ (≈ 2.7 million for n = 30). With the table each state is solved once: 30 steps.</div></div>
   <div class="try"><h4>Try it</h4>Each new cell reads only the two cells before it, so two variables would be enough: O(1) space.</div>
 </section>
 <section data-case="in0"><p><b>This input:</b> 8 ways for 5 steps.</p></section>

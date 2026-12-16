@@ -28,6 +28,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>Target (1.1, 0.6), l₁ = 1, l₂ = 0.7: cos q₂ = (1.21 + 0.36 − 1 − 0.49)/1.4 = 0.057, q₂ = ∓86.7°. Elbow up: q₁ = 62.5°, q₂ = −86.7°; elbow down: q₁ = −5.3°, q₂ = 86.7°.</div>
   <div class="pitfall"><h4>Common mistake</h4>Expecting one answer. Inverse kinematics can have none, one, two or (for redundant arms) infinitely many solutions; picking one is part of the problem.</div>
+  <div class="predict"><h4>Predict first</h4><p>A two-link arm reaching a point inside its workspace (not on the boundary). How many inverse-kinematics solutions?</p><ul class="choices"><li>One</li><li data-correct>Two: elbow up and elbow down</li><li>Infinitely many</li><li>None</li></ul><div class="answer">cos θ₂ is fixed by the distance to the target, and θ₂ can take either sign. On the boundary (fully stretched or folded) the two merge into one.</div></div>
   <div class="try"><h4>Try it</h4>Move the target outwards along the x axis: the two solutions close together like scissors and meet at 1.7 m.</div>
 </section>
 <section data-case="ik" data-example="down"><h3>Elbow down</h3><p>Same tip, elbow below the line to the target: q₁ = −5.3°, q₂ = +86.7°. Which one a robot uses depends on obstacles and joint limits.</p></section>
@@ -46,6 +47,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>q₂ = 60°: |det J| = 0.7 × sin 60° = 0.61, ellipse 1.59 by 0.38 m/s. To move the tip up at 0.5 m/s: q̇ = (0.58, −0.99) rad/s. At q₂ = 5° the same move needs (3.3, −7.4) rad/s.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking singularities are only at the workspace edge. Here they are at the edges, but in 6-joint arms they also occur inside the workspace (wrist singularity, two axes lined up).</div>
+  <div class="predict"><h4>Predict first</h4><p>A two-link planar arm stretched out straight (θ₂ = 0). Which end-effector direction becomes impossible?</p><ul class="choices"><li>Tangential to the arm's circle</li><li data-correct>Along the arm (radially)</li><li>None</li><li>All of them</li></ul><div class="answer">The two columns of the Jacobian become parallel (both perpendicular to the arm): det J = l₁l₂ sin θ₂ = 0. Velocity along the arm is out of reach, and solving for it gives infinite joint rates.</div></div>
   <div class="try"><h4>Try it</h4>Bring q₂ towards 0 and watch the ellipse collapse into a line across the arm.</div>
 </section>
 <section data-case="jac" data-example="best"><h3>q₂ = 90°</h3><p>For these link lengths |det J| is largest, 0.70, and the ellipse is as round as it gets: the most isotropic posture.</p></section>
@@ -64,6 +66,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>q = (30°, 60°), pressing down with 10 N: the tip is straight above the elbow, so τ₂ = 0, and τ₁ = −10 × 0.866 = −8.66 N·m (moment arm = horizontal distance from the shoulder).</div>
   <div class="pitfall"><h4>Common mistake</h4>Using J⁻¹ instead of Jᵀ for statics. Jᵀ always exists, even at singularities, where it gives the useful result “no torque needed”.</div>
+  <div class="predict"><h4>Predict first</h4><p>At a singular configuration, what can the arm resist with zero joint torque?</p><ul class="choices"><li>Nothing</li><li data-correct>A force along the lost direction (it is held by the structure)</li><li>Any force</li><li>Only torques</li></ul><div class="answer">τ = Jᵀ F: a force F in the null space of Jᵀ needs no joint torque. A stretched arm can push along itself with no motor effort; that is the dual of losing that velocity direction.</div></div>
   <div class="try"><h4>Try it</h4>Turn the force round the tip: when its line crosses the elbow, the elbow torque goes through zero.</div>
 </section>
 <section data-case="statics" data-example="hold"><h3>Holding 1 kg</h3><p>Arm stretched horizontally, the tip pushes up 9.81 N: τ₁ = 9.81 × 1.7 = 16.7 N·m at the shoulder, τ₂ = 9.81 × 0.7 = 6.9 N·m at the elbow. Why holding things at arm’s length is tiring.</p></section>

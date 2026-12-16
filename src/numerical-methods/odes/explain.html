@@ -9,6 +9,7 @@
   <ol class="steps"><li>Euler: one slope per step, error per period ∝ h.</li><li>Semi-implicit Euler: update v, then x with the new v. Same cost, energy no longer drifts (a <i>symplectic</i> method).</li><li>Heun: Euler guess, then average the two slopes. Error ∝ h².</li><li>RK4: four slopes per step. Error ∝ h⁴.</li></ol>
   <div class="worked"><h4>Worked example</h4>Euler with h = 0.1: energy × (1 + 0.01) per step. After t = 20 (200 steps) the energy is 1.01²⁰⁰ ≈ 7.3 times too large.</div>
   <div class="pitfall"><h4>Common mistake</h4>Judging a method by one step. A small error per step that always pushes the same way (outward) accumulates; long simulations of orbits or molecules use symplectic methods for that reason.</div>
+  <div class="predict"><h4>Predict first</h4><p>Explicit Euler with step h on y′ = −y. You halve h. The global error roughly…</p><ul class="choices"><li data-correct>halves</li><li>quarters</li><li>falls 16×</li><li>is unchanged</li></ul><div class="answer">Euler is first order: global error ∝ h. Heun (second order) would quarter it, RK4 (fourth order) divide it by 16.</div></div>
   <div class="try"><h4>Try it</h4>Pick RK4 and push h up to 1: the orbit stays close to the circle for a long time, even with only six steps per period.</div>
 </section>
 <section data-case="euler" data-example="semi"><h3>Semi-implicit Euler</h3><p>The energy wobbles by about h/2 but never drifts: the orbit is a slightly squashed closed curve.</p></section>
@@ -21,6 +22,7 @@
   <ol class="steps"><li>Explicit Euler is stable when |1 + hλ| &lt; 1, i.e. h &lt; 2/|λ|.</li><li>Between h = 1/|λ| and 2/|λ| it is stable but flips sign every step.</li><li>Implicit Euler solves for y_{n+1} and is stable for every h &gt; 0 (A-stable).</li></ol>
   <div class="worked"><h4>Worked example</h4>|λ| = 10: explicit Euler needs h &lt; 0.2 s. With h = 0.3 s the factor is 1 − 3 = −2: after 10 steps y ≈ 1000, sign alternating.</div>
   <div class="pitfall"><h4>Common mistake</h4>Confusing accuracy with stability. A stable result can still be inaccurate (implicit Euler with a huge step decays too slowly), and you cannot fix an instability by waiting.</div>
+  <div class="predict"><h4>Predict first</h4><p>Explicit Euler on y′ = −10y with h = 0.3. The numerical solution…</p><ul class="choices"><li>decays smoothly</li><li data-correct>oscillates with growing amplitude</li><li>is exact</li><li>decays more slowly</li></ul><div class="answer">y_{n+1} = (1 − 10h) y_n = −2 y_n: |1 + hλ| > 1, outside the stability region. The true solution decays; the numerical one explodes. Stability needs h < 2/10 here, or an implicit method.</div></div>
   <div class="try"><h4>Try it</h4>Raise the step h past 2/|λ|: explicit Euler starts to oscillate and blow up, while the implicit method still decays smoothly.</div>
 </section>
 <section data-case="stability" data-example="edge"><h3>On the edge</h3><p>hλ = −2: the factor is exactly −1, the solution flips sign forever without decaying.</p></section>

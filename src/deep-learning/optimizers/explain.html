@@ -5,6 +5,7 @@
   <div class="pitfall"><h4>Common mistake</h4>Comparing optimizers at one learning rate. Each has its own good range: the fairest picture is each at its best η.</div>
 </section>
 <section data-case="ravine"><h3>A narrow ravine</h3><p>Curvature 12 across, 1 along. GD's step must be small for the steep direction, so it crawls along the gentle one. Rule: GD diverges if η &gt; 2/λ_max = 2/12 ≈ 0.17.</p>
+  <div class="predict"><h4>Predict first</h4><p>In a long narrow valley, plain gradient descent…</p><ul class="choices"><li>goes straight to the minimum</li><li data-correct>zig-zags across the valley and creeps along it</li><li>stops at once</li><li>goes uphill</li></ul><div class="answer">The gradient points mostly across the steep walls. Momentum averages the zig-zag out and builds up speed along the valley floor; Adam rescales each direction by its gradient size.</div></div>
   <div class="try"><h4>Try it</h4>Raise the learning rate: gradient descent zig-zags across the ravine, then diverges. Tick momentum and Adam: they keep moving along it.</div>
 </section>
 <section data-case="ravine" data-example="zig"><h3>η = 0.15</h3><p>Close to the limit: GD jumps from wall to wall; momentum is also oscillating but moves along the valley.</p></section>

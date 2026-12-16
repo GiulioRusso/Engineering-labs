@@ -26,6 +26,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>k = 2 mA/V², V_th = 1 V, V_GS = 2.5 V: V_ov = 1.5 V. At V_DS = 3 V (≥ 1.5): I_D = ½·2·1.5² = 2.25 mA. At V_DS = 0.5 V: I_D = 2(1.5·0.5 − 0.125) = 1.25 mA.</div>
   <div class="pitfall"><h4>Common mistake</h4>"Saturation" means opposite things for the two devices: for a MOSFET it is the flat, amplifying region; for a BJT it is the switched-on, collapsed region.</div>
+  <div class="predict"><h4>Predict first</h4><p>A MOSFET in saturation (V_DS > V_GS − V_th). You raise V_DS a little more. I_D…</p><ul class="choices"><li>rises in proportion</li><li data-correct>stays almost constant (slightly up from channel-length modulation)</li><li>falls</li><li>drops to zero</li></ul><div class="answer">Past pinch-off the channel no longer reaches the drain; extra V_DS drops across the pinched region, so I_D = ½k(V_GS − V_th)² barely changes. That flat region is what makes it a current source and an amplifier.</div></div>
   <div class="try"><h4>Try it</h4>Keep V_GS above threshold and sweep V_DS from 0: the current first rises like a resistor, then flattens into a current source.</div>
 </section>
 <section data-case="mosfet" data-example="cutoff"><h3>Below threshold</h3><p>0.8 V on the gate, threshold 1 V: no channel, I_D = 0 whatever V_DS does.</p></section>
@@ -46,6 +47,7 @@
   <div class="worked"><h4>Worked example</h4>1 mA: BJT 1/0.02585 = 38.7 mS. MOSFET with k = 2 mA/V²: √(2·0.002·0.001) = 2 mS — nearly 20× less for the same current.</div>
   <p>At very small currents the square law gives way to "weak inversion", where the MOSFET becomes exponential too, with g_m ≈ I/(1.5 V_T): it approaches, but never beats, the BJT.</p>
   <div class="pitfall"><h4>Common mistake</h4>Concluding MOSFETs are worse. They draw no gate current, scale down beautifully and can be made huge (larger k) to catch up; every modern chip is CMOS.</div>
+  <div class="predict"><h4>Predict first</h4><p>At the same bias current I_C = 1 mA, which has the larger transconductance?</p><ul class="choices"><li data-correct>A BJT</li><li>A MOSFET with V_ov = 0.2 V</li><li>They are equal</li><li>It depends only on the supply</li></ul><div class="answer">BJT: g_m = I_C/V_T = 1 mA / 26 mV ≈ 38 mS. MOSFET: g_m = 2I_D/V_ov = 2 mA / 0.2 V = 10 mS. The exponential law buys more current per volt than the square law.</div></div>
   <div class="try"><h4>Try it</h4>Sweep the current from 10 µA to 20 mA: the BJT's gm keeps rising with I, the MOSFET's only with √I.</div>
 </section>
 <section data-case="gm" data-example="low"><h3>At 10 µA</h3><p>BJT 0.39 mS, MOSFET 0.20 mS: only a factor 2. At low currents a MOSFET's overdrive is small, and g_m = 2I/V_ov gets close to the BJT's I/V_T.</p></section>

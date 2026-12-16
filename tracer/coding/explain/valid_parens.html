@@ -7,6 +7,7 @@
   <ul><li>Nesting: brackets, HTML tags, function calls (the call stack itself).</li><li>Undo, back buttons, depth-first search without recursion.</li><li>"The nearest previous element that …" (the monotonic stack, next topic).</li></ul>
   <div class="eq">time O(n) · space O(n)</div>
   <div class="pitfall"><h4>Common mistake</h4>Only counting: "([)]" has as many openers as closers of each kind and is still wrong. Order matters, and only a stack keeps it.</div>
+  <div class="predict"><h4>Predict first</h4><p>Is "([)]" balanced?</p><ul class="choices"><li>Yes: each bracket has a partner</li><li data-correct>No: the ) closes [ before it is closed</li><li>Only in Python</li><li>Yes, if read right to left</li></ul><div class="answer">Counting is not enough: the last opened bracket must be the first closed. A stack checks exactly that: on ) the top is [, a mismatch.</div></div>
   <div class="try"><h4>Try it</h4>Compare the three cases: nested, crossed, never closed.</div>
 </section>
 <section data-case="in0"><p><b>This input:</b> nested three deep: valid.</p></section>

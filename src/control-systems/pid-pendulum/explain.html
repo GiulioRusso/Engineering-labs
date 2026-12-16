@@ -11,6 +11,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>m = 1 kg, L = 0.5 m: mgL = 4.9 N·m/rad, so Kp must exceed 4.9. With Kp = 20 and Kd = 2 it recovers from 10° in about a second.</div>
   <div class="pitfall"><h4>Common mistake</h4>Cranking up D on a noisy sensor: the derivative amplifies noise and makes the motor chatter.</div>
+  <div class="predict"><h4>Predict first</h4><p>With only P and D tuned, the pendulum still settles slightly off target under a constant disturbance. Which term removes that offset?</p><ul class="choices"><li>More P</li><li>More D</li><li data-correct>I</li><li>None can</li></ul><div class="answer">The integral keeps growing as long as an error remains, so the only steady state is zero error. P alone needs an error to produce the force that balances the disturbance; D sees only changes.</div></div>
   <div class="try"><h4>Try it</h4>Add a load with PD only, then turn on I and watch the tilt disappear.</div>
 </section>
 <section data-case="pid" data-example="weak"><h3>Kp too small</h3><p>With \(K_p = 3 < mgL = 4.9\) N·m/rad, gravity pulls harder than the controller pushes back: the rod falls, slowly at first.</p></section>

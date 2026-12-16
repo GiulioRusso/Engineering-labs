@@ -6,6 +6,7 @@
   <ol class="steps"><li>Read V and R.</li><li>I = V/R. Check the units: volts over ohms gives amperes.</li><li>Power P = V·I: all of it becomes heat in the resistor.</li></ol>
   <div class="worked"><h4>Worked example</h4>5 V across 100 Ω: I = 50 mA, P = 0.25 W. A quarter-watt resistor would be at its limit. At 10 V: 100 mA and 1 W — four times the heat for twice the voltage.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Thinking current is "used up" in the resistor: the same current comes out as goes in (the dots never pile up); what is used up is energy. Reversing V reverses the current, not the heat.</div>
+  <div class="predict"><h4>Predict first</h4><p>Keep V fixed and double R. What happens to the heat dissipated?</p><ul class="choices"><li>It doubles</li><li data-correct>It halves</li><li>It stays the same</li><li>It quadruples</li></ul><div class="answer">With V fixed, P = V²/R: doubling R halves the current and halves the power. (P = I²R grows with R only if the <i>current</i> is held fixed, e.g. a resistor in series with a much larger one.)</div></div>
   <div class="try"><h4>Try it</h4>Make V negative and watch the dots run the other way.</div>
 </section>
 <section data-case="resistor" data-example="double"><h3>Double V</h3><p>Current doubles (straight line), power quadruples (parabola).</p></section>
@@ -18,6 +19,7 @@
   <ol class="steps"><li>At the switch the capacitor is empty: all of V is across R, so the current starts at V/R.</li><li>As v_C grows, less is left across R: the current shrinks, and so does the rate of charging.</li><li>After one τ: 63%. After 5τ: over 99% — practically full, current ≈ 0.</li></ol>
   <div class="worked"><h4>Worked example</h4>1 kΩ and 10 µF: τ = 10 ms. With 5 V the initial current is 5 mA; after 10 ms v_C = 3.16 V and i = 1.84 mA.</div>
   <div class="pitfall"><h4>Common mistake</h4>"A capacitor blocks current." It blocks <i>steady</i> current; changing voltages drive plenty through it. And its voltage cannot jump: that would need infinite current.</div>
+  <div class="predict"><h4>Predict first</h4><p>Just after the source switches from 0 to V, the capacitor is empty. What is the current?</p><ul class="choices"><li>Zero: the capacitor blocks current</li><li data-correct>V/R, its largest value</li><li>V/(2R)</li><li>It depends only on C</li></ul><div class="answer">An empty capacitor has v_C = 0, so the whole of V sits across R and i = V/R. The capacitor voltage cannot jump (that would need infinite current), but its current can.</div></div>
   <div class="try"><h4>Try it</h4>Double C, then halve R: the charging curve slows down, then speeds up, always reaching 63 % after one RC.</div>
 </section>
 <section data-case="capacitor" data-example="big"><h3>47 µF</h3><p>τ almost five times longer: same curve shape, stretched in time.</p></section>
@@ -29,6 +31,7 @@
   <div class="eq">$$v=L\frac{di}{dt},\qquad i(t)=\frac{V}{R}\left(1-e^{-t/\tau}\right),\qquad \tau=\frac LR$$</div>
   <div class="worked"><h4>Worked example</h4>100 mH and 100 Ω: τ = 1 ms, final current 50 mA. At the switch-on the whole 5 V appears across the coil; it fades as the current builds.</div>
   <div class="pitfall"><h4>Common mistake</h4>Opening a switch in series with an inductor: the current wants to continue, di/dt becomes enormous and so does the voltage — the spark you see in relays. Here the source goes to 0 V instead, so the current decays smoothly.</div>
+  <div class="predict"><h4>Predict first</h4><p>The source switches from 0 to V. Right at that instant, what is the current through the coil and the voltage across it?</p><ul class="choices"><li>i = V/R, v_L = 0</li><li data-correct>i = 0, v_L = V</li><li>i = 0, v_L = 0</li><li>i = V/R, v_L = V</li></ul><div class="answer">Current in an inductor cannot jump (v = L di/dt would be infinite), so i is still 0. With no current there is no drop across R, so the whole V appears across the coil and drives di/dt = V/L.</div></div>
   <div class="try"><h4>Try it</h4>Raise L and watch the current take longer to rise; the voltage across L jumps at once, the current never does.</div>
 </section>
 <section data-case="inductor" data-example="bigl"><h3>470 mH</h3><p>τ = L/R grows: the current takes longer to reach V/R.</p></section>
@@ -51,6 +54,7 @@
   <div class="eq">$$f_0=\frac{1}{2\pi\sqrt{LC}},\qquad \tfrac12Cv^2+\tfrac12Li^2=\text{const}$$</div>
   <div class="worked"><h4>Worked example</h4>100 mH, 10 µF: f₀ = 159 Hz. Starting at 5 V: 125 µJ, all electric; a quarter period later it is all magnetic, with i = 5√(C/L) = 50 mA.</div>
   <div class="pitfall"><h4>Common mistake</h4>Expecting it to run forever: any resistance turns some energy into heat each cycle — an oscillator needs an amplifier to top it up.</div>
+  <div class="predict"><h4>Predict first</h4><p>You double C in an ideal LC tank. The oscillation frequency becomes…</p><ul class="choices"><li>twice as high</li><li>half as high</li><li data-correct>1/√2 times as high</li><li>unchanged</li></ul><div class="answer">f = 1/(2π√(LC)): doubling C multiplies √(LC) by √2, so f drops by 1/√2 ≈ 0.71.</div></div>
   <div class="try"><h4>Try it</h4>Add a little series resistance: the energy stops sloshing for ever and dies out, a little each swing.</div>
 </section>
 <section data-case="lc" data-example="lossy"><h3>2 Ω of loss</h3><p>The total-energy bar shrinks a little every cycle; the swings decay exponentially.</p></section>

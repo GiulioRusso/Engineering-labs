@@ -11,6 +11,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>Separation d = 2, threshold 1, 30 % positives: recall 84 %, false-positive rate 16 %; per 1000 cases TP 252, FN 48, FP 111, TN 589; precision 69 %. AUC = Φ(2/√2) = 0.92.</div>
   <div class="pitfall"><h4>Common mistake</h4>Comparing classifiers at one threshold only, or by accuracy. The ROC curve separates how good the scores are (AUC) from where you choose to cut them.</div>
+  <div class="predict"><h4>Predict first</h4><p>A classifier that outputs random scores. Its ROC AUC is…</p><ul class="choices"><li>0</li><li data-correct>0.5</li><li>1</li><li>it depends on the threshold</li></ul><div class="answer">AUC is the probability that a random positive scores above a random negative: 0.5 for random scores, the diagonal of the ROC plot. AUC does not depend on any single threshold.</div></div>
   <div class="try"><h4>Try it</h4>Slide the threshold and watch the marker run along the ROC curve, and the red and green areas trade places.</div>
 </section>
 <section data-case="roc" data-example="strict"><h3>A strict threshold</h3><p>t = 2.5: almost no false alarms (0.6 % of negatives) and 95 % precision, but only 31 % of the positives are found. Right for a costly follow-up, wrong for screening.</p></section>

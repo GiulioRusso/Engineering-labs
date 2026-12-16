@@ -21,6 +21,7 @@
   <p>Cosine and sine are orthogonal: a receiver that correlates with each separately sees two independent BPSK channels in the same bandwidth. Twice the bits per hertz, and — per bit — the same error rate as BPSK.</p>
   <div class="worked"><h4>Worked example</h4>Bits 1, 0 → I = −, Q = + → phase 135°. Gray labels: 00 at 45°, 01 at 135°, 11 at 225°, 10 at 315° — neighbours differ in one bit.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking four points must be "worse" than two at the same Eb/N0. Each axis carries one bit with half the energy, but the distance per bit is the same.</div>
+  <div class="predict"><h4>Predict first</h4><p>QPSK sends 2 bits per symbol. At the same symbol rate, 16-QAM sends…</p><ul class="choices"><li>2 bits per symbol</li><li data-correct>4 bits per symbol</li><li>16 bits per symbol</li><li>8 bits per symbol</li></ul><div class="answer">log₂ 16 = 4 bits. The price: at equal average power the points sit closer together, so it needs a higher SNR for the same error rate.</div></div>
   <div class="try"><h4>Try it</h4>Drop to 3 dB: most errors move a point to an adjacent quadrant, flipping only one of its two bits.</div>
 </section>
 <section data-case="qpsk" data-example="noisy"><h3>3 dB</h3><p>BER ≈ 2 % — the same as BPSK at 3 dB, while carrying twice the data.</p></section>
@@ -70,6 +71,7 @@
   <p>Shannon proved that error-free communication is possible at any rate below C — not with a cleverer constellation, but with long error-correcting codes. Uncoded schemes sit 8–10 dB to the right of the limit; modern codes (turbo, LDPC, polar) get within a fraction of a dB.</p>
   <div class="worked"><h4>Worked example</h4>η = 2 (QPSK): the limit is 1.76 dB, uncoded QPSK needs 9.6 dB at BER 10⁻⁵ — a gap of 7.8 dB that coding recovers.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking the limit forbids low-power links entirely: it allows any Eb/N0 above −1.59 dB, at a low enough rate. Deep-space probes live near that corner.</div>
+  <div class="predict"><h4>Predict first</h4><p>A 1 MHz channel at an SNR of 15 (11.8 dB). What is its capacity?</p><ul class="choices"><li>1 Mbit/s</li><li data-correct>4 Mbit/s</li><li>15 Mbit/s</li><li>11.8 Mbit/s</li></ul><div class="answer">C = B log₂(1 + SNR) = 1 MHz × log₂ 16 = 4 Mbit/s. No code can go faster with vanishing errors; good codes get close.</div></div>
   <div class="try"><h4>Try it</h4>Tighten the target BER: the dots move right, the limit does not.</div>
 </section>
 <section data-case="shannon" data-example="strict"><h3>BER 10⁻⁹</h3><p>Every uncoded scheme needs about 3 dB more than at 10⁻⁵; Shannon's curve, defined for arbitrarily small error, stays where it is.</p></section>

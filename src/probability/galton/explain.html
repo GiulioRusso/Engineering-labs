@@ -9,6 +9,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>n = 10, p = 0.5: the middle bin gets C(10,5)/2¹⁰ = 252/1024 = 24.6 % of the balls; the edges 0.1 % each. σ = 1.58.</div>
   <div class="pitfall"><h4>Common mistake</h4>The gambler's fallacy: after five "rights" in a row, the next is still 50/50 — the pegs have no memory.</div>
+  <div class="predict"><h4>Predict first</h4><p>A Galton board with 12 rows, each peg left or right with probability ½. The ball counts in the bins follow…</p><ul class="choices"><li>a uniform distribution</li><li data-correct>a binomial B(12, ½), close to a bell curve</li><li>an exponential</li><li>a single spike in the middle</li></ul><div class="answer">The bin is the number of right bounces out of 12 independent choices: binomial, mean 6, σ = √3. Many small independent steps add up to an approximately normal shape (CLT).</div></div>
   <div class="try"><h4>Try it</h4>Drop only 50 balls: the histogram is ragged. 1000 balls: it hugs the curve.</div>
 </section>
 <section data-case="galton" data-example="few"><h3>Few rows</h3><p>Four rows give five bins: \(P = \tfrac1{16}, \tfrac4{16}, \tfrac6{16}, \tfrac4{16}, \tfrac1{16}\). The middle is most likely because the most paths lead there (6 of 16).</p></section>

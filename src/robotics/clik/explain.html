@@ -32,6 +32,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>Centring the joints (ranges centred on 0°, 90°, 90°): the distance from the centres falls from 0.87 to 0.59 rad during the square, the arm ending at (−29°, 74°, 93°) instead of (−40°, 90°, 61°), while the tip error stays at 0.1 mm.</div>
   <div class="pitfall"><h4>Common mistake</h4>Adding the second goal’s gradient directly to q̇. Without the projection it moves the tip; with it, the tip does not notice.</div>
+  <div class="predict"><h4>Predict first</h4><p>A 3-joint planar arm tracks a 2D point. What is left free?</p><ul class="choices"><li>Nothing</li><li data-correct>One self-motion: joints can move without moving the hand</li><li>Two</li><li>The point</li></ul><div class="answer">Three joints minus two task coordinates leaves a one-dimensional null space of J. The pseudo-inverse solution plus (I − J⁺J)z uses it for secondary goals (avoiding limits, obstacles) without disturbing the task.</div></div>
   <div class="try"><h4>Try it</h4>Choose “Stay still”: the tip stays put while the arm folds itself into a new posture.</div>
 </section>
 <section data-case="redundancy" data-example="none"><h3>No second goal</h3><p>J⁺ alone gives the smallest joint speeds at every instant; the posture wanders with the path and ends almost where it started (0.86 rad from the centres).</p></section>

@@ -10,6 +10,7 @@
   <div class="eq">$$I_n(v_\text{in},v_\text{out})=I_p(v_\text{in},v_\text{out}),\qquad V_M=\frac{V_{DD}}2 \text{ when } k_p=k_n$$</div>
   <div class="worked"><h4>Worked example</h4>Electrons move about twice as easily as holes (k_n = 200 µA/V², k_p = 100 µA/V²). Making the PMOS twice as wide equalises them: V_M = 1.65 V, exactly half of 3.3 V. With equal widths V_M drops to about 1.5 V.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Thinking CMOS draws no current at all: during every transition both devices conduct briefly (the "crowbar" current, bottom chart). Slow input edges make this worse.</div>
+  <div class="predict"><h4>Predict first</h4><p>In the static states (input fully low or fully high), how much current flows from V_DD to ground in an ideal CMOS inverter?</p><ul class="choices"><li>A large current</li><li data-correct>Almost none: one transistor is always off</li><li>Half the switching current</li><li>It depends on the input voltage only when high</li></ul><div class="answer">With the input low the nMOS is off, with it high the pMOS is off: there is never a static path. Current flows only while switching (charging the load capacitance, plus a brief overlap).</div></div>
   <div class="try"><h4>Try it</h4>Let the input sweep and watch the highlighted path move from top to bottom; the current only flows in the middle.</div>
 </section>
 <section data-case="inverter" data-example="mid"><h3>Input at V_DD/2</h3><p>Both transistors are on and fighting: the output is in the steep middle and the current is at its peak (about 90 µA here). A gate must never sit here.</p></section>
@@ -44,6 +45,7 @@
   <div class="eq">$$P=\alpha\,C\,V_{DD}^2\,f\;+\;I_\text{leak}V_{DD}$$</div>
   <div class="worked"><h4>Worked example</h4>α = 0.1, C = 100 pF, f = 100 MHz, 3.3 V: 10.9 mW. At 1.2 V: 1.4 mW — 7.6 times less. But the delay rises steeply as V_DD approaches the threshold: you trade speed for energy.</div>
   <div class="pitfall"><h4>Common mistake</h4>Raising the clock without counting: power grows linearly with f, and since faster needs a higher V_DD, roughly with f³. Around 2005 chips hit the heat limit and clocks stopped rising.</div>
+  <div class="predict"><h4>Predict first</h4><p>You lower the supply from 1.2 V to 0.9 V, same frequency and load. Dynamic power falls to about…</p><ul class="choices"><li>75 %</li><li data-correct>56 %</li><li>90 %</li><li>42 %</li></ul><div class="answer">P = αCV²f: (0.9/1.2)² = 0.5625. Voltage enters squared, which is why lowering V_DD is the strongest lever; the cost is slower gates.</div></div>
   <div class="try"><h4>Try it</h4>Lower V_DD from 3.3 V to 1.2 V: dynamic power falls with the square. Then set the activity close to 0 and watch leakage take over.</div>
 </section>
 <section data-case="power" data-example="lowv"><h3>1.2 V</h3><p>(1.2/3.3)² = 0.13: same work, an eighth of the power, much slower gates.</p></section>

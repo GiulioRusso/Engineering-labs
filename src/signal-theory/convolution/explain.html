@@ -15,6 +15,7 @@
   <p>Two rectangles of height 1. Before they touch, the area is zero. As g enters, the overlap is a rectangle whose width grows linearly with t: a ramp. When one is fully inside the other, the area stops growing. Then it shrinks linearly. With equal widths there is no flat part: the result is a triangle.</p>
   <div class="eq">$$\text{rect} * \text{rect} = \max(0,\, 1 - |t|)$$</div>
   <div class="worked"><h4>Worked example</h4>Widths 1 and 1: at t = −0.7 the overlap is from −0.5 to −0.2, width 0.3 → output 0.3. At t = 0: width 1 → output 1. Widths 1 and 2: rises over 1 s, flat for 1 s (height 1), falls over 1 s — a trapezoid 3 s long.</div>
+  <div class="predict"><h4>Predict first</h4><p>You convolve a rectangle of width 1 with itself. The result is…</p><ul class="choices"><li>a rectangle of width 1</li><li data-correct>a triangle of width 2</li><li>a rectangle of width 2</li><li>a Gaussian</li></ul><div class="answer">The overlap of the flipped, sliding copy grows linearly, peaks at full overlap and shrinks: a triangle twice as wide. Widths add under convolution.</div></div>
   <div class="try"><h4>Try it</h4>Stop at t = −0.7 and check the area by eye: the green strip is 0.3 wide and 1 tall.</div>
 </section>
 <section data-case="steps" data-example="enter"><h3>Overlap growing</h3><p>t = −0.7: the orange rectangle covers 0.3 s of the blue one. Output 0.3, and it grows by 1 for every second of slide.</p></section>

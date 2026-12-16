@@ -1,0 +1,13 @@
+<section>
+  <h3>Setup and hold: the sampling window</h3>
+  <div class="look"><h4>What you are looking at</h4>The circuit at this step (wires at logic 1 highlighted, the gate just evaluated marked), the timing diagram with the current instant, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar (← →).</div>
+  <p>A real flip-flop does not sample at an infinitely thin instant. Inside, a latch has to settle to the new value before the edge closes it, and the input path must not change until the feedback has taken over. So D has to be stable for a <b>setup time</b> t_su before the clock edge and a <b>hold time</b> t_h after it.</p>
+  <div class="eq">data must arrive by: t_clk − t_su &nbsp;&nbsp;·&nbsp;&nbsp; and stay until: t_clk + t_h</div>
+  <ol class="steps"><li>Find the clock edge.</li><li>Mark the window [edge − t_su, edge + t_h].</li><li>If D is constant inside the window, Q takes that value after the clock-to-Q delay.</li><li>If D changes inside the window, the datasheet guarantees nothing: Q may take the old value, the new one, or go metastable.</li></ol>
+  <div class="worked"><h4>Timing budget</h4>Between two registers: t_clk-to-Q + t_logic + t_su ≤ T_clock (setup), and t_clk-to-Q + t_logic,min ≥ t_h (hold). With t_cq = 0.1 ns, t_su = 0.05 ns and 0.8 ns of logic, the clock period must be at least 0.95 ns (≈ 1.05 GHz).</div>
+  <div class="pitfall"><h4>Common mistakes</h4>Thinking a hold violation can be fixed by slowing the clock: it cannot, because the hold condition does not contain T. It is fixed by adding delay to the short path. Setup violations are the ones a slower clock fixes.</div>
+  <div class="predict"><h4>Predict first</h4><p>A design fails because data arrives too <i>early</i> at the next register (hold violation). Lowering the clock frequency will…</p><ul class="choices"><li>fix it</li><li data-correct>not help: the hold condition does not depend on the period</li><li>make it worse</li><li>turn it into a setup violation</li></ul><div class="answer">Hold compares two delays starting from the <i>same</i> edge: the new data must not overwrite the old before the receiving register has captured it. The period never enters, so only adding delay to the fast path helps.</div></div>
+  <div class="try"><h4>Try it</h4>Compare the two inputs: same edge, D moved by a couple of steps. Where does the change fall relative to the shaded window?</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> D changes well before the window: a clean, predictable capture.</p></section>
+<section data-case="in1"><p><b>This input:</b> D changes inside the window: the result is not guaranteed.</p></section>

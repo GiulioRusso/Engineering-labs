@@ -28,6 +28,7 @@
   <div class="eq">$$p_k=\frac{e^{z_k/T}}{\sum_je^{z_j/T}},\qquad \ell=-\log p_\text{true}$$</div>
   <ol class="steps"><li>Exponentiate (all positive), normalise (sum to 1).</li><li>Only differences between scores matter: adding the same number to all changes nothing.</li><li>T &lt; 1 sharpens towards the largest; T &gt; 1 flattens towards uniform.</li></ol>
   <div class="worked"><h4>Worked example</h4>Scores (2, 1, 0.5, −1) at T = 1: p ≈ (0.57, 0.21, 0.13, 0.03). If class 1 is true, loss = −log 0.57 = 0.56.</div>
+  <div class="predict"><h4>Predict first</h4><p>Adding the same constant to every logit before softmax changes the probabilities…</p><ul class="choices"><li>proportionally</li><li data-correct>not at all</li><li>towards uniform</li><li>towards one-hot</li></ul><div class="answer">e^(z_i + c)/Σe^(z_j + c) = e^(z_i)/Σe^(z_j). Only differences between logits matter, which is also why implementations subtract the max for numerical stability.</div></div>
   <div class="try"><h4>Try it</h4>Lower the temperature toward 0.2: the largest score takes all the probability. Raise it to 5: the probabilities spread out evenly.</div>
 </section>
 <section data-case="softmax" data-example="cold"><h3>T = 0.2</h3><p>The biggest score takes nearly all the probability (used in sampling to be conservative).</p></section>

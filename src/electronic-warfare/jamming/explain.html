@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>100 kW, 35 dBi, 10 m², against 1 W into 0 dBi over 10 MHz: at 150 km the echo is 0.5 dB above noise but the jamming 10 dB. At 11 km, S/(J+N) reaches the required 13 dB and the A-scope shows the target pop out of the jammed floor.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Comparing transmitted powers. 1 W against 100 kW sounds hopeless for the jammer, but path loss, not power, decides: one-way against two-way.</div>
+  <div class="predict"><h4>Predict first</h4><p>As a self-protection jammer's target radar closes in, the radar's signal-to-jamming ratio…</p><ul class="choices"><li>falls</li><li data-correct>rises (the echo grows as 1/R⁴, the jamming only as 1/R²)</li><li>stays constant</li><li>goes to zero</li></ul><div class="answer">S/J ∝ 1/R²: at some range the echo overtakes the noise and the radar detects again, the burn-through range. This is the concept-level reason jamming is a range trade, not an absolute shield.</div></div>
   <div class="try"><h4>Try it</h4>Press play and watch the A-scope: the target's cell is buried until the ledger's green bar crosses the dashed line, then it clears the CFAR threshold.</div>
 </section>
 <section data-case="burn" data-example="power"><h3>Ten times the power</h3><p>10 W: burn-through moves in from about 11 km to about 3.5 km, a factor √10, because S/J falls only as 1/R².</p></section>

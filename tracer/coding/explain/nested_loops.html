@@ -6,6 +6,7 @@
   <h4>Across languages</h4>
   <table><tr><th></th><th>Python</th><th>C++</th><th>JavaScript</th><th>Java</th></tr><tr><td>nested</td><td><code>for r in range(3):<br>    for c in range(3):</code></td><td><code>for (int r…) {<br>  for (int c…) {</code></td><td><code>for (let r…) {<br>  for (let c…) {</code></td><td><code>for (int r…) {<br>  for (int c…) {</code></td></tr></table>
   <div class="pitfall"><h4>Common mistake</h4>Reusing the same variable name, say i, for both loops: the inner loop overwrites the outer counter and the program skips rows or never ends.</div>
+  <div class="predict"><h4>Predict first</h4><p>An outer loop of 10 rounds with an inner loop of 10 rounds runs the inner body how many times?</p><ul class="choices"><li>10</li><li>20</li><li data-correct>100</li><li>1000</li></ul><div class="answer">For each of the 10 outer rounds the inner loop runs all 10: 10 × 10 = 100. Nested loops multiply, which is where O(n²) comes from.</div></div>
   <div class="try"><h4>Try it</h4>Watch the col variable: it restarts at 1 every time row changes.</div>
 </section>
 <section data-case="in0"><p><b>This input:</b> Print a 3 × 3 multiplication table.</p></section>

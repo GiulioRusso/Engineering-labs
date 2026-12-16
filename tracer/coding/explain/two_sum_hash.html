@@ -9,6 +9,7 @@
   <div class="eq">time O(n) · space O(n): one pass, at most n entries in the map</div>
   <div class="worked"><h4>Worked example</h4>[2, 7, 11, 15], target 9. i = 0: 2 needs 7, not seen; store 2 → 0. i = 1: 7 needs 2, seen at 0: answer 0 1.</div>
   <div class="pitfall"><h4>Common mistake</h4>Storing a value before checking it: then a value can pair with itself (target 6 and a single 3 would answer "0 0"). Check first, store after.</div>
+  <div class="predict"><h4>Predict first</h4><p>Compared with checking every pair, the hash-map two-sum trades…</p><ul class="choices"><li>nothing: it is better in every way</li><li data-correct>O(n) extra memory for O(n) time instead of O(n²)</li><li>correctness for speed</li><li>time for memory</li></ul><div class="answer">Each value is looked up and stored once in the map: O(n) time on average, at the cost of storing up to n entries. A classic space–time trade-off.</div></div>
   <div class="try"><h4>Try it</h4>In the second case watch the map fill up: the answer only appears when the second value of the pair arrives.</div>
 </section>
 <section data-case="in0"><p><b>This input:</b> found at the second value: 2 + 7 = 9.</p></section>

@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>5 V and 1 kΩ: guess V_D = 0.7 V → I = 4.3 mA. The curve at 4.3 mA gives about 0.63 V → I = 4.37 mA. Done: the answer barely depends on the guess.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Connecting a diode straight across a supply with no resistor: the exponential lets the current run away. Forgetting it is temperature sensitive: about −2 mV per kelvin at fixed current.</div>
+  <div class="predict"><h4>Predict first</h4><p>A silicon diode conducts 1 mA at 0.60 V. Roughly what voltage gives 10 mA (n = 1, room temperature)?</p><ul class="choices"><li>6.0 V</li><li data-correct>0.66 V</li><li>0.70 V exactly</li><li>1.2 V</li></ul><div class="answer">I ∝ e^(V/V_T): a decade of current costs V_T ln 10 ≈ 26 mV × 2.3 ≈ 60 mV. So about 0.66 V. That is why "0.7 V" is a fair constant-drop model over a wide range of currents.</div></div>
   <div class="try"><h4>Try it</h4>Change R from 10 kΩ to 100 Ω: the current changes 100 times, the diode voltage by a few tenths of a volt.</div>
 </section>
 <section data-case="iv" data-example="small"><h3>A small resistor</h3><p>100 Ω: about 43 mA, and V_D only rises to about 0.75 V.</p></section>
@@ -22,6 +23,7 @@
   <div class="eq">$$\Delta V \approx \frac{V_\text{peak}}{f\,R\,C} \;\;(\text{half wave}), \qquad \frac{V_\text{peak}}{2fRC}\;\;(\text{full wave})$$</div>
   <div class="worked"><h4>Worked example</h4>10 V peak, 1 kΩ, 100 µF, 50 Hz half-wave: ΔV ≈ 9.3/(50·1000·10⁻⁴) = 1.9 V. With 1000 µF: 0.19 V.</div>
   <div class="pitfall"><h4>Common mistake</h4>Forgetting the diode drops: the DC is about one (half-wave) or two (bridge) diode drops below the AC peak — and the AC peak is √2 times the RMS rating of the transformer.</div>
+  <div class="predict"><h4>Predict first</h4><p>You double the smoothing capacitor of a full-wave rectifier, same load. The ripple…</p><ul class="choices"><li>doubles</li><li data-correct>halves</li><li>is unchanged</li><li>disappears</li></ul><div class="answer">Between peaks the capacitor supplies the load: ΔV ≈ I/(2fC) for full wave. Twice C, half the ripple. The price: higher peak charging currents in the diodes.</div></div>
   <div class="try"><h4>Try it</h4>Start with no capacitor, then raise it step by step: the bumps fill in and the ripple shrinks. Lower the load resistance and the ripple grows again.</div>
 </section>
 <section data-case="rectifier" data-example="raw"><h3>No capacitor</h3><p>Pure half-sines: one-way, but nowhere near steady.</p></section>

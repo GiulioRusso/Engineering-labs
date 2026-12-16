@@ -1,0 +1,11 @@
+<section>
+  <h3>Asynchronous ripple counter</h3>
+  <div class="look"><h4>What you are looking at</h4>The circuit at this step (wires at logic 1 highlighted, the gate just evaluated marked), the timing diagram with the current instant, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar (← →).</div>
+  <p>A T (toggle) flip-flop changes state on every clock edge, so its output runs at half the clock frequency. Chain them, each output clocking the next, and you get a binary counter: stage i toggles at f/2^(i+1). It is cheap, but each stage starts only after the previous one has switched: the delays add up.</p>
+  <div class="eq">f_i = f_clk / 2^(i+1) &nbsp;&nbsp;·&nbsp;&nbsp; settling time ≈ n · t_cq</div>
+  <ol class="steps"><li>The clock edge toggles Q0.</li><li>Q0 falling toggles Q1 (one t_cq later).</li><li>Q1 falling toggles Q2, and so on.</li><li>During the ripple the outputs pass through wrong intermediate values.</li></ol>
+  <div class="pitfall"><h4>Common mistake</h4>Decoding a ripple counter's outputs directly (e.g. "is it 8?"). On the 7 → 8 transition it briefly reads 6, 4 and 0: glitches that a decoder will see. Use a synchronous counter, or register the outputs.</div>
+  <div class="predict"><h4>Predict first</h4><p>On the transition 0111 → 1000, how many flip-flops must toggle, one after another?</p><ul class="choices"><li>1</li><li>2</li><li data-correct>4</li><li>8</li></ul><div class="answer">All four bits change, and in a ripple counter each waits for the previous: the worst-case delay is 4·t_cq, with three wrong values on the way (0110, 0100, 0000).</div></div>
+  <div class="try"><h4>Try it</h4>Step through 7 → 8 and read the outputs at each sub-step.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> a free-running count with 2 sub-ticks of delay per stage, so the ripple is visible.</p></section>

@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>At x = 10⁻⁴, 1 − cos x = 5·10⁻⁹ is computed from two numbers near 1, so about 8 of the 16 digits cancel: the naive (1 − cos x)/x² gives 0.49999999696, the stable 2 sin²(x/2)/x² gives 0.49999999958, an error of 5·10⁻⁹. At x = 10⁻⁸, cos x rounds to exactly 1 and the naive answer is 0 instead of ½.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Blaming the computer and switching to higher precision. Quadruple precision only delays the problem to a smaller x; the rewrite removes it for every x.</div>
+  <div class="predict"><h4>Predict first</h4><p>Computing (1 + 10⁻¹⁶) − 1 in double precision gives…</p><ul class="choices"><li>10⁻¹⁶</li><li data-correct>0</li><li>2.2×10⁻¹⁶</li><li>1</li></ul><div class="answer">Machine epsilon is ≈ 2.2×10⁻¹⁶: 1 + 10⁻¹⁶ rounds to exactly 1. Subtracting nearly equal numbers keeps their rounding error but loses the significant digits (catastrophic cancellation).</div></div>
   <div class="try"><h4>Try it</h4>Slide the input toward the trouble end and watch the correct digits of the naive form fall about one per decade, while the stable form keeps all of them.</div>
 </section>
 <section data-case="cancel" data-example="tiny"><h3>x = 10⁻⁸: the naive answer is 0</h3><p>cos(10⁻⁸) = 1 − 5·10⁻¹⁷, closer to 1 than the spacing of float64 numbers there: it rounds to 1, and 1 − 1 = 0. Every digit is lost.</p></section>

@@ -122,11 +122,13 @@ export function mountLab(def, root, { url = {}, onUrl = () => {} } = {}) {
   playbar = createPlaybar(el.playbar, {
     onPlay: () => setPlaying(!time.playing),
     onRestart: () => { time.t = 0; impl.changed?.('restart'); ctx.requestUpdate(); },
-    onStep: () => { setPlaying(false); time.t = Math.min(time.D || Infinity, time.t + (time.stepDt || (time.D ? time.D / 200 : time.scale / 30))); impl.update(1 / 30); stage.requestRender(); bar(); },
+    onStep: () => { setPlaying(false); time.t = Math.min(time.D || Infinity, time.t + stepDt()); impl.update(1 / 30); stage.requestRender(); bar(); },
+    onBack: () => { if (!time.D || !time.scrubbable) return; setPlaying(false); time.t = Math.max(0, time.t - stepDt()); impl.update(0); stage.requestRender(); bar(); },
     onScrub: (u) => { if (time.D) { time.t = u * time.D; impl.update(0); stage.requestRender(); bar(); } },
     onSpeed: (v) => { time.speed = v; bar(); writeUrl(); },
   });
 
+  const stepDt = () => time.stepDt || (time.D ? time.D / 200 : time.scale / 30);
   stage.setOnFrame((dt) => {
     if (time.playing) {
       time.t += time.live ? dt * time.scale : dt * time.speed * time.scale;
@@ -165,6 +167,7 @@ export function mountLab(def, root, { url = {}, onUrl = () => {} } = {}) {
       if (e.key === ' ' && !def.timeless && !still) { e.preventDefault(); setPlaying(!time.playing); }
       else if (e.key === 'r' || e.key === 'R') load(state.case, state.example);
       else if (e.key === 'Escape') explain.close();
+      else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !def.timeless && !still && !e.target.closest?.('input,select,textarea')) { e.preventDefault(); el.playbar.querySelector(`[data-a=${e.key === 'ArrowRight' ? 'step' : 'back'}]`).click(); }
       else if (e.key.length === 1 && '1234'.includes(e.key)) stage.preset(['front', 'side', 'top', 'iso'][Number(e.key) - 1]);
     },
     // test hooks (smoke, capture)

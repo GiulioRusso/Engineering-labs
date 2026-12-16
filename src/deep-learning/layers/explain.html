@@ -26,6 +26,7 @@
   <ol class="steps"><li>Place the kernel on a patch; multiply cell by cell; add: one output number.</li><li>Slide by the stride s and repeat.</li><li>Padding p adds a border of zeros; dilation d spaces the taps apart.</li></ol>
   <div class="worked"><h4>Worked example</h4>N = 7, k = 3: no padding, stride 1 → 5×5; padding 1 → 7×7; stride 2 → 3×3; dilation 2 → 3×3.</div>
   <div class="pitfall"><h4>Common mistake</h4>Forgetting that the same 9 weights are used at every position: that is what makes convolution cheap and translation-equivariant.</div>
+  <div class="predict"><h4>Predict first</h4><p>A 3×3 convolution on a 28×28 single-channel image, no padding, stride 1. Output size?</p><ul class="choices"><li>28×28</li><li data-correct>26×26</li><li>25×25</li><li>9×9</li></ul><div class="answer">Output = (N − K)/S + 1 = 26. The same 9 weights (+1 bias) are reused at every position: far fewer parameters than a dense layer, and translation equivariance.</div></div>
   <div class="try"><h4>Try it</h4>Raise the stride to 2: the output map halves. Add padding 1: the size comes back. Switch to the blur kernel and watch the edges soften.</div>
 </section>
 <section data-case="conv" data-example="stride"><h3>Stride 2</h3><p>The window jumps two cells at a time: output 3×3.</p></section>
@@ -36,6 +37,7 @@
   <h3>Pooling: summarise each window</h3>
   <div class="look"><h4>What you are looking at</h4>A 6×6 feature map and the 3×3 result of 2×2 pooling with stride 2; the current window is outlined.</div>
   <p>Pooling has no parameters. It keeps the strongest (max) or the average response in each window, halving the size. It discards exact position: a feature that moves by one pixel often gives the same output.</p>
+  <div class="predict"><h4>Predict first</h4><p>A 2×2 max-pool with stride 2 on a 26×26 feature map gives…</p><ul class="choices"><li>26×26</li><li data-correct>13×13</li><li>24×24</li><li>52×52</li></ul><div class="answer">Each 2×2 block becomes one value: half the size in each direction. It has no weights; it keeps the strongest response and adds a little tolerance to small shifts.</div></div>
   <div class="try"><h4>Try it</h4>Switch from max to average pooling: the strongest response in each window no longer wins; the mean does.</div>
 </section>
 <section data-case="pool" data-example="avg"><h3>Average pooling</h3><p>Smoother, keeps more of the weak responses; max keeps only the peaks.</p></section>

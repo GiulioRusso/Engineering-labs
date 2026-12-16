@@ -21,6 +21,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>fc = 600 Hz, fLO = 450 Hz: IF = 150 Hz, image at −1050 Hz. With fLO = 600 Hz the IF is 0 — a direct-conversion (zero-IF) receiver.</div>
   <div class="pitfall"><h4>Common mistake</h4>Choosing a low-pass narrower than the pulse's own bandwidth: it removes part of the wanted lobe, and the pulse comes out longer and weaker.</div>
+  <div class="predict"><h4>Predict first</h4><p>A real signal mixed with a single real cosine (no Q channel) at the carrier. Tones at +Δf and −Δf from the carrier…</p><ul class="choices"><li>stay distinct</li><li data-correct>fold on top of each other</li><li>disappear</li><li>double in frequency</li></ul><div class="answer">A real baseband signal has a symmetric spectrum, so +Δf and −Δf are indistinguishable. Adding the quadrature channel makes the baseband complex and separates them.</div></div>
   <div class="try"><h4>Try it</h4>Sweep fLO and watch the middle row slide; then narrow the low-pass until it bites into the lobe.</div>
 </section>
 <section data-case="mixing" data-example="zero"><h3>Zero IF</h3><p>fLO = fc: the wanted lobe lands on 0 Hz; I is the envelope and Q is zero.</p></section>

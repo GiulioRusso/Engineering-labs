@@ -25,6 +25,7 @@
   <div class="eq">$$Z_R=R,\quad Z_L=j\omega L,\quad Z_C=\frac{1}{j\omega C}=-\frac{j}{\omega C},\qquad Z=R+j\left(\omega L-\frac1{\omega C}\right),\qquad I=\frac VZ$$</div>
   <div class="worked"><h4>Worked example</h4>R = 10 Ω, L = 10 mH, C = 1 µF at 1 kHz: X_L = 62.8 Ω, X_C = 159 Ω → Z = 10 − j96.3 Ω, |Z| = 96.8 Ω, angle −84°: capacitive.</div>
   <div class="pitfall"><h4>Common mistake</h4>Adding |Z| values: 10 + 62.8 + 159 is not the impedance. X_L and X_C point in opposite directions.</div>
+  <div class="predict"><h4>Predict first</h4><p>You raise the frequency. What happens to the reactance of the capacitor and of the inductor?</p><ul class="choices"><li>Both grow</li><li data-correct>X_C shrinks, X_L grows</li><li>X_C grows, X_L shrinks</li><li>Both shrink</li></ul><div class="answer">X_L = ωL grows with frequency; X_C = 1/(ωC) shrinks. A capacitor is an open circuit at DC and nearly a short at high frequency; the inductor is the opposite.</div></div>
   <div class="try"><h4>Try it</h4>Sweep the frequency from 0.1 to 10 f₀: the impedance arrow swings from the capacitor's side to the inductor's, through R alone at f₀.</div>
 </section>
 <section data-case="impedance" data-example="low"><h3>Low frequency</h3><p>The down arrow (X_C) is long: the capacitor blocks.</p></section>
@@ -36,6 +37,7 @@
   <div class="eq">$$f_0=\frac{1}{2\pi\sqrt{LC}},\qquad Q=\frac1R\sqrt{\frac LC},\qquad \text{bandwidth}=\frac{f_0}{Q},\qquad |V_L|=|V_C|=Q\,V\ \text{at}\ f_0$$</div>
   <div class="worked"><h4>Worked example</h4>10 mH, 1 µF, 10 Ω: f₀ = 1.59 kHz, Q = 10, bandwidth 159 Hz. With 1 V in, 10 V appears across L and across C (in opposite directions).</div>
   <div class="pitfall"><h4>Common mistake</h4>Assuming no part sees more than the supply: at resonance the capacitor must be rated for Q times the source voltage.</div>
+  <div class="predict"><h4>Predict first</h4><p>At series resonance with Q = 10 and 1 V applied, what is the amplitude across the capacitor?</p><ul class="choices"><li>1 V</li><li>0.1 V</li><li data-correct>10 V</li><li>0 V: L and C cancel</li></ul><div class="answer">At resonance X_L and X_C cancel <i>in the sum</i>, so I = V/R; but each one alone carries I·X = Q·V = 10 V, in opposite phase. This is why resonant circuits need components rated above the supply.</div></div>
   <div class="try"><h4>Try it</h4>Lower R and watch the peak at f₀ grow taller and narrower: a higher Q.</div>
 </section>
 <section data-case="resonance" data-example="sharp"><h3>R = 2 Ω</h3><p>Q = 50: a narrow, tall peak — radio tuning.</p></section>
@@ -56,6 +58,7 @@
   <div class="eq">$$P=\tfrac12VI\cos\varphi\ [\text{W}],\qquad Q=\tfrac12VI\sin\varphi\ [\text{var}],\qquad S=\tfrac12VI\ [\text{VA}],\qquad \text{pf}=\cos\varphi$$</div>
   <div class="worked"><h4>Worked example</h4>10 V, 2 A peak, φ = 40°: S = 10 VA, P = 7.66 W, Q = 6.43 var. Power companies charge factories with low power factor because the wires carry S.</div>
   <div class="pitfall"><h4>Common mistake</h4>Multiplying peak values without the ½ (or RMS values with it).</div>
+  <div class="predict"><h4>Predict first</h4><p>A purely inductive load draws 2 A RMS at 230 V RMS. Average power delivered?</p><ul class="choices"><li>460 W</li><li data-correct>0 W</li><li>230 W</li><li>325 W</li></ul><div class="answer">Voltage and current are 90° apart: power flows in for a quarter cycle and back out for the next, average P = VI cos 90° = 0. The 460 VA is all reactive, but the wires still carry the current and heat up.</div></div>
   <div class="try"><h4>Try it</h4>Turn the phase of the current from 0 to 90°: the real power falls to zero while the current stays the same.</div>
 </section>
 <section data-case="power" data-example="reactive"><h3>φ = 90°</h3><p>p(t) is positive half the time and negative half the time: zero average. A pure inductor or capacitor dissipates nothing.</p></section>
@@ -67,6 +70,7 @@
   <div class="eq">$$H_\text{LP}=\frac{1}{1+jf/f_c},\qquad H_\text{HP}=\frac{jf/f_c}{1+jf/f_c},\qquad f_c=\frac1{2\pi RC}$$</div>
   <div class="worked"><h4>Worked example</h4>1 kΩ, 100 nF: f_c = 1.59 kHz. At f_c: −3 dB, −45°. Ten times higher (16 kHz): −20 dB, the output is a tenth.</div>
   <div class="pitfall"><h4>Common mistake</h4>Loading the output: a load resistor in parallel with C changes f_c — buffer it (an op-amp follower).</div>
+  <div class="predict"><h4>Predict first</h4><p>An RC low-pass at its cut-off frequency f_c = 1/(2πRC): what is the gain and the phase?</p><ul class="choices"><li>0 dB, 0°</li><li data-correct>−3 dB, −45°</li><li>−6 dB, −90°</li><li>−20 dB, −90°</li></ul><div class="answer">H = 1/(1 + j·f/f_c). At f = f_c: |H| = 1/√2 (−3 dB, half the power) and the phase is −45°. Far above f_c the gain falls 20 dB per decade and the phase tends to −90°.</div></div>
   <div class="try"><h4>Try it</h4>Sweep the frequency through f_c: the output drops to 70 % there and keeps falling 10× per decade. Tick high-pass to swap the two ends.</div>
 </section>
 <section data-case="filter" data-example="high"><h3>High-pass</h3><p>Swap R and C: the curve mirrors around f_c.</p></section>

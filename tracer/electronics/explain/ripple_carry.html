@@ -1,0 +1,14 @@
+<section>
+  <h3>Ripple-carry adder: the carry has to travel</h3>
+  <div class="look"><h4>What you are looking at</h4>The circuit at this step (wires at logic 1 highlighted, the gate just evaluated marked), the timing diagram with the current instant, the signal values, and a sentence explaining the step. Press play, or step forward and back with the play bar (← →).</div>
+  <p>Chain four full adders, the carry out of each into the next, and you can add 4-bit numbers. The logic is simple; the catch is time. Column i cannot know its sum until the carry from column i − 1 has arrived, which waits for column i − 2, and so on. In the worst case the carry ripples through every stage.</p>
+  <div class="eq">t_add ≈ n · t_carry (worst case) &nbsp;&nbsp;·&nbsp;&nbsp; overflow (unsigned) = C_out of the last stage</div>
+  <ol class="steps"><li>All columns see A and B at once and compute their generate (A·B) and propagate (A ⊕ B).</li><li>Column 0 produces its carry.</li><li>Each next column waits for the carry from its right, then produces S and its own carry.</li><li>The result is valid only after the slowest path, here the whole chain.</li></ol>
+  <div class="worked"><h4>Worked example</h4>7 + 9 = 0111 + 1001: every column has exactly one 1 (propagate) except column 0 (both 1: generate). The carry born in column 0 travels through all four stages: 10000, i.e. 0000 with carry out 1 (16 does not fit in 4 bits).</div>
+  <div class="pitfall"><h4>Common mistake</h4>Thinking a 64-bit ripple adder takes as long as one full adder. It is 64 carry delays in the worst case; carry-look-ahead computes the carries in parallel from G and P, in about log n delays.</div>
+  <div class="predict"><h4>Predict first</h4><p>Which addition takes the longest to settle in a 4-bit ripple adder?</p><ul class="choices"><li>0000 + 0000</li><li>1000 + 1000</li><li data-correct>1111 + 0001</li><li>They all take the same time</li></ul><div class="answer">1111 + 0001 generates a carry in column 0 that every other column propagates: the longest chain. 1000 + 1000 generates only in the top column, so nothing has to travel.</div></div>
+  <div class="try"><h4>Try it</h4>Compare 3 + 2 (no carry) with 7 + 9 and count how many steps each takes before the sum is final.</div>
+</section>
+<section data-case="in0"><p><b>This input:</b> 3 + 2 = 5: no carry is generated, every column settles at once.</p></section>
+<section data-case="in1"><p><b>This input:</b> 7 + 9 = 16: the carry propagates through the whole chain and out the top.</p></section>
+<section data-case="in2"><p><b>This input:</b> 15 + 1: the result needs 5 bits; the 4-bit sum is 0000 and the final carry signals the overflow.</p></section>

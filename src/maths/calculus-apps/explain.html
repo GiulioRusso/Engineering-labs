@@ -40,6 +40,7 @@
   <div class="eq">$$x_{n+1} = x_n - \frac{f(x_n)}{f'(x_n)}$$</div>
   <div class="worked"><h4>Worked example</h4>√2 from x² − 2 = 0, start at 1: 1.5, 1.41667, 1.4142157, 1.41421356237… — 12 correct digits in 4 steps.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Starting where f′ ≈ 0 (the tangent is flat and shoots far away). Assuming it always converges: x³ − 2x + 2 from 0 bounces between 0 and 1 forever.</div>
+  <div class="predict"><h4>Predict first</h4><p>Newton's method on f(x) = x² − 2 from x₀ = 1. The next guess x₁ is…</p><ul class="choices"><li>1.25</li><li data-correct>1.5</li><li>2</li><li>1.414</li></ul><div class="answer">x₁ = x₀ − f(x₀)/f′(x₀) = 1 − (−1)/2 = 1.5. Then 1.4167, 1.414216: the number of correct digits roughly doubles per step (quadratic convergence).</div></div>
   <div class="try"><h4>Try it</h4>Move the starting guess for x² = 2: from almost anywhere the iterates race to √2, doubling their correct digits each step. Then try x³ − 2x + 2 from 0 and watch it cycle.</div>
 </section>
 <section data-case="newton" data-example="far"><h3>A far start</h3><p>From 4 the first steps are big; once close, the error collapses.</p></section>

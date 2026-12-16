@@ -11,6 +11,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>sin 2πx on [−1, 1] after 3000 Adam steps: 2 units, mean squared error 0.25 (no better than a flat line); 8 units, 0.003; 32 units, 0.0005.</div>
   <div class="pitfall"><h4>Common mistake</h4>Reading "universal" as "easy". The theorem says the weights exist; it says nothing about how many units, or whether gradient descent will find them.</div>
+  <div class="predict"><h4>Predict first</h4><p>A network with one hidden layer of N ReLU units approximates a 1D curve. Its output is…</p><ul class="choices"><li>a smooth polynomial</li><li data-correct>a piecewise-linear function with at most N kinks</li><li>a step function</li><li>a sum of sines</li></ul><div class="answer">Each ReLU contributes one hinge at −b/w; their weighted sum is piecewise linear. More units, more kinks, a closer fit: the universal approximation idea in its simplest form.</div></div>
   <div class="try"><h4>Try it</h4>Watch the orange knees during training: they gather where the sine curves most.</div>
 </section>
 <section data-case="relu" data-example="two"><h3>Two units</h3><p>Two corners cannot follow two full waves: the best it finds is nearly flat, error 0.25.</p></section>

@@ -11,6 +11,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>2 → 4 → 1 with tanh: 4 × 3 + 5 = 17 parameters. After 160 epochs: 98.8 % right on the training points, 97.5 % on the unseen test points.</div>
   <div class="pitfall"><h4>Common mistake</h4>Judging a network by its training accuracy alone. A network can memorise the training points; only unseen data shows what it really learned.</div>
+  <div class="predict"><h4>Predict first</h4><p>You remove all hidden layers and train on XOR. The loss…</p><ul class="choices"><li>goes to zero</li><li data-correct>stalls: the boundary stays a straight line</li><li>diverges</li><li>oscillates forever</li></ul><div class="answer">Without a hidden layer the model is logistic regression: one linear boundary, at best 75 % on XOR. Non-linearity between layers is what makes depth useful.</div></div>
   <div class="try"><h4>Try it</h4>Change the seed (the starting weights): the units may learn different lines, yet the final map looks much the same.</div>
 </section>
 <section data-case="xor" data-example="no-hidden"><h3>No hidden layer</h3><p>A single output neuron draws one straight line, and no line splits XOR: it stays at a coin toss, 49 % on the test points.</p></section>

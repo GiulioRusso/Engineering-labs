@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>Fifteen commutes with mean 29.5 min and median 28 min, plus a sixteenth of 30 min: mean 29.6, median 28, standard deviation 6.2, IQR 8.5. Make the sixteenth 150 min: the mean jumps to 37.1 and the standard deviation to 30.7, while the median and IQR stay at 28 and 9.</div>
   <div class="pitfall"><h4>Common mistake</h4>Reporting only the mean for skewed data such as incomes, house prices or waiting times. A few large values make the mean look typical when most people are below it. Give the median, or both.</div>
+  <div class="predict"><h4>Predict first</h4><p>You add one huge outlier to a dataset. What moves most?</p><ul class="choices"><li>The median</li><li data-correct>The mean (and the standard deviation)</li><li>Neither</li><li>The interquartile range</li></ul><div class="answer">The mean uses every value, so one extreme point drags it. The median and the IQR depend only on ranks around the middle and barely move: they are robust.</div></div>
   <div class="try"><h4>Try it</h4>Drag the sixteenth commute from 0 to 150: in the top-right chart the orange mean climbs in a straight line, while the green median moves one step and stops.</div>
 </section>
 <section data-case="summary" data-example="outlier"><h3>One very long commute</h3><p>150 min, five times the others: the mean is pulled 7.5 min up and sits right of almost everyone, while the standard deviation grows fivefold. The box plot flags the value as an outlier (more than 1.5 IQR beyond the box).</p></section>
@@ -48,6 +49,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>40 points drawn with a true correlation of 0.7: the sample gives r = 0.555 and ρ = 0.483. With only 40 points, r can easily be 0.15 away from the true value. The line y = 3.64 + 0.388x explains r² = 31 % of the variance.</div>
   <div class="pitfall"><h4>Common mistake</h4>Reading correlation as causation. Ice-cream sales and drownings are correlated because both rise in summer. A third variable can drive both, and only an experiment (or careful causal reasoning) can tell them apart.</div>
+  <div class="predict"><h4>Predict first</h4><p>Data lie exactly on y = x². For x symmetric around 0, the correlation coefficient r is…</p><ul class="choices"><li>1</li><li data-correct>0</li><li>−1</li><li>0.5</li></ul><div class="answer">r measures <i>linear</i> association. Here the relation is perfect but symmetric, and the linear trend is zero. Always plot the data (Anscombe's quartet).</div></div>
   <div class="try"><h4>Try it</h4>Click through Anscombe I to IV: the r bar and the fitted line never change, but the residuals tell four different stories.</div>
 </section>
 <section data-case="correlation" data-example="a2"><h3>Anscombe II</h3><p>A perfect curve. The line fits poorly, and the residuals form an arch. Spearman's ρ = 0.69 is lower than r because the curve turns down at the end.</p></section>

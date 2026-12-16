@@ -25,6 +25,7 @@
   <div class="eq">$$R_z(\theta) = \begin{pmatrix}\cos\theta & -\sin\theta & 0\\ \sin\theta & \cos\theta & 0 \\ 0&0&1\end{pmatrix}, \qquad R^{-1} = R^{T}$$</div>
   <div class="worked"><h4>Worked example</h4>90°: (1, 0, 0) → (0, 1, 0), (0, 1, 0) → (−1, 0, 0). Two 90° turns: 180°, the matrix diag(−1, −1, 1).</div>
   <div class="pitfall"><h4>Common mistake</h4>Composing rotations in the wrong order: in 3D, AB ≠ BA.</div>
+  <div class="predict"><h4>Predict first</h4><p>What is the determinant of a rotation matrix?</p><ul class="choices"><li>0</li><li data-correct>1</li><li>−1</li><li>cos θ</li></ul><div class="answer">det = cos²θ + sin²θ = 1: a rotation preserves areas and orientation. A reflection has determinant −1 (area preserved, orientation flipped).</div></div>
   <div class="try"><h4>Try it</h4>Start from the 90° example and change one entry a little: the cube no longer just turns, it deforms too. A rotation needs its columns to stay unit length and at right angles, and then its determinant is 1.</div>
 </section>
 <section data-case="rotation" data-example="r90"><h3>A quarter turn</h3><p>\(x\) goes to \(y\), \(y\) to \(-x\). Two of the eigenvalues are complex, \(\pm i\).</p></section>
@@ -35,6 +36,7 @@
   <p>A shear slides layers parallel to each other, by an amount proportional to their height. Volumes stay the same (det = 1) but angles change. Only one direction is left unchanged.</p>
   <div class="eq">$$\begin{pmatrix}1 & s & 0\\0&1&0\\0&0&1\end{pmatrix}: \; (x, y, z) \mapsto (x + sy,\ y,\ z)$$</div>
   <div class="worked"><h4>Worked example</h4>s = 1: the top-front edge moves one unit sideways; the box becomes a parallelepiped with the same volume.</div>
+  <div class="predict"><h4>Predict first</h4><p>A horizontal shear [[1, k], [0, 1]]: which vectors keep their direction?</p><ul class="choices"><li>None</li><li data-correct>Only those along the x-axis</li><li>Those along both axes</li><li>All of them</li></ul><div class="answer">Only (1, 0) is unchanged (eigenvalue 1, repeated). The shear has a single eigen-direction, so it cannot be diagonalised, yet it still preserves area (det = 1).</div></div>
   <div class="try"><h4>Try it</h4>Raise one off-diagonal entry: the cube leans over, but its volume (the determinant) does not change.</div>
 </section>
 <section data-case="shear" data-example="small"><h3>Gentle shear</h3><p>The top of the cube moves 0.4 along \(x\). The \(x\) axis is the only eigenvector.</p></section>
@@ -56,6 +58,7 @@
   <div class="eq">$$P^2 = P, \qquad \det P = 0$$</div>
   <div class="worked"><h4>Worked example</h4>Straight onto the floor: (x, y, z) → (x, y, 0), rank 2. Projecting twice is the same as once.</div>
   <div class="pitfall"><h4>Common mistake</h4>Trying to solve Ax = b when det A = 0: there are either no solutions or infinitely many.</div>
+  <div class="predict"><h4>Predict first</h4><p>A projection onto a line: what is its determinant, and can you undo it?</p><ul class="choices"><li>1, yes</li><li data-correct>0, no: a whole direction is crushed</li><li>−1, yes</li><li>0, yes</li></ul><div class="answer">Every vector perpendicular to the line is sent to zero, so the unit square collapses to a segment of zero area: det = 0, and many inputs share each output, so no inverse exists.</div></div>
   <div class="try"><h4>Try it</h4>Set the third row to zero: everything lands on the floor and the volume collapses to 0, so there is no way back.</div>
 </section>
 <section data-case="projection" data-example="floor"><h3>Straight down</h3><p>Every point drops to \(z = 0\): the shadow at noon.</p></section>

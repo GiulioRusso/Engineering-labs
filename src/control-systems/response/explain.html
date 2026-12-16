@@ -13,6 +13,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>An oven with τ = 10 min set from 20 to 200 °C (K = 180): after 10 min 134 °C, after 40 min 197 °C.</div>
   <div class="pitfall"><h4>Common mistake</h4>Expecting it to "arrive": an exponential never reaches the final value; engineers use the 2 % settling time.</div>
+  <div class="predict"><h4>Predict first</h4><p>A first-order system G = 1/(τs + 1) gets a unit step. At t = τ the output is…</p><ul class="choices"><li>50 %</li><li data-correct>63 %</li><li>95 %</li><li>100 %</li></ul><div class="answer">y = 1 − e^(−t/τ); at t = τ: 1 − e^(−1) ≈ 0.632. At 3τ: 95 %, at 5τ: 99 %.</div></div>
   <div class="try"><h4>Try it</h4>Double τ: the response takes twice as long to reach 63 % and 98 %. Change K: only the final value moves.</div>
 </section>
 <section data-case="first" data-example="fast"><h3>Small τ</h3><p>The pole moves left to \(-3.3\): the response is three times faster. A thermometer with a thin bulb, a small RC circuit.</p></section>
@@ -25,6 +26,7 @@
   <div class="eq">$$G(s) = \frac{\omega_n^2}{s^2 + 2\zeta\omega_n s + \omega_n^2}, \qquad M_p = e^{-\pi\zeta/\sqrt{1-\zeta^2}}, \qquad t_p = \frac{\pi}{\omega_n\sqrt{1 - \zeta^2}}, \qquad t_s \approx \frac{4}{\zeta\omega_n}$$</div>
   <div class="worked"><h4>Worked example</h4>ζ = 0.3, ωn = 2: overshoot 37 %, peak at 1.65 s, settled after about 6.7 s. ζ = 0.7: overshoot 4.6 % — a common design target.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking more damping is always better: ζ = 2 has no overshoot but is much slower than ζ = 0.7.</div>
+  <div class="predict"><h4>Predict first</h4><p>A second-order system with ζ = 0 (no damping) gets a step. Its response…</p><ul class="choices"><li>settles at 1 without overshoot</li><li data-correct>oscillates forever between 0 and 2</li><li>grows without bound</li><li>reaches 1 after one period and stops</li></ul><div class="answer">With ζ = 0 the poles sit on the imaginary axis: y = 1 − cos ω_n t, an undamped oscillation from 0 to 2 around the final value.</div></div>
   <div class="try"><h4>Try it</h4>Sweep ζ from 0 to 2 and follow the poles: they travel round a circle of radius ωn, meet at ζ = 1 and split along the real axis.</div>
 </section>
 <section data-case="second" data-example="z0"><h3>No damping</h3><p>The poles sit on the \(j\omega\) axis: the response oscillates between 0 and \(2K\) forever.</p></section>
@@ -39,6 +41,7 @@
   <div class="eq">$$p = \sigma \pm j\omega \;\Rightarrow\; e^{\sigma t}\cos\omega t, \qquad \text{stable} \iff \text{all } \operatorname{Re} p < 0$$</div>
   <div class="worked"><h4>Worked example</h4>Poles at −0.5 ± 2j plus one at −4: the −4 term is gone after 1 s; the response is essentially the second-order one. Move it to −0.2 and it becomes the slowest part.</div>
   <div class="pitfall"><h4>Common mistake</h4>Judging stability by whether it oscillates: a pole on the right half-plane is unstable even with no oscillation.</div>
+  <div class="predict"><h4>Predict first</h4><p>You move a pair of complex poles farther left, same imaginary part. The step response…</p><ul class="choices"><li>rings faster</li><li data-correct>settles faster with less overshoot</li><li>becomes unstable</li><li>is unchanged</li></ul><div class="answer">The real part σ sets the decay e^(σt); the imaginary part sets the ringing frequency. More negative σ: faster decay, larger damping ratio, less overshoot, same oscillation frequency.</div></div>
   <div class="try"><h4>Try it</h4>Drag the pole pair toward the jω axis: the oscillation lasts longer. Cross into the right half-plane and it grows. Tick a third pole and move it close to the others to see it start to dominate.</div>
 </section>
 <section data-case="poles" data-example="axis"><h3>On the jω axis</h3><p>\(\sigma = 0\): the oscillation neither grows nor decays. Marginally stable: any extra push would accumulate.</p></section>

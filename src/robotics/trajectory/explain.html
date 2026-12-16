@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>0 → 90° in 2 s: the average speed is 45 °/s, so q̇_c must be in (45, 90] °/s. With 60 °/s: t_c = 2 − 90/60 = 0.5 s, q̈_c = 120 °/s²: accelerate 0.5 s, cruise 1 s, brake 0.5 s.</div>
   <div class="pitfall"><h4>Common mistake</h4>Choosing the cruise speed from the motor’s limit without checking the range. Below |Δq|/t_f the formulas still give numbers, but nonsense ones (a negative acceleration time); trapezoidal.m stops with an error.</div>
+  <div class="predict"><h4>Predict first</h4><p>A trapezoidal velocity profile with the maximum velocity set very high. It becomes…</p><ul class="choices"><li>a rectangle</li><li data-correct>a triangle: accelerate, then immediately decelerate</li><li>a constant-velocity line</li><li>a sine</li></ul><div class="answer">If the move is too short to reach v_max with the given acceleration, the cruise phase disappears and the peak speed is √(a·distance).</div></div>
   <div class="try"><h4>Try it</h4>Sweep the cruise speed from 46 to 90 °/s: the flat top of the speed curve shrinks to a point.</div>
 </section>
 <section data-case="trap" data-example="triangle"><h3>A triangle</h3><p>q̇_c = 90 °/s = 2|Δq|/t_f: no cruise at all, accelerate for 1 s and brake for 1 s at 90 °/s². The lowest peak acceleration for this move.</p></section>

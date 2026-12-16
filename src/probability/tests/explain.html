@@ -29,6 +29,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>No effect, 15 per group: 5.0 % of 300 experiments give p &lt; 0.05, as promised. True effect 1.5 (0.75 σ): the theory gives power 0.54, and 58 % of the simulated experiments find the effect.</div>
   <div class="pitfall"><h4>Common mistake</h4>Treating p = 0.04 as strong evidence and p = 0.06 as none. The line at 0.05 is a convention for decisions; the p-value itself varies a lot from one replication to the next.</div>
+  <div class="predict"><h4>Predict first</h4><p>You run 20 independent tests at α = 0.05 where every H₀ is true. Chance of at least one "significant" result?</p><ul class="choices"><li>5 %</li><li data-correct>about 64 %</li><li>100 %</li><li>1 %</li></ul><div class="answer">1 − 0.95²⁰ ≈ 0.64. Corrections (Bonferroni α/m, Holm, FDR) keep the family-wise or false-discovery rate under control.</div></div>
   <div class="try"><h4>Try it</h4>With no effect, raise the number of outcomes from 1 to 20 and watch the red line's left bar grow.</div>
 </section>
 <section data-case="pvalues" data-example="effect"><h3>A real effect</h3><p>True effect 1.5, n = 15: the histogram crowds against 0. 58 % of experiments are significant; the other 42 % miss a real effect.</p></section>

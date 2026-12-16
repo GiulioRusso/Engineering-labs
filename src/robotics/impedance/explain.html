@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>K_P = 400 N/m, wall k = 2000 N/m, desired point 50 mm in: f = 2000 × 400 / 2400 × 0.05 = 16.7 N; the tip sinks 16.7/2000 = 8.3 mm into the wall and stays 41.7 mm short of the desired point.</div>
   <div class="pitfall"><h4>Common mistake</h4>Choosing the damping without the wall. In contact the spring is K_P + k, much stiffer than in free space: ζ = K_D/2√((K_P + k)M_d) falls, and the contact can ring. The project’s committed gains (M_d = 100, K_D = 100, K_P = 1) err the other way: ζ = 5 in free space and a time constant K_D/K_P = 100 s, too slow to settle in a 30 s run.</div>
+  <div class="predict"><h4>Predict first</h4><p>You lower the stiffness K of an impedance controller in contact with a wall. The contact force…</p><ul class="choices"><li>rises</li><li data-correct>falls (the robot behaves like a softer spring)</li><li>is unchanged</li><li>becomes zero</li></ul><div class="answer">With the setpoint Δ inside the wall, the force tends to k K Δ/(K + k): with a stiff wall (k ≫ K) it is ≈ K Δ, so softer impedance gives a gentler contact.</div></div>
   <div class="try"><h4>Try it</h4>Sweep K_P from 10 to 10 000 N/m: the force rises from almost nothing to almost kΔ = 100 N.</div>
 </section>
 <section data-case="impedance" data-example="compliant"><h3>Compliant</h3><p>K_P = 100 N/m: the robot is the soft spring. 4.8 N and only 2.4 mm into the wall: a gentle touch, whatever the wall is made of.</p></section>

@@ -39,6 +39,7 @@
   <p>Think of the samples as snapshots of a rotating arrow. If between two snapshots the arrow turns by more than half a turn, you cannot tell whether it went forward a lot or backward a little. The eye (and the maths) picks the smaller movement: that is the alias.</p>
   <div class="worked"><h4>Worked example</h4>fs = 10 Hz: 7 Hz → 3 Hz, 13 Hz → 3 Hz, 17 Hz → 3 Hz, 9.6 Hz → 0.4 Hz. All tones at k·10 ± 3 Hz produce the same samples.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking aliasing only happens far above Nyquist. Anything above fs/2 folds, even 5.1 Hz at fs = 10 Hz (it becomes 4.9 Hz).</div>
+  <div class="predict"><h4>Predict first</h4><p>A 7 kHz tone is sampled at 10 kHz. The samples look like a tone at…</p><ul class="choices"><li>7 kHz</li><li data-correct>3 kHz</li><li>17 kHz</li><li>10 kHz</li></ul><div class="answer">Above f_s/2 = 5 kHz the tone folds: |7 − 10| = 3 kHz. The samples of the two tones are identical, so after sampling nothing can tell them apart; filtering must happen before.</div></div>
   <div class="try"><h4>Try it</h4>Slide the tone from 0 to 25 Hz and follow the dot on the roof: the apparent frequency never exceeds fs/2.</div>
 </section>
 <section data-case="alias" data-example="pair"><h3>7 Hz at 10 Hz</h3><p>The orange 3 Hz curve and the grey 7 Hz curve intersect exactly at every sample.</p></section>
@@ -51,6 +52,7 @@
   <div class="eq">$$f_\text{pattern} = 6\,f_\text{wheel}, \qquad \hat f = f_\text{pattern} - n\,f_\text{frame}$$</div>
   <div class="worked"><h4>Worked example</h4>24 frames/s, wheel at 3 rev/s: per frame it turns 1/8 rev = 45°, while the spokes are 60° apart. Each spoke lands 15° <i>behind</i> where the next one was: the wheel seems to turn backwards at 15° per frame = 1 rev/s. At 4 rev/s it turns exactly 60° per frame — one spoke spacing — and looks frozen.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking the wheel needs to spin faster than the frame rate to alias. Identical spokes multiply the pattern frequency: aliasing starts at 2 rev/s here, not 12.</div>
+  <div class="predict"><h4>Predict first</h4><p>A wheel turns 23 times a second, filmed at 24 frames per second. It appears to…</p><ul class="choices"><li>turn forward at 23 rev/s</li><li data-correct>turn slowly backwards (−1 rev/s)</li><li>stand still</li><li>turn at 47 rev/s</li></ul><div class="answer">Between frames it turns 23/24 of a revolution, which looks like −1/24 of a revolution: an apparent −1 rev/s. The same aliasing as with a tone above f_s/2.</div></div>
   <div class="try"><h4>Try it</h4>Watch the orange marker: it aliases only at higher speeds than the spokes, because it does not repeat six times per turn.</div>
 </section>
 <section data-case="wheel" data-example="still"><h3>Frozen</h3><p>4 rev/s at 24 frames/s: exactly one spoke spacing per frame. Every frame looks identical, so the spokes stand still — only the orange marker shows the truth.</p></section>

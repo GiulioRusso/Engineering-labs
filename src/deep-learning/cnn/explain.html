@@ -10,6 +10,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>Vertical-edge kernel (Sobel) on the 7: the output ranges from −3.3 to +3.4: positive where ink begins going left to right (the left edge of the stroke), negative where it ends. A flat region gives exactly 0.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking the kernel looks for a whole digit. It sees only 3 × 3 pixels: it finds local features; later layers combine them.</div>
+  <div class="predict"><h4>Predict first</h4><p>A 3×3 kernel [[−1,0,1],[−2,0,2],[−1,0,1]] responds most to…</p><ul class="choices"><li>flat regions</li><li data-correct>vertical edges (left-to-right brightness change)</li><li>horizontal edges</li><li>isolated dots</li></ul><div class="answer">This is the Sobel x-kernel: it subtracts the left column from the right one, so it lights up where brightness changes horizontally, i.e. along vertical edges. On a flat patch the sum is 0.</div></div>
   <div class="try"><h4>Try it</h4>Switch between vertical and horizontal edges on a 7: the diagonal stroke shows in both, the top bar only in one.</div>
 </section>
 <section data-case="kernels" data-example="horizontal"><h3>Horizontal edges</h3><p>The same kernel turned 90°: now the top bar of the 7 lights up, gold under it and blue over it.</p></section>
