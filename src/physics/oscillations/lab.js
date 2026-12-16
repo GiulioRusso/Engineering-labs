@@ -55,8 +55,8 @@ export default {
     ] },
   ],
   display: [{ title: 'Show', items: [{ id: 'vectors', label: 'Force and velocity', type: 'check', color: '--c-F' }] }],
-  plots: [{ id: 'pos', title: 'Position', xLabel: 't', xUnit: 's', yUnit: '' }, { id: 'second', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'T', label: 'period (measured)' }, { id: 'Tf', label: '  formula' }, { id: 'q', label: 'position' }, { id: 'E', label: 'energy' }, 'sep', { id: 'chk', label: '' }],
+  plots: [{ id: 'pos', title: 'Position (left axis) and velocity (right axis)', xLabel: 't', xUnit: 's', yUnit: '', y2Unit: '' }, { id: 'second', title: '', xLabel: '', xUnit: '', yUnit: '' }],
+  hud: [{ id: 'T', label: 'period (measured)' }, { id: 'Tf', label: '  formula' }, { id: 'q', label: 'position' }, { id: 'v', label: 'velocity' }, { id: 'a', label: 'acceleration' }, { id: 'E', label: 'energy' }, 'sep', { id: 'chk', label: '' }],
 
   setup(ctx) {
     const { scene, state, time, hud, plots, stage } = ctx;
@@ -108,18 +108,20 @@ export default {
         hud.set('T', Number.isFinite(Tm) ? si(Tm, 's', 4) : '—');
         hud.set('Tf', state.F0 ? `drive ${si(2 * Math.PI / state.wd, 's', 4)}` : p ? `T = ${si(Tf, 's', 4)} (small angle ${si(2 * Math.PI * Math.sqrt(state.L / G), 's', 4)})` : `2π√(m/k) = ${si(Tf, 's', 4)}`);
         hud.set('q', p ? `${(q * f).toFixed(1)}°` : si(q, 'm'));
+        // a quarter period apart: v is largest where x = 0, a (and the restoring force) where |x| is largest
+        hud.set('v', p ? `${(v * f).toFixed(1)}°/s` : si(v, 'm/s')); hud.set('a', p ? `${(acc * f).toFixed(1)}°/s²` : `${si(acc, 'm/s²')}  (net F = m·a = ${si(state.m * acc, 'N')})`);
         hud.set('E', `${si(E.K + E.U, 'J')}  (K ${si(E.K, 'J')}, U ${si(E.U, 'J')})`);
         const E0 = energy(state, R.q[0], R.v[0]), lossless = !state.gamma && !state.F0;
         const fm = state.F0 / (p ? state.m * state.L : state.m), A = steadyAmplitude(omega0(state), state.gamma, fm, state.wd);
         hud.set('chk', lossless ? `energy kept: ${((E.K + E.U) / (E0.K + E0.U)).toFixed(7)} ✓` : state.F0 ? `steady amplitude ${p ? `${(A * f).toFixed(1)}° (linear)` : si(A, 'm')}, lags the drive by ${(phaseLag(omega0(state), state.gamma, state.wd) * 180 / Math.PI).toFixed(0)}°` : `envelope e^(−γt) = ${Math.exp(-state.gamma * time.t).toFixed(3)}`, lossless ? 'good' : '');
 
-        const T = [], Q = [], Ev = [], Up = [], Lo = [], Ks = [], Us = [];
+        const T = [], Q = [], V = [], Ev = [], Up = [], Lo = [], Ks = [], Us = [];
         for (let j = 0; j < R.t.length; j += 20) {
-          T.push(R.t[j]); Q.push(R.q[j] * f);
+          T.push(R.t[j]); Q.push(R.q[j] * f); V.push(R.v[j] * f);
           const e = energy(state, R.q[j], R.v[j]); Ks.push(e.K); Us.push(e.U); Ev.push(e.K + e.U);
           if (state.gamma && !state.F0 && state.gamma < omega0(state)) { const a = (p ? state.th0 : state.x0) * f * Math.exp(-state.gamma * R.t[j]); Up.push(a); Lo.push(-a); }
         }
-        const series = [{ x: T, y: Q, color: '--c-B', label: p ? 'θ(t) [°]' : 'x(t) [m]' }];
+        const series = [{ x: T, y: Q, color: '--c-B', label: p ? 'θ(t) [°]' : 'x(t) [m]' }, { x: T, y: V, color: '--c-v', axis: 1, dash: [5, 3], label: p ? 'ω(t) [°/s]' : 'v(t) [m/s]' }];
         if (Up.length) series.push({ x: T, y: Up, color: '--c-ref', dash: [4, 3], label: 'e^(−γt)' }, { x: T, y: Lo, color: '--c-ref', dash: [4, 3] });
         plots.pos.draw({ xlim: [0, D], cursor: time.t, series });
         if (state.F0) {
