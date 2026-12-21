@@ -92,7 +92,7 @@ export default {
         if (F.asymptoteX != null) asym.segments([F.asymptoteX, Y[0], 0.001, F.asymptoteX, Y[1], 0.001]);
         const pts = [];
         if (state.points) {
-          for (const r of F.roots) if (r > X[0] && r < X[1]) pts.push({ p: [r, 0, 0.01], text: `x = ${fmt(r)}` });
+          for (const r of F.roots) if (r > X[0] && r < X[1] && !(F.vertex && Math.hypot(F.vertex[0] - r, F.vertex[1]) < 0.6)) pts.push({ p: [r, 0, 0.01], text: `x = ${fmt(r)}` });
           if (Number.isFinite(F.yInt) && fam !== 'quadratic') pts.push({ p: [0, F.yInt, 0.01], text: `(0, ${fmt(F.yInt)})` });
           if (F.vertex) pts.push({ p: [...F.vertex, 0.01], text: `vertex (${fmt(F.vertex[0])}, ${fmt(F.vertex[1])})` });
         }

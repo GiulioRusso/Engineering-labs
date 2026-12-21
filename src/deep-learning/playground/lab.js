@@ -93,7 +93,7 @@ export default {
         for (const k of Object.keys(EDGE)) EDGE[k].segments(segs[k]);
         Lay[0].col.forEach(([x, y], i) => { lab[i].element.textContent = `x${'₁₂'[i]}`; lab[i].position.set(x - 0.05, y, 0.02); lab[i].visible = true; });
         lab[2].element.textContent = 'output'; lab[2].position.set(Lay.at(-1).col[0][0], Lay.at(-1).col[0][1] + Lay.at(-1).cell / 2 + 0.15, 0.02); lab[2].visible = true;
-        lab[3].element.textContent = 'weights: blue +, red −, thicker = stronger · squares: what each unit responds to'; lab[3].position.set(TR[0] + TR[2] / 2, TR[1] + TR[3] + 0.15, 0.02); lab[3].visible = true;
+        lab[3].element.textContent = 'weights: blue +, red −; squares: what each unit responds to'; lab[3].position.set(TR[0] + TR[2] / 2, TR[1] + TR[3] + 0.15, 0.02); lab[3].visible = true;
         // curves
         const eps = hist.map((_, i) => i), lmax = Math.max(0.8, ...hist.map((h) => Math.max(h.tr.loss, h.te.loss)));
         br.range([0, D * EPS], [0, Math.min(1.5, lmax * 1.05)]); br.titles('', 'loss: training (solid), test (dashed)');

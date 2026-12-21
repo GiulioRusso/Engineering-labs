@@ -77,5 +77,5 @@ export function createHandles(stage, hintEl) {
   el.addEventListener('pointercancel', end);
   el.addEventListener('pointerleave', (e) => { if (!drag) showHint(e, ''); });
 
-  return { add(it) { items.push(it); return it; }, get dragging() { return drag?.it || null; } };
+  return { add(it) { items.push(it); return it; }, get dragging() { return drag?.it || null; }, get busy() { return !!(drag || hover); } };
 }

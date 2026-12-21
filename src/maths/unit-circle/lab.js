@@ -11,7 +11,7 @@ const target = [XMAX / 2 - 0.4, 0, 0];
 export default {
   id: 'unit-circle', title: 'The unit circle', size: 2.4,
   cameras: {
-    front: { pos: [target[0], -7, 0.3], target }, side: { pos: [-6, 0, 0.2], target: [0, 0, 0] },
+    front: { pos: [target[0], -7, 0.3], target }, side: { pos: [6, 0, 0.2], target: [0, 0, 0] },
     top: { pos: [target[0], -0.01, 7], target }, iso: { pos: [target[0] + 3.8, -5.5, 3.4], target },
   },
   defaults: { theta: 0.8, omega: 1, units: 'deg', helix: false, shadows: false, tangent: false, triangle: true },

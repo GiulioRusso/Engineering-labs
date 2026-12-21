@@ -83,8 +83,8 @@ export default {
         if (c === 'carrier') {
           const A = modulate('am', { ...p, mu: 0.6 }, FS, N);
           SCH.carrier.update({ tiles: { m: thin(A.m.slice(0, n)), s: [{ y: A.s.slice(0, n), color: '--c-v' }], c: [{ y: t.slice(0, 200).map((v) => Math.cos(2 * Math.PI * state.fc * v)), color: '--c-ref' }] } });
-          rows[0].range([0, state.span], [-1.3, 1.3]); rows[0].titles('t (s)', `message m(t), ${state.fm} Hz — baseband`); rows[0].line('m', t, A.m.slice(0, n), { color: '--c-B' });
-          rows[1].range([0, state.span], [-1.3, 1.3]); rows[1].titles('t (s)', `carrier cos 2π·${state.fc}·t — ${fmt(state.fc / state.fm)}× faster`); rows[1].line('c', t, t.map((v) => Math.cos(2 * Math.PI * state.fc * v)), { color: '--c-I', width: 1.2 });
+          rows[0].range([0, state.span], [-1.3, 1.3]); rows[0].titles('', `message m(t), ${state.fm} Hz — baseband`); rows[0].line('m', t, A.m.slice(0, n), { color: '--c-B' });
+          rows[1].range([0, state.span], [-1.3, 1.3]); rows[1].titles('', `carrier cos 2π·${state.fc}·t — ${fmt(state.fc / state.fm)}× faster`); rows[1].line('c', t, t.map((v) => Math.cos(2 * Math.PI * state.fc * v)), { color: '--c-I', width: 1.2 });
           rows[2].range([0, state.span], [-1.8, 1.8]); rows[2].titles('t (s)', 'message carried in the carrier’s amplitude: the envelope is m(t)'); rows[2].line('s', t, A.s.slice(0, n), { color: '--c-v', width: 1.2 }); rows[2].line('e', t, t.map((v, i) => 1 + 0.6 * A.m[i]), { color: '--c-B', dashed: true, width: 1.4 });
           hud.set('a', 'an antenna works when it is about λ/4 long'); hud.set('b', 'a 1 kHz voice signal: λ/4 = 75 km of antenna ✗', 'bad'); hud.set('c', 'the same voice on a 100 MHz carrier: λ/4 = 0.75 m ✓ — and each station gets its own fc', 'good');
           plots.aux.draw({ xlim: [1, 1e3], series: [{ x: Array.from({ length: 100 }, (_, i) => 10 ** (i * 0.03)), y: Array.from({ length: 100 }, (_, i) => 3e8 / (4 * 1e6 * 10 ** (i * 0.03))), color: '--c-I', label: 'λ/4 (m) vs frequency (MHz)' }] });

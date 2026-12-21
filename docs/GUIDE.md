@@ -165,6 +165,15 @@ The statistics labs share `src/probability/core/model.js` (log-gamma, incomplete
 χ², F and beta distributions with quantiles, ranks, correlation, least squares) and `core/draw.js` (histogram
 bars, box plots).
 
+Charts and framing, shared by every lab:
+- `src/lib/viz/chart.js`: `line`, `area` (shaded region), `rect` (bars, boxes), `image`, markers; everything is
+  clipped to the chart. An x title such as `'kinetic · potential · total'` names the bars under it. Colour words in
+  a caption or HUD note (`(blue)`, `(orange)`) take the colour of the curve they name. Hovering a chart reads its
+  curves (`hover.js`); no code is needed in the lab.
+- `src/lib/ui/stage.js` frames whatever the scene contains and only ever widens the view while a case runs. Set
+  `object.userData.noFit = true` on anything that should not count (backgrounds, very long lines).
+- `src/lib/viz/points.js` gives round particles; `src/lib/viz/clip.js` clips a polyline to a rectangle.
+
 Block diagrams come in two forms. In the scene, `src/lib/viz/blocks.js` draws physical blocks (antenna,
 filter, amplifier, mixer, oscillator, ADC/DAC, circulator, memory…) with signal tiles on the wires; the
 electronic-warfare `systems` and `receiver` labs use it. In the dock, `ctx.schema({ items, wires, tiles })`

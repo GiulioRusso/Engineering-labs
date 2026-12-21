@@ -6,7 +6,7 @@ import { si } from '../../lib/ui/format.js';
 import { onOrbit, meanAnomaly, sectorAreas, periodYears, PLANETS, cannon, RE, MU } from './model.js';
 
 const fmt = (v, d = 3) => (Number.isFinite(v) ? (Math.abs(v) < 1e-9 ? '0' : String(Number(v.toPrecision(d)))) : '—');
-const SQ = [-4.6, -2.35, 4.6, 4.6], TR = [1.0, 0.55, 3.5, 1.9], BR = [1.0, -2.35, 3.5, 1.9], D = 10, G = 140, KMS = 4.7405; // 1 AU/yr in km/s
+const SQ = [-4.6, -2.35, 4.6, 4.6], TR = [1.0, 0.55, 3.5, 1.9], BR = [1.0, -2.35, 3.5, 1.9], D = 10, G = 280, KMS = 4.7405; // 1 AU/yr in km/s
 const lin = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
 const circ = (cx, cy, r, n = 120) => lin(0, 2 * Math.PI, n).map((t) => [cx + r * Math.cos(t), cy + r * Math.sin(t)]);
 
@@ -80,7 +80,7 @@ export default {
         cache = { k, v, A: sectorAreas(a, e, N, 800) };
       }
       sq.range([-X, X], [-X, X]); sq.titles('x (AU)', 'y (AU)');
-      sq.image('s', cache.v, G, G, { rgb: (q, o) => { const s = cache.v[q]; if (s < 0) { o[0] = 0.07; o[1] = 0.08; o[2] = 0.11; } else if (s) { o[0] = 0.85; o[1] = 0.55; o[2] = 0.2; } else { o[0] = 0.25; o[1] = 0.4; o[2] = 0.75; } } });
+      sq.image('s', cache.v, G, G, { alpha: true, rgb: (q, o) => { const s = cache.v[q]; o[3] = s < 0 ? 0 : 1; if (s) { o[0] = 0.85; o[1] = 0.55; o[2] = 0.2; } else { o[0] = 0.25; o[1] = 0.4; o[2] = 0.75; } } });
       const T = time.t / D, p = onOrbit(a, e, 2 * Math.PI * T);
       sq.dots('sun', [0], [0], { color: '--c-F', size: 16 }); sq.dots('f2', [-2 * a * e], [0], { color: '--ink-dim', size: 6 }); sq.dots('pl', [p.x], [p.y], { color: '--accent', size: 11 });
       ray.set([sq.mx(0), sq.my(0), 0.02, sq.mx(p.x), sq.my(p.y), 0.02]); ray.object.visible = true;
@@ -124,8 +124,8 @@ export default {
       if (cache.k !== k) cache = { k, F: fly(r0, state.v) };
       const { c, P, tEnd } = cache.F, X = 4 * RE / 1e6, s = 1e-6;
       sq.range([-X, X], [-X, X]); sq.titles('x (1000 km)', 'y (1000 km)');
-      const v = new Float64Array(G * G); for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const x = -X + 2 * X * (i + 0.5) / G, y = -X + 2 * X * (j + 0.5) / G; v[j * G + i] = Math.hypot(x, y) < RE * s ? 1 : 0; }
-      sq.image('earth', v, G, G, { rgb: (q, o) => { if (v[q]) { o[0] = 0.15; o[1] = 0.35; o[2] = 0.6; } else { o[0] = 0.06; o[1] = 0.07; o[2] = 0.1; } } });
+      const ex = Array.from({ length: 121 }, (_, i) => -RE * s * Math.cos(Math.PI * i / 120)), ey = ex.map((x) => Math.sqrt(Math.max(0, (RE * s) ** 2 - x * x)));
+      sq.area('earth', ex, ey, { color: '--c-B', opacity: 0.5, base: ey.map((y) => -y) });
       sq.line('mtn', [RE * s, r0 * s], [0, 0], { color: '--ink', width: 3 });
       const path = c.path.filter(([x, y]) => Math.abs(x * s) < X && Math.abs(y * s) < X);
       sq.line('conic', path.map((p) => p[0] * s), path.map((p) => p[1] * s), { color: '--ink-dim', width: 1.2, dashed: true });

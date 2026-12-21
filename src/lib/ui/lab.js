@@ -54,7 +54,7 @@ export function mountLab(def, root, { url = {}, onUrl = () => {} } = {}) {
   q('.dock-grip').addEventListener('dblclick', () => { const big = q('.dock').getBoundingClientRect().height < maxH() * 0.6, h = big ? Math.round(maxH() * 0.65) : 176; setH(h); store.set('labs-dock-h', String(h)); });
 
   const stage = createStage(el.stage, { size: def.size ?? 0.5, presets: def.cameras || PRESETS(def.size ?? 0.5) });
-  const handles = createHandles(stage, el.hint);
+  const handles = createHandles(stage, el.hint); stage.hold = () => handles.busy;
   const state = { case: def.cases[0].id, example: '', ...structuredClone(def.defaults) };
   const caseOf = (id) => def.cases.find((c) => c.id === id) || def.cases[0];
   const exOf = (c, id) => c.examples?.find((e) => e.id === id) || null;
@@ -65,6 +65,22 @@ export function mountLab(def, root, { url = {}, onUrl = () => {} } = {}) {
   const hud = createHud(el.hud, def.hud || []);
   if (!def.hud?.length) el.hud.hidden = true;
   const legend = createLegend(el.legend);
+  // Readouts: a strip across the top of flat views and wherever they are sentences, a small box over 3D
+  // scenes. The scene is centred in the room left by the strip and the play bar. Within a case the strip
+  // only grows, so the view does not jump as numbers change length.
+  let stripH = 0;
+  function layout() {
+    const strip = !el.hud.hidden && (stage.flat || hud.notes);
+    el.hud.classList.toggle('strip', strip);
+    stripH = strip ? Math.max(stripH, el.hud.offsetHeight) : 0;
+    el.hud.style.minHeight = strip ? `${stripH}px` : '';
+    stage.setInsets(Math.min(stripH, 0.35 * el.stage.clientHeight), el.playbar.hidden ? 0 : 58);
+  }
+  // notes that are all short share lines
+  const relayout = () => { stripH = 0; el.hud.style.minHeight = ''; el.hud.classList.toggle('compact', [...el.hud.querySelectorAll('.note')].every((n) => n.textContent.length < 44)); layout(); };
+  stage.onPreset = layout;
+  new ResizeObserver(() => layout()).observe(el.hud);
+  let vw = 0; new ResizeObserver(() => { if (el.stage.clientWidth !== vw) { vw = el.stage.clientWidth; relayout(); } }).observe(el.stage);
   let impl = null, frames = 0, panel = null, playbar = null;
 
   const ctx = {
@@ -84,7 +100,7 @@ export function mountLab(def, root, { url = {}, onUrl = () => {} } = {}) {
   let still = false, amb = false;
   function setStill(on, ambient) {
     if (def.timeless || (on === still && ambient === amb)) return; still = on; amb = ambient;
-    el.playbar.hidden = on; time.t = 0; setPlaying((ambient || !on) && !stage.reducedMotion);
+    el.playbar.hidden = on; layout(); time.t = 0; setPlaying((ambient || !on) && !stage.reducedMotion);
   }
 
   function setPlaying(on) { time.playing = on; stage.setAnimating(on); bar(); }
@@ -98,8 +114,7 @@ export function mountLab(def, root, { url = {}, onUrl = () => {} } = {}) {
     time.t = 0; time.live = false; time.speed = extra.speed ?? e?.speed ?? c.speed ?? def.speed ?? 1; delete state.speed;
     impl.changed?.('*');
     panel.sync(); explain?.show(c.id, e?.id);
-    stage.preset(camOf());
-    impl.update(0); stage.requestRender(); bar(); writeUrl();
+    impl.update(0); relayout(); stage.preset(camOf()); stage.requestRender(); bar(); writeUrl();
   }
   const camOf = () => { const c = caseOf(state.case); return def.camOf?.(state) || exOf(c, state.example)?.cam || c.cam || def.cam || 'iso'; };
 
@@ -154,7 +169,7 @@ export function mountLab(def, root, { url = {}, onUrl = () => {} } = {}) {
   if (def.ortho) stage.toggleOrtho();
   if (def.plain) { stage.grid.visible = false; stage.axes.visible = false; }
   // timeless labs (a graph you shape by hand) have no clock: no play bar, render on demand only
-  if (def.timeless) { el.playbar.hidden = true; time.playing = false; }
+  if (def.timeless) { el.playbar.hidden = true; time.playing = false; layout(); }
   setPlaying(time.playing);
 
   return {

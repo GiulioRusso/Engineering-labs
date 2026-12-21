@@ -1,12 +1,13 @@
 // Particles that flow along precomputed field lines with speed ∝ |B| (capped near singularities).
 // Positions live in one BufferAttribute updated in place each frame.
 import * as THREE from 'three';
+import { roundPoints } from './points.js';
 
 export function createParticles(stage, { count = 1500, size = 3.2 } = {}) {
   const pos = new Float32Array(count * 3);
   const geom = new THREE.BufferGeometry();
   geom.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
-  const mat = new THREE.PointsMaterial({ size, sizeAttenuation: false, transparent: true, opacity: 0.9, depthWrite: false });
+  const mat = roundPoints({ size: size + 1, opacity: 0.9, depthWrite: false });
   const obj = new THREE.Points(geom, mat);
   obj.frustumCulled = false;
   stage.scene.add(obj);

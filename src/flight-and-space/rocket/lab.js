@@ -6,12 +6,7 @@ import { deltaV, burn, staging, ascent, ROCKET, G0 } from './model.js';
 const fmt = (v, d = 3) => (Number.isFinite(v) ? (Math.abs(v) < 1e-9 ? '0' : String(Number(v.toPrecision(d)))) : '—');
 const SQ = [-4.6, -2.35, 4.6, 4.6], TR = [1.0, 0.55, 3.5, 1.9], BR = [1.0, -2.35, 3.5, 1.9], D = 10, TB = 120;
 const lin = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
-// a filled rectangle: a tight zig-zag of thin lines (chart lines have round caps, so thick ones blur stacks)
-function box(ch, key, x, w, y0, y1, color) {
-  const n = Math.max(2, Math.ceil(Math.abs(ch.my(y1) - ch.my(y0)) / 0.025)), xs = [], ys = [];
-  for (let i = 0; i <= n; i++) { const y = y0 + (y1 - y0) * i / n; xs.push(...(i % 2 ? [x + w / 2, x - w / 2] : [x - w / 2, x + w / 2])); ys.push(y, y); }
-  ch.line(key, xs, ys, { color, width: 1.6, max: 4000 });
-}
+const box = (ch, key, x, w, y0, y1, color) => ch.rect(key, x - w / 2, x + w / 2, y0, y1, color);
 
 export default {
   id: 'rocket', title: 'Rockets', size: 4.4, ortho: true, plain: true, cam: 'top', duration: D, loop: false,

@@ -1,5 +1,6 @@
 // Sequences and series: a staircase of partial sums climbing (or not) towards its limit, with an ε band.
 import * as THREE from 'three';
+import { roundPoints } from '../../lib/viz/points.js';
 import { createCurve } from '../../lib/viz/curve.js';
 import { niceStep } from '../../lib/viz/graph2d.js';
 import { sequence, settleIndex } from './model.js';
@@ -57,7 +58,7 @@ export default {
     const path = createCurve(stage, { max: 900, width: 1.2, color: '--c-ref' });
     const bandFill = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.1, depthWrite: false }));
     scene.add(bandFill);
-    const dots = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 7, sizeAttenuation: false }));
+    const dots = new THREE.Points(new THREE.BufferGeometry(), roundPoints({ size: 8 }));
     dots.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(400 * 3), 3)); dots.frustumCulled = false; scene.add(dots);
     const now = new THREE.Mesh(new THREE.SphereGeometry(0.09, 20, 14), new THREE.MeshBasicMaterial()); scene.add(now);
     const tl = []; for (let i = 0; i < 16; i++) { const l = ctx.label('', 'tick'); scene.add(l); tl.push(l); }

@@ -62,14 +62,14 @@ export default {
       top.range([lo, hi], [0, peak * 1.25]); top.titles('score', `density: ${state.two ? 'two exams in their own units; shaded = share of the class below you' : 'the class in score units; shaded = share of the class below you'}`);
       ex.forEach((e, k) => {
         const ys = xs.map((v) => normPdf(v, e.mu, e.sg)), sx = lin(lo, Math.min(e.x, hi), 140).filter((v) => v <= e.x);
-        top.stems(`s${k}`, sx, sx.map((v) => normPdf(v, e.mu, e.sg)), { color: e.c, width: 1.2 }); top.line(`p${k}`, xs, ys, { color: e.c, width: 2.4 });
+        top.area(`s${k}`, sx, sx.map((v) => normPdf(v, e.mu, e.sg)), { color: e.c }); top.line(`p${k}`, xs, ys, { color: e.c, width: 2.4 });
         top.line(`x${k}`, [e.x, e.x], [0, peak * 1.12], { color: e.c, width: 2.6 }); put(`${e.n}: x = ${fmt(e.x)}`, top.mx(e.x), top.my(peak * 1.18));
         for (const s of [-2, -1, 1, 2]) top.line(`g${k}${s}`, [e.mu + s * e.sg, e.mu + s * e.sg], [0, normPdf(e.mu + s * e.sg, e.mu, e.sg)], { color: '--ink-dim', width: 1.2, dashed: true });
       });
       // the standard bell with the classic bands
-      const z = lin(-4, 4, 401), band = (a, b) => z.filter((v, i) => i % 2 === 0 && Math.abs(v) >= a && Math.abs(v) <= b);
+      const z = lin(-4, 4, 401), band = (a, b) => z.map((v) => (Math.abs(v) >= a - 1e-9 && Math.abs(v) <= b + 1e-9 ? normPdf(v) : NaN));
       bot.range([-4, 4], [0, 0.5]); bot.titles('z = (x − μ) / σ', 'density: every normal becomes this one after subtracting μ and dividing by σ');
-      [[0, 1, '--c-v'], [1, 2, '--c-B'], [2, 3, '--c-ref']].forEach(([a, b, c], i) => { const s = band(a, b); bot.stems(`b${i}`, s, s.map((v) => normPdf(v)), { color: c, width: 1.6 }); });
+      [[0, 1, '--c-v'], [1, 2, '--c-B'], [2, 3, '--c-ref']].forEach(([a, b, c], i) => { bot.area(`b${i}`, z, band(a, b), { color: c, opacity: 0.5 }); });
       bot.line('p', z, z.map((v) => normPdf(v)), { color: '--ink', width: 2 });
       const half = (a, b) => pct(normCdf(b) - normCdf(a)); put(half(0, 1), bot.mx(-0.5), bot.my(0.17)); put(half(0, 1), bot.mx(0.5), bot.my(0.17));
       put(half(1, 2), bot.mx(-1.5), bot.my(0.06)); put(half(1, 2), bot.mx(1.5), bot.my(0.06)); put(half(2, 3), bot.mx(-2.5), bot.my(0.035)); put(half(2, 3), bot.mx(2.5), bot.my(0.035));

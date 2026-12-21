@@ -56,7 +56,7 @@ export default {
     { id: 'ghost', label: 'Original cube', type: 'check', color: '--c-ref' },
     { id: 'eigen', label: 'Eigenvectors', type: 'check', color: '--c-E' },
   ] }],
-  hud: [{ id: 'm1', label: 'A =' }, { id: 'm2', label: '' }, { id: 'm3', label: '' }, 'sep', { id: 'det', label: 'det A' }, { id: 'ev', label: 'eigenvalues' }],
+  hud: [{ id: 'm1', label: 'A =' }, { id: 'm2', label: '   ' }, { id: 'm3', label: '   ' }, 'sep', { id: 'det', label: 'det A' }, { id: 'ev', label: 'eigenvalues' }],
 
   setup(ctx) {
     const { scene, state, time, hud, stage, label } = ctx;

@@ -104,7 +104,7 @@ export default {
       sq.dots('p', P.x, P.y, { color: '--c-B', size: P.x.length > 150 ? 4 : 8 }); sq.line('fit', [0, 20], [F.a, F.a + 20 * F.b], { color: '--c-I', width: 2 });
       br.range([0, 20], [-4, 4]); br.titles('x', 'residual y − fit: should look like noise');
       br.dots('res', P.x, F.res, { color: '--c-north', size: 7 });
-      tr.range([0, 4], [-1, 1]); tr.titles('', 'correlation: Pearson r (orange), Spearman ρ (green), r² (blue)');
+      tr.range([0.4, 3.6], [-1, 1]); tr.titles('Pearson r · Spearman ρ · r²', 'correlation: Pearson r (orange), Spearman ρ (green), r² (blue)');
       rect(tr, 'r', 0.65, 1.35, 0, r, '--c-I'); rect(tr, 'rs', 1.65, 2.35, 0, rs, '--c-v'); rect(tr, 'r2', 2.65, 3.35, 0, r * r, '--c-B');
       put(fmt(r, 2), tr.mx(1), tr.my(Math.max(0, r)) + 0.14); put(fmt(rs, 2), tr.mx(2), tr.my(Math.max(0, rs)) + 0.14); put(fmt(r * r, 2), tr.mx(3), tr.my(r * r) + 0.14);
       const ks = lin(4, P.x.length, Math.min(60, P.x.length - 3)).map(Math.round);

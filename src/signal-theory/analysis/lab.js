@@ -143,7 +143,7 @@ export default {
           tr.range([f0 - 4 * df, f0 + 4 * df], [0, Math.max(...z.map((q) => q[1])) * 1.2]); tr.titles('f (Hz)', `|X| (linear): near the peak, bins ${fmt(df)} Hz wide`); tr.line('S', z.map((q) => q[0]), z.map((q) => q[1]), { color: '--c-E' });
           tr.line('t', [f0, f0], [0, 2], { color: '--c-north', dashed: true, width: 1 }); tr.line('e', [e.fine, e.fine], [0, 2], { color: '--c-v', width: 1.6 });
           const M = monteCarlo(f0, 1, sigma, N, fs, P, 200, 4), bins = 41, w = Math.max(3 * M.sdFine, 0.2 * df), hist = (k) => { const h = new Array(bins).fill(0); M.est.forEach((q) => { const i = Math.round((q[k] - f0) / w * 20 + 20); if (i >= 0 && i < bins) h[i]++; }); return h; }, hx = Array.from({ length: bins }, (_, i) => f0 + (i - 20) * w / 20);
-          bl.range([f0 - w, f0 + w], [0, 200 / 4]); bl.titles('estimated f (Hz)', 'count: 200 interpolated estimates'); bl.stems('h', hx, hist('fine'), { color: '--c-v', width: 4 });
+          bl.range([f0 - w, f0 + w], [0, 200 / 4]); bl.titles('estimated f (Hz)', 'count: 200 interpolated estimates'); bl.stems('h', hx, hist('fine'), { color: '--c-v', width: 5 });
           const snrs = Array.from({ length: 10 }, (_, i) => -5 + i * 5); MCC[key] ??= snrs.map((s) => monteCarlo(f0, 1, Math.sqrt(1 / (2 * 10 ** (s / 10))), N, fs, P, 120, 7));
           br.range([-5, 40], [-5, 2]); br.titles('SNR (dB)', 'log₁₀ σf (Hz): CRLB red · interpolated green · bin grey');
           const sx = Array.from({ length: 91 }, (_, i) => -5 + i / 2); br.line('c', sx, sx.map((s) => Math.log10(crlb(10 ** (s / 10), N, fs))), { color: '--c-north' });

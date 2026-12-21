@@ -1,10 +1,11 @@
 // Feedback: unity feedback around K·G(s). Steady-state error by system type and input; the root locus.
 import * as THREE from 'three';
+import { roundPoints } from '../../lib/viz/points.js';
 import { createSPlane, SX, SY, VIEW3D, camOf } from '../splane.js';
 import { roots, polyscale, closedLoop, errorTF, simulate, step, stepInfo, polyadd } from '../tf.js';
 import { TYPES, PLANTS, INPUT, ssError } from './model.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? String(Number(v.toPrecision(d))) : '∞');
+const fmt = (v, d = 3) => (Math.abs(v) < 1e-9 ? '0' : Number.isFinite(v) ? String(Number(v.toPrecision(d))) : '∞'); // rounding dust is 0
 const cpx = ([x, y]) => (Math.abs(y) < 1e-6 ? fmt(x) : `${fmt(x)} ± ${fmt(Math.abs(y))}j`);
 export default {
   id: 'feedback', title: 'Feedback', size: 3.4, timeless: true, plain: true, camOf,
@@ -43,7 +44,7 @@ export default {
   setup(ctx) {
     const { scene, state, hud, plots } = ctx;
     const sp = createSPlane(ctx);
-    const pts = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 3, sizeAttenuation: false }));
+    const pts = new THREE.Points(new THREE.BufferGeometry(), roundPoints({ size: 4 }));
     pts.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 400 * 3), 3)); pts.frustumCulled = false; scene.add(pts);
     const cl = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 16, 12), new THREE.MeshBasicMaterial(), 4); scene.add(cl);
     const m4 = new THREE.Matrix4();
@@ -78,10 +79,11 @@ export default {
           plots.y.draw({ xlim: [0, Tt], series: [{ x: t, y: r, color: '--c-ref', dash: [4, 3], label: 'reference r' }, { x: t, y: Array.from(y.y), color: '--c-B', label: 'output y' }, { x: t, y: Array.from(e.y), color: '--c-I', label: 'error e = r − y' }] });
         } else {
           const pair = P.filter((p) => p[1] > 1e-6).sort((a, b) => b[0] - a[0])[0], z = pair ? -pair[0] / Math.hypot(...pair) : 1;
-          hud.set('a', unstable ? 'a closed-loop pole crossed into the right half plane: unstable' : 'all closed-loop poles in the left half plane: stable');
+          const edge = P.some((p) => Math.abs(p[0]) < 1e-6);
+          hud.set('a', edge ? 'poles on the jω axis: the edge of stability' : unstable ? 'a closed-loop pole crossed into the right half plane: unstable' : 'all closed-loop poles in the left half plane: stable');
           hud.set('b', pair ? `dominant pair: ζ = ${fmt(z)}` : 'all poles real: no overshoot');
           const r = step(T, unstable ? 8 : 25, 5e-3), t = Array.from(r.t), y = Array.from(r.y).map((v) => Math.max(-20, Math.min(20, v)));
-          hud.set('chk', unstable ? 'step response grows' : `overshoot ${fmt(stepInfo(r).overshoot)} %`, unstable ? 'bad' : 'good');
+          hud.set('chk', edge ? 'oscillates for ever, neither settling nor growing' : unstable ? 'step response grows' : `overshoot ${fmt(stepInfo(r).overshoot)} %`, unstable || edge ? 'bad' : 'good');
           const yt = thin(y), e = yt.map((v) => 1 - v);
           loop.update({ text: { K: `K = ${fmt(state.K)}`, 'G:label': G.label }, tiles: { r: [{ y: thin(t.map(() => 1)), color: '--c-ref' }], e: [{ y: e, color: '--c-I' }], u: [{ y: e.map((v) => v * state.K), color: '--c-F' }], y: [{ y: yt, color: '--c-B' }] } });
           plots.y.draw({ xlim: [0, t[t.length - 1]], series: [{ x: t, y, color: '--c-B', label: 'closed-loop step response' }] });

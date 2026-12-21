@@ -10,7 +10,7 @@ const R = 3, FLOOR = -1.6;
 
 export default {
   id: 'surfaces-gradient', title: 'Surfaces and the gradient', size: 3, timeless: true, plain: true,
-  cameras: { front: { pos: [0, -9, 2.2] }, side: { pos: [9, 0, 2.2] }, top: { pos: [0, -0.01, 9.5] }, iso: { pos: [6, -6.5, 5] } },
+  cameras: { front: { pos: [0, -9, 2.2] }, side: { pos: [9, 0, 2.2] }, top: { pos: [0, -0.01, 9.5] }, iso: { pos: [7.6, -8.2, 6.3] } },
   defaults: { surf: 'bowl', x: 0.4, y: -0.3, plane: true, contours: true, floor: true, grad: true },
   cases: [
     { id: 'bowl', label: 'Bowl', set: { surf: 'bowl', x: 1.5, y: 1 }, examples: [

@@ -72,7 +72,7 @@ export default {
     const sq = createChart(ctx, { box: SQ }), tr = createChart(ctx, { box: TR }), br = createChart(ctx, { box: BR }), charts = [sq, tr, br];
     const pool = Array.from({ length: 10 }, () => { const l = ctx.label('', 'tick'); scene.add(l); return l; });
     let used = 0; const put = (t, x, y) => { const l = pool[used++]; l.element.textContent = t; l.position.set(x, y, 0.02); l.visible = true; };
-    const bar = (ch, key, x0, x1, y1, color) => { const xs = [], ys = []; for (let k = 0; k <= 30; k++) { const x = x0 + (x1 - x0) * k / 30; xs.push(x, x); ys.push(k % 2 ? y1 : 0, k % 2 ? 0 : y1); } ch.line(key, xs, ys, { color, width: 2.4 }); };
+    const bar = (ch, key, x0, x1, y1, color) => ch.rect(key, x0, x1, 0, y1, color);
 
     function biCase() {
       const Rr = state.Rr, kb = state.kb, H = hohmannN(Rr), B = biN(Rr, kb * Rr), ls = lin(Math.log10(2), 2, 120), Rs = ls.map((l) => 10 ** l);
@@ -149,7 +149,7 @@ export default {
       tr.range([lk[0], lk[lk.length - 1]], [0, 13]); tr.titles('log₁₀ parking orbit radius (km)', `Δv to leave with v∞ = ${fmt(I.vinf / 1e3)} km/s (blue) against v∞ itself (dashed)`);
       tr.line('d', lk, ls.map((l) => escapeDv(I.vinf, 10 ** l) / 1e3), { color: '--c-B' }); tr.line('vi', [lk[0], lk[lk.length - 1]], [I.vinf / 1e3, I.vinf / 1e3], { color: '--ink-dim', dashed: true, width: 1.2 });
       tr.dots('q', [Math.log10(RE + state.alt) - 3], [I.dv / 1e3], { color: '--accent', size: 12 });
-      br.range([0, 4], [0, 16]); br.titles('', 'km/s at the parking orbit: circular, escape, needed, Δv');
+      br.range([0, 4], [0, 16]); br.titles('circular · escape · needed · Δv', 'speed at the parking orbit (km/s)');
       [[I.vc, '--c-B'], [I.vesc, '--c-v'], [I.vhyp, '--c-I'], [I.dv, '--c-north']].forEach(([v, c], i) => { bar(br, `b${i}`, i + 0.2, i + 0.8, v / 1e3, c); put(fmt(v / 1e3), br.mx(i + 0.5), br.my(v / 1e3) + 0.14); });
       const as = lin(0.3, 10, 100);
       plots.aux.draw({ xlim: [0.3, 10], cursor: P.a, series: [{ x: as, y: as.map((x) => interplanetary(x, state.alt).tof / 86400), color: '--c-I', label: 'Hohmann transfer time (days) against the target orbit (AU)' }] });

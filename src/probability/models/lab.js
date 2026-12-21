@@ -72,7 +72,7 @@ export default {
       const post = ps.map((p) => betaPdf(p, Q.a, Q.b)), prior = ps.map((p) => betaPdf(p, P.a, P.b)), like = ps.map((p) => betaPdf(p, h + 1, n - h + 1)), top = Math.min(40, Math.max(4, ...post, ...prior) * 1.1);
       sq.range([0, 1], [0, top]); sq.titles('chance of heads p', `density: prior (blue dashed), likelihood (green), posterior (orange) after ${n} flips, ${h} heads`);
       sq.line('pr', ps, prior, { color: '--c-B', width: 1.8, dashed: true }); sq.line('lk', ps, like, { color: '--c-v', width: 1.4 }); sq.line('po', ps, post, { color: '--c-I', width: 2.6 });
-      const inCI = ps.filter((p) => p >= Q.ci[0] && p <= Q.ci[1]); sq.stems('ci', inCI.filter((_, i) => i % 3 === 0), inCI.filter((_, i) => i % 3 === 0).map((p) => betaPdf(p, Q.a, Q.b)), { color: '--c-I', width: 1 });
+      const inCI = ps.filter((p) => p >= Q.ci[0] && p <= Q.ci[1]); sq.area('ci', inCI, inCI.map((p) => betaPdf(p, Q.a, Q.b)), { color: '--c-I' });
       sq.line('true', [state.p, state.p], [0, top], { color: '--ink', width: 1.4, dashed: true });
       const ks = lin(1, N, Math.min(N, 150)).map(Math.round), run = memo(`b${state.prior}${state.p}${N}`, () => ks.map((k) => { const hk = F.slice(0, k).reduce((s, v) => s + v, 0); return { q: posterior(P, hk, k), w: wald(hk, k) }; }));
       tr.range([1, N], [0, 1]); tr.titles('flips', 'posterior mean and 95 % credible interval (orange); Wald interval (blue dashed)');
@@ -80,7 +80,7 @@ export default {
       tr.line('wu', ks, run.map((r) => Math.min(1, r.w[1])), { color: '--c-B', width: 1.2, dashed: true }); tr.line('wl', ks, run.map((r) => Math.max(0, r.w[0])), { color: '--c-B', width: 1.2, dashed: true });
       tr.line('tp', [1, N], [state.p, state.p], { color: '--ink-dim', width: 1, dashed: true }); if (n > 0) tr.line('now', [n, n], [0, 1], { color: '--accent', width: 1.4 }); else tr.hide('now');
       const pm = P.a / (P.a + P.b), dm = n ? h / n : NaN;
-      br.range([0, 3], [0, 1]); br.titles('', 'estimates of p: prior mean (blue), data h/n (green), posterior mean (orange)');
+      br.range([0, 3], [0, 1]); br.titles('prior · data · posterior', 'estimates of p: prior mean (blue), data h/n (green), posterior mean (orange)');
       rect(br, 'pm', 0.2, 0.8, 0, pm, '--c-B'); if (n) rect(br, 'dm', 1.2, 1.8, 0, dm, '--c-v'); else br.hide('dm'); rect(br, 'qm', 2.2, 2.8, 0, Q.mean, '--c-I');
       put(fmt(pm, 2), br.mx(0.5), br.my(pm) + 0.14); if (n) put(fmt(dm, 2), br.mx(1.5), br.my(dm) + 0.14); put(fmt(Q.mean, 2), br.mx(2.5), br.my(Q.mean) + 0.14);
       plots.aux.draw({ xlim: [1, N], cursor: Math.max(1, n), series: [{ x: ks, y: run.map((r) => r.q.ci[1] - r.q.ci[0]), color: '--c-I', label: 'width of the credible interval: shrinks like 1/√n' }] });

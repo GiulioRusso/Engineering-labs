@@ -110,8 +110,8 @@ export default {
           tl.range([0, 2], [-1.8, 1.8]); tl.titles('t (s)', `signal (blue: tones at 4 and 9 Hz) and probe cos 2π·${fmt(f)}·t (orange)`); tl.line('x', ts, x, { color: '--c-B', width: 1.6 }); tl.line('p', ts, p, { color: '--c-I', width: 1.2 });
           let re = 0, im = 0; for (let i = 0; i < ts.length; i++) { re += prod[i] / 800 * 2; im -= x[i] * Math.sin(2 * Math.PI * f * ts[i]) / 800 * 2; }
           bl.range([0, 2], [-1.8, 1.8]); bl.titles('t (s)', `x(t)·cos: net area Re X = ${fmt(re)}`);
-          bl.stems('pos', ts.filter((_, i) => i % 2 === 0 && prod[i] > 0), ts.map((_, i) => prod[i]).filter((v, i) => i % 2 === 0 && v > 0), { color: '--c-v', width: 1.2 });
-          bl.stems('neg', ts.filter((_, i) => i % 2 === 0 && prod[i] < 0), ts.map((_, i) => prod[i]).filter((v, i) => i % 2 === 0 && v < 0), { color: '--c-north', width: 1.2 });
+          bl.area('pos', ts, prod.map((v) => Math.max(0, v)), { color: '--c-v', opacity: 0.65 });
+          bl.area('neg', ts, prod.map((v) => Math.min(0, v)), { color: '--c-north', opacity: 0.65 }); bl.line('prod', ts, prod, { color: '--c-ref', width: 1.2 });
           const fs = SWEEP.f, mag = SWEEP.m;
           RIGHT.range([0, 15], [0, 1.2]); RIGHT.titles('test frequency f (Hz)', '|X(f)| built by sweeping f'); RIGHT.line('m', fs.filter((v) => v <= f), mag.filter((_, i) => fs[i] <= f), { color: '--c-E' }); RIGHT.line('ghost', fs, mag, { color: '--line', width: 1 }); RIGHT.dots('now', [f], [Math.hypot(re, im)], { color: '--accent', size: 12 });
           const hit = Math.abs(f - 4) < 0.3 || Math.abs(f - 9) < 0.3;

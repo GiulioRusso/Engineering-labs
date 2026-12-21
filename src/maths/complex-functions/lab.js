@@ -65,7 +65,8 @@ export default {
           gl.segments(L); gl2.segments(L2); gr.segments(M); gr2.segments(M2); for (const o of [gl, gl2, gr, gr2]) o.object.visible = true;
           hud.set('a', 'blue: vertical lines Re z = const · orange: horizontal lines Im z = const'); hud.set('b', 'the grid stays at right angles wherever f′ ≠ 0: complex functions preserve angles (conformal)');
           hud.set('c', state.mf === 'sq' ? 'z² doubles angles: the right half-plane covers the whole plane' : state.mf === 'exp' ? 'eᶻ: vertical lines → circles, horizontal lines → rays' : 'lines become circles or lines');
-          plots.aux.draw({ xlim: [-R, R], series: [{ x: [-R, R], y: [0, 0], color: '--line' }] });
+          const xs = Array.from({ length: 201 }, (_, i) => -R + 2 * R * i / 200), e = 1e-4;
+          plots.aux.draw({ xlim: [-R, R], ylim: [0, 5], series: [{ x: xs, y: xs.map((x) => { const p = F([x + e, 0]), q = F([x - e, 0]); return Math.hypot(p[0] - q[0], p[1] - q[1]) / (2 * e); }), color: '--c-v', label: '|f′| along the real axis: how much the map stretches a small square there' }] });
         }
       },
       theme() { for (const k of all) k.theme(); for (const o of extra) o.theme(); },

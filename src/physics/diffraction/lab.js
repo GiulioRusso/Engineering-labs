@@ -87,7 +87,7 @@ export default {
           spectral(lam / nm, rgb); const s1 = Math.min(1, Math.sqrt(Y1[k])); out[0] = rgb[0] * s1; out[1] = rgb[1] * s1; out[2] = rgb[2] * s1;
           if (Y2) { spectral(l2 / nm, c2); const s2 = Math.min(1, Math.sqrt(Y2[k])); out[0] = Math.min(1, out[0] + c2[0] * s2); out[1] = Math.min(1, out[1] + c2[1] * s2); out[2] = Math.min(1, out[2] + c2[2] * s2); }
         } });
-        cap.element.textContent = 'what you see on a screen (brightness ∝ √I so the faint fringes show)'; cap.position.set(BR[0] + BR[2] / 2, BR[1] + BR[3] + 0.15, 0.02); cap.visible = true;
+        cap.element.textContent = 'on a screen (brightness ∝ √I)'; cap.position.set(BR[0] + BR[2] / 2, BR[1] + BR[3] + 0.15, 0.02); cap.visible = true;
         const z = Math.asin(Math.min(1, lam / a)) / deg;
         if (g) { // zoom on the first order, where two close wavelengths separate (or not)
           const m1 = Math.asin(Math.min(0.99, lam / d)) / deg, zs = lin(m1 - 0.7, m1 + 0.9, 800), Z = zs.map((t) => I(t * deg, lam) + (l2 ? I(t * deg, l2) : 0));

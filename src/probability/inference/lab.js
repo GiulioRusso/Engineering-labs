@@ -52,7 +52,7 @@ export default {
           const n = Math.round(state.nt), T = test(state.d, n, state.alpha), zs = lin(-4, 8, 500), pv = 1 - Phi(state.zobs);
           top.range([-4, 8], [0, 0.45]); top.titles('test statistic z = (x̄ − 0)/(σ/√n)', 'density: no effect H₀ (blue), true effect (orange)');
           top.line('h0', zs, zs.map((z) => pdf(z)), { color: '--c-B' }); top.line('h1', zs, zs.map((z) => pdf(z, T.shift)), { color: '--c-I' });
-          const tail = zs.filter((z) => z >= T.zc); top.stems('a', tail.filter((_, i) => i % 3 === 0), tail.filter((_, i) => i % 3 === 0).map((z) => pdf(z)), { color: '--c-north', width: 1.2 });
+          const tail = zs.filter((z) => z >= T.zc); top.area('a', tail, tail.map((z) => pdf(z)), { color: '--c-north', opacity: 0.55 });
           top.line('zc', [T.zc, T.zc], [0, 0.45], { color: '--ink', width: 1.4 }); top.line('obs', [state.zobs, state.zobs], [0, 0.45], { color: '--accent', dashed: true, width: 1.6 });
           const ns = lin(0.3, 2.3, 60); wide.range([0.3, 2.3], [0, 1]); wide.titles('log₁₀ sample size n', 'power = P(reject H₀ | effect is real)');
           wide.line('p', ns, ns.map((l) => test(state.d, 10 ** l, state.alpha).power), { color: '--c-I' }); wide.line('a', [0.3, 2.3], [state.alpha, state.alpha], { color: '--c-north', dashed: true, width: 1 }); wide.dots('q', [Math.log10(n)], [T.power], { color: '--accent', size: 12 });

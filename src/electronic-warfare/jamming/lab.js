@@ -241,7 +241,7 @@ const LAB = {
       cut.line('r', xs, row, { color: '--c-B', width: 1.6 }); cut.line('thr', [0, 30], [thr, thr], { color: '--c-E', width: 1.2, dashed: true });
       const G = db(M.Gp), S1 = p.snr, J1 = p.mode !== 'drfm' ? p.jn : NaN, F1 = p.mode !== 'noise' ? p.snr + p.jsFT : NaN;
       const B = [['echo', S1, '--c-v'], ['echo', S1 + G, '--c-v'], ['noise jam', J1, '--c-north'], ['noise jam', J1, '--c-north'], ['DRFM copy', F1, '--c-I'], ['DRFM copy', F1 + G, '--c-I']];
-      bars.range([-0.6, 5.6], [-30, 60]); bars.titles('', `before / after ${fmt(G)} dB of processing gain (dB re noise per cell)`);
+      bars.range([-0.6, 5.6], [-30, 60]); bars.titles('', `dB re noise: before / after ${fmt(G)} dB of processing gain`);
       B.forEach(([n, v, c], i) => { if (!Number.isFinite(v)) { bars.hide(`b${i}`); return; } bars.line(`b${i}`, [i, i], [0, v], { color: c, width: i % 2 ? 16 : 9 }); if (i % 2) put(n, bars.mx(i - 0.5), bars.my(-30) - 0.18, { color: c }); });
       const det = T.map((x) => db(x.P) > thr), Gs = grid(0, 40, 41);
       plots.aux.draw({ xlim: [0, 40], cursor: G, xlabel: 'processing gain (dB) = time-bandwidth × pulses', series: [{ x: Gs, y: Gs.map((g) => S1 + g - floor), color: '--c-v', label: 'echo above the jammed floor (dB)' }, ...(p.mode !== 'noise' ? [{ x: Gs, y: Gs.map((g) => F1 + g - floor), color: '--c-I', label: 'a DRFM copy above the floor (dB)' }] : []), { x: [0, 40], y: [13, 13], color: '--c-ref', label: 'CFAR threshold', dash: [4, 3] }] });

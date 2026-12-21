@@ -45,7 +45,7 @@ export default {
     stage.controls.enableRotate = false;
     const top = createChart(ctx, { box: TOP }), bot = createChart(ctx, { box: BOT }), sq = createCurve(stage, { max: 400, width: 1.4, color: '--c-north' });
     return {
-      changed() { sq.object.visible = state.case === 'regress'; ctx.setClock(state.case === 'trap' ? 8 : 0); },
+      changed(id) { if (id === '*') { top.clear(); bot.clear(); } sq.object.visible = state.case === 'regress'; ctx.setClock(state.case === 'trap' ? 8 : 0); },
       update() {
         const c = state.case;
         if (c === 'regress') {

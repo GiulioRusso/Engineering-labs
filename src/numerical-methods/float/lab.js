@@ -50,8 +50,8 @@ export default {
       tr.range([l0, l1], [-17, 1]); tr.titles(`log₁₀ ${E.x}`, 'log₁₀ relative error of the naive form; ε = 2.2·10⁻¹⁶ dashed');
       tr.line('e', ls, er, { color: '--c-I', width: 1.4 }); tr.line('eps', [l0, l1], [Math.log10(EPS64), Math.log10(EPS64)], { color: '--ink-dim', width: 1, dashed: true }); tr.line('cur', [lx, lx], [-17, 1], { color: '--accent', width: 1.2 });
       const dn = digits(relErr(E, x)), ds = 15.6;
-      br.range([0, 3], [0, 17]); br.titles('', 'correct digits at this input: naive (orange), stable (green)');
-      rect(br, 'bn', 0.5, 1.3, 0, dn, '--c-I'); rect(br, 'bs', 1.7, 2.5, 0, ds, '--c-v'); put(fmt(dn, 2), br.mx(0.9), br.my(dn) + 0.15); put('≈ 16', br.mx(2.1), br.my(ds) + 0.15);
+      br.range([0, 2], [0, 17]); br.titles('naive · stable', 'correct digits at this input: naive (orange), stable (green)');
+      rect(br, 'bn', 0.2, 0.8, 0, dn, '--c-I'); rect(br, 'bs', 1.2, 1.8, 0, ds, '--c-v'); put(fmt(dn, 2), br.mx(0.5), br.my(dn) + 0.15); put('≈ 16', br.mx(1.5), br.my(ds) + 0.15);
       plots.aux.draw({ xlim: [l0, l1], cursor: lx, series: [{ x: ls, y: ls.map((_, i) => digits(relErr(E, xs[i]))), color: '--c-I', label: 'correct digits of the naive form' }], xlabel: `log₁₀ ${E.x}` });
       hud.set('a', `${E.label}, ${E.x} = ${fmt(x, 3)}: naive ${fmt(E.naive(x), 10)}, stable ${fmt(E.stable(x), 10)}`);
       hud.set('b', `naive keeps ${fmt(dn, 2)} of ~16 digits: ${E.why}`, dn < 8 ? 'bad' : 'good');
@@ -70,7 +70,7 @@ export default {
       tr.range([0, Math.max(1, Math.log10(n))], [1.6, 1.6455]); tr.titles('log₁₀ k', 'running sum: float32 forward (orange) and exact (grey)');
       tr.line('x', lk, xw, { color: '--ink-dim', width: 1.6 }); tr.line('f', lk, fw, { color: '--c-I', width: 2 }); tr.line('st', [Math.log10(stall), Math.log10(stall)], [1.6, 1.6455], { color: '--c-north', width: 1, dashed: true });
       const d = [s.forward, s.backward, s.kahan].map((v) => digits(Math.abs(v - s.exact) / s.exact));
-      br.range([0, 3], [0, 9]); br.titles('', 'correct digits: forward, backward, Kahan');
+      br.range([0, 3], [0, 9]); br.titles('forward · backward · Kahan', 'correct digits');
       ['--c-I', '--c-B', '--c-v'].forEach((c, i) => { rect(br, `b${i}`, i + 0.2, i + 0.8, 0, d[i], c); put(fmt(d[i], 2), br.mx(i + 0.5), br.my(d[i]) + 0.15); });
       plots.aux.draw({ xlim: [1, 7], cursor: state.ln, series: [{ x: SUM.ls, y: SUM.S.map((q) => q.exact), color: '--ink-dim', label: 'exact partial sum' }, { x: SUM.ls, y: SUM.S.map((q) => q.forward), color: '--c-I', label: 'float32 forward' }], xlabel: 'log₁₀ n' });
       hud.set('a', `n = ${fmt(n, 3)}: forward ${fmt(s.forward, 9)}, backward ${fmt(s.backward, 9)}, Kahan ${fmt(s.kahan, 9)}; exact ${fmt(s.exact, 9)}`);

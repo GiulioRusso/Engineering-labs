@@ -1,7 +1,9 @@
 // Differential equations: the slope field, the solution through a point you drag, and Euler's steps.
 import * as THREE from 'three';
+import { roundPoints } from '../../lib/viz/points.js';
 import { createGraph2D } from '../../lib/viz/graph2d.js';
 import { createCurve } from '../../lib/viz/curve.js';
+import { clipPath } from '../../lib/viz/clip.js';
 import { createKnob } from '../../lib/viz/knob.js';
 import { KINDS, euler, rk4 } from './model.js';
 
@@ -61,11 +63,12 @@ export default {
     const field = createCurve(stage, { max: 1400, width: 1.2, color: '--c-ref' });
     const sol = createCurve(stage, { max: 4000, width: 3, color: '--c-B' });
     const eu = createCurve(stage, { max: 400, width: 2, color: '--c-F' });
-    const dots = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 6, sizeAttenuation: false }));
+    const dots = new THREE.Points(new THREE.BufferGeometry(), roundPoints({ size: 7 }));
     dots.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(400 * 3), 3)); dots.frustumCulled = false; scene.add(dots);
     const knob = createKnob(scene, '--accent', 0.1);
     handles.add({ object: knob.group, axes: 'xy', hint: 'Drag the starting point', get: () => knob.get(),
       set: ([x, y]) => { state.x0 = Math.max(-4, Math.min(3, x)); state.y0 = Math.max(-2.9, Math.min(2.9, y)); ctx.requestUpdate(); ctx.panelSync(); } });
+    const WIN = [[X[0] - 0.1, X[1] + 0.1], [Y[0] - 0.12, Y[1] + 0.12]];
     const inside = ([x, y]) => x >= X[0] - 0.01 && x <= X[1] + 0.01 && Math.abs(y) <= 4;
 
     return {
@@ -82,12 +85,12 @@ export default {
         let path;
         if (sys) path = rk4(F, p0, 0.01, 3000);
         else { const fwd = rk4(F, p0, 0.01, Math.ceil((X[1] - state.x0) / 0.01)), back = rk4(F, p0, -0.01, Math.ceil((state.x0 - X[0]) / 0.01)); path = [...back.reverse(), ...fwd.slice(1)]; }
-        sol.set(path.filter(inside).flatMap(([x, y]) => [x, Math.max(-3.5, Math.min(3.5, y)), 0.001]));
+        sol.segments(clipPath(path, ...WIN, 0.001));
         // Euler from the start, to the right edge (or for the same time span in the phase plane)
         const n = sys ? Math.min(399, Math.ceil(30 / state.h)) : Math.min(399, Math.ceil((X[1] - state.x0) / state.h));
         const E = euler(F, p0, state.h, n).filter(inside);
-        eu.set(E.flatMap(([x, y]) => [x, Math.max(-3.5, Math.min(3.5, y)), 0.002])); eu.object.visible = dots.visible = state.euler;
-        const P = dots.geometry.attributes.position; E.forEach(([x, y], i) => P.setXYZ(i, x, Math.max(-3.5, Math.min(3.5, y)), 0.003)); P.needsUpdate = true; dots.geometry.setDrawRange(0, E.length);
+        eu.segments(clipPath(E, ...WIN, 0.002)); eu.object.visible = dots.visible = state.euler;
+        const P = dots.geometry.attributes.position; const shown = E.filter(([x, y]) => Math.abs(y) <= WIN[1][1] && x <= WIN[0][1]); shown.forEach(([x, y], i) => P.setXYZ(i, x, y, 0.003)); P.needsUpdate = true; dots.geometry.setDrawRange(0, shown.length);
         knob.set([state.x0, state.y0, 0.02]);
         hud.set('eq', K.label);
         const last = E[E.length - 1];

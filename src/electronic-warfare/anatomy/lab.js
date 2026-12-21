@@ -136,7 +136,7 @@ const LAB = {
     }
     // ---- every feature's change, in just-noticeable steps, by part of the pulse ----
     function featureBars(c) {
-      bars.range(null, [-6.5, 6.5]); bars.titles('', 'feature change ÷ just-noticeable step (clipped at ±6)');
+      bars.range(null, [-6.5, 6.5]); bars.titles('', 'change, in noticeable steps');
       FEATURES.forEach((F, i) => { const d = F.id === 'level' ? c.cur.f.level : c.cur.f[F.id] - c.nom.f[F.id], u = Math.max(-6, Math.min(6, d / F.step)), sel = F === c.F;
         bars.line(`f${i}`, [i, i], [0, Number.isFinite(u) ? (Math.abs(u) < 0.05 ? 0.05 * Math.sign(u || 1) : u) : 0], { color: RC[F.region], width: sel ? 13 : 8 });
         put(barL[i], SHORT[F.id], bars.mx(i), -1.25, { rot: -40, color: RC[F.region], on: sel }); });
@@ -145,7 +145,7 @@ const LAB = {
       const sel = (p) => { const m = p.f.m, L = p.f.L; return Array.from(m.det, (v, i) => (m.mag[i] > 0.25 * L ? v * deg : NaN)); }, ya = sel(c.cur), yn = sel(c.nom), ts = c.cur.ts.map((v) => v / us), tn = c.nom.ts.map((v) => v / us);
       const X = xr(c);
       const vis = [...ya, ...yn].filter(Number.isFinite), M = Math.max(2, ...vis.map(Math.abs)) * 1.15;
-      ph.range(X, [-M, M]); ph.titles('time (µs)', 'phase (°): detrended (waveform and offset removed)');
+      ph.range(X, [-M, M]); ph.titles('time (µs)', 'phase (°): detrended phase');
       ph.line('n', tn, yn, { color: '--c-ref', width: 1.2, max: 9000, dashed: true }); ph.line('a', ts, ya, { color: RC.phase, width: 1.8, max: 9000 });
     }
     function plane(c) {

@@ -1,5 +1,6 @@
 // Vectors and vector fields: dot and cross products, a gravitational field, divergence and curl.
 import * as THREE from 'three';
+import { roundPoints } from '../../lib/viz/points.js';
 import { createCurve } from '../../lib/viz/curve.js';
 import { createVector } from '../../lib/viz/vector.js';
 import { createKnob } from '../../lib/viz/knob.js';
@@ -73,7 +74,7 @@ export default {
     const mk = [createKnob(scene, '--c-ref', 0.05), createKnob(scene, '--c-ref', 0.05)];
     const probe = createKnob(scene, '--accent', 0.05), gv = createVector(scene, '--c-F', 'g', { radius: 0.015 });
     const ring = createCurve(stage, { max: 64, width: 2.2, color: '--accent' });
-    const N = 160, tracer = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 4, sizeAttenuation: false }));
+    const N = 160, tracer = new THREE.Points(new THREE.BufferGeometry(), roundPoints({ size: 5 }));
     tracer.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); tracer.frustumCulled = false; scene.add(tracer);
     const seed = []; for (let i = 0; i < N; i++) { const r = 0.25 * Math.sqrt((i + 0.5) / N), a = i * 2.39996; seed.push([r * Math.cos(a), r * Math.sin(a)]); }
     const cl = (v, m) => Math.max(-m, Math.min(m, v));

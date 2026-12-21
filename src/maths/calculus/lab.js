@@ -1,6 +1,7 @@
 // Calculus: secant → tangent, Riemann sums → integral, Taylor polynomials, on one draggable curve.
 import { createGraph2D, fnSegments, createDots } from '../../lib/viz/graph2d.js';
 import { createCurve } from '../../lib/viz/curve.js';
+import { clipPath } from '../../lib/viz/clip.js';
 import { createKnob } from '../../lib/viz/knob.js';
 import * as THREE from 'three';
 import { FUNCS, f, df, integral, riemann, taylor } from './model.js';
@@ -95,8 +96,8 @@ export default {
         if (m === 'derivative') {
           const x0 = state.x0, y0 = F(x0), s = df(k, x0), x1 = x0 + state.h, sec = (F(x1) - y0) / state.h;
           k0.set([x0, y0, 0.02]);
-          tangent.segments([x0 - 3, y0 - 3 * s, 0, x0 + 3, y0 + 3 * s, 0]);
-          secant.segments([x0 - 3, y0 - 3 * sec, 0, x0 + 3, y0 + 3 * sec, 0]);
+          tangent.segments(clipPath([[x0 - 3, y0 - 3 * s], [x0 + 3, y0 + 3 * s]], X, Y));
+          secant.segments(clipPath([[x0 - 3, y0 - 3 * sec], [x0 + 3, y0 + 3 * sec]], X, Y));
           dots.set([{ p: [x1, F(x1), 0.01], text: 'x₀ + h' }]);
           hud.set('a1', `f′(x₀) = ${n6(s)}  (tangent)`); hud.set('a2', `secant slope = ${n6(sec)}`);
           hud.set('a3', `error = ${(sec - s).toExponential(2)}`, Math.abs(sec - s) < 1e-3 ? 'good' : '');

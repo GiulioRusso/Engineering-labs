@@ -1,20 +1,13 @@
 // Chart helpers shared by the statistics labs: filled histogram bars and a horizontal box plot.
 import { quantile, median } from './model.js';
 
-// bars over bin edges e[0..n] with heights h[0..n-1]: dense vertical hatching (reads as a fill) + outline
-export function bars(ch, key, e, h, { color = '--c-B', fill = 7 } = {}) {
-  const fx = [], fy = [], ox = [e[0]], oy = [0];
-  for (let i = 0; i < h.length; i++) {
-    const w = e[i + 1] - e[i]; for (let k = 0; k < fill; k++) { fx.push(e[i] + w * (k + 0.5) / fill); fy.push(h[i]); }
-    ox.push(e[i], e[i + 1], e[i + 1]); oy.push(h[i], h[i], 0);
-  }
-  ch.stems(`${key}f`, fx, fy, { color, width: 2.2 }); ch.line(`${key}o`, ox, oy, { color, width: 1.6 });
+// bars over bin edges e[0..n] with heights h[0..n-1]: filled, with an outline
+export function bars(ch, key, e, h, { color = '--c-B' } = {}) {
+  const ox = [], oy = [], fx = [], fy = [];
+  for (let i = 0; i < h.length; i++) { ox.push(e[i], e[i], e[i + 1], e[i + 1]); oy.push(0, h[i], h[i], 0); fx.push(e[i], e[i + 1]); fy.push(h[i], h[i]); }
+  ch.area(`${key}f`, fx, fy, { color, opacity: 0.5 }); ch.line(`${key}o`, ox, oy, { color, width: 1.4 });
 }
-// one bar from x0 to x1, y0 to y1 (zig-zag fill), for bar charts that do not start at 0
-export function rect(ch, key, x0, x1, y0, y1, color, n = 44) {
-  const xs = [], ys = []; for (let k = 0; k <= n; k++) { const x = x0 + (x1 - x0) * k / n; xs.push(x, x); ys.push(k % 2 ? y1 : y0, k % 2 ? y0 : y1); }
-  ch.line(key, xs, ys, { color, width: 2.4 });
-}
+export const rect = (ch, key, ...a) => ch.rect(key, ...a);
 export const hist = (v, lo, hi, n) => { const c = new Array(n).fill(0); for (const x of v) { const i = Math.floor((x - lo) / (hi - lo) * n); if (i >= 0 && i < n) c[i]++; } return c; };
 export const edges = (lo, hi, n) => Array.from({ length: n + 1 }, (_, i) => lo + (hi - lo) * i / n);
 // horizontal box plot at height y (half-height h): box Q1–Q3, median, whiskers to the last point within 1.5 IQR, outliers as dots

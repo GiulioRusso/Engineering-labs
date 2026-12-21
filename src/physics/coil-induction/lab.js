@@ -1,5 +1,6 @@
 // Coil: magnetic field and induction. Scene and controls around model/coil.js.
 import * as THREE from 'three';
+import { roundPoints } from '../../lib/viz/points.js';
 import { createFieldLines, traceBoth } from '../../lib/viz/fieldlines.js';
 import { createParticles } from '../../lib/viz/particles.js';
 import { createArrows } from '../../lib/viz/arrows.js';
@@ -134,7 +135,7 @@ export default {
     const carriers = (n, parent) => {
       const geom = new THREE.BufferGeometry();
       geom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
-      const pts = new THREE.Points(geom, new THREE.PointsMaterial({ size: 4.5, sizeAttenuation: false, depthTest: false }));
+      const pts = new THREE.Points(geom, roundPoints({ size: 5.5, depthTest: false }));
       pts.frustumCulled = false; pts.renderOrder = 2; parent.add(pts);
       return { pts, u: 0, n };
     };

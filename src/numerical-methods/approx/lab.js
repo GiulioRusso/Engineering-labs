@@ -64,7 +64,7 @@ export default {
           // the approximating curve: chords, or a parabola per pair of panels
           const ax = [], ay = [];
           for (let i = 0; i < n; i += simp ? 2 : 1) { const x0 = X[i], seg = lin(0, 1, simp ? 30 : 2); for (const u of seg) { const x = x0 + u * h * (simp ? 2 : 1); if (simp) { const [a, b, cc] = [Y[i], Y[i + 1], Y[i + 2]], s = u * 2; ax.push(x); ay.push(a * (s - 1) * (s - 2) / 2 - b * s * (s - 2) + cc * s * (s - 1) / 2); } else { ax.push(x); ay.push(Y[i] + u * (Y[i + 1] - Y[i])); } } }
-          sq.line('a', ax, ay, { color: '--c-I', width: 1.8 }); sq.dots('n', X, Y, { color: '--accent', size: 8 });
+          sq.area('panels', ax, ay, { color: '--c-I', opacity: 0.22 }); sq.line('a', ax, ay, { color: '--c-I', width: 1.8 }); sq.dots('n', X, Y, { color: '--accent', size: 8 });
           const est = (simp ? simpson : trapz)(I.f, I.a, I.b, n), err = est - I.exact, lns = NS.map(Math.log10);
           tr.range([0.2, 2.5], [-14, 0]); tr.titles('log₁₀ panels n', 'log₁₀ |error|: trapezoid slope −2 (red), Simpson −4 (green)');
           tr.line('t', lns, NS.map((k) => lg(trapz(I.f, I.a, I.b, k) - I.exact)), { color: '--c-north' }); tr.line('s', lns, NS.map((k) => lg(simpson(I.f, I.a, I.b, k) - I.exact)), { color: '--c-v' }); tr.dots('q', [Math.log10(n)], [lg(err)], { color: '--accent', size: 11 });

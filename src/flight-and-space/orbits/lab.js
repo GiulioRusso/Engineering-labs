@@ -109,7 +109,7 @@ export default {
         plots.track.draw({ xlim: [-180, 180], ylim: [-90, 90], markers: [{ x: sp.lon / deg, y: sp.lat / deg, color: '--accent' }], series: [{ x: track.lon, y: track.lat, color: '--c-B', label: `ground track over ${(time.D / 3600).toFixed(0)} h (latitude °)` }] });
         plots.alt.draw({ xlim: [0, Math.min(time.D, 3 * T)], cursor: t % (3 * T), series: [{ x: track.tt, y: track.hh, color: '--c-B', label: 'altitude' }, { x: track.tt, y: track.vv, color: '--c-v', dash: [4, 3], axis: 1, label: 'speed' }] });
       },
-      theme() { grat.theme(); meridian.theme(); orbit.theme(); eq.theme(); nodes.theme(); vel.theme(); ax.theme(); globeMat.color.set(ctx.cssVar('--panel-2')); satMat.color.set(ctx.cssVar('--c-I')); },
+      theme() { grat.theme(); meridian.theme(); orbit.theme(); eq.theme(); nodes.theme(); vel.theme(); ax.theme(); globeMat.color.set(ctx.cssVar('--c-B')).lerp(new THREE.Color(ctx.cssVar('--scene')), 0.5); satMat.color.set(ctx.cssVar('--c-I')); },
     };
   },
 };

@@ -125,7 +125,7 @@ export default {
           tr.range([0, 1], [-1.4, 1.4]); tr.titles('one period', `the probe sin(2π·${n}·t)`); tr.line('p', xs, pr, { color: '--c-I' });
           bl.range([0, 1], [-1.4, 1.4]); bl.titles('one period', 'x(t)·probe: area above minus area below');
           bl.line('prod', xs, prod, { color: '--c-ref', width: 1.2 });
-          bl.stems('pos', upto.filter((_, i) => prod[i] > 0), upto.map((_, i) => prod[i]).filter((p) => p > 0), { color: '--c-v', width: 1.4 }); bl.stems('neg', upto.filter((_, i) => prod[i] < 0), upto.map((_, i) => prod[i]).filter((p) => p < 0), { color: '--c-north', width: 1.4 });
+          bl.area('pos', upto, upto.map((_, i) => Math.max(0, prod[i])), { color: '--c-v', opacity: 0.6 }); bl.area('neg', upto, upto.map((_, i) => Math.min(0, prod[i])), { color: '--c-north', opacity: 0.6 });
           let area = 0; for (let i = 0; i < upto.length - 1; i++) area += prod[i] / 600; const bcalc = 2 * area;
           const cum = upto.map((_, i) => { let s = 0; for (let j = 0; j <= i; j++) s += prod[j] / 600; return 2 * s; });
           br.range([0, 1], [-0.5, 1.6]); br.titles('one period', `running 2∫x·probe: → b${n}`); br.line('cum', upto, cum, { color: '--c-E' }); br.line('true', [0, 1], [bn('square', n), bn('square', n)], { color: '--c-north', dashed: true, width: 1.4 });

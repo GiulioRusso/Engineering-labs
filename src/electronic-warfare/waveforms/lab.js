@@ -147,7 +147,7 @@ export default {
           bl.range([-50, 0], [0, 1]); bl.titles('level (dB)', 'drone (orange) against the sidelobe floor (red)'); bl.stems('lv', [state.level], [0.8], { color: '--c-I' }); bl.stems('fl', [mt.psl], [0.8], { color: '--c-north' });
           hud.set('a', `drone ${state.level} dB below the tanker, sidelobes at ${fmt(mt.psl)} dB`); hud.set('b', vis ? 'above the sidelobes: the drone is visible ✓' : 'under the sidelobes: the drone disappears ✗', vis ? 'good' : 'bad');
           hud.set('c', state.wf === 'barker' ? 'the code’s floor is fixed: no weighting can lower it' : state.wf === 'chirp' ? 'unweighted chirp: −13 dB, worse than Barker' : 'weighting lowers the floor, at 1.5× the main-lobe width');
-          plots.aux.draw({ xlim: [-50, 0], cursor: state.level, series: [{ x: [-50, 0], y: [1, 1], color: '--line' }] });
+          plots.aux.draw({ xlim: [-50, 0], cursor: state.level, xlabel: 'drone echo re the tanker (dB)', series: [{ x: [-50, 0], y: [-50 - mt.psl, -mt.psl], color: '--c-I', label: 'drone above the sidelobe floor (dB): visible when positive' }] });
         }
       },
       theme() { for (const k of all) k.theme(); ac.forEach((a) => a.theme()); },

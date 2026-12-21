@@ -7,7 +7,7 @@ import { polymul, evalTF, bode, margins, closedLoop, step, stepInfo, roots, cabs
 
 const W0 = 1e-2, W1 = 1e2, ZK = 0.75; // frequency range (rad/s), height per decade
 const fmt = (v, d = 3) => (Number.isFinite(v) ? String(Number(v.toPrecision(d))) : '∞');
-const squash = (r) => (r <= 2 ? r : 2 + Math.log(r / 2)); // the floor plot is true up to |L| = 2, logarithmic beyond
+const squash = (r) => (r <= 2 ? r : 2 + Math.log(r - 1)); // the floor plot is true up to |L| = 2, logarithmic beyond (same slope at the join: no kink)
 
 // L(s) = K · C(s) · G(s), every factor in Bode form (1 + s/ω)
 export function loop(s, withComp = true) {
@@ -89,6 +89,11 @@ export default {
     const dot = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 12), new THREE.MeshBasicMaterial()), sdot = dot.clone(); scene.add(dot, sdot); sdot.material = new THREE.MeshBasicMaterial();
     for (const [t, z] of [['ω = 0.01', 0], ['0.1', 1], ['1', 2], ['10', 3], ['100', 4]]) { const l = ctx.label(t, 'tick'); l.position.set(0.2, 0, ZK * z); scene.add(l); only3d.push(l); }
     const nyqLabels = [];
+    const rings = createCurve(stage, { max: 500, width: 1, color: '--line' }), ringSeg = []; // |L| rings and 30° rays: the scale of the plane, also where it is logarithmic
+    for (const R of [0.5, 1.5, 2, 5, 10, 20]) for (let k = 0; k < 64; k++) for (const q of [k, k + 1]) ringSeg.push(squash(R) * Math.cos(q * Math.PI / 32), squash(R) * Math.sin(q * Math.PI / 32), -0.004);
+    for (let k = 0; k < 12; k++) for (const R of [0.5, 20]) ringSeg.push(squash(R) * Math.cos(k * Math.PI / 6), squash(R) * Math.sin(k * Math.PI / 6), -0.004);
+    rings.segments(ringSeg); rings.object.userData.noFit = true;
+    for (const R of [5, 10]) { const l = ctx.label(`|L| = ${R}`, 'tick'); l.position.set(squash(R) * Math.cos(0.4), squash(R) * Math.sin(0.4), 0); l.userData.noFit = true; scene.add(l); nyqLabels.push(l); }
     for (const [t, p] of [['Re', [2.8, 0, 0]], ['Im', [0, 3.2, 0]], ['−2', [-2, -0.18, 0]], ['1', [1, -0.18, 0]], ['2', [2, -0.18, 0]], ['j', [0.15, 1, 0]], ['−j', [0.2, -1, 0]]]) { const l = ctx.label(t, 'tick'); l.position.set(...p); scene.add(l); nyqLabels.push(l); }
     only3d.push(dot);
     // Bode diagram drawn in the scene (Bode case, 2D): magnitude above, phase below, x = log ω
@@ -102,7 +107,7 @@ export default {
     bGrid.segments(gg); bZero.segments([BX(-2), MY(0), 0.001, BX(2), MY(0), 0.001]);
     for (const [t, y] of [['|L(jω)|', MY(40) + 0.2], ['∠L(jω)', PY(0) + 0.2]]) { const l = ctx.label(t, 'tick'); l.position.set(0, y, 0); scene.add(l); bodeObjs.push(l); }
     const bDot = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), new THREE.MeshBasicMaterial()), pDot = bDot.clone(); pDot.material = new THREE.MeshBasicMaterial(); scene.add(bDot, pDot); bodeObjs.push(bDot, pDot);
-    const nyqObjs = [nyq, mir, unit, axes, margin].map((c) => c.object).concat([minus1, ml, sdot]);
+    const nyqObjs = [nyq, mir, unit, axes, margin, rings].map((c) => c.object).concat([minus1, ml, sdot]);
     const asym = (w) => { let d = 20 * Math.log10(state.K) - (state.int ? 20 * Math.log10(w) : 0); for (const [on, c, sg] of [[true, state.w1, -1], [state.pole2, state.w2, -1], [state.zero, state.wz, 1]]) if (on) d += sg * Math.max(0, 20 * Math.log10(w / c)); return d; };
     const sch = ctx.schema({ title: 'a sine through the loop gain', items: [{ id: 'u', kind: 'node', c: 0 }, { id: 'L', kind: 'box', t: 'L(jω)', c: 1, label: '' }, { id: 'y', kind: 'node', c: 2 }], wires: [['u', 'L'], ['L', 'y']], tiles: [{ id: 'u', wire: 0, cap: 'sin ωt' }, { id: 'y', wire: 1, cap: '|L| sin(ωt + ∠L)' }] });
     const map = (g) => { const r = cabs(g), q = squash(r) / (r || 1); return [g[0] * q, g[1] * q]; };
@@ -139,17 +144,17 @@ export default {
         hud.set('L', `${fmt(cabs(g))} (${fmt(20 * Math.log10(cabs(g)))} dB), ${fmt(Math.atan2(g[1], g[0]) * 180 / Math.PI)}° at ω = ${fmt(state.w)}`);
         hud.set('gm', m.wpc ? `${fmt(m.gm)} dB at ω = ${fmt(m.wpc)}` : '∞ (phase never reaches −180°)');
         hud.set('pm', m.wgc ? `${fmt(m.pm)}° at ω = ${fmt(m.wgc)}` : '∞ (|L| < 1 everywhere)');
-        hud.set('chk', stable ? 'stable ✓' : 'unstable ✗', stable ? 'good' : 'bad');
+        const edge = m.wgc && Math.abs(m.pm) < 0.01; hud.set('chk', edge ? 'on the edge: oscillates for ever' : stable ? 'stable ✓' : 'unstable ✗', stable && !edge ? 'good' : 'bad');
         const lw = B.w.map(Math.log10), series = [{ x: lw, y: B.mag, color: '--c-B', label: '|L|' }, { x: lw, y: B.ph, color: '--c-E', axis: 1, label: '∠L' }];
         if (B0) series.push({ x: lw, y: B0.mag, color: '--c-ref', dash: [4, 3], label: 'without C' }, { x: lw, y: B0.ph, color: '--c-ref', dash: [2, 3], axis: 1 });
         series.push({ x: [lw[0], lw[lw.length - 1]], y: [0, 0], color: '--ink-dim', dash: [2, 4] });
         plots.bode.draw({ xlim: [-2, 2], cursor: Math.log10(state.w), series });
-        const T = 20, s1 = step(closedLoop(L), T, 5e-3), ss = [{ x: Array.from(s1.t), y: Array.from(s1.y).map((v) => Math.max(-5, Math.min(5, v))), color: '--c-B', label: stable ? `overshoot ${fmt(stepInfo(s1, 1).overshoot)} %` : 'unstable' }];
+        const T = 20, s1 = step(closedLoop(L), T, 5e-3), ss = [{ x: Array.from(s1.t), y: Array.from(s1.y).map((v) => Math.max(-5, Math.min(5, v))), color: '--c-B', label: stable ? `overshoot ${fmt(stepInfo(s1, 1).overshoot)} %` : edge ? 'steady oscillation' : 'unstable' }];
         if (show0) { const s0 = step(closedLoop(loop(state, false)), T, 5e-3); ss.push({ x: Array.from(s0.t), y: Array.from(s0.y).map((v) => Math.max(-5, Math.min(5, v))), color: '--c-ref', dash: [4, 3], label: 'without C' }); }
         plots.step.draw({ xlim: [0, T], series: ss });
       },
       theme() {
-        for (const k of [helix, ghost, nyq, mir, unit, axes, zaxis, drop, margin, wallMag, wallPh, wallGrid, bMag, bPh, bAs, bGrid, bZero]) k.theme();
+        for (const k of [rings, helix, ghost, nyq, mir, unit, axes, zaxis, drop, margin, wallMag, wallPh, wallGrid, bMag, bPh, bAs, bGrid, bZero]) k.theme();
         bDot.material.color.set(ctx.cssVar('--c-B')); pDot.material.color.set(ctx.cssVar('--c-E'));
         minus1.material.color.set(ctx.cssVar('--c-north')); dot.material.color.set(ctx.cssVar('--accent')); sdot.material.color.set(ctx.cssVar('--accent'));
       },

@@ -63,7 +63,7 @@ export default {
 
     function trussCase() {
       const n = Math.round(state.np), T = makeTruss(state.tt, n, 8, 2), lj = Math.min(n - 1, Math.max(1, Math.round(state.lj))), P = state.P * 1e3, S = solveTruss(T, { [lj]: [0, -P] }), fm = Math.max(...S.f.map(Math.abs)), ar = SQ[2] / SQ[3];
-      bare.range([4 - 3.2 * ar, 4 + 3.2 * ar], [-1.6, 4.8]); bare.titles('', ': members: blue = tension, red = compression, thickness ∝ force (kN)');
+      bare.range([-0.9, 8.9], [1.1 - 4.9 / ar, 1.1 + 4.9 / ar]); bare.titles('', ': members: blue = tension, red = compression, thickness ∝ force (kN)');
       T.M.forEach(([p, q], k) => { const f = S.f[k], wd = 1 + Math.round(6 * Math.abs(f) / fm), c = Math.abs(f) < 1e-6 * fm ? '--ink-dim' : f > 0 ? '--c-B' : '--c-north';
         bare.line(`m${k}w${wd}${c}`, [T.J[p][0], T.J[q][0]], [T.J[p][1], T.J[q][1]], { color: c, width: wd }); put(fmt(f / 1e3, 3), bare.mx((T.J[p][0] + T.J[q][0]) / 2), bare.my((T.J[p][1] + T.J[q][1]) / 2) + 0.12); });
       bare.dots('j', T.J.map((j) => j[0]), T.J.map((j) => j[1]), { color: '--ink', size: 8 });

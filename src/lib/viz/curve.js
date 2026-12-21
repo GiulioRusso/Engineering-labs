@@ -1,20 +1,26 @@
 // Thick polylines / segment sets (LineSegments2) with a preallocated buffer updated in place, for
 // trails, graphs and contours that change every frame. One draw call per curve.
+// Dashes are sized in screen pixels whatever the scale of the scene; butt: square ends (bars that stop
+// exactly at their value instead of overshooting by a round cap).
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { cssVar } from '../ui/theme.js';
 
-export function createCurve(stage, { max = 2048, width = 2, color = '--c-B', opacity = 1, dashed = false, parent } = {}) {
+const DASH = 7, GAP = 5; // px
+
+export function createCurve(stage, { max = 2048, width = 2, color = '--c-B', opacity = 1, dashed = false, butt = false, parent } = {}) {
   const g = new LineSegmentsGeometry();
   g.setPositions(new Float32Array(max * 6));
   const mat = new LineMaterial({ linewidth: width, worldUnits: false, transparent: opacity < 1, opacity, dashed, dashSize: 0.01, gapSize: 0.008 });
+  if (butt) mat.fragmentShader = mat.fragmentShader.replace('void main() {', 'void main() {\n\tif ( abs( vUv.y ) > 1.0 ) discard;');
   const obj = new LineSegments2(g, mat);
   obj.frustumCulled = false;
   (parent || stage.scene).add(obj);
   const sz = stage.renderer.getSize(new (stage.THREE.Vector2)());
   mat.resolution.set(sz.x, sz.y);
   stage.onResize.push((w, h) => mat.resolution.set(w, h));
+  if (dashed) stage.onScale((ppu) => { mat.dashSize = DASH / ppu; mat.gapSize = GAP / ppu; });
   const buf = g.attributes.instanceStart.data, a = buf.array;
   g.instanceCount = 0;
   const api = {

@@ -86,9 +86,8 @@ export default {
       const M = MLE[state.model], n = Math.round(state.nm), Dt = memo(`m${state.model}${n}`, () => M.data(n)), D4 = memo(`m${state.model}${4 * n}`, () => M.data(4 * n));
       const th = state.model === 'coin' ? state.p : state.model === 'gauss' ? state.mu : state.lam, hat = M.hat(Dt), ts = lin(M.lo, M.hi, 300), ll = ts.map((t) => M.ll(Dt, t)), llMax = M.ll(Dt, hat), se = M.se(Dt, hat);
       if (state.model === 'coin') {
-        sq.range([0, 3], [0, n]); sq.titles('', `counts: observed (blue) and expected n·p at p = ${fmt(th, 2)} (orange)`);
-        rect(sq, 'h', 0.45, 1.05, 0, Dt.h, '--c-B'); rect(sq, 't', 1.95, 2.55, 0, n - Dt.h, '--c-B'); rect(sq, 'eh', 1.05, 1.5, 0, n * th, '--c-I'); rect(sq, 'et', 2.55, 3, 0, n * (1 - th), '--c-I');
-        put(`heads ${Dt.h}`, sq.mx(1), sq.my(0) - 0.42); put(`tails ${n - Dt.h}`, sq.mx(2.5), sq.my(0) - 0.42);
+        sq.range([0, 2], [0, n]); sq.titles(`heads ${Dt.h} · tails ${n - Dt.h}`, `counts: observed (blue) and expected n·p at p = ${fmt(th, 2)} (orange)`);
+        rect(sq, 'h', 0.15, 0.48, 0, Dt.h, '--c-B'); rect(sq, 't', 1.15, 1.48, 0, n - Dt.h, '--c-B'); rect(sq, 'eh', 0.52, 0.85, 0, n * th, '--c-I'); rect(sq, 'et', 1.52, 1.85, 0, n * (1 - th), '--c-I');
       } else {
         const hi = state.model === 'gauss' ? 12 : 15, xs = lin(0, hi, 300), pdf = state.model === 'gauss' ? (x) => normPdf(x, th, 2) : (x) => th * Math.exp(-th * x), top = state.model === 'gauss' ? 0.3 : Math.max(0.5, th * 1.1);
         sq.range([0, hi], [0, top]); sq.titles(state.model === 'gauss' ? 'measured value' : 'waiting time (min)', `the data (blue ticks) and the model density at the trial value (orange)`);
@@ -123,9 +122,9 @@ export default {
       tr.range([0, xm], [0, 3]); tr.titles('waiting time (min)', 'the one sample we have (bottom) and one resample (stacked: repeats)');
       tr.dots('o', x, x.map(() => 0.4), { color: '--c-B', size: 6 }); tr.dots('r', rx, ry, { color: '--c-I', size: 6 });
       const m = mean(x), s = sd(x), t = tQ(0.975, n - 1), tl = m - t * s / Math.sqrt(n), tu = m + t * s / Math.sqrt(n);
-      br.range([0, 3], [0, Math.max(25, ci[1] * 1.2, tu * 1.2)]); br.titles('', 'intervals: bootstrap (orange), t formula (blue, mean only); green: true value');
-      rect(br, 'bi', 0.6, 1.3, ci[0], ci[1], '--c-I'); if (state.bstat === 'mean') rect(br, 'ti', 1.7, 2.4, tl, tu, '--c-B'); else br.hide('ti');
-      br.line('tv', [0, 3], [truth, truth], { color: '--c-v', dashed: true, width: 1.4 });
+      br.range([0, 2], [0, Math.max(25, ci[1] * 1.2, tu * 1.2)]); br.titles('bootstrap · t formula', 'intervals: bootstrap (orange), t formula (blue, mean only); green: true value');
+      rect(br, 'bi', 0.2, 0.8, ci[0], ci[1], '--c-I'); if (state.bstat === 'mean') rect(br, 'ti', 1.2, 1.8, tl, tu, '--c-B'); else br.hide('ti');
+      br.line('tv', [0, 2], [truth, truth], { color: '--c-v', dashed: true, width: 1.4 });
       const bs = lin(10, B.vals.length, 100).map(Math.round), cis = memo(`c${n}${state.bstat}`, () => bs.map((j) => percentileCI(B.vals.slice(0, j))));
       plots.aux.draw({ xlim: [10, B.vals.length], cursor: k, series: [{ x: bs, y: cis.map((c) => c[0]), color: '--c-I', label: 'interval ends as resamples accumulate' }, { x: bs, y: cis.map((c) => c[1]), color: '--c-I', label: '' }] });
       hud.set('a', `sample of ${n} waits: ${SNAME[state.bstat]} ${fmt(est)} min; ${k} resamples (n values drawn with replacement each)`);

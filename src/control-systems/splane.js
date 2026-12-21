@@ -15,7 +15,7 @@ export function createSPlane(ctx) {
   surf.mesh.material.depthWrite = false;
   const axes = createCurve(stage, { max: 2, width: 1.6, color: '--ink-dim' });
   axes.segments([SX[0], 0, 0, SX[1], 0, 0, 0, SY[0], 0, 0, SY[1], 0]);
-  const rhp = new THREE.Mesh(new THREE.PlaneGeometry(SX[1], SY[1] - SY[0]), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide }));
+  const rhp = new THREE.Mesh(new THREE.PlaneGeometry(SX[1], SY[1] - SY[0]), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }));
   rhp.position.set(SX[1] / 2, 0, -0.002); scene.add(rhp);
   const crosses = createCurve(stage, { max: 80, width: 3, color: '--c-I' }), circles = createCurve(stage, { max: 400, width: 2.4, color: '--c-v' });
   const stems = createCurve(stage, { max: 40, width: 1, color: '--c-ref', dashed: true });

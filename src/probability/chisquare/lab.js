@@ -47,7 +47,7 @@ export default {
     function density(df, x2) {
       const hi = Math.max(chi2Q(0.999, df), x2 * 1.1), xs = lin(0.02, hi, 300), ys = xs.map((x) => chi2Pdf(x, df)), top = Math.min(Math.max(...ys.slice(3)) * 1.2, 1.2), c = chi2Q(0.95, df);
       tr.range([0, hi], [0, top]); tr.titles('χ²', `χ² distribution with ${df} degree${df > 1 ? 's' : ''} of freedom if H₀ is true; red = p`);
-      tr.line('pdf', xs, ys, { color: '--c-B' }); const tail = xs.filter((x) => x >= x2); tr.stems('tail', tail, tail.map((x) => chi2Pdf(x, df)), { color: '--c-north', width: 1.2 });
+      tr.line('pdf', xs, ys, { color: '--c-B' }); const tail = xs.filter((x) => x >= x2); tr.area('tail', tail, tail.map((x) => chi2Pdf(x, df)), { color: '--c-north', opacity: 0.55 });
       tr.line('obs', [x2, x2], [0, top], { color: '--accent', width: 2 }); tr.line('c', [c, c], [0, top], { color: '--ink-dim', width: 1, dashed: true });
       return c;
     }

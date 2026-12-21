@@ -1,6 +1,7 @@
 // Headless captures for every animation: one PNG per scenario (web/media/<id>/<scenario>.png), the
 // catalogue thumbnail (web/media/<id>.png) and, for animations that declare `gif`, an 8 s GIF.
-// Usage: node tools/capture.mjs [topic] [--no-gif] [--only <animation-id>] [--theme light]
+// Usage: node tools/capture.mjs [topic] [--no-gif] [--thumbs] [--only <animation-id>] [--theme light]
+// --thumbs refreshes only the catalogue thumbnails.
 import { readdirSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -31,7 +32,7 @@ for (const topic of topics) {
     await p.evaluate((x) => window.__topic.open(x), id);
     mkdirSync(join(web, 'media', id), { recursive: true });
     const meta = await p.evaluate(() => ({ scenarios: window.__lab.scenarios, gif: window.__lab.gif }));
-    for (const s of meta.scenarios) {
+    for (const s of args.includes('--thumbs') ? [] : meta.scenarios) {
       await p.evaluate((x) => { window.__lab.load(x); window.__lab.setPlaying(true); }, s);
       await sleep(1400);
       writeFileSync(join(web, 'media', id, `${s.replace("/", "--")}${suffix}.png`), await p.screenshot());
@@ -45,7 +46,7 @@ for (const topic of topics) {
     const box = await p.$eval('.stage', (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
     if (!suffix) writeFileSync(join(web, 'media', `${id}.png`), await p.screenshot({ clip: box }));
     console.log(`${topic}/${id}: ${meta.scenarios.length} screenshots`);
-    if (meta.gif && !args.includes('--no-gif') && !suffix) {
+    if (meta.gif && !args.includes('--no-gif') && !args.includes('--thumbs') && !suffix) {
       await p.setViewport({ width: 960, height: 600 });
       await p.evaluate((x) => { window.__lab.load(x); window.__lab.setPlaying(true); }, g.scenario);
       await sleep(800);

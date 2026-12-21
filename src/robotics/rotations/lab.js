@@ -69,7 +69,7 @@ export default {
       { id: 'px', label: 'Point x¹', unit: '', min: -1, max: 1, step: 0.05 }, { id: 'py', label: 'Point y¹', unit: '', min: -1, max: 1, step: 0.05 }, { id: 'pz', label: 'Point z¹', unit: '', min: -1, max: 1, step: 0.05 },
     ] },
   ],
-  hud: [{ id: 'r1', label: 'R' }, { id: 'r2', label: '' }, { id: 'r3', label: '' }, 'sep', { id: 'a', label: '' }, { id: 'b', label: '' }],
+  hud: [{ id: 'r1', label: 'R: row 1' }, { id: 'r2', label: 'row 2' }, { id: 'r3', label: 'row 3' }, 'sep', { id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
     const { scene, state, hud, time } = ctx;

@@ -1,5 +1,6 @@
 // Gas in a piston: atoms bouncing in a box, pressure measured from wall impacts, PV diagram.
 import * as THREE from 'three';
+import { roundPoints } from '../../lib/viz/points.js';
 import { createCurve } from '../../lib/viz/curve.js';
 import { createKnob } from '../../lib/viz/knob.js';
 import { cmap } from '../../lib/viz/colormap.js';
@@ -50,7 +51,7 @@ export default {
     const heater = new THREE.Mesh(new THREE.PlaneGeometry(A * K, A * K), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 })); heater.position.set(A * K / 2, A * K / 2, 0.002); scene.add(heater);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
-    const atoms = new THREE.Points(geo, new THREE.PointsMaterial({ size: 5, sizeAttenuation: false, vertexColors: true })); atoms.frustumCulled = false; scene.add(atoms);
+    const atoms = new THREE.Points(geo, roundPoints({ size: 6, vertexColors: true })); atoms.frustumCulled = false; scene.add(atoms);
     const knob = createKnob(scene, '--accent', 0.04);
     let G = null, simT = 0, h = H0, u = 0, hist = [], P = 0, start = null, lastRead = 0, drag = { h: H0, prevT: 0 };
     ctx.handles.add({ object: knob.group, axes: 'z', hint: 'Drag the piston', get: () => knob.get(), set: ([, , z]) => {

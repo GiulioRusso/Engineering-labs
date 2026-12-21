@@ -91,7 +91,7 @@ export default {
           sq.range([0, 1], [0, 1]); sq.titles('A (left, width P(A)) · not A (right)', 'P(B | column): B is the lower part of each column');
           const rect = (x0, y0, x1, y1) => L.push(sq.mx(x0), sq.my(y0), 0.01, sq.mx(x1), sq.my(y0), 0.01, sq.mx(x1), sq.my(y0), 0.01, sq.mx(x1), sq.my(y1), 0.01, sq.mx(x1), sq.my(y1), 0.01, sq.mx(x0), sq.my(y1), 0.01, sq.mx(x0), sq.my(y1), 0.01, sq.mx(x0), sq.my(y0), 0.01);
           const n = 60, img = new Float64Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + 0.5) / n, y = (j + 0.5) / n, inA = x < pA, inB = y < (inA ? pBA : pBnA); img[j * n + i] = (inA ? 1 : 0) + (inB ? 2 : 0); }
-          sq.image('m', img, n, n, { rgb: (k, out) => { const v = img[k]; const C3 = [[0.18, 0.2, 0.26], [0.2, 0.42, 0.75], [0.8, 0.5, 0.3], [0.3, 0.7, 0.45]][v]; out[0] = C3[0]; out[1] = C3[1]; out[2] = C3[2]; } });
+          sq.image('m', img, n, n, { alpha: true, rgb: (k, out) => { const v = img[k]; out[3] = v ? 1 : 0.25; const C3 = [[0.5, 0.55, 0.65], [0.2, 0.42, 0.75], [0.8, 0.5, 0.3], [0.3, 0.7, 0.45]][v]; out[0] = C3[0]; out[1] = C3[1]; out[2] = C3[2]; } });
           rect(0, 0, 1, 1); rect(0, 0, pA, pBA); rect(pA, 0, 1, pBnA);
           text(`A and B = ${fmt(pA * pBA)}`, sq.mx(pA / 2), sq.my(pBA / 2)); text(`not A and B = ${fmt((1 - pA) * pBnA)}`, sq.mx((1 + pA) / 2), sq.my(pBnA / 2));
           // tree diagram on the right

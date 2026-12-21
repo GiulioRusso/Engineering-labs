@@ -65,12 +65,12 @@ export default {
     const top = createChart(ctx, { box: TOP }), bot = createChart(ctx, { box: BOT }), rows = [0, 1, 2].map((k) => createChart(ctx, { box: ROW(k) })), all = [top, bot, ...rows];
     const solid = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ color: cssVar('--c-B'), transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })), disc = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.04, 48), new THREE.MeshLambertMaterial({ color: cssVar('--accent') }));
     solid.rotation.z = -Math.PI / 2; disc.rotation.z = Math.PI / 2; scene.add(solid, disc);
-    const fill = createCurve(stage, { max: 200, width: 2, color: '--c-v', opacity: 0.5 }), axis = createCurve(stage, { max: 4, width: 1.4, color: '--ink-dim' }), prof = createCurve(stage, { max: 400, width: 3, color: '--c-I' });
+    const axis = createCurve(stage, { max: 4, width: 1.4, color: '--ink-dim' }), prof = createCurve(stage, { max: 400, width: 3, color: '--c-I' });
     const NF = { sqrt2: { f: (x) => x * x - 2, label: 'x² − 2', root: Math.SQRT2 }, cosx: { f: (x) => Math.cos(x) - x, label: 'cos x − x', root: 0.739085133 }, cycle: { f: (x) => x ** 3 - 2 * x + 2, label: 'x³ − 2x + 2', root: -1.769292354 } };
     return {
       changed() {
         const c = state.case, v3 = c === 'revolve'; stage.setOrtho(!v3); stage.controls.enableRotate = v3; stage.preset(v3 ? 'iso' : 'top');
-        for (const k of all) k.show(false); fill.object.visible = false; solid.visible = disc.visible = axis.object.visible = prof.object.visible = v3;
+        for (const k of all) k.show(false); solid.visible = disc.visible = axis.object.visible = prof.object.visible = v3;
         (c === 'sketch' ? rows : c === 'revolve' ? [] : [top, bot]).forEach((k) => k.show(true)); ctx.setClock(c === 'limit' || c === 'newton' || c === 'revolve' ? 8 : 0);
       },
       update() {
@@ -111,10 +111,10 @@ export default {
           plots.aux.draw({ xlim: [0, 8], series: [{ x: err.map((_, i) => i), y: err, color: '--c-v', label: 'log₁₀ error vs step' }] });
         } else if (c === 'area') {
           const f = AREA[state.af].f, g = AREA[state.ag].f, a = Math.min(state.aa, state.ab), b = Math.max(state.aa, state.ab), xs = Array.from({ length: 601 }, (_, i) => -3 + 7 * i / 600);
-          top.range([-3, 4], [-2, 4]); top.titles('x', `f = ${AREA[state.af].label} (blue), g = ${AREA[state.ag].label} (orange); the area between, from ${fmt(a, 3)} to ${fmt(b, 3)}`);
+          top.range([-3, 4], [-2, 4]); top.titles('x', `f = ${AREA[state.af].label} (blue), g = ${AREA[state.ag].label} (orange); area between, green where f > g, red where f < g, from ${fmt(a, 3)} to ${fmt(b, 3)}`);
           top.line('f', xs, xs.map(f), { color: '--c-B' }); top.line('g', xs, xs.map(g), { color: '--c-I' });
-          const sx = Array.from({ length: 120 }, (_, i) => a + (b - a) * (i + 0.5) / 120), seg = []; for (const x of sx) seg.push(top.mx(x), top.my(Math.min(f(x), g(x))), 0.003, top.mx(x), top.my(Math.max(f(x), g(x))), 0.003);
-          fill.segments(seg); fill.object.visible = true;
+          const sx = Array.from({ length: 120 }, (_, i) => a + (b - a) * (i + 0.5) / 120), ex = Array.from({ length: 241 }, (_, i) => a + (b - a) * i / 240), gy = ex.map(g);
+          top.area('pos', ex, ex.map((x) => Math.max(f(x), g(x))), { color: '--c-v', opacity: 0.5, base: gy }); top.area('neg', ex, ex.map((x) => Math.min(f(x), g(x))), { color: '--c-north', opacity: 0.5, base: gy });
           const net = simpson((x) => f(x) - g(x), a, b), abs = simpson((x) => Math.abs(f(x) - g(x)), a, b, 2000), cross = zeros((x) => f(x) - g(x), a, b);
           const cx2 = sx, cum = []; let s = 0; for (const x of cx2) { s += (f(x) - g(x)) * (b - a) / 120; cum.push(s); }
           bot.range([a - 0.01, b + 0.01], [Math.min(0, ...cum) - 0.1, Math.max(0, ...cum) + 0.1]); bot.titles('x', 'running ∫ (f − g) dx'); bot.line('c', cx2, cum, { color: '--c-v' });
@@ -133,7 +133,7 @@ export default {
           const xs = Array.from({ length: 101 }, (_, i) => a + (b - a) * i / 100); plots.aux.draw({ xlim: [a, b], cursor: xd, series: [{ x: xs, y: xs.map((x) => Math.PI * R(x) ** 2), color: '--c-B', label: 'disc area πr(x)² vs x' }] });
         }
       },
-      theme() { for (const k of all) k.theme(); axis.theme(); prof.theme(); fill.theme(); solid.material.color.set(cssVar('--c-B')); disc.material.color.set(cssVar('--accent')); },
+      theme() { for (const k of all) k.theme(); axis.theme(); prof.theme(); solid.material.color.set(cssVar('--c-B')); disc.material.color.set(cssVar('--accent')); },
     };
   },
 };

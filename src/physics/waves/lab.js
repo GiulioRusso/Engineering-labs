@@ -65,14 +65,17 @@ export default {
     stage.grid.visible = false;
     const str = createCurve(stage, { max: 600, width: 3.4, color: '--c-B' });
     const p1 = createCurve(stage, { max: 600, width: 1.4, color: '--c-ref', dashed: true }), p2 = createCurve(stage, { max: 600, width: 1.4, color: '--c-E', dashed: true });
-    const axis = createCurve(stage, { max: 1, width: 1, color: '--line' });
-    const fronts = createCurve(stage, { max: 9000, width: 1.6, color: '--c-B' });
+    const axis = createCurve(stage, { max: 40, width: 1, color: '--ink-dim' });
+    // each stem joins a point of the string to its rest position: the points move only up and down; the probe's track is dashed
+    const stems = createCurve(stage, { max: 60, width: 1.2, color: '--c-ref' }), track = createCurve(stage, { max: 1, width: 1.4, color: '--c-I', dashed: true });
+    const ticks = []; for (let v = Math.ceil(-XL); v <= XL; v++) { const l = ctx.label(v === Math.floor(XL) ? `${v} m` : String(v), 'tick'); l.position.set(v, 0, -1.5); scene.add(l); ticks.push(l); }
+    const fronts = createCurve(stage, { max: 9000, width: 2.6, color: '--c-B' });
     const mat = (c) => new THREE.MeshStandardMaterial({ roughness: 0.4, color: c });
     const ends = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.3, 1.6), mat()); scene.add(m); return m; });
     const probe = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 12), mat()); scene.add(probe);
     const src = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 14), mat()); scene.add(src);
     const obs = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.3, 16), mat()); m.rotation.x = Math.PI / 2; scene.add(m); return m; });
-    const obsL = [ctx.label(''), ctx.label('')]; obsL.forEach((l, i) => { obs[i].add(l); l.position.set(0, 0.3, 0); });
+    const obsL = [ctx.label(''), ctx.label('')]; obsL.forEach((l, i) => { obs[i].add(l); l.position.set(0, 0, -0.42); });
 
     const waves = () => {
       const w1 = travelling({ A: state.A, lam: state.lam, v: state.v, dir: 1, kind: state.shape, phase: state.shape === 'pulse' ? 2 * Math.PI * 2.4 / state.lam : 0 });
@@ -89,13 +92,14 @@ export default {
       },
       update() {
         const t = time.t, k = state.kind, dop = k === 'doppler';
-        str.object.visible = probe.visible = axis.object.visible = !dop;
+        str.object.visible = probe.visible = stems.object.visible = !dop; track.object.visible = !dop && k !== 'standing'; for (const l of ticks) l.visible = !dop;
         fronts.object.visible = src.visible = obs[0].visible = obs[1].visible = dop;
         for (const e of ends) e.visible = k === 'standing';
         p1.object.visible = p2.object.visible = false;
         const T = [], S1 = [], S2 = [];
+        if (dop) axis.segments([-OBS, 0, -0.01, OBS, 0, -0.01]); // the line the source travels on
         if (!dop) {
-          axis.segments([-XL, 0, 0, XL, 0, 0]);
+          axis.segments([-XL, 0, 0, XL, 0, 0, -XL, 0, -1.3, XL, 0, -1.3, ...ticks.flatMap((l) => [l.position.x, 0, -1.3, l.position.x, 0, -1.22])]);
           let f;
           if (k === 'standing') {
             const m1 = mode(state.n, L, state.vstr, 0.7), m3 = mode(3 * state.n, L, state.vstr, 0.35), y1 = (x, tt) => m1.y(x + XL, tt), y3 = (x, tt) => m3.y(x + XL, tt);
@@ -112,7 +116,7 @@ export default {
             hud.set('c', k === 'super' && state.dir2 === 1 && state.shape === 'sine' ? `beat frequency |f₁ − f₂| = ${si(Math.abs(fr - state.v / state.lam2), 'Hz')}` : k === 'super' ? 'the waves pass through each other' : 'v = f·λ');
             hud.set('chk', '');
           }
-          const pts = []; for (let i = 0; i <= 500; i++) { const x = -XL + L * i / 500; pts.push(x, 0, f(x, t)); } str.set(pts);
+          const pts = []; for (let i = 0; i <= 500; i++) { const x = -XL + L * i / 500; pts.push(x, 0, f(x, t)); } str.set(pts); stems.segments(Array.from({ length: 49 }, (_, i) => -XL + L * (i + 0.5) / 49).flatMap((x) => [x, 0, 0, x, 0, f(x, t)])); track.segments([PROBE, 0.01, -1.1, PROBE, 0.01, 1.1]);
           probe.position.set(PROBE, 0, f(PROBE, t));
           const Dp = time.D || D; for (let i = 0; i <= 300; i++) { const tt = Dp * i / 300; T.push(tt); S1.push(f(PROBE, tt)); }
           plots.sig.draw({ xlim: [0, Dp], cursor: t, series: [{ x: T, y: S1, color: '--c-B', label: `displacement at x = ${PROBE} m [m]` }] });
@@ -134,9 +138,9 @@ export default {
         }
       },
       theme() {
-        for (const c of [str, p1, p2, axis, fronts]) c.theme();
+        for (const c of [str, p1, p2, axis, fronts, stems, track]) c.theme();
         for (const e of ends) e.material.color.set(ctx.cssVar('--c-ref'));
-        probe.material.color.set(ctx.cssVar('--accent')); src.material.color.set(ctx.cssVar('--c-E'));
+        probe.material.color.set(ctx.cssVar('--c-I')); src.material.color.set(ctx.cssVar('--c-E'));
         obs[0].material.color.set(ctx.cssVar('--c-I')); obs[1].material.color.set(ctx.cssVar('--c-v'));
       },
     };
