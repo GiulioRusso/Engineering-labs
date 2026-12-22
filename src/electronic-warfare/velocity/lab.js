@@ -1,68 +1,54 @@
-// Measuring a speed with a radar. One radar, one aircraft, seen from above: the wave sent, the echo squeezed
-// by the approach, the beat between the two, and what the beat says. Then one difficulty per case: the ground
-// (clutter and the notch), a pulsed radar that sees the beat once per pulse (folding), the speeds it cannot
-// see at all (blind speeds), and last the whole raid in 3D (raid.js, scene shared with ../modes).
+// Measuring a speed with a radar. One radar, one aircraft: the wave sent and the echo squeezed by the approach
+// (drawn by lib/viz/wavefield.js), with the beat between the two running live below. Then one difficulty per
+// case: the ground (clutter and the notch), a pulsed radar that sees the beat once per pulse (folding), the
+// speeds it cannot see at all (blind speeds), and last the whole raid (raid.js, scene shared with ../modes).
 import * as THREE from 'three';
-import { createChart } from '../../lib/viz/chart.js';
 import { createCurve } from '../../lib/viz/curve.js';
 import { createVector } from '../../lib/viz/vector.js';
-import { createAircraft, createRadar } from '../../lib/viz/glyphs.js';
+import { createWaveField } from '../../lib/viz/wavefield.js';
+import { createJet, createRadarSet, createScenery, createGround } from '../../lib/viz/models.js';
 import { WORLD, dopplerSpectrum } from '../modes/model.js';
 import { createKit, COL } from '../modes/scene.js';
 import { raidMode, FOLLOW } from './raid.js';
-import { LAM, radial, beat, speedOf, turnsPerPulse, reportedSpeed, speedLimit, blindStep, blocked, fold, C, T, K, EXAGGERATION, drawnSpeed, pathAt, crests, arrival } from './model.js';
+import { LAM, radial, beat, speedOf, turnsPerPulse, reportedSpeed, speedLimit, blindStep, blocked, fold, C, T, K, EXAGGERATION, drawnSpeed, pathAt, echoSent } from './model.js';
 
-const deg = Math.PI / 180, TAU = 2 * Math.PI, fmt = (v, d = 3) => String(Math.abs(v) < 1e-9 ? 0 : Number(v.toPrecision(d))).replace('-', '−').replace(/(\d)(\d{3})$/, (m, a, b, i, w) => (w.includes('.') ? m : `${a}\u202f${b}`)), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = (u) => { u = clamp(u); return u * u * (3 - 2 * u); };
+const deg = Math.PI / 180, TAU = 2 * Math.PI, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = (u) => { u = clamp(u); return u * u * (3 - 2 * u); };
+const fmt = (v, d = 3) => String(Math.abs(v) < 1e-9 ? 0 : Number(v.toPrecision(d))).replace('-', '−').replace(/(\d)(\d{3})$/, (m, a, b, i, w) => (w.includes('.') ? m : `${a}\u202f${b}`));
 const kHz = (f) => `${fmt(f / 1e3)} kHz`, ms = (v) => `${fmt(Math.abs(v) < 0.05 ? 0 : v)} m/s`;
-const RX = -5, YA = 1.75, X0 = 9.4;                                  // the radar on screen, the line of sight, the first distance
-const LISTEN = 12, SPAN = 8, MS = K * 150 / T / 10e3 * 1e3;          // receiver charts: 8 s of screen time; MS: real ms per screen second
-const TURN = 25, END = 33, SWEEP = 5;                                // the last step: the aircraft turns by itself, then the student has the slider
-const TP = 1.5, PULSES = 12;                                         // pulsed cases: one pulse every 1.5 s of screen time
-const GROUND = [[2.1, 0.1], [2.6, -0.12], [3.3, 0.07], [3.9, -0.09], [4.4, 0.13], [5, -0.03], [5.6, 0.1], [6.2, -0.12], [7.3, 0.08], [7.9, -0.08], [8.5, 0.04]]; // distance, bearing
-const SPEC = { N: 128, T: 1 / 40e3 };
-const seen = (s) => !(s.notch > 0 && Math.abs(radial(s.v, s.chi)) < s.notch);
+const RX = -5, XM = 6.6, FLOOR = -1.15;                              // the radar; distance of the aircraft half way through; height of the ground
+const D = 12, WIN = 6, MS = K * 150 / T / 10e3 * 1e3;                // one pass of the aircraft (s); receiver charts: 6 s of it; real ms per screen second
+const TP = 1.5, PULSES = 12, XP = 9;                                 // pulsed cases: one pulse every 1.5 s of screen time, out to the aircraft and back
+const GROUND = [[1.9, -0.45, 'tree', 0.9], [2.4, 0.3, 'house', 0.9], [3.2, -0.7, 'house', 1], [3.7, 0.5, 'tree', 1.1], [4.3, -0.25, 'tree', 0.9], [5.1, 0.9, 'house', 1.1], [5.5, -0.95, 'tree', 1.2], [6.4, 0.25, 'tree', 1], [7.4, -0.6, 'house', 1.1], [8, 1.1, 'tree', 1.2], [8.8, 0.1, 'tree', 1]].map(([r, y, k, s]) => [RX + r, y, k, s]);
+const BEAM = 0.2, SPEC = { N: 128, T: 1 / 40e3 };
 
 export default {
-  id: 'velocity', title: 'Velocity measurement', size: 6, plain: true, cam: 'top', duration: END,
-  cameras: { top: { pos: [0, -0.01, 11.5] }, front: { pos: [0, -13, 3], target: [0, 4, 0.5] }, side: { pos: [16, 4, 3], target: [0, 4, 0.5] }, iso: { pos: [11, -7, 9], target: [0, 4, 0] } },
+  id: 'velocity', title: 'Velocity measurement', size: 6, plain: true, cam: 'near', duration: D,
+  cameras: { near: { pos: [0, -9.5, 7.2], target: [0, 0, -0.2] }, dials: { pos: [0, -9.5, 6], target: [0, 0, -1.2] }, top: { pos: [0, -0.01, 11.5] }, front: { pos: [0, -13, 3], target: [0, 4, 0.5] }, side: { pos: [16, 4, 3], target: [0, 4, 0.5] }, iso: { pos: [11, -7, 9], target: [0, 4, 0] } },
   defaults: {
     v: 150, chi: 0, prf: 12e3, notch: 15,
     wf: 'cw', aspect: 30 * deg, spd: 250, hlC: 0, prfC: 12000, Nc: 64, snrC: 0, cnr: 30, bwB: 2.5 * deg,
     beam: true, waves: true, los: true, angles: false, rings: true, vel: true, drop: true, curve: false,
   },
   cases: [
-    { id: 'measure', label: 'Measure a speed', plots: [], idea: 'An approaching aircraft squeezes the echo; the beat between echo and transmitted wave gives its speed.',
-      steps: [
-        { at: 0, text: 'The radar sends a steady wave: 10 GHz, ten thousand million crests a second, 3 cm apart.' },
-        { at: 5.5, text: (s) => (s.v > 0 ? `The aircraft flies towards the radar at ${s.v} m/s and meets each crest a little early: the echo comes back with its crests closer together.` : 'The aircraft is not moving: the echo comes back with the same spacing.') },
-        { at: LISTEN, text: (s) => (s.v > 0 ? `The radar lays the echo over the wave it is sending. They drift in and out of step: that is the beat, ${fmt(beat(s.v) / 1e3)} thousand times a second.` : 'Echo and transmitted wave stay in step for ever: no beat.') },
-        { at: 20, text: (s) => (s.v > 0 ? `One beat = the aircraft is half a wavelength closer, 1.5 cm. ${fmt(beat(s.v))} beats a second × 1.5 cm = ${s.v} m/s.` : 'No beat, no speed: 0 × 1.5 cm = 0 m/s.') },
-        { at: TURN, loop: true, text: 'Turn the aircraft with the slider: only the part of its velocity along the line to the radar counts. Side-on, the radar measures zero.' },
-      ],
+    { id: 'measure', label: 'Measure a speed', plots: ['scope', 'dwell'], idea: 'An approaching aircraft squeezes the echo; the beat between echo and transmitted wave gives its speed.',
       examples: [
-        { id: 'oblique', label: 'At 60°: only half counts', controls: ['chi'], step: 4, set: { chi: 60 * deg } },
-        { id: 'side', label: 'Side-on: zero', controls: ['chi'], step: 4, set: { chi: 90 * deg } },
-        { id: 'away', label: 'Flying away: the echo is stretched', controls: ['chi'], step: 4, set: { chi: 180 * deg } },
+        { id: 'oblique', label: 'At 60°: only half counts', controls: ['chi'], set: { chi: 60 * deg } },
+        { id: 'side', label: 'Side-on: zero', controls: ['chi'], set: { chi: 90 * deg } },
+        { id: 'away', label: 'Flying away: the echo is stretched', controls: ['chi'], set: { chi: 180 * deg } },
       ] },
-    { id: 'clutter', label: 'Clutter and the notch', plots: [], idea: 'The ground echoes a thousand times louder than the aircraft, but it does not move: a filter at zero speed removes it.',
-      steps: [
-        { at: 0, text: 'The beam also hits trees, houses and hills. Together their echo is 1000 times stronger than the aircraft’s.' },
-        { at: 6, text: 'Sort the echoes by their beat, that is by speed: the ground stands still, so all of it lands at 0 m/s, away from the aircraft.' },
-        { at: 12, text: (s) => `A filter throws away everything slower than ${fmt(s.notch)} m/s. This is the notch: the ground is gone, the aircraft stays.` },
-        { at: 18, loop: true, text: 'The price: turn the aircraft side-on. Its speed along the line of sight falls to zero, and the notch removes it with the ground.' },
-      ],
+    { id: 'clutter', label: 'Clutter and the notch', plots: ['scope'], idea: 'The ground echoes a thousand times louder than the aircraft, but it does not move: a filter at zero speed removes it.',
       examples: [
-        { id: 'beaming', label: 'Side-on: lost with the ground', controls: ['chi', 'notch'], step: 3, set: { chi: 90 * deg } },
-        { id: 'narrow', label: 'A 5 m/s notch: harder to hide', controls: ['chi', 'notch'], step: 3, set: { chi: 86 * deg, notch: 5 } },
-        { id: 'open', label: 'No notch: the ground wins', controls: ['notch'], step: 3, set: { notch: 0 } },
+        { id: 'beaming', label: 'Side-on: lost with the ground', controls: ['chi', 'notch'], set: { chi: 90 * deg } },
+        { id: 'narrow', label: 'A 5 m/s notch: harder to hide', controls: ['chi', 'notch'], set: { chi: 86 * deg, notch: 5 } },
+        { id: 'open', label: 'No notch: the ground wins', controls: ['notch'], set: { notch: 0 } },
       ] },
-    { id: 'folding', label: 'Folding', plots: [], idea: 'A pulsed radar sees the beat only once per pulse, as under a strobe light: a fast target can seem slow, or backwards.',
+    { id: 'folding', label: 'Folding', cam: 'dials', plots: ['scope'], idea: 'A pulsed radar sees the beat only once per pulse, as under a strobe light: a fast target can seem slow, or backwards.',
       examples: [
         { id: 'slow', label: '60 m/s: read correctly', controls: ['v'], set: { v: 60 } },
         { id: 'honest', label: '40 kHz: more flashes, right again', controls: ['prf'], set: { prf: 40e3 } },
         { id: 'edge', label: '90 m/s: half a turn, which way?', controls: ['v'], set: { v: 90 } },
       ] },
-    { id: 'blind', label: 'Blind speeds', plots: [], set: { prf: 10e3 }, idea: 'If the beat makes exactly one full turn between two pulses, a flying aircraft looks as still as the ground, and the notch removes it.',
+    { id: 'blind', label: 'Blind speeds', cam: 'dials', plots: ['scope'], set: { prf: 10e3 }, idea: 'If the beat makes exactly one full turn between two pulses, a flying aircraft looks as still as the ground, and the notch removes it.',
       examples: [
         { id: 'second', label: '300 m/s: two full turns', controls: ['v'], set: { v: 300 } },
         { id: 'change', label: 'Change the PRF: it is back', controls: ['prf'], set: { prf: 12e3 } },
@@ -79,13 +65,13 @@ export default {
   ],
   controls: [
     { title: 'Aircraft', show: (s) => s.case !== 'raid', items: [
-      { id: 'chi', label: 'Direction of flight (0 = at the radar)', unit: '°', k: 1 / deg, min: 0, max: Math.PI, step: deg, show: (s) => (s.case === 'measure' && s.step >= 4) || (s.case === 'clutter' && s.step >= 3) },
+      { id: 'chi', label: 'Direction of flight (0 = at the radar)', unit: '°', k: 1 / deg, min: 0, max: Math.PI, step: deg, show: (s) => s.case === 'measure' || s.case === 'clutter' },
       { id: 'v', label: 'Speed', unit: 'm/s', min: 0, max: 400, step: 5, show: (s) => s.case === 'folding' || s.case === 'blind' },
       { id: 'v', label: 'Speed', unit: 'm/s', min: 0, max: 250, step: 5, show: (s) => s.case === 'measure' },
     ] },
     { title: 'Radar', show: (s) => s.case !== 'raid' && s.case !== 'measure', items: [
       { id: 'prf', label: 'Pulses per second (PRF)', unit: 'kHz', k: 1e-3, min: 5e3, max: 40e3, step: 500, show: (s) => s.case === 'folding' || s.case === 'blind' },
-      { id: 'notch', label: 'Notch: ignore slower than', unit: 'm/s', min: 0, max: 60, step: 1, show: (s) => s.case === 'clutter' && s.step >= 2 },
+      { id: 'notch', label: 'Notch: ignore slower than', unit: 'm/s', min: 0, max: 60, step: 1, show: (s) => s.case === 'clutter' },
     ] },
     { title: 'Raid', show: (s) => s.case === 'raid', items: [
       { id: 'hlC', label: 'Follow', type: 'select', options: FOLLOW.map((i, k) => [k, `${WORLD[i].short} · ${WORLD[i].name}`]) },
@@ -114,150 +100,115 @@ export default {
   hud: [{ id: 'a', label: 'beat' }, { id: 'b', label: 'measured speed' }, { id: 'c', label: 'the radar' }, { id: 'scale', label: '' }],
 
   setup(ctx) {
-    const { state, time, hud, stage } = ctx;
+    const { state, time, hud, stage, plots } = ctx;
     const flat = new THREE.Group(); ctx.scene.add(flat);
-    const curve = (o) => createCurve(stage, { ...o, parent: flat }), text = (cls = 'tick blk') => { const l = ctx.label('', cls); flat.add(l); return l; };
-    const put = (l, x, y, t) => { l.visible = !!t; if (t) { l.element.textContent = t; l.position.set(x, y, 0.02); } };
-    const out = curve({ max: 1600, width: 2, color: COL.tx }), back = curve({ max: 1600, width: 2, color: COL.echo }), sight = curve({ max: 2, width: 1.2, color: '--ink-dim', dashed: true });
-    const dims = curve({ max: 60, width: 1.6, color: '--ink' }), trees = curve({ max: 120, width: 1.6, color: '--c-ref' }), ripples = curve({ max: 800, width: 1.2, color: '--c-ref' }), edge = curve({ max: 2, width: 1.2, color: COL.beam });
-    const radar = createRadar(stage), plane = createAircraft(stage, COL.target, 2.4), lost = createAircraft(stage, '--c-ref', 1.6);
-    const vel = createVector(flat, COL.vel, '', { radius: 0.03 }), vr = createVector(flat, '--accent', '', { radius: 0.045 });
-    const L = { sent: text(), echo: text(), v: text(), vr: text(), d1: text(), d2: text(), ground: text(), dial1: text(), dial2: text(), verdict: text() }, beats = [0, 1, 2, 3, 4, 5, 6].map(() => text()), nums = Array.from({ length: 5 }, () => text());
-    const sig = createChart(ctx, { box: [-4.7, -1.8, 9.6, 1.15], y: [-1.25, 1.25], yTicks: false, xTicks: false });
-    const bt = createChart(ctx, { box: [-4.7, -3.75, 9.6, 1.15], y: [-1.25, 2.5], yTicks: false });
-    const spec = createChart(ctx, { box: [-4.4, -3.3, 9.2, 2.6], x: [-300, 300], y: [-10, 60] });
-    const line = createChart(ctx, { box: [-4.6, -3.75, 9.6, 0.75], x: [-400, 400], y: [0, 1], yTicks: false, grid: false, xTitle: 'speed (m/s)' });
-    const ring = curve({ max: 300, width: 1.4, color: '--ink-dim' }), hand1 = curve({ max: 1, width: 3, color: '--ink' }), hand2 = curve({ max: 1, width: 3, color: '--accent' }), arc1 = curve({ max: 80, width: 5, color: '--c-ref' }), arc2 = curve({ max: 80, width: 5, color: '--accent' });
-    const dots = curve({ max: 200, width: 3.4, color: COL.echo });
-    const charts = [sig, bt, spec, line], curves = [out, back, sight, dims, trees, ripples, edge, ring, hand1, hand2, arc1, arc2, dots], labels = [...Object.values(L), ...beats, ...nums];
+    const curve = (o) => createCurve(stage, { parent: flat, ...o }), text = (to = flat) => { const l = ctx.label('', 'tick blk'); to.add(l); return l; };
+    const put = (l, x, y, t, z = 0.02) => { l.visible = !!t; if (t) { if (l.element.textContent !== t) l.element.textContent = t; l.position.set(x, y, z); } };
+    const ground = createGround(flat, { z: FLOOR, center: [0, 0.5] }), wave = createWaveField(flat, { from: [RX, 0], size: [13, 6], center: [0.6, 0], width: 1.9, colors: [COL.tx, COL.echo] });
+    const radar = createRadarSet(flat), jet = createJet(flat, COL.target), under = ground.shadow(), base = ground.shadow();
+    const sight = curve({ max: 2, width: 1.2, color: '--ink-dim', dashed: true }), across = curve({ max: 2, width: 1.4, color: '--c-ref', dashed: true }), drop = curve({ max: 1, width: 1, color: '--ink-dim', dashed: true });
+    const vel = createVector(flat, COL.vel, '', { radius: 0.035 }), vr = createVector(flat, '--accent', '', { radius: 0.05 });
+    const L = { sent: text(), echo: text(), v: text(), vr: text(), ground: text() };
+    // clutter: what stands on the ground, the beam that reaches it, a ring of echo from each
+    const town = new THREE.Group(); flat.add(town); const scenery = createScenery(town, GROUND, FLOOR);
+    const wedge = new THREE.Mesh(new THREE.CircleGeometry(10.4, 24, -BEAM, 2 * BEAM), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide })); wedge.position.set(RX, 0, -0.03); wedge.userData.noFit = true; town.add(wedge);
+    const ringGeo = new THREE.RingGeometry(0.93, 1, 48), rings = GROUND.map(([x, y]) => { const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide })); m.position.set(x, y, FLOOR + 0.02); m.userData.noFit = true; town.add(m); return m; });
+    // the phase of the beat as two clock hands, on a board that always faces the viewer
+    const board = new THREE.Group(); board.position.set(0, -2.6, -1.55); flat.add(board); const on = { parent: board }, R = 1.05, SEAT = [[-2.5, 0], [2.5, 0]];
+    const face = SEAT.map(([x, y]) => { const m = new THREE.Mesh(new THREE.CircleGeometry(R, 64), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.94 })); m.position.set(x, y, 0); board.add(m); return m; });
+    const rim = curve({ ...on, max: 260, width: 1.6, color: '--ink-dim' }), hand1 = curve({ ...on, max: 1, width: 4, color: '--ink' }), hand2 = curve({ ...on, max: 1, width: 4, color: '--accent' }), arc1 = curve({ ...on, max: 80, width: 6, color: '--c-ref' }), arc2 = curve({ ...on, max: 80, width: 6, color: '--accent' }), dots = curve({ ...on, max: 200, width: 4, color: COL.echo });
+    const dial = [text(board), text(board), text(board)], nums = Array.from({ length: 5 }, () => text(board));
+    const curves = [sight, across, drop, rim, hand1, hand2, arc1, arc2, dots], parts = [ground, wave, radar, jet, vel, vr, scenery, ...curves];
     // the raid is built the first time it is opened, in its own group
     const world = new THREE.Group(); ctx.scene.add(world); let raid = null, raidParts = [];
     const openRaid = () => { if (raid) return; const c = { ...ctx, scene: world, stage: Object.create(stage, { scene: { value: world } }) }, k = createKit(c); raidParts = k.parts; k.kit.reset(); raid = raidMode(ctx, k.kit); for (const x of raidParts) x.theme(); };
 
-    let touched = false; // the student has taken the direction slider: stop turning the aircraft for them
-    const arcs = (seg, cx, cy, r, a, da) => { const n = 14; for (let i = 0; i < n; i++) for (const u of [i / n, (i + 1) / n]) seg.push(cx + r * Math.cos(a + da * u), cy + r * Math.sin(a + da * u), 0.004); };
-    const spread = (r) => Math.min(0.3, 1.1 / Math.max(r, 0.1));
-    const circle = (seg, cx, cy, r, n = 48) => { for (let i = 0; i < n; i++) for (const u of [i, i + 1]) seg.push(cx + r * Math.cos(TAU * u / n), cy + r * Math.sin(TAU * u / n), 0.004); };
-    const dimension = (seg, x0, x1, y) => { const h = 0.09; seg.push(x0, y, 0.01, x1, y, 0.01, x0, y - h, 0.01, x0, y + h, 0.01, x1, y - h, 0.01, x1, y + h, 0.01); };
-
-    // the aircraft's track on screen: it closes at the exaggerated speed; when it turns, the same point is passed with a new heading
-    function track(chi, tm) {
-      const u = drawnSpeed(state.v), x = X0 - u * tm;
-      return { p: [Math.max(4, x), 0], v: [-drawnSpeed(state.v * Math.cos(chi)), C * K * state.v * Math.sin(chi) / 2], t0: tm };
+    let chi = 0, bank = 0, ghost = 1; // what is drawn eases towards the controls: the aircraft banks into its turn
+    function steer(dt) {
+      const to = state.chi, d = to - chi; if (!dt || Math.abs(d) < 0.003) { chi = to; bank += (0 - bank) * (dt ? 1 - Math.exp(-5 * dt) : 1); return; }
+      const w = clamp(3 * d, -1.6, 1.6); chi += w * dt; bank += (clamp(-0.6 * w, -0.9, 0.9) - bank) * (1 - Math.exp(-6 * dt));
     }
-    function aircraft(P, chi, on = true) { const [x, y] = [RX + P[0], YA + P[1]], g = on ? plane : lost; plane.object.visible = lost.object.visible = false; g.set(x, y, Math.PI - chi, 0.42); return [x, y]; }
-    // sent crests above the line of sight, echoes below it
-    function waves(P, t, from = 0) {
-      const w = crests(P, t, from), q = pathAt(P, t), base = Math.atan2(q[1], q[0]), so = [], sb = [];
-      for (const r of w.out) if (r > 0.15) arcs(so, RX, YA, r, base + 0.02, spread(r));
-      for (const b of w.back) if (b.r > 0.1) arcs(sb, RX + b.from[0], YA + b.from[1], b.r, Math.atan2(-b.from[1], -b.from[0]) + 0.02, spread(b.r));
-      out.segments(so); back.segments(sb); return { ...w, q };
+    // the aircraft crosses the same point half way through every pass, closing at the exaggerated speed
+    const track = () => ({ p: [XM, 0], v: [-drawnSpeed(state.v * Math.cos(chi)), C * K * state.v * Math.sin(chi) / 2], t0: D / 2 });
+    const edges = (t) => smooth(t / 0.5) * smooth((D - t) / 0.5);
+    function place(x, y, fade, seen = 1) {
+      jet.set(x, y, 0, { heading: Math.atan2(-y, RX - x) - chi, bank: -bank, size: 0.72 }); jet.opacity(fade * seen); under(x, y, 0.62 * fade, 0.4 * fade, Math.PI - chi); base(RX, 0, 0.75, 0.6);
+      drop.segments([x, y, -0.12, x, y, FLOOR]); radar.set(RX, 0, 0, Math.atan2(y, x - RX), 0.72);
     }
-    // velocity arrow, and the part along the line of sight once the aircraft can turn
-    function arrows([x, y], chi, split) {
-      const s = 1.5 / 150, l = Math.max(0, state.v * s), a = Math.PI - chi, rv = radial(state.v, chi), q = [x - RX, y - YA], los = Math.atan2(-q[1], -q[0]);
-      vel.set([x, y, 0.03], [Math.cos(a), Math.sin(a), 0], l); put(L.v, x + (l + 0.35) * Math.cos(a), y + (l + 0.25) * Math.sin(a) + (chi < 0.3 || chi > 2.8 ? 0.28 : 0), l ? `${state.v} m/s` : 'at rest');
-      const n = Math.abs(rv) * s; if (split) vr.set([x, y, 0.05], rv > 0 ? [Math.cos(los), Math.sin(los), 0] : [-Math.cos(los), -Math.sin(los), 0], n); else vr.group.visible = false;
-      put(L.vr, x + Math.sign(rv) * Math.cos(los) * n / 2, y - 0.72, split && chi > 0.3 && chi < 2.8 ? `counts: ${fmt(Math.abs(rv))} m/s` : '');
+    // the velocity, and the part of it along the line of sight
+    function arrows(x, y, split) {
+      const s = 1.55 / 150, l = state.v * s, los = Math.atan2(-y, RX - x), a = los - chi, u = [Math.cos(los), Math.sin(los)], tip = [x + l * Math.cos(a), y + l * Math.sin(a)], rv = state.v * Math.cos(chi), n = l * (u[0] * Math.cos(a) + u[1] * Math.sin(a)), far = Math.abs(Math.sin(chi)) > 0.2;
+      vel.set([x, y, 0.05], [Math.cos(a), Math.sin(a), 0], l); put(L.v, tip[0] + 0.3 * Math.cos(a), tip[1] + 0.3 * Math.sin(a) + 0.4, state.v ? `${state.v} m/s` : 'at rest', 0.3);
+      vr.set([x, y, 0.09], [Math.sign(n) * u[0], Math.sign(n) * u[1], 0], split && far ? Math.abs(n) : 0); if (Math.abs(n) < 0.15) vr.group.visible = false; across.segments(split && far ? [...tip, 0.05, x + n * u[0], y + n * u[1], 0.05] : []);
+      put(L.vr, x + (Math.abs(n) > 0.5 ? n * u[0] / 2 : 0.2), y - 0.95, split && far ? `counts: ${ms(Math.abs(rv))}` : ''); sight.segments([RX, 0, 0, x, y, 0]);
     }
 
     function measure() {
-      const st = state.step, last = st >= 4, t = time.t, chi = last ? state.chi : 0, tm = TURN + (END - TURN) / 2, P = track(chi, last ? tm : 0); if (!last) P.p[0] = X0;
-      const w = waves(P, t), at = aircraft(w.q, chi), rv = radial(state.v, chi), fd = beat(state.v, chi);
-      arrows(at, chi, last); radar.set(RX, YA, 0, 0.42); sight.object.visible = last; if (last) sight.segments([RX, YA, 0, ...at, 0]);
-      put(L.sent, RX + 2.2, YA + 1.45, st < 1 || !w.back.length ? 'sent: a crest every 3 cm' : 'sent'); put(L.echo, RX + 2.2, YA - 1.4, w.back.length ? `echo: crests ${rv > 1 ? 'closer together' : rv < -1 ? 'further apart' : 'spaced as sent'}` : '');
-      // paused: measure the two spacings
-      const seg = [], X = (b) => b.from[0] - b.r; let d1 = '', d2 = '';
-      if (!time.playing && st === 1 && w.back.length > 3) {
-        const o = w.out.filter((r) => r > 3), b = w.back.filter((e) => X(e) > 2.4); if (o.length > 1) { const i = o.length - 2; dimension(seg, RX + o[i], RX + o[i + 1], YA + 1.22); d1 = '3 cm'; put(L.d1, RX + (o[i] + o[i + 1]) / 2, YA + 1.42, d1); }
-        if (b.length > 1) { dimension(seg, RX + X(b[0]), RX + X(b[1]), YA - 1.22); d2 = state.v > 0 ? 'less than 3 cm' : '3 cm'; put(L.d2, RX + (X(b[0]) + X(b[1])) / 2 , YA - 1.42, d2); put(L.echo, 0, 0, ''); }
-      }
-      if (!d1) put(L.d1, 0, 0, ''); if (!d2) put(L.d2, 0, 0, ''); dims.segments(seg);
-      // the receiver: the two waves at the antenna, and their beat
-      const on = st >= 2; if (sigOn !== on) { sigOn = on; sig.show(on); bt.show(on); }
-      if (on) {
-        const f0 = 1 / T, g = K * rv / T, now = st === 2 ? t - LISTEN : SPAN, n = 700, xs = []; for (let i = 0; i <= n; i++) { const x = SPAN * i / n; if (x <= now) xs.push(x); } const tm1 = xs.map((x) => x * MS);
-        const ph = last ? 0 : (LISTEN - arrival(P, 0)) * f0 * (1 + g * T); // the echo's phase when listening starts, as in the scene
-        const beatPh = (x) => TAU * (g * x + ph);
-        sig.range([0, SPAN * MS]); bt.range([0, SPAN * MS]); sig.titles('', 'at the antenna: wave sent (orange) and echo (blue)'); bt.titles('time (ms); in one beat there are really a million crests', 'high when they are in step, low when they are opposite: the beat (green)');
-        sig.line('tx', tm1, xs.map((x) => Math.cos(TAU * f0 * x)), { color: COL.tx, width: 3.6 }); sig.line('rx', tm1, xs.map((x) => Math.cos(TAU * f0 * x + beatPh(x))), { color: COL.echo, width: 1.8 });
-        bt.line('b', tm1, xs.map((x) => Math.cos(beatPh(x))), { color: COL.vel, width: 3 });
-        // step 4: every beat is 1.5 cm of approach
-        const seg2 = seg, f = Math.abs(g), k0 = f > 1e-6 ? Math.ceil((g > 0 ? ph : -ph) - 1e-9) : 0; let k = 0;
-        if (st === 3 && f > 1e-6) for (; k < beats.length; k++) { const a = (k0 + k - (g > 0 ? ph : -ph)) / f, b = a + 1 / f; if (b > SPAN + 1e-6 || t < 20.3 + 0.7 * k) break; dimension(seg2, bt.mx(a * MS), bt.mx(b * MS), bt.my(1.4)); put(beats[k], bt.mx((a + b) / 2 * MS), bt.my(1.95), '1.5 cm'); }
-        for (; k < beats.length; k++) put(beats[k], 0, 0, ''); dims.segments(seg2);
-      } else for (const l of beats) l.visible = false;
-      hud.show('a', on); hud.show('b', st >= 3); hud.show('c', false); hud.set('a', kHz(fd)); hud.set('b', `${fmt(fd)} × 1.5 cm = ${ms(speedOf(fd))}${last && rv > 1 && chi > 0.02 ? ` of ${state.v}` : ''}`, 'good');
-      hud.set('scale', `Not to scale: the wave is slowed down and the squeeze is drawn ${fmt(EXAGGERATION / 1e3)} thousand times too big; really it is one part in ${state.v ? fmt(3e8 / (2 * state.v) / 1e6) : '∞'} million.`);
+      const t = time.t, P = track(), q = pathAt(P, t), f = edges(t), rv = radial(state.v, chi), fd = beat(state.v, chi);
+      wave.set({ t, P: q, V: P.v, C, T, echo: f }); place(RX + q[0], q[1], f); arrows(RX + q[0], q[1], true);
+      put(L.sent, RX + 2.6, 2.05, 'sent: 3 cm between crests'); put(L.echo, RX + 2.6, -2.05, `echo: ${(3 * (1 - 2 * rv / 3e8)).toFixed(6)} cm`);
+      // what the antenna hears, now at the right: both waves, and how well they agree
+      // (kilometres away, moving sideways does not change the distance: only the closing speed enters)
+      const S = { ...P, v: [P.v[0], 0] }, n = 420, x = [], tx = [], rx = [], b = []; for (let i = 0; i <= n; i++) { const w = -WIN * (1 - i / n), a = TAU * (t + w) / T, e = TAU * echoSent(S, t + w) / T; x.push(w * MS); tx.push(Math.cos(a)); rx.push(Math.cos(e)); b.push(Math.cos(e - a)); }
+      const xlim = [-WIN * MS, 0.012], ylim = [-1.25, 1.25], dot = (ys, color) => ({ x: 0, y: ys[n], color, r: 4.5 });
+      plots.scope.draw({ xlim, ylim, series: [{ x, y: tx, color: COL.tx, width: 2.6, label: 'wave sent vs time (ms), now at the right' }, { x, y: rx, color: COL.echo, width: 1.8, label: 'echo' }], markers: [dot(tx, COL.tx), dot(rx, COL.echo)] });
+      plots.dwell.draw({ xlim, ylim, series: [{ x, y: b, color: COL.vel, width: 2.8, label: `beat: up when they agree${Math.abs(rv) > 1 ? '; one beat = 1.5 cm' : ''} vs time (ms), now at the right` }], markers: [dot(b, COL.vel)] });
+      hud.set('a', kHz(fd)); hud.set('b', `${fmt(fd)} × 1.5 cm = ${ms(speedOf(fd))}${Math.abs(rv - state.v) > 0.5 ? ` of ${state.v}` : ''}`, 'good');
+      hud.set('scale', `Not to scale: the wave is slowed down and the squeeze is drawn ${fmt(EXAGGERATION / 1e3)} thousand times too big. In one beat there are really a million crests.`);
     }
 
-    function clutter() {
-      const st = state.step, last = st >= 3, t = time.t, chi = last ? state.chi : 0, notch = st >= 2 ? state.notch : 0, P = { p: [6.8, 0], v: [0, 0], t0: 0 }, vis = !last || seen(state);
-      const w = waves(P, t), at = aircraft(w.q, chi, vis), rv = radial(state.v, chi); arrows(at, chi, last); radar.set(RX, YA, 0, 0.42); sight.object.visible = false;
-      edge.segments([RX, YA, 0, RX + 9.4 * Math.cos(0.17), YA + 9.4 * Math.sin(0.17), 0, RX, YA, 0, RX + 9.4 * Math.cos(0.17), YA - 9.4 * Math.sin(0.17), 0]);
-      const tr = [], rp = []; for (const [r, a] of GROUND) { const x = RX + r * Math.cos(a), y = YA + r * Math.sin(a) * 1.0; tr.push(x - 0.09, y - 0.07, 0.01, x, y + 0.11, 0.01, x, y + 0.11, 0.01, x + 0.09, y - 0.07, 0.01, x + 0.09, y - 0.07, 0.01, x - 0.09, y - 0.07, 0.01);
-        const ph = ((t - r / C) % T + T) % T; if (t > r / C) arcs(rp, x, y, 0.12 + 0.55 * ph / T, Math.PI - 0.7, 1.4); }
-      trees.segments(tr); ripples.segments(rp);
-      put(L.ground, RX + 4.6, YA - 1.25, 'ground: 0 m/s'); put(L.sent, 0, 0, ''); put(L.echo, 0, 0, ''); put(L.verdict, at[0] + 1.15, at[1] - 0.3, last ? (state.notch === 0 ? 'drowned by the ground' : vis ? 'seen' : 'lost') : '');
-      L.verdict.element.style.color = vis && state.notch > 0 ? 'var(--c-v)' : 'var(--c-north)';
-      const on = st >= 1; if (specOn !== on) { specOn = on; spec.show(on); }
-      if (on) {
-        const S = dopplerSpectrum([{ f: beat(state.v, chi), A: 1, ph: 0 }], { ...SPEC, cnr: 30, spread: 1, seed: 11 + Math.floor(t * 2) }), xs = S.f.map(speedOf), ys = S.db.map((d, i) => Math.max(-10, Math.abs(xs[i]) < notch ? d - 60 : d));
-        spec.titles('speed along the line of sight (m/s)', `echo (dB): what the radar hears, sorted by speed${notch ? '; red = the notch' : ''}`);
-        spec.line('s', xs, ys, { color: COL.echo, width: 2 }); if (notch) spec.rect('n', -notch, notch, -10, 60, '--c-north', 0.3); else spec.hide('n');
-        const y = Math.max(...ys.filter((_, i) => Math.abs(xs[i] - rv) < 8)); put(L.d1, spec.mx(rv), spec.my(Math.min(56, y + 6)), Math.abs(rv) > 25 ? 'aircraft' : ''); put(L.d2, spec.mx(0), spec.my(54) , notch ? '' : 'ground');
-      } else { put(L.d1, 0, 0, ''); put(L.d2, 0, 0, ''); }
-      hud.show('a', false); hud.show('b', on); hud.show('c', last); hud.set('b', ms(rv)); hud.set('c', state.notch === 0 ? 'the ground is stronger: it hides the aircraft ✗' : vis ? 'sees the aircraft ✓' : `sees nothing: slower than ${state.notch} m/s along the line of sight ✗`, vis && state.notch > 0 ? 'good' : 'bad');
+    // the noise changes smoothly from one look to the next
+    const look = { k: null, a: null, b: null }, spectrum = (k, f) => dopplerSpectrum([{ f, A: 1, ph: 0 }], { ...SPEC, cnr: 30, spread: 1, seed: 11 + k });
+    function clutter(dt) {
+      const t = time.t, P = track(), q = pathAt(P, t), f = edges(t), rv = radial(state.v, chi), notch = state.notch, open = notch === 0, lost = !open && Math.abs(rv) < notch;
+      ghost += ((lost || open ? 0.28 : 1) - ghost) * (dt ? 1 - Math.exp(-6 * dt) : 1);
+      wave.set({ t, P: q, V: P.v, C, T, echo: f * ghost }); place(RX + q[0], q[1], f, ghost); arrows(RX + q[0], q[1], true); put(L.sent, 0, 0, ''); put(L.echo, 0, 0, '');
+      GROUND.forEach(([x, y], i) => { const u = (((t - Math.hypot(x - RX, y) / C) / T) % 1 + 1) % 1, m = rings[i]; m.scale.setScalar(0.2 + 0.55 * u); m.material.opacity = 0.85 * (1 - u); scenery.glow(i, 0.5 * (1 - u) ** 3); });
+      put(L.ground, RX + 4.6, -2, 'ground: 0 m/s', FLOOR);
+      const k = Math.floor(3 * t), u = 3 * t - k, fd = beat(state.v, chi), key = `${k},${fd.toFixed(1)}`; if (look.k !== key) { look.k = key; look.a = spectrum(k, fd); look.b = spectrum(k + 1, fd); }
+      const xs = look.a.f.map(speedOf), raw = xs.map((x, i) => Math.max(-10, look.a.db[i] * (1 - u) + look.b.db[i] * u)), ys = raw.map((y, i) => (Math.abs(xs[i]) < notch ? -10 : y)), peak = Math.max(...ys.filter((_, i) => Math.abs(xs[i] - rv) < 8));
+      plots.scope.draw({ xlim: [-300, 300], ylim: [-10, 60], shade: notch ? [-notch, notch] : null, series: [...(notch ? [{ x: xs, y: raw, color: '--c-ref', width: 1.4, dash: [4, 3], label: 'before the filter: the ground at 0 vs speed along the line of sight (m/s)' }] : []), { x: xs, y: ys, color: COL.echo, width: 2.2, label: notch ? 'after it' : 'all echoes (dB): the ground at 0 vs speed along the line of sight (m/s)' }, ...(notch ? [-notch, notch].map((x, i) => ({ x: [x, x], y: [-10, 60], color: '--c-north', width: 1.6, label: i ? '' : 'the notch' })) : [])], markers: [{ x: rv, y: peak, color: lost || open ? '--c-north' : COL.target, r: 8, ring: true }] });
+      hud.set('b', ms(rv)); hud.set('c', open ? 'the ground is stronger: it hides the aircraft ✗' : lost ? `sees nothing: slower than ${notch} m/s along the line of sight ✗` : 'sees the aircraft ✓', open || lost ? 'bad' : 'good');
       hud.set('scale', 'Not to scale: the wave is slowed down and its crests are really 3 cm apart.');
     }
 
     // pulsed: the phase of the beat as a clock hand, lit by one flash per pulse
-    function pulsed() {
-      const blind = state.case === 'blind', t = time.t, k = Math.floor(t / TP), u = t / TP - k, X = 6.8, turns = turnsPerPulse(state.v, state.prf), rep = reportedSpeed(state.v, state.prf), back1 = fold(turns, 1), gone = blind && blocked(state.v, state.prf, state.notch);
-      const so = [], sb = [], r = 2 * X * u; for (const d of [0, 0.07, 0.14]) { if (r < X && r > d) arcs(so, RX, 2.35, r - d, -0.5 * spread(r), spread(r)); else if (r >= X && r - X > d) arcs(sb, RX + X, 2.35, r - X - d, Math.PI - 0.5 * spread(r - X), spread(r - X)); }
-      out.segments(so); back.segments(sb); radar.set(RX, 2.35, 0, 0.42); plane.object.visible = lost.object.visible = false; (gone ? lost : plane).set(RX + X, 2.35, Math.PI, 0.42);
-      const l = state.v * 0.008; vel.set([RX + X, 2.35, 0.03], [-1, 0, 0], l); put(L.v, RX + X - l / 2, 2.72, `${state.v} m/s`); vr.group.visible = false;
-      const flash = Math.exp(-6 * u), c = [[-2.6, -0.55], [2.7, -0.55]], R = 1.0, rg = []; for (const [x, y] of c) { circle(rg, x, y, R); circle(rg, x, y, 0.05, 12); } ring.segments(rg);
-      const A = (x) => Math.PI / 2 - TAU * x, tip = ([x, y], a, q) => [x + q * Math.cos(a), y + q * Math.sin(a), 0.01], hand = (o, h, a) => h.segments([o[0], o[1], 0.01, ...tip(o, a, 0.86 * R)]);
-      const a1 = turns * (k + u), a2 = turns * k + back1 * u; hand(c[0], hand1, A(a1)); hand(c[1], hand2, A(a2));
-      const sweep = (cv, o, from, d) => { const s = [], n = 60; for (let i = 0; i < n; i++) s.push(...tip(o, A(from + d * i / n), 0.6 * R), ...tip(o, A(from + d * (i + 1) / n), 0.6 * R)); cv.segments(s); };
-      sweep(arc1, c[0], turns * k, Math.min(turns * u, 1)); sweep(arc2, c[1], turns * k, back1 * u);
-      // what the flashes caught: the same positions on both clocks, numbered
-      const ds = []; nums.forEach((lb, i) => { const j = k - i; if (j < 0) return put(lb, 0, 0, ''); const a = A(turns * j); for (const o of c) { const [x, y] = tip(o, a, R); circle(ds, x, y, 0.06 + (i ? 0 : 0.1 * flash), 14); } const same = Math.abs(back1) < 1e-6; const [x, y] = tip(c[1], a, R + 0.24); put(lb, x, y, same && i ? '' : `${j + 1}`); }); dots.segments(ds);
-      hand1.object.material.linewidth = 3 + 3 * flash;
-      put(L.dial1, c[0][0], c[0][1] + 1.58, `the beat, really: ${fmt(turns)} turn${turns === 1 ? '' : 's'} per pulse`); put(L.dial2, c[1][0], c[1][1] + 1.58, 'what the flashes show');
-      put(L.d1, 0.05, -0.4, u < 0.25 ? 'flash!' : ''); put(L.d2, c[1][0], c[1][1] - 1.42, blind ? (gone ? 'the hand never moves: same as the ground' : 'the hand moves: it is a target') : `the shortest way round: ${fmt(back1)} turn`);
-      const lim = speedLimit(state.prf); line.range(blind ? [0, 400] : [-400, 400]);
-      if (blind) { const st = blindStep(state.prf), n = 9; for (let i = 0; i < n; i++) { const m = i * st; if (m - state.notch < 400) line.rect(`r${i}`, Math.max(0, m - state.notch), Math.min(400, m + state.notch), 0, 1, '--c-north', 0.45); else line.hide(`r${i}`); } line.hide('g'); line.hide('rep'); line.titles('speed (m/s)', `red = invisible, every ${fmt(st)} m/s; the aircraft (gold)`); }
-      else { line.rect('g', -Math.min(400, lim), Math.min(400, lim), 0, 1, '--c-v', 0.3); line.line('rep', [rep, rep], [0, 1], { color: COL.echo, width: 5 }); line.titles('speed (m/s)', `read correctly only inside the green band, ±${fmt(lim)} m/s: true (gold), reported (blue)`); }
-      line.line('true', [state.v, state.v], [0, 1], { color: COL.target, width: 5 });
-      const okv = Math.abs(rep - state.v) < 0.5;
-      hud.show('a', true); hud.show('b', !blind); hud.show('c', blind); hud.set('a', `${kHz(beat(state.v))}, ${fmt(state.prf / 1e3)} thousand looks a second`); hud.set('b', `${ms(rep)}${okv ? ' ✓' : `, really ${state.v} m/s ✗`}`, okv ? 'good' : 'bad');
-      hud.set('c', gone ? (state.v < state.notch ? 'too slow: removed with the ground ✗' : 'removed with the ground ✗') : 'sees the aircraft ✓', gone ? 'bad' : 'good');
-      hud.set('scale', `Slowed down: the real pulses are ${fmt(1e6 / state.prf)} µs apart.`);
+    const tip = ([x, y], a, q) => [x + q * Math.cos(a), y + q * Math.sin(a), 0.02], A = (x) => Math.PI / 2 - TAU * x, circle = (seg, x, y, r, n = 48) => { for (let i = 0; i < n; i++) for (const j of [i, i + 1]) seg.push(x + r * Math.cos(TAU * j / n), y + r * Math.sin(TAU * j / n), 0.015); };
+    const sweep = (cv, o, from, d) => { const s = [], n = 60; for (let i = 0; i < n; i++) s.push(...tip(o, A(from + d * i / n), 0.55 * R), ...tip(o, A(from + d * (i + 1) / n), 0.55 * R)); cv.segments(s); };
+    function pulsed(dt) {
+      const blind = state.case === 'blind', t = time.t, k = Math.floor(t / TP), u = t / TP - k, turns = turnsPerPulse(state.v, state.prf), rep = reportedSpeed(state.v, state.prf), step = fold(turns, 1), gone = blind && blocked(state.v, state.prf, state.notch), flash = Math.exp(-5 * u);
+      ghost += ((gone ? 0.28 : 1) - ghost) * (dt ? 1 - Math.exp(-6 * dt) : 1); chi = 0; bank = 0;
+      wave.set({ t, P: [XP, 0], C: 2 * XP / TP, T: TP, burst: 1.1 }); place(RX + XP, 0, 1, ghost); arrows(RX + XP, 0, false);
+      board.quaternion.copy(stage.camera.quaternion);
+      const rg = [], ds = []; for (const [x, y] of SEAT) { circle(rg, x, y, R, 64); circle(rg, x, y, 0.05, 12); } rim.segments(rg);
+      const a1 = A(turns * (k + u)), a2 = A(turns * k + step * u); hand1.segments([...SEAT[0], 0.03, ...tip(SEAT[0], a1, 0.88 * R)]); hand2.segments([...SEAT[1], 0.03, ...tip(SEAT[1], a2, 0.88 * R)]);
+      sweep(arc1, SEAT[0], turns * k, Math.min(turns * u, 1)); sweep(arc2, SEAT[1], turns * k, step * u);
+      nums.forEach((l, i) => { const j = k - i; if (j < 0) return put(l, 0, 0, ''); const a = A(turns * j); for (const o of SEAT) { const [x, y] = tip(o, a, R); circle(ds, x, y, 0.05 + (i ? 0 : 0.1 * flash), 14); } const [x, y] = tip(SEAT[1], a, R + 0.24); put(l, x, y, Math.abs(step) < 1e-6 && i ? '' : `${j + 1}`); }); dots.segments(ds);
+      face.forEach((m) => m.material.color.set(ctx.cssVar('--panel')).lerp(tint, 0.35 * flash));
+      put(dial[0], SEAT[0][0], -R - 0.5, `the beat, really: ${fmt(turns)} turn${turns === 1 ? '' : 's'} per pulse`); put(dial[1], SEAT[1][0], -R - 0.5, blind ? (gone ? 'at each flash: never moves, like the ground' : 'at each flash: moves, so it is a target') : `at each flash: seems ${fmt(step)} turn`); dial[2].visible = false;
+      const lim = speedLimit(state.prf), xs = Array.from({ length: 401 }, (_, i) => i), ys = xs.map((v) => reportedSpeed(v, state.prf)).map((y, i, a) => (i && Math.abs(y - a[i - 1]) > lim ? NaN : y)), ok = Math.abs(rep - state.v) < 0.5;
+      if (blind) plots.scope.draw({ xlim: [0, 400], ylim: [0, 1.1 * Math.min(lim, 400)], series: [{ x: xs, y: xs.map((v) => Math.abs(reportedSpeed(v, state.prf))), color: COL.echo, width: 2.2, label: 'speed it seems to have (m/s) vs true speed (m/s)' }, { x: [0, 400], y: [state.notch, state.notch], color: '--c-north', dash: [6, 4], label: 'below this line: removed by the notch' }], markers: [{ x: state.v, y: Math.abs(rep), color: gone ? '--c-north' : COL.target, r: 6 }] });
+      else plots.scope.draw({ xlim: [0, 400], ylim: [-1.1 * Math.min(lim, 400), 1.1 * Math.max(Math.min(lim, 400), 200)], series: [{ x: xs, y: ys, color: COL.echo, width: 2.2, label: 'speed reported (m/s) vs true speed (m/s)' }, { x: [0, 400], y: [0, 400], color: '--c-ref', dash: [6, 4], label: 'the truth' }], markers: [{ x: state.v, y: rep, color: ok ? COL.vel : '--c-north', r: 6 }] });
+      hud.set('a', `${kHz(beat(state.v))}, ${fmt(state.prf / 1e3)} thousand looks a second`); hud.set('b', `${ms(rep)}${ok ? ' ✓' : `, really ${state.v} m/s ✗`}`, ok ? 'good' : 'bad');
+      hud.set('c', gone ? 'removes it with the ground ✗' : 'sees the aircraft ✓', gone ? 'bad' : 'good'); hud.set('scale', `Slowed down: the real pulses are ${fmt(1e6 / state.prf)} µs apart.`);
     }
 
-    let sigOn = null, specOn = null;
-    const isRaid = () => state.case === 'raid';
+    const tint = new THREE.Color(), theme = () => { for (const x of [...parts, ...raidParts]) x.theme(); tint.set(ctx.cssVar(COL.echo)); wedge.material.color.set(ctx.cssVar(COL.beam)); for (const m of rings) m.material.color.set(ctx.cssVar(COL.echo)); };
+    const isRaid = () => state.case === 'raid'; theme();
     return {
       changed(id) {
-        if (id === 'chi') touched = true;
         if (id !== '*') { if (isRaid()) raid.changed(); return; }
-        touched = !!state.example || state.chi !== 0; sigOn = specOn = null;
-        for (const c of charts) c.show(false); for (const l of labels) l.visible = false; for (const c of curves) c.segments([]); for (const a of [radar, plane, lost]) a.object.visible = false; vel.group.visible = vr.group.visible = false;
-        const c = state.case, r = isRaid(); flat.visible = !r; world.visible = r; stage.setOrtho(!r); stage.controls.enableRotate = r; ctx.legend.set({});
-        for (const k of ['a', 'b', 'c']) hud.show(k, true);
+        const c = state.case, r = isRaid(), p = c === 'folding' || c === 'blind'; flat.visible = !r; world.visible = r; town.visible = c === 'clutter'; board.visible = p; chi = state.chi; bank = 0; ghost = 1; look.k = null;
+        for (const l of [...Object.values(L), ...dial, ...nums]) l.visible = false; for (const l of [sight, across, drop]) l.segments([]); vel.group.visible = vr.group.visible = false; ctx.legend.set({});
+        hud.show('a', c !== 'clutter'); hud.show('b', c !== 'blind'); hud.show('c', c !== 'measure' && c !== 'folding');
         if (r) { openRaid(); raid.changed(); return; }
-        if (c === 'folding' || c === 'blind') line.show(true);
-        ctx.setClock(c === 'measure' ? END : c === 'clutter' ? 26 : TP * PULSES);
+        ctx.setClock(p ? TP * PULSES : D);
       },
-      update() {
+      update(dt = 0) {
         const c = state.case; if (c === 'raid') return raid.update();
-        // the first time through the last step the aircraft turns side-on by itself
-        const t0 = c === 'measure' ? TURN : 18; if (!touched && (c === 'measure' || c === 'clutter')) { const chi = time.t < t0 ? 0 : Math.round(90 * smooth((time.t - t0) / SWEEP)) * deg; if (chi !== state.chi) { state.chi = chi; ctx.panelSync(); } if (time.t >= t0 + SWEEP) touched = true; }
-        if (c === 'measure') measure(); else if (c === 'clutter') clutter(); else pulsed();
+        if (c === 'measure') { steer(dt); measure(); } else if (c === 'clutter') { steer(dt); clutter(dt); } else pulsed(dt);
       },
-      theme() { for (const x of [...charts, ...curves, radar, plane, lost, vel, vr, ...raidParts]) x.theme(); },
+      theme,
     };
   },
 };

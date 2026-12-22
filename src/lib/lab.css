@@ -267,10 +267,4 @@ button, input, select { font: inherit; color: inherit; }
 .schema .blk.on text { fill: var(--accent); }
 .schema text.on, .schema .blk.on text { stroke: none; }
 
-/* guided steps (ui/steps.js): caption with back and next, above the play bar */
-.stepbar { position: absolute; left: 50%; bottom: 66px; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 10px; width: min(820px, calc(100% - 20px));
-  padding: 7px 8px; border-radius: 12px; border: 1px solid var(--accent); background: color-mix(in srgb, var(--panel) 95%, transparent); }
-.stepbar[hidden], .plot[hidden] { display: none; }
-.stepbar .txt { flex: 1; display: flex; gap: 10px; align-items: baseline; font-size: 14.5px; line-height: 1.4; } .stepbar .txt b { font: 600 12px var(--mono); color: var(--accent); flex: none; }
-.stepbar button { min-height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; flex: none; } .stepbar .pb { width: 34px; font-size: 18px; } .stepbar .next { padding: 0 12px; }
-.stepbar .next.ready { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 650; }
+.plot[hidden] { display: none; }

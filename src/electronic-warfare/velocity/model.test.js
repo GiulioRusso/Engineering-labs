@@ -1,5 +1,5 @@
 import { near, ok } from '../../lib/testing.js';
-import { beat, speedOf, turnsPerPulse, reportedSpeed, speedLimit, blindStep, blocked, drawnSpeed, hitTime, arrival, pathAt, crests, C, T, K } from './model.js';
+import { beat, speedOf, turnsPerPulse, reportedSpeed, speedLimit, blindStep, blocked, drawnSpeed, echoSent, T, K } from './model.js';
 import { velocitySplit, withAspect, unambiguousVelocity, blindSpeed, LAM_X } from '../modes/model.js';
 
 const deg = Math.PI / 180;
@@ -14,12 +14,8 @@ export const tests = {
     near(turnsPerPulse(150, 12e3), 10 / 12, 1e-12, 'turns'); near(reportedSpeed(150, 12e3), -30, 1e-9, 'flies away at 30 m/s'); near(reportedSpeed(150, 40e3), 150, 1e-9, 'honest');
     near(speedLimit(12e3), unambiguousVelocity(12e3, LAM_X), 1e-12, 'λPRF/4'); near(blindStep(10e3), blindSpeed(1, 10e3, LAM_X), 1e-12, 'λPRF/2'); ok(blocked(150, 10e3, 15) && blocked(300, 10e3, 15) && !blocked(150, 12e3, 15), 'blind at multiples only');
   },
-  'the drawn crests: hits lie on the path, echoes arrive 1 + Kv times as often'() {
-    for (const vr of [150, 250, 0, -150]) {
-      const P = { p: [9, 0], v: [-drawnSpeed(vr), 0], t0: 0 }, th = hitTime(P, 1); near(Math.hypot(...pathAt(P, th)), C * (th - 1), 1e-12, 'on the path');
-      near(T / (arrival(P, 1 + T) - arrival(P, 1)), 1 + K * vr, 1e-9, `echo rate at ${vr} m/s`);
-    }
-    const P = { p: [4, 1], v: [0.1, 0.2], t0: 2 }, th = hitTime(P, 3); near(Math.hypot(...pathAt(P, th)), C * (th - 3), 1e-12, 'oblique path');
-    const w = crests({ p: [9, 0], v: [-drawnSpeed(150), 0], t0: 0 }, 11); near(Math.abs((w.back[1].from[0] - w.back[1].r) - (w.back[0].from[0] - w.back[0].r)), C * T / 1.25, 1e-9, 'echo crests closer together'); ok(w.out.length > 5 && w.back.length > 5, 'both waves in the air');
+  'the drawn echo: 1 + Kv crests for every crest sent, squeezed by an approach'() {
+    for (const vr of [150, 250, 0, -150]) { const P = { p: [6, 0], v: [-drawnSpeed(vr), 0], t0: 6 }; near((echoSent(P, 8) - echoSent(P, 3)) / 5, 1 + K * vr, 1e-9, `echo rate at ${vr} m/s`); }
+    near((12 / T) * K * 150, 6, 1e-12, 'whole beats in one pass: the charts do not jump when it starts again');
   },
 };

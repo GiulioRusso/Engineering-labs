@@ -2,6 +2,7 @@
 // once per pulse. Real numbers in SI; the picture has its own units, because in reality the squeeze of the
 // echo (2v/c, one part in a million) could never be seen. Pure, no DOM.
 import { fold } from '../doppler/model.js';
+import { sentAt } from '../../lib/viz/wavefield.js';
 
 export { fold };
 export const LAM = 0.03, F0 = 10e9;                              // X band: 10 GHz, 3 cm (c rounded to 3·10⁸ m/s)
@@ -22,18 +23,5 @@ export const C = 1.6, T = 0.5, K = 0.25 / 150;
 export const EXAGGERATION = K * 3e8 / 2;                          // times the real squeeze 2v/c
 export const drawnSpeed = (vr) => C * K * vr / (2 + K * vr);      // units/s along the line of sight
 export const pathAt = (P, t) => [P.p[0] + P.v[0] * (t - P.t0), P.p[1] + P.v[1] * (t - P.t0)];
-// when a crest sent at te meets a target on a straight path: |P(t)| = C (t − te), t > te
-export function hitTime(P, te) {
-  const x = P.p[0] + P.v[0] * (te - P.t0), y = P.p[1] + P.v[1] * (te - P.t0), a = C * C - P.v[0] ** 2 - P.v[1] ** 2, b = x * P.v[0] + y * P.v[1];
-  return te + (b + Math.sqrt(b * b + a * (x * x + y * y))) / a;
-}
-export const arrival = (P, te) => { const th = hitTime(P, te); return th + Math.hypot(...pathAt(P, th)) / C; };
-// every crest in the air at t: sent (radius from the radar) and echoes (centre where it bounced, radius)
-export function crests(P, t, from = 0) {
-  const out = [], back = [];
-  for (let n = Math.max(Math.ceil(from / T), Math.floor((t - 16) / T)); n * T <= t; n++) {
-    const te = n * T, th = hitTime(P, te); if (t < th) { out.push(C * (t - te)); continue; }
-    const q = pathAt(P, th), r = C * (t - th); if (r < Math.hypot(...q)) back.push({ from: q, r });
-  }
-  return { out, back };
-}
+// when the echo heard by the radar at t was sent (the radar is the origin)
+export const echoSent = (P, t) => sentAt([0, 0], t, pathAt(P, t), P.v, C);

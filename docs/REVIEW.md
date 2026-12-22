@@ -4,9 +4,9 @@ Working file for the branch `viz-overhaul`. It is deleted when the work is finis
 
 ## Status
 
-| Step | State |
+| Work | State |
 |---|---|
-| Pilot: `electronic-warfare/velocity-mode` | done, waiting for approval |
+| Pilot: `electronic-warfare/velocity-mode` | redone without steps, waiting for approval |
 | Review of every subject (this file) | done, waiting for approval |
 | 1 Electronic warfare · 2 Signal theory · 3 Control systems · 4 Maths · 5 Modern physics · 6 Structural mechanics · 7 Flight and space · 8 NLP · 9 the others | not started |
 
@@ -14,17 +14,31 @@ To continue in a new session: read this file and `docs/GUIDE.md`, take the first
 
 Checks per subject: `npm test`, `npm run build`, `npm run smoke`, `npm run capture <subject>`, then look at every reworked case at several moments, in the dark and light themes.
 
+## How every scene is built
+
+Decided by the owner after the first pilot: **no guided steps, no "next", no story**.
+
+- **One continuous animation per case.** It is already running when the case opens, it loops, and the controls work at any moment. The student changes a slider and sees the scene change; nothing waits for a click.
+- **The case explains itself in one sentence** above the scene; the rest is in `?`.
+- **Quality of the drawing** is part of the work, in both themes:
+  - solid, lit objects that can be recognised (a jet, a dish, a beam, a flask) instead of dots and outlines, with a ground and shadows where height matters
+  - waves and fields as smooth shaded surfaces, exact at every instant, instead of a few arcs that pop in and out
+  - movements that ease (an aircraft banks into its turn) and loops without a visible jump
+  - charts that run on the same clock as the scene, in the same colours
+  - labels never on top of each other or of the object, also in a small window
+
 ## How to read the lists
 
 - **Scene**: the topic opens on charts and gets a new main view. The line says what the student will see.
-- **Tidy**: the scene is already right, but there is too much around it. Same scene, plus the idea in one sentence, at most two charts at first, one or two numbers, the other controls folded. No new model.
+- **Tidy**: the scene is already right, but there is too much around it. Same scene, plus the idea in one sentence, at most two charts at first, one or two numbers, the other controls folded, and the drawing brought to the quality above. No new model.
 - **Leave**: passes as it is.
 
 Judged on screenshots of every case of the 16 lab subjects, and of the first example of every topic of the 5 code-tracing subjects.
 
 ## Shared pieces, already built with the pilot
 
-- `src/lib/ui/steps.js`: guided steps. A case lists `steps`; the clock stops at the end of each one, with a caption and back / next.
+- `src/lib/viz/wavefield.js`: a wave and its echo from a moving target as glowing crests, steady or pulsed, computed by the GPU. For range, speed, angle, waveforms and jamming.
+- `src/lib/viz/models.js`: lit jet, radar, trees and houses, ground with shadows. For electronic warfare and flight.
 - `idea` on a case or example: the sentence always visible above the scene.
 - `plots` on a case: which charts it opens with, or none.
 - `src/lib/ui/moved.js`: `moved` in `catalog.json` now leads to a topic, case and example, also inside the same subject. `npm run smoke` opens every old link and checks where it lands.
@@ -78,7 +92,7 @@ Topics that keep their id and case are marked "same".
 
 | Old topic | New place | Work | What the student will see |
 |---|---|---|---|
-| `pulse-echo` | same, `echo` | scene, 4 steps | One pulse leaves, touches the aircraft and comes back; a stopwatch reads 200 µs and becomes 30 km |
+| `pulse-echo` | same, `echo` | scene | A pulse runs to the aircraft and back, over and over, beside a stopwatch: 200 µs is 30 km. Moving the aircraft changes both |
 | `range-resolution` | `plain-pulse` / `resolution` | tidy | Two aircraft, one pulse: their echoes overlap until the pulse gets shorter than their gap |
 | `pulse-train` | `pulse-echo` / `train` | tidy | Pulse after pulse the echo moves, and the trace draws the approach |
 | `pulses-in-flight` | `pulse-echo` / `folded` | tidy | A second pulse leaves before the first is back, and the radar times the wrong one |
@@ -89,7 +103,7 @@ Topics that keep their id and case are marked "same".
 | `chirp` | same | scene | A long pulse coloured by frequency goes through the filter and comes out short and tall |
 | `phase-codes` | same | scene | A row of + and − chips slides over its copy: thirteen agree at once, at most one elsewhere |
 | `doppler-effect` | `velocity-mode` / `measure`, example "Waves all round" | merge | The circles around a moving source, crowded ahead and stretched behind |
-| `pulse-doppler` | `rd-map` / `build` | scene, steps | Each pulse fills one row; reading down a column shows the beat, and that column becomes a speed |
+| `pulse-doppler` | `rd-map` / `build` | scene | Each pulse fills one row; reading down a column shows the beat, and that column becomes a speed |
 | `rd-map` | same | tidy | The map beside the sky it describes, each spot tied to its aircraft |
 | `ambiguity` | same | scene | One aircraft and one PRF slider: more pulses make its range fold, fewer make its speed fold |
 | `mti` | same, `cancel` | scene | Two successive echoes are subtracted: hills cancel, the aircraft stays |
@@ -97,7 +111,7 @@ Topics that keep their id and case are marked "same".
 | `scan-modes` | same, 3 cases + `raid` | scene | One beam and one aircraft first; the old 3D scenes become examples of `raid` |
 | `ranging-mode` | `pulse-echo` / `raid` | tidy | The old 3D scene, last, with one readout |
 | `velocity-mode` | same | **done (pilot)** | One radar, one aircraft: 10 kHz of beat is 150 m/s |
-| `angle-modes` | same, `sequential` · `monopulse` · `raid` | scene, steps | Two beams side by side: equal echoes mean "straight ahead". Conical scan is an example of `sequential`, the old 3D scenes of `raid` |
+| `angle-modes` | same, `sequential` · `monopulse` · `raid` | scene | Two beams side by side: equal echoes mean "straight ahead". Conical scan is an example of `sequential`, the old 3D scenes of `raid` |
 | `beamforming` | same | tidy | Waves from the elements add up in one direction |
 | `fdtd` | same | tidy | A wave spreads, meets a wall, passes through a slit |
 | `pointing` | same | tidy | The beam drifts off the receiver and the link drops |
@@ -119,8 +133,8 @@ Topics that keep their id and case are marked "same".
 | `cause-effect` | `sei-intro` / `map` | merge | Click a part of the chain: the mark it leaves on the pulse lights up |
 | `jamming` | same | scene | The jammer hides the aircraft until it comes close enough: the burn-through ring |
 | `noise-jamming` | same | scene | The jammer fills the radar screen with noise; spread over more band, it gets thinner |
-| `rgpo` | same | scene, steps | A false echo sits on the real one, grows, walks away; the gate follows it and is left with nothing |
-| `vgpo` | `rgpo` / `vgpo` | scene, steps | The same theft, on the speed axis |
+| `rgpo` | same | scene | A false echo sits on the real one, grows, walks away; the gate follows it and is left with nothing |
+| `vgpo` | `rgpo` / `vgpo` | scene | The same theft, on the speed axis |
 | `false-targets` | `rgpo` / `false` | scene | One aircraft, a screen full of them |
 | `sidelobe-canceller` | same | scene | A jammer enters from the side; a small second antenna hears it, and subtracting it clears the screen |
 | `sei-intro` | same, `intro` | scene | Two radars of the same type send "equal" pulses; overlaid, they differ |
@@ -172,7 +186,7 @@ New group **1 · Signals**, in time only, not tied to radar:
 
 ## 3. Control systems
 
-- `lead-lag` → Corrective networks, four cases, each with its RC circuit, zero and pole: `lead`, `lag`, `leadlag`, `design`. The design is guided: a loop with a poor margin, choose the network, place zero and pole, compare Bode, margins and step before and after. A cart that must stop at a mark visibly overshoots before and settles after.
+- `lead-lag` → Corrective networks, four cases, each with its RC circuit, zero and pole: `lead`, `lag`, `leadlag`, `design`. In `design` the loop with a poor margin and the corrected one run side by side: the student chooses the network and drags zero and pole, and Bode plot, margins and response change at once. A cart that must stop at a mark visibly overshoots before and settles after.
 
 **Scene**
 - `time-response`: a tank filling (first order) and a car on its suspension (second order), each drawing its curve
@@ -196,7 +210,7 @@ Groups 1–3 are left alone.
 - `limits`: walking towards a hole in the road from both sides; the student narrows the band and the window follows
 - `calculus`: the slope as a car's speedometer, the area as the distance it covers
 - `curve-sketching`: a ball rolls along the curve; tops, valleys and bends are where it stops or the curve turns
-- `newton`: slide down the tangent to the ground, stand up, repeat, one step at a time
+- `newton`: slide down the tangent to the ground, stand up, repeat
 - `integral-applications`: thin strips fill the area; slices stack up into a vase
 - `sequences`: half a square, then a quarter, then an eighth, filling it without spilling; the harmonic tower that never stops growing
 - `differential-equations`: a leaf carried by the field of slopes; a cooling cup and a population beside it
@@ -265,10 +279,10 @@ One sentence throughout: **"The cat sat because it was tired"**. The question th
 |---|---|
 | Tokenisation | The sentence is cut into pieces, each with a number; a rare word breaks into several |
 | Word embeddings | Words as points: cat near dog, far from Tuesday |
-| Self-attention | Click "it": lines go to the other words, thickest to "cat". Then query, key and value step by step |
+| Self-attention | Click "it": lines go to the other words, thickest to "cat". Query, key and value are drawn on the same words, for the one clicked |
 | Multi-head attention | Two heads read the same sentence: one links "it" to "cat", the other to its neighbours |
 | Positional encoding | Shuffle the words: without positions nothing changes, with them it does |
-| The transformer block | The sentence goes through attention, addition, normalisation and a small network, step by step |
+| The transformer block | The sentence goes through attention, addition, normalisation and a small network, as one continuous flow |
 | Generating text | The next word is drawn from bars; temperature flattens them, top-k cuts them |
 
 ## 9. All the other subjects
@@ -296,12 +310,12 @@ One sentence throughout: **"The cat sat because it was tired"**. The question th
 
 **Deep learning**
 - Scene: `activations` (what each function does to a signal passing through), `loss-functions` (the archer: how much each miss costs), `vanishing-gradients` and `weight-initialization` (a signal fading or exploding from layer to layer), `cnn-stack` (a digit shrinking and multiplying through the layers), `softmax` (raw scores poured into a total of 1)
-- Tidy: `neuron-anatomy`, `backpropagation` (steps), `universal-approximation`, `mnist-digits`, `mnist-weights`, `mnist-cnn`, `network-playground`, `depth-width`
+- Tidy: `neuron-anatomy`, `backpropagation`, `universal-approximation`, `mnist-digits`, `mnist-weights`, `mnist-cnn`, `network-playground`, `depth-width`
 - Leave: `logic-gates`, `neuron`, `hidden-layer`, `dense-layer`, `conv-layer`, `pooling`, `optimizers`, `convolution-filters`
 
 **Numerical methods**
 - Scene: `round-off` (a ruler with too few marks), `ode-methods` (a planet that spirals away because of the method), `ode-stability` (the same spring, with a step too long), `ode-order` (halving the step beside the shrinking gap)
-- Tidy: the others, with steps for `bisection`, `secant-method`, `fixed-point`, `gaussian-elimination` and `golden-section`
+- Tidy: the others; `bisection`, `secant-method`, `fixed-point`, `gaussian-elimination` and `golden-section` run as continuous loops
 
 **Probability and statistics**
 - Scene: `counting` (people at a table, handshakes drawn one by one), `law-large-numbers` (a coin really tossed), `distributions` (what produces each one: arrivals, waiting times, coins), `central-limit` (dice averaged and stacked), `mle` (slide the model under the data until it fits best), `hypothesis-tests` and `p-values-power` (the experiment repeated a hundred times in a world with no effect), `bayesian-update` (belief moving toss by toss), `importance-sampling` (darts aimed where they matter)
@@ -322,7 +336,7 @@ One sentence throughout: **"The cat sat because it was tired"**. The question th
 
 1. The EW map above, in particular `range-resolution` moving into `plain-pulse` and the "Pulse anatomy" group dissolving into the fingerprinting topics.
 2. `velocity-mode` with five cases instead of four.
-3. The "Tidy" level: enough for topics whose scene already works, or do you want new scenes there too?
+3. The "Tidy" level: enough for topics whose scene already works, or do you want new scenes there too? It now includes better drawing, not only less clutter.
 
 ## Limits to watch
 
