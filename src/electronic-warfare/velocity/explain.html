@@ -1,0 +1,74 @@
+<section data-case="measure">
+  <h3>How a radar measures a speed</h3>
+  <div class="look"><h4>What you are looking at</h4>The radar on the left and one aircraft, seen from above. Orange curves are crests of the wave the radar sends; blue curves are crests of the echo. They are drawn on two sides of the line so that you can compare their spacing. From step 3, the two strips below show what happens inside the receiver.</div>
+  <p>Stand on a beach and count the waves reaching your feet. Now walk into the sea: you meet the waves more often, although the sea has not changed. The aircraft does the same with the radar wave. It meets the crests more often, and it sends each one back from a place a little closer to home. Both things push the echo's crests together.</p>
+  <p>The squeeze is tiny: about one crest more in a million. No instrument needs to count to ten thousand million to see it. The radar kept a copy of the wave it sends, so it only has to <b>compare</b>. Echo and copy drift in and out of step, like two guitar strings almost in tune. That slow drift is the <span class="key">beat</span>, and it is easy to count.</p>
+  <ol class="steps"><li>When the aircraft comes closer by half a wavelength, the path out and back gets shorter by one whole wavelength.</li><li>One wavelength less means the echo has slipped by one full crest: one beat.</li><li>So every beat is \(\lambda/2 = 1.5\) cm of approach. Count the beats in a second and you have the speed.</li></ol>
+  <div class="eq">$$f_d = \frac{2 v_r}{\lambda} \qquad\Longleftrightarrow\qquad v_r = \frac{f_d\,\lambda}{2}$$</div>
+  <p>\(f_d\) is called the <span class="key">Doppler frequency</span>, and \(v_r\) the <span class="key">radial velocity</span>: the part of the velocity along the line from the aircraft to the radar. If the aircraft flies at an angle \(\chi\) from that line, \(v_r = v\cos\chi\). Moving across the line does not change the distance, so it makes no beat.</p>
+  <div class="worked"><h4>Worked example (the numbers in the scene)</h4>10 GHz: \(\lambda = 3\times10^8 / 10^{10} = 0.03\) m. At 150 m/s straight in: \(f_d = 2\times150/0.03 = 10\,000\) Hz. Backwards: \(10\,000 \times 0.03 / 2 = 150\) m/s. Turned by 60°: \(150\cos 60° = 75\) m/s, and 5 kHz.</div>
+  <div class="pitfall"><h4>Common mistakes</h4>Forgetting the 2: the path shortens on the way out <i>and</i> on the way back. And reading the result as the speed of the aircraft: it is only the part along the line of sight.</div>
+  <div class="predict"><h4>Predict first</h4><p>The aircraft flies at 150 m/s, turned by 60° from the line to the radar. What does the radar read?</p>
+    <ul class="choices"><li>150 m/s</li><li data-correct>75 m/s</li><li>50 m/s</li></ul>
+    <div class="answer">cos 60° = ½, so half of the velocity points at the radar: 75 m/s and a 5 kHz beat. The other part only carries the aircraft sideways.</div></div>
+  <div class="try"><h4>Try it</h4>In step 5, move the direction slider slowly through 90°. The blue crests go from squeezed, to evenly spaced, to stretched, and the beat slows down, stops, and starts again. After 90° the frequency is negative: the radar tells closing from opening by which of the two waves runs ahead.</div>
+  <p class="note">The picture is not to scale. A crest is 3 cm, the aircraft is kilometres away, and the squeeze is drawn hundreds of thousands of times too big. The strips show five or six crests in a beat; really there are a million.</p>
+</section>
+<section data-case="measure" data-example="oblique"><h3>At 60°</h3><p>The green arrow is the velocity, 150 m/s. The thick arrow is its part along the line of sight: \(150\cos60° = 75\) m/s. The beat drops to 5 kHz, and the radar reads 75 m/s.</p></section>
+<section data-case="measure" data-example="side"><h3>Side-on</h3><p>The aircraft flies as fast as before, but across the line of sight. Its distance does not change, the echo keeps the spacing of the transmitted wave, there is no beat, and the radar reads zero.</p></section>
+<section data-case="measure" data-example="away"><h3>Flying away</h3><p>Now the aircraft runs from the crests: each one catches it a little later, and the echo is stretched. The beat has the same rate, 10 kHz, but the echo falls behind instead of running ahead: the radar reads −150 m/s.</p></section>
+
+<section data-case="clutter">
+  <h3>Clutter and the notch</h3>
+  <div class="look"><h4>What you are looking at</h4>The beam (purple edges) covers the aircraft and also the ground under it: every tree and house (grey) sends back its own ripple. The chart sorts everything the radar hears by speed. The red band is the notch.</div>
+  <p>Unwanted echoes from ground, sea or rain are called <span class="key">clutter</span>. They are often much stronger than the aircraft, because there is so much ground in the beam. By loudness alone you would never find the aircraft. But the ground has one weakness: it does not move. Its echo has no beat.</p>
+  <p>So the radar separates the echoes by beat frequency (a Fourier transform does it) and throws away what lies near zero. That filter is the <span class="key">notch</span>. It costs something: any aircraft whose radial velocity is below the edge of the notch is thrown away too.</p>
+  <div class="eq">$$\text{lost if}\quad |v\cos\chi| < v_{notch}$$</div>
+  <div class="worked"><h4>Worked example</h4>\(v = 150\) m/s, notch ±15 m/s: \(\cos\chi < 0.1\), so the aircraft is lost between about 84° and 96°, some 11.5° of directions around side-on. The ground is 30 dB stronger than the aircraft: \(10^{30/10} = 1000\) times.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Thinking that a wider notch is safer. It removes more of the moving ground (leaves, waves, cars), but gives every aircraft more directions in which to hide.</div>
+  <div class="try"><h4>Try it</h4>In the last step, move the direction slider and watch the aircraft's peak slide into the red band. Pilots do this on purpose. It is called <i>beaming</i> or <i>notching</i>: fly side-on to the radar and hide with the ground.</div>
+</section>
+<section data-case="clutter" data-example="beaming"><h3>Side-on</h3><p>At 90° the aircraft's peak sits exactly on the ground's, and the notch removes both. The aircraft is still in the beam, with a perfectly good echo: the radar chose not to listen.</p></section>
+<section data-case="clutter" data-example="narrow"><h3>A narrow notch</h3><p>At 86° the radial velocity is \(150\cos86° = 10.5\) m/s. A ±15 m/s notch would lose it; a ±5 m/s notch keeps it. The price is that swaying trees and slow cars get through as well.</p></section>
+<section data-case="clutter" data-example="open"><h3>No notch</h3><p>Without the filter the strongest thing the radar hears is the ground, 1000 times above the aircraft. A radar that follows the strongest echo follows a hill.</p></section>
+
+<section data-case="folding">
+  <h3>Folding: the beat under a strobe light</h3>
+  <div class="look"><h4>What you are looking at</h4>Top: the radar now sends short pulses. Below: the beat drawn as a clock hand, one turn per beat. On the left the hand as it really turns. Each returning pulse lights it for an instant and leaves a blue dot. On the right, what somebody who sees only the dots believes: that the hand took the shortest way from one dot to the next.</div>
+  <p>A radar that sends pulses can also time them, and so measure distance. But it now sees the beat only when an echo arrives, once per pulse. You know the effect from films: the wheels of a car seem to turn slowly, or backwards, because the camera takes too few pictures per turn.</p>
+  <p>If the hand makes less than half a turn between two flashes, the shortest way is the true way. If it makes more, the radar sees a slower turn the other way round, and reports a wrong speed. This is <span class="key">folding</span> (or aliasing). The number of pulses per second is the <span class="key">PRF</span>, pulse repetition frequency.</p>
+  <div class="eq">$$|f_d| < \tfrac12\,\text{PRF} \quad\Rightarrow\quad |v_r| < \frac{\lambda\,\text{PRF}}{4}$$</div>
+  <div class="worked"><h4>Worked example (the numbers in the scene)</h4>150 m/s makes a 10 kHz beat. With 12 000 pulses a second the hand turns \(10/12 = 0.83\) of a turn per pulse. The shortest way to the same dot is \(0.83 - 1 = -0.17\) turn, a beat of −2 kHz: \(-2000\times0.015 = -30\) m/s. An aircraft coming in at 150 seems to leave at 30. The limit is \(0.03\times12\,000/4 = 90\) m/s.</div>
+  <div class="pitfall"><h4>Common mistake</h4>"Then always use a high PRF." Pulses that follow each other closely make <i>distances</i> ambiguous instead: at 40 kHz only the first 3.75 km are certain (<a href="?lab=ambiguity">The PRF dilemma</a>). Real radars use several PRFs and compare.</div>
+  <div class="try"><h4>Try it</h4>Start at 0 m/s and raise the speed slowly. Both hands turn together up to 90 m/s; just above it, the right one flips and turns backwards.</div>
+</section>
+<section data-case="folding" data-example="slow"><h3>60 m/s</h3><p>\(f_d = 4\) kHz, a third of a turn per pulse: the shortest way is the true way, and the radar reads 60 m/s.</p></section>
+<section data-case="folding" data-example="honest"><h3>PRF 40 kHz</h3><p>Now the hand makes only a quarter of a turn between flashes, and the green band reaches ±300 m/s. 150 m/s is read correctly.</p></section>
+<section data-case="folding" data-example="edge"><h3>Exactly half a turn</h3><p>At 90 m/s the dots jump from one side to the opposite side. Clockwise or anticlockwise? Both are half a turn: nobody can tell. This is the edge of the green band.</p></section>
+
+<section data-case="blind">
+  <h3>Blind speeds</h3>
+  <div class="look"><h4>What you are looking at</h4>The same two hands. Here the pulse rate equals the beat frequency, so every flash finds the hand in the same place. The strip at the bottom marks in red every speed the notch throws away.</div>
+  <p>This is folding at its worst. A whole number of turns between two flashes looks like no turn at all. To the radar, the aircraft stands still, just like the ground, and the notch removes it with the ground.</p>
+  <div class="eq">$$f_d = k\,\text{PRF} \quad\Rightarrow\quad v_{blind} = k\,\frac{\lambda\,\text{PRF}}{2}, \qquad k = 1, 2, 3\ldots$$</div>
+  <div class="worked"><h4>Worked example (the numbers in the scene)</h4>PRF 10 kHz: \(0.03\times10\,000/2 = 150\) m/s. The radar is blind at 150, 300, 450 m/s, and at the 15 m/s of the notch around each of them.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Thinking the echo is weak or missing. It is as strong as always; it only looks still.</div>
+  <div class="try"><h4>Try it</h4>Move the PRF by 1 kHz: the red bands move, and the aircraft is back. This is why real radars change their PRF from one look to the next. An aircraft can sit in one blind speed, but not in all of them. The filter itself is in <a href="?lab=mti">Moving-target indication</a>.</div>
+</section>
+<section data-case="blind" data-example="second"><h3>300 m/s</h3><p>A 20 kHz beat with 10 000 looks a second: two full turns per pulse, and again the hand seems still. This is the second blind speed.</p></section>
+<section data-case="blind" data-example="change"><h3>Change the PRF</h3><p>At 12 kHz the hand makes 0.83 of a turn per pulse, so the dots move: the aircraft passes the notch. Its speed is folded (see the previous case), but it is seen. The blind speeds are now 180 and 360 m/s.</p></section>
+
+<section data-case="raid">
+  <h3>The whole raid</h3>
+  <div class="look"><h4>What you are looking at</h4>A frigate points its fire-control beam at one of several aircraft. The circle marks the one it follows. The green arrow is the velocity, the blue arrow its part along the line of sight. Left chart: everything in the beam sorted by beat frequency, with the sea at 0 and the notch shaded; the circle is the followed target. Right chart: the beat itself. The clock starts 70 s into the raid, when the sea-skimmer has just come over the horizon.</div>
+  <p>Nothing here is new. Each object in the beam makes its own beat, \(f_d = 2v_r/\lambda\), and the Fourier transform shows them side by side. In 3D the line of sight also slopes, so a level aircraft closes with \(v\cos\chi\cos\varepsilon\), where \(\varepsilon\) is its elevation.</p>
+  <p>With a <b>steady wave</b> (CW) the radar reads any speed, but it cannot measure distance: a wave without a beginning has nothing to time. With <b>pulses</b> it measures both, and pays with folding and blind speeds. A longer look separates speeds better: with \(N\) pulses, \(\Delta v = \lambda\,\text{PRF}/2N\).</p>
+  <div class="worked"><h4>Worked example (the opening scene)</h4>F1 at 250 m/s, turned by 30°, elevation 3.5°: \(v_r = 250\cos30°\cos3.5° = 216\) m/s, \(f_d = 2\times216/0.03 = 14.4\) kHz. The sea-skimmer comes straight in at 290 m/s: 19.3 kHz. With pulses at 12 kHz that folds to \(19.3 - 24 = -4.7\) kHz, read as 70 m/s going <i>away</i>.</div>
+  <div class="try"><h4>Try it</h4>Follow the missile, switch to pulses, and slide the PRF from 12 to 25 kHz: its line walks across the chart, vanishes in the notch at 19.3 kHz, and comes back.</div>
+</section>
+<section data-case="raid" data-example="missile"><h3>The sea-skimmer</h3><p>290 m/s straight at the ship: 19.3 kHz, far from the sea at zero. This is why Doppler radars find missiles just above the waves, as long as they are over the horizon. Before that there is no echo at all.</p></section>
+<section data-case="raid" data-example="beam"><h3>F1 side-on</h3><p>At 90° F1 makes no beat and disappears in the notch with the sea. Let it run: flying straight, F1 crosses the line of sight, the line turns, and after some 20 s F1 comes out of the notch. A pilot who wants to stay hidden has to keep turning. With pulses it is the same.</p></section>
+<section data-case="raid" data-example="crossing"><h3>The patrol aircraft</h3><p>It is large and close, but it flies almost across the line of sight. Its few m/s of closing speed can fall inside the notch: a big aircraft, invisible.</p></section>
+<section data-case="raid" data-example="honest"><h3>Pulses at 40 kHz</h3><p>±300 m/s are read correctly, so the missile's 19.3 kHz is right. Distance, on the other hand, folds every 3.75 km.</p></section>
+<section data-case="raid" data-example="blind"><h3>Blind to the missile</h3><p>PRF 19.33 kHz is exactly the missile's beat: one full turn per pulse. It lands on zero, and the notch removes it with the sea.</p></section>
+<section data-case="raid" data-example="coarse"><h3>Only 16 pulses</h3><p>\(\Delta v = 0.03\times12\,000/32 = 11\) m/s. The lines are four times wider than with 64 pulses, and two targets closer than 11 m/s in speed melt into one. More pulses mean a longer look, and fewer looks per second.</p></section>

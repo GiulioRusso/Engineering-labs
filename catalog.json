@@ -699,6 +699,13 @@
  {
   "subject": "electronic-warfare",
   "name": "Electronic warfare",
+  "moved": {
+   "velocity-mode/cw": "?lab=velocity-mode&case=raid",
+   "velocity-mode/pd": "?lab=velocity-mode&case=raid&wf=pd",
+   "velocity-mode/cw/hot": "?lab=velocity-mode&case=measure",
+   "velocity-mode/cw/cold": "?lab=velocity-mode&case=measure&ex=away",
+   "velocity-mode/pd/beamPd": "?lab=velocity-mode&case=raid&ex=beam&wf=pd"
+  },
   "topics": [
    {
     "id": "pulse-echo",
@@ -878,12 +885,8 @@
    {
     "id": "velocity-mode",
     "title": "Velocity measurement",
-    "what": "Doppler from the radial part only: a fighter beaming into the clutter notch, a sea-skimmer at 19 kHz, CW and pulse-Doppler, blind speeds.",
-    "from": "modes",
-    "cases": [
-     "cw",
-     "pd"
-    ],
+    "what": "One radar, one aircraft: the echo comes back squeezed, and its beat with the transmitted wave is the speed. Then the ground and the notch, folding, blind speeds, and a whole raid.",
+    "from": "velocity",
     "group": "5 · Radar modes"
    },
    {

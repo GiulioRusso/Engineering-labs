@@ -7,9 +7,10 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PNG } from 'pngjs';
 import { launch } from './browser.mjs';
+import { resolveMoved } from '../src/lib/ui/moved.js';
 
 const web = join(dirname(fileURLToPath(import.meta.url)), '..', 'web');
-const subjects = new Set(JSON.parse(readFileSync(join(web, '..', 'catalog.json'), 'utf8')).map((S) => S.subject));
+const catalog = JSON.parse(readFileSync(join(web, '..', 'catalog.json'), 'utf8')), subjects = new Set(catalog.map((S) => S.subject));
 const topics = readdirSync(web).filter((f) => f.endsWith('.html') && f !== 'index.html').map((f) => f.slice(0, -5))
   .filter((t) => subjects.has(t) && (!process.argv[2] || t === process.argv[2]));   // only subject pages (not redirect stubs)
 const browser = await launch();
@@ -75,6 +76,14 @@ for (const topic of topics) {
     await sleep(1500);
     const f = await p.evaluate(() => window.__lab.stage.frameStats());
     console.log(`  ok   ${id.padEnd(20)} ${scenarios.length} scenarios · frame ${f.cpuMedian.toFixed(1)} ms median, ${f.cpuP95.toFixed(1)} ms p95 · ${drawn.join(', ')}`);
+  }
+  // old links open the topic, case and example they were moved to
+  const moved = catalog.find((S) => S.subject === topic).moved || {};
+  for (const [from, to] of Object.entries(moved)) {
+    const [lab, c, ex] = from.split('/'), old = `?${new URLSearchParams({ lab, ...(c && { case: c }), ...(ex && { ex }) })}`, want = new URLSearchParams(resolveMoved(old, moved).search);
+    await p.goto(pathToFileURL(join(web, `${topic}.html`)).href + old, { waitUntil: 'load' });
+    const got = await p.waitForFunction((id) => window.__lab?.def.id === id && { case: window.__lab.state?.case, ex: window.__lab.state?.example }, { timeout: 5000 }, want.get('lab')).then((h) => h.jsonValue(), () => null);
+    if (!got || (to.includes('?') && ((want.get('case') && got.case !== want.get('case')) || (want.get('ex') && got.ex !== want.get('ex'))))) fail(`${topic}: old link ${old} does not open ${to}`);
   }
   for (const e of w.errors) fail(`${topic}: console error: ${e}`);
   for (const r of w.requests) fail(`${topic}: network request: ${r}`);

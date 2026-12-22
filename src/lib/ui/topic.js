@@ -4,11 +4,12 @@ import { mountLab } from './lab.js';
 import { initTheme } from './theme.js';
 import { readUrl } from './urlstate.js';
 import { onDrag, store } from './drag.js';
+import { resolveMoved } from './moved.js';
 
 export function startTopic({ name, labs: all, moved = {} }) {
-  // a topic that moved to another subject: keep old links working
-  const asked = new URLSearchParams(location.search).get('lab');
-  if (asked && moved[asked] && !all.some((l) => l.id === asked)) { location.replace(`${moved[asked]}.html${location.search}`); return; }
+  // topics that moved, merged or renamed a case: keep old links working
+  const to = resolveMoved(location.search, moved, all.map((l) => l.id));
+  if (to?.subject) { location.replace(`${to.subject}.html${to.search}`); return; }
   document.body.innerHTML = `<div class="topic">
     <header class="tbar">
       <a class="home" href="../index.html" title="All subjects"><span class="logo">∇</span></a>
@@ -74,7 +75,7 @@ export function startTopic({ name, labs: all, moved = {} }) {
   if (matchMedia('(max-width: 760px)').matches) { $('.topic').classList.add('panel-closed'); btn('panel').setAttribute('aria-expanded', 'false'); }
   addEventListener('keydown', (e) => { if (!e.target.closest('input, select, textarea') && !e.metaKey && !e.ctrlKey && !e.altKey) cur?.key(e); });
 
-  const u = readUrl();
+  const u = readUrl(to?.search);
   initTheme(btn('theme'), () => cur?.theme());
   open(u.params.lab, u);
   window.__topic = { labs: all.map((l) => l.id), open: (id) => open(id) };

@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { createCurve } from '../../lib/viz/curve.js';
 import { createVector } from '../../lib/viz/vector.js';
+import { at, WORLD, SHIP, CAP } from './model.js';
 
 export const S = 1e-4;                                   // world units per metre
 export const w = (p) => [p[0] * S, p[1] * S, p[2] * S];
@@ -203,4 +204,25 @@ export function createGate(ctx, colorVar = COL.gate, { minT = 0.02 } = {}) {
     hide() { for (const c of caps) c.visible = false; rim.object.visible = false; },
     theme() { mat.color.set(ctx.cssVar(colorVar)); rim.theme(); },
   };
+}
+// everything the raid scene is made of, for one lab: kit (what the modes draw with) and parts (for the theme)
+const heading = (v) => Math.atan2(v[0], v[1]);
+export function createKit(ctx) {
+  const sea = createSea(ctx), ship = createPlatform(ctx, 'ship', COL.own), cap = createPlatform(ctx, 'fighter', COL.own);
+  const tg = WORLD.map((T) => createPlatform(ctx, T.kind, COL.target)), vel = WORLD.map(() => createVelocity(ctx)), capVel = createVelocity(ctx);
+  const kit = {
+    ship, cap, tg, sea, beam: createBeam(ctx), waves: createWaves(ctx), angles: createAngles(ctx), rings: createRings(ctx),
+    limits: createLines(ctx, COL.beam), halo: createHalo(ctx), gate: createGate(ctx), wing: createPlatform(ctx, 'fighter', COL.target), vr: createVelocity(ctx, '--accent'), vt: createVelocity(ctx, '--c-ref'),
+    lobes: [0, 1, 2, 3].map(() => createBeam(ctx, '--c-y')), axis: createLines(ctx, '--ink'), meas: createLines(ctx, '--accent', { dashed: false, width: 2.2 }),
+    // mode-specific objects start hidden; each mode shows what it uses
+    reset() { kit.gate.hide(); kit.wing.hide(); kit.limits.hide(); kit.vr.hide(); kit.vt.hide(); for (const l of kit.lobes) l.hide(); kit.axis.hide(); kit.meas.hide(); },
+    // every platform where it is at time t, with its velocity arrow
+    place(t, over = {}) {
+      ship.set(at(SHIP, t), 0); cap.set(at(CAP, t), heading(CAP.v), { dropLine: ctx.state.drop });
+      WORLD.forEach((W, i) => { const T = over[i] || W, p = at(T, t); tg[i].set(p, heading(T.v), { dropLine: ctx.state.drop }); if (ctx.state.vel) vel[i].set(p, T.v); else vel[i].hide(); });
+      if (ctx.state.vel) capVel.set(at(CAP, t), CAP.v); else capVel.hide();
+    },
+  };
+  const parts = [sea, ship, cap, ...tg, ...vel, capVel, kit.beam, kit.waves, kit.angles, kit.rings, kit.limits, kit.halo, kit.gate, kit.wing, kit.vr, kit.vt, ...kit.lobes, kit.axis, kit.meas];
+  return { kit, parts };
 }

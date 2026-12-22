@@ -117,6 +117,7 @@ export function createPanel(root, spec, state, onChange) {
   if (spec.display?.length) {
     const view = html('<details class="psec view"><summary>View</summary></details>');
     groups(spec.display, view);
+    syncs.push(() => view.classList.toggle('hidden', !view.querySelector('.group:not(.hidden)')));
     root.append(view);
   }
 

@@ -42,6 +42,8 @@ for (const topic of topics) {
     await sleep(1400);
     // a recorded trace: pause about 60% into the run, where the step is busier than the first lines
     await p.evaluate(() => { const b = document.querySelector('.trace') && document.querySelector('[data-a=step]'); if (!b) return; const n = +(document.querySelector('.trace .counter')?.textContent.match(/\/ (\d+)/)?.[1] || 0); document.querySelector('[data-a=restart]').click(); for (let i = 0; i < Math.round(n * 0.6); i++) b.click(); });
+    // guided steps: past the first ones, where the scene is complete
+    await p.evaluate(() => { const b = document.querySelector('.stepbar'); if (b?.offsetParent) { const T = window.__lab.ctx.time; T.t = 0.58 * T.D; } });
     await sleep(400);
     const box = await p.$eval('.stage', (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
     if (!suffix) writeFileSync(join(web, 'media', `${id}.png`), await p.screenshot({ clip: box }));

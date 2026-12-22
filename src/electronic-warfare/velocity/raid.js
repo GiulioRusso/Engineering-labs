@@ -1,34 +1,34 @@
-// Mode C, velocity: the frigate's X-band fire-control radar measures Doppler. F1 can be flown at any aspect
+// The raid scene, velocity: the frigate's X-band fire-control radar measures Doppler. F1 can be flown at any aspect
 // (nose-on, beam, tail); the sea-skimmer comes straight in; the patrol aircraft crosses. 3D: the velocity
 // split into its radial part (the only one that shifts the frequency) and its tangential part. Plots: the
 // Doppler spectrum with sea clutter and the clutter notch, the echo's I and Q in slow time (sampled once per
 // PRI in pulse-Doppler), and closing speed against aspect.
-import { C0, at, los, wrap, visible, gain2, snr1, pulseRadii, echoDistances, withAspect, velocitySplit, dopplerSpectrum, dopplerBin, velocityBin, doppler, blindSpeed, unambiguousVelocity, fold, LAM_X, WAVE_K, SHIP, WORLD } from './model.js';
-import { COL } from './scene.js';
+import { C0, at, los, wrap, visible, gain2, snr1, pulseRadii, echoDistances, withAspect, velocitySplit, dopplerSpectrum, dopplerBin, doppler, fold, LAM_X, WAVE_K, SHIP, WORLD } from '../modes/model.js';
+import { COL } from '../modes/scene.js';
 
 const km = 1e3, deg = Math.PI / 180, fmt = (v, d = 3) => (Number.isFinite(v) ? String(Number(v.toPrecision(d))) : '—'), RB = 110 * km, D = 60, T0 = 70; // T0: the mode starts 70 s into the raid, the sea-skimmer just over the horizon
 const FS_CW = 64e3, N_CW = 256, CW_SPACING = 10 * km;  // CW: the beat sampled at 64 kHz; crests drawn 10 km apart
-export const FOLLOW_C = [0, 4, 3];                     // F1 (flown by the aspect slider), the missile, the patrol aircraft
+export const FOLLOW = [0, 4, 3];                     // F1 (flown by the aspect slider), the missile, the patrol aircraft
 
 // F1 holds the aspect set by the slider at the start of the mode (T0), then flies straight
 function flown(T, aspect, speed) { const A = withAspect({ ...T, p0: at(T, T0) }, SHIP, aspect, speed); return { ...A, p0: A.p0.map((x, k) => x - A.v[k] * T0) }; }
 
-export function velocityMode(ctx, kit) {
+export function raidMode(ctx, kit) {
   const { state, time, hud, plots } = ctx;
   return {
     changed() {
       ctx.setClock(D);
-      ctx.legend.set({ swatches: [{ color: COL.beam, label: 'fire-control beam' }, { color: COL.tx, label: state.case === 'cw' ? 'continuous wave (crests not to scale)' : 'pulses' }, { color: COL.echo, label: 'echoes' }, { color: COL.vel, label: 'velocity v' }, { color: '--accent', label: 'radial part: shifts the frequency' }, { color: '--c-ref', label: 'tangential part: no shift' }] });
+      ctx.legend.set({ swatches: [{ color: COL.beam, label: 'fire-control beam' }, { color: COL.tx, label: state.wf === 'cw' ? 'steady wave (crests)' : 'pulses' }, { color: COL.echo, label: 'echoes' }, { color: COL.vel, label: 'velocity' }, { color: '--accent', label: 'part along the line of sight: counts' }, { color: '--c-ref', label: 'part across it: does not' }] });
     },
     update() {
-      const t = time.t + T0, cw = state.case === 'cw', a = at(SHIP, t), over = { 0: flown(WORLD[0], state.aspect, state.spd) };
-      const plat = (i) => over[i] || WORLD[i], fi = FOLLOW_C[state.hlC], T = plat(fi), b = at(T, t), L = los(a, b), bw = state.bwB;
+      const t = time.t + T0, cw = state.wf === 'cw', a = at(SHIP, t), over = { 0: flown(WORLD[0], state.aspect, state.spd) };
+      const plat = (i) => over[i] || WORLD[i], fi = FOLLOW[state.hlC], T = plat(fi), b = at(T, t), L = los(a, b), bw = state.bwB;
       kit.place(t, over); kit.ship.antenna(L.az);
       if (state.beam) kit.beam.set(a, L.az, L.el, bw, bw, RB); else kit.beam.hide();
       // the velocity split at the followed target
       const sp = velocitySplit(a, SHIP.v, b, T.v);
       if (state.vel) { kit.vr.set(b, sp.radial); kit.vt.set(b, sp.tangential); } else { kit.vr.hide(); kit.vt.hide(); }
-      kit.angles.set(a, b, L, { angles: state.angles, line: state.los }); kit.halo.set(b, `${T.short}  aspect ${fmt(sp.aspect / deg)}°`);
+      kit.angles.set(a, b, L, { angles: state.angles, line: state.los }); kit.halo.set(b, `${T.short}  at ${Math.round(sp.aspect / deg)}°`);
       if (state.rings) kit.rings.set([a[0], a[1], 0], [20, 40, 60, 80, 100].map((r) => r * km)); else kit.rings.hide();
 
       // everything inside the beam returns a Doppler line, weighted by the beam and the radar equation
@@ -62,13 +62,10 @@ export function velocityMode(ctx, kit) {
       plots.third.draw({ xlim: [0, 180], ylim: [-Math.max(300, sp1) * 1.1, Math.max(300, sp1) * 1.1], cursor: sp.aspect / deg, shade: state.notch > 0 ? [nA, 180 - nA] : null, series: s3 });
 
       // ---- read-outs
-      const vu = unambiguousVelocity(prf, LAM_X), rejected = inNotch(fd), folded = !cw && Math.abs(fd) > prf / 2;
-      hud.set('scan', cw ? `continuous wave, λ = 3 cm: ${N} samples at ${FS_CW / km} kHz → Δf = ${fmt(dopplerBin(N, Ts))} Hz, Δv = ${fmt(velocityBin(N, Ts))} m/s` : `PRF ${fmt(prf / km)} kHz → f_d unambiguous ±${fmt(prf / 2 / km)} kHz, v ±${fmt(vu)} m/s; ${N} pulses → Δv = ${fmt(velocityBin(N, Ts))} m/s`);
-      hud.set('dwell', cw ? 'CW measures Doppler only: no pulses, no delay, no range' : `blind speeds k·λPRF/2 = ${[1, 2, 3].map((k) => fmt(blindSpeed(k, prf, LAM_X))).join(', ')} m/s`);
-      hud.set('tgt', `${T.name}: ${fmt(sp1)} m/s at aspect ${fmt(sp.aspect / deg)}° → closing ${fmt(sp.closing)} m/s, tangential ${fmt(Math.hypot(...sp.tangential))} m/s`);
-      hud.set('pd', folded ? `f_d = 2v_r/λ = ${fmt(fd / km)} kHz → reported ${fmt(fRep / km)} kHz = ${fmt(fRep * LAM_X / 2)} m/s ✗` : `f_d = 2v_r/λ = ${fmt(fd / km)} kHz → v_r = ${fmt(sp.closing)} m/s ✓`, folded ? 'bad' : 'good');
-      hud.set('look', !me ? 'below the horizon or out of the beam: no echo' : rejected ? `inside the clutter notch (±${fmt(state.notch)} m/s): rejected with the sea ✗` : 'clear of the clutter notch ✓', !me || rejected ? 'bad' : 'good');
-      hud.set('waves', cw ? `wave crests drawn ${CW_SPACING / km} km apart (really 3 cm), ${fmt(1 / WAVE_K, 2)}× slower` : `pulses ${fmt(C0 / prf / km)} km apart; drawn ${fmt(1 / WAVE_K, 2)}× slower`);
+      const rejected = inNotch(fd), folded = !cw && Math.abs(fd) > prf / 2;
+      hud.set('a', `${T.short}: ${fmt(fd / km)} kHz`); hud.set('b', `${fmt(fRep * LAM_X / 2)} m/s${folded ? `, really ${fmt(sp.closing)} m/s ✗` : ` of ${fmt(sp1)} m/s ✓`}`, folded ? 'bad' : 'good');
+      hud.set('c', !me ? 'no echo: below the horizon or out of the beam ✗' : rejected ? `loses it: inside the notch, with the sea ✗` : 'sees it ✓', !me || rejected ? 'bad' : 'good');
+      hud.set('scale', cw ? `Not to scale: crests drawn ${CW_SPACING / km} km apart are really 3 cm, and ${fmt(1 / WAVE_K, 2)}× slowed down.` : `Pulses ${fmt(C0 / prf / km)} km apart, slowed down ${fmt(1 / WAVE_K, 2)}×.`);
     },
   };
 }
