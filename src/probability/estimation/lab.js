@@ -1,30 +1,32 @@
-// Estimation: the sampling distribution of a statistic (built sample by sample), maximum likelihood,
-// and the bootstrap (resampling the one sample we have).
-import { createChart } from '../../lib/viz/chart.js';
-import { mean, sd, lin, fmt, normPdf, tQ } from '../core/model.js';
-import { bars, hist, edges, rect } from '../core/draw.js';
+// A number computed from a sample is itself random: many samples and their results, a model pushed under the data, and a bag
+// of data drawn from again and again.
+import { createKit, KITCAMS, clamp, fmt, mix, samples, smooth } from '../../lib/viz/kit.js';
+import { createCircuit } from '../../lib/viz/circuit.js';
+import { createPlate } from '../../lib/viz/plate.js';
+import { mean, sd, tQ } from '../core/model.js';
 import { POPS, STATS, sampling, MLE, original, bootstrap, percentileCI } from './model.js';
+import { normPdf } from '../core/model.js';
+import { area, keep, lin, pct, pile, scale } from '../scene.js';
 
-const SQ = [-4.6, -2.35, 4.6, 4.6], TR = [1.0, 0.55, 3.5, 1.9], BR = [1.0, -2.35, 3.5, 1.9], D = 12;
-const SNAME = { mean: 'mean', median: 'median', sd: 'standard deviation' };
+const D = 14, SNAME = { mean: 'mean', median: 'median', sd: 'standard deviation' }, SHOW = 600;
 
 export default {
-  id: 'estimation', title: 'Estimation', size: 4.4, ortho: true, plain: true, cam: 'top', duration: D, loop: false,
+  id: 'estimation', title: 'Estimation', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: D,
   defaults: { pop: 'expo', n: 10, stat: 'mean', model: 'coin', nm: 20, p: 0.5, mu: 4, lam: 0.6, nb: 20, bstat: 'mean' },
   cases: [
-    { id: 'sampling', label: 'Sampling distribution', set: {}, examples: [
+    { id: 'sampling', label: 'Sampling distribution', idea: 'Take a sample, work out one number from it, and let it fall. Do it again with a new sample: the number is different every time. The pile shows how much you can trust one sample.', plots: ['a'], set: {}, examples: [
       { id: 'big', label: 'n = 40: half the spread of n = 10', set: { n: 40 } },
       { id: 'median', label: 'The median has one too', set: { stat: 'median', pop: 'normal', n: 30 } },
       { id: 'sd', label: 'The sd is biased low for small n', set: { stat: 'sd', n: 4 } },
       { id: 'uniform', label: 'Uniform parent, n = 3: already bell-shaped', set: { pop: 'uniform', n: 3 } },
     ] },
-    { id: 'mle', label: 'Maximum likelihood', set: {}, examples: [
+    { id: 'mle', label: 'Maximum likelihood', idea: 'Push the model under the data. Where would these data be least surprising? That is the best guess for the unknown number.', plots: [], set: {}, examples: [
       { id: 'peak', label: 'Coin: at the peak, p = 0.7', set: { model: 'coin', p: 0.7 } },
       { id: 'more', label: 'Coin: 4 × the flips, sharper peak', set: { model: 'coin', nm: 80, p: 0.7 } },
       { id: 'gauss', label: 'Measurements: the MLE is the mean', set: { model: 'gauss', mu: 6 } },
       { id: 'expo', label: 'Waiting times: λ = 1 / mean wait', set: { model: 'expo', lam: 0.28 } },
     ] },
-    { id: 'bootstrap', label: 'Bootstrap', set: {}, examples: [
+    { id: 'bootstrap', label: 'Bootstrap', idea: 'You have only one sample. Put it in a bag, draw from it with putting back, and work out the number again. The spread of the answers shows how sure you can be.', plots: ['a'], set: {}, examples: [
       { id: 'median', label: 'The median: no simple formula', set: { bstat: 'median' } },
       { id: 'bigger', label: '80 values: narrower', set: { nb: 80 } },
       { id: 'tiny', label: 'Only 6 values: be careful', set: { nb: 6 } },
@@ -48,97 +50,34 @@ export default {
       { id: 'bstat', label: 'Statistic', type: 'segmented', options: [['mean', 'Mean'], ['median', 'Median']] },
     ] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: [{ id: 'a', title: '', xLabel: '', xUnit: '', yUnit: '' }, { id: 'b', title: '', xLabel: '', xUnit: '', yUnit: '' }],
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, hud, plots, stage, scene, time } = ctx;
-    stage.controls.enableRotate = false;
-    const sq = createChart(ctx, { box: SQ }), tr = createChart(ctx, { box: TR }), br = createChart(ctx, { box: BR }), charts = [sq, tr, br];
-    const pool = Array.from({ length: 8 }, () => { const l = ctx.label('', 'tick'); scene.add(l); return l; });
-    let used = 0; const put = (t, x, y) => { const l = pool[used++]; l.element.textContent = t; l.position.set(x, y, 0.02); l.visible = true; };
-    const cache = {}; const memo = (k, f) => (cache[k] ??= f());
-    const shown = (m) => Math.max(1, Math.min(m, Math.ceil(m * Math.min(1, time.t / (D - 1)))));
-
-    function samplingCase() {
-      const P = POPS[state.pop], n = Math.round(state.n), S = memo(`s${state.pop}${n}${state.stat}`, () => sampling(state.pop, n, state.stat)), k = shown(S.values.length), v = S.values.slice(0, k);
-      const theta = state.stat === 'mean' ? P.mu : state.stat === 'median' ? P.med : P.sigma, se = sd(S.values), mv = mean(S.values), lo = Math.max(0, theta - 4.5 * Math.max(se, 0.05)), hi = theta + 4.5 * Math.max(se, 0.05), nb = 36, w = (hi - lo) / nb;
-      const h = hist(v, lo, hi, nb).map((c) => c / (k * w)), xs = lin(lo, hi, 200), top = Math.max(...h, normPdf(theta, theta, se)) * 1.15;
-      sq.range([lo, hi], [0, top]); sq.titles(`sample ${SNAME[state.stat]}`, `density of the ${SNAME[state.stat]} over ${k} samples of size ${n}; dashed = true value`);
-      bars(sq, 'h', edges(lo, hi, nb), h, { color: '--c-B' }); sq.line('fit', xs, xs.map((x) => normPdf(x, mv, se)), { color: '--c-I', width: 2 });
-      sq.line('true', [theta, theta], [0, top], { color: '--ink', width: 1.4, dashed: true });
-      if (state.stat === 'mean') sq.line('th', xs, xs.map((x) => normPdf(x, P.mu, P.sigma / Math.sqrt(n))), { color: '--c-v', width: 1.6, dashed: true });
-      const px = lin(-0.2, P.hi, 200), last = S.last;
-      tr.range([-0.2, P.hi], [0, 1.25]); tr.titles('value', 'the population, and the latest sample (dots)');
-      tr.line('pdf', px, px.map(P.pdf), { color: '--c-I', width: 2 }); tr.dots('s', last, last.map((_, i) => 0.1 + 0.15 * ((i * 0.618) % 1)), { color: '--c-B', size: 6 });
-      const ns = [2, 3, 5, 8, 12, 20, 30, 50, 80, 130, 200], se_n = memo(`se${state.pop}${state.stat}`, () => ns.map((m) => sd(sampling(state.pop, m, state.stat, 300, 77).values)));
-      br.range([0.3, 2.3], [0, Math.max(...se_n) * 1.1]); br.titles('log₁₀ n', `standard error (spread of the ${SNAME[state.stat]}); line σ/√n`);
-      br.dots('e', ns.map(Math.log10), se_n, { color: '--c-B', size: 8 }); const ls = lin(0.3, 2.3, 60); br.line('t', ls, ls.map((l) => P.sigma / Math.sqrt(10 ** l)), { color: '--c-v', width: 1.6, dashed: true });
-      br.dots('q', [Math.log10(n)], [se], { color: '--accent', size: 12 });
-      const ks = lin(2, S.values.length, 120).map(Math.round);
-      plots.aux.draw({ xlim: [2, S.values.length], cursor: k, series: [{ x: ks, y: ks.map((j) => sd(S.values.slice(0, j))), color: '--c-B', label: 'standard error estimated from the first k samples' }] });
-      hud.set('a', `${k} samples of n = ${n}: the ${SNAME[state.stat]} averages ${fmt(mean(v))} (true ${fmt(theta)}), spread (standard error) ${fmt(sd(v))}`);
-      hud.set('b', state.stat === 'mean' ? `theory: σ/√n = ${fmt(P.sigma)}/√${n} = ${fmt(P.sigma / Math.sqrt(n))}; 4 × the data halves it` : state.stat === 'sd' ? `bias: on average ${fmt(mv)} against σ = ${fmt(P.sigma)} (${fmt(100 * (mv / P.sigma - 1), 2)} %)` : `the median's standard error: ${fmt(se)}; for a normal parent ≈ 1.25 σ/√n`, state.stat === 'sd' && mv / P.sigma < 0.95 ? 'bad' : '');
-      hud.set('c', 'a statistic computed from random data is itself random: its distribution is the sampling distribution');
-    }
-
-    function mleCase() {
-      const M = MLE[state.model], n = Math.round(state.nm), Dt = memo(`m${state.model}${n}`, () => M.data(n)), D4 = memo(`m${state.model}${4 * n}`, () => M.data(4 * n));
-      const th = state.model === 'coin' ? state.p : state.model === 'gauss' ? state.mu : state.lam, hat = M.hat(Dt), ts = lin(M.lo, M.hi, 300), ll = ts.map((t) => M.ll(Dt, t)), llMax = M.ll(Dt, hat), se = M.se(Dt, hat);
-      if (state.model === 'coin') {
-        sq.range([0, 2], [0, n]); sq.titles(`heads ${Dt.h} · tails ${n - Dt.h}`, `counts: observed (blue) and expected n·p at p = ${fmt(th, 2)} (orange)`);
-        rect(sq, 'h', 0.15, 0.48, 0, Dt.h, '--c-B'); rect(sq, 't', 1.15, 1.48, 0, n - Dt.h, '--c-B'); rect(sq, 'eh', 0.52, 0.85, 0, n * th, '--c-I'); rect(sq, 'et', 1.52, 1.85, 0, n * (1 - th), '--c-I');
-      } else {
-        const hi = state.model === 'gauss' ? 12 : 15, xs = lin(0, hi, 300), pdf = state.model === 'gauss' ? (x) => normPdf(x, th, 2) : (x) => th * Math.exp(-th * x), top = state.model === 'gauss' ? 0.3 : Math.max(0.5, th * 1.1);
-        sq.range([0, hi], [0, top]); sq.titles(state.model === 'gauss' ? 'measured value' : 'waiting time (min)', `the data (blue ticks) and the model density at the trial value (orange)`);
-        sq.line('pdf', xs, xs.map(pdf), { color: '--c-I', width: 2.4 }); sq.stems('d', Dt.x, Dt.x.map(() => top * 0.08), { color: '--c-B', width: 2 });
-        sq.stems('dp', Dt.x, Dt.x.map(pdf), { color: '--c-v', width: 1 });
-      }
-      const lo = Math.max(...ll) - 12;
-      tr.range([M.lo, M.hi], [lo, Math.max(...ll) + 1]); tr.titles(state.model === 'coin' ? 'p' : state.model === 'gauss' ? 'μ' : 'λ', 'log-likelihood ℓ(θ) = Σ log f(xᵢ | θ)');
-      tr.line('ll', ts, ll, { color: '--c-B' }); tr.line('hat', [hat, hat], [lo, llMax + 1], { color: '--ink-dim', dashed: true, width: 1.2 }); tr.dots('q', [th], [Math.max(lo, M.ll(Dt, th))], { color: '--accent', size: 12 });
-      const L4 = ts.map((t) => Math.exp(M.ll(D4, t) - M.ll(D4, M.hat(D4))));
-      br.range([M.lo, M.hi], [0, 1.1]); br.titles(state.model === 'coin' ? 'p' : state.model === 'gauss' ? 'μ' : 'λ', `likelihood ÷ its peak: ${n} points (blue), ${4 * n} points (green)`);
-      br.line('L', ts, ll.map((l) => Math.exp(l - llMax)), { color: '--c-B' }); br.line('L4', ts, L4, { color: '--c-v' });
-      br.dots('q', [th], [Math.exp(M.ll(Dt, th) - llMax)], { color: '--accent', size: 12 });
-      const dl = ts.map((t, i) => (i ? (ll[i] - ll[i - 1]) / (ts[i] - ts[i - 1]) : NaN));
-      plots.aux.draw({ xlim: [M.lo, M.hi], cursor: th, series: [{ x: ts.slice(1), y: dl.slice(1).map((d) => Math.max(-200, Math.min(200, d))), color: '--c-I', label: 'slope dℓ/dθ (the score): zero at the maximum' }] });
-      hud.set('a', `trial value ${fmt(th)}: ℓ = ${fmt(M.ll(Dt, th), 4)}, ${fmt(M.ll(Dt, th) - llMax, 3)} below the peak (likelihood × ${fmt(Math.exp(M.ll(Dt, th) - llMax), 2)})`, Math.abs(th - hat) < se / 4 ? 'good' : '');
-      hud.set('b', `MLE = ${fmt(hat)} ${state.model === 'coin' ? `= ${Dt.h}/${n}, the share of heads` : state.model === 'gauss' ? '= the sample mean' : '= 1 / mean wait'}; standard error ≈ ${fmt(se)} from the curvature at the peak`);
-      hud.set('c', 'likelihood: how probable the data are for each parameter value; not the probability of the parameter');
-    }
-
-    function bootCase() {
-      const n = Math.round(state.nb), x = memo(`o${n}`, () => original(n)), B = memo(`b${n}${state.bstat}`, () => bootstrap(x, state.bstat)), f = STATS[state.bstat], est = f(x), k = shown(B.vals.length), v = B.vals.slice(0, k);
-      const ci = percentileCI(v.length > 10 ? v : B.vals), all = B.vals, lo = Math.max(0, Math.min(...all) - 1), hi = Math.max(...all) + 1, nb = 40, w = (hi - lo) / nb, h = hist(v, lo, hi, nb).map((c) => c / (k * w)), top = Math.max(...hist(all, lo, hi, nb)) / (all.length * w) * 1.2;
-      sq.range([lo, hi], [0, top]); sq.titles(`bootstrap ${SNAME[state.bstat]}`, `density of the ${SNAME[state.bstat]} over ${k} resamples; 95 % percentile interval (orange)`);
-      bars(sq, 'h', edges(lo, hi, nb), h, { color: '--c-B' });
-      sq.line('est', [est, est], [0, top], { color: '--ink', width: 2 }); sq.line('l', [ci[0], ci[0]], [0, top], { color: '--c-I', width: 2 }); sq.line('u', [ci[1], ci[1]], [0, top], { color: '--c-I', width: 2 });
-      const truth = state.bstat === 'mean' ? 10 : 10 * Math.LN2;
-      sq.line('truth', [truth, truth], [0, top], { color: '--c-v', width: 1.6, dashed: true });
-      const ix = B.idx[Math.min(B.idx.length - 1, Math.floor(time.t * 3) % B.idx.length)], cnt = {}, rx = [], ry = [];
-      for (const i of ix) { cnt[i] = (cnt[i] || 0) + 1; rx.push(x[i]); ry.push(0.9 + 0.32 * cnt[i]); }
-      const xm = Math.max(40, ...x);
-      tr.range([0, xm], [0, 3]); tr.titles('waiting time (min)', 'the one sample we have (bottom) and one resample (stacked: repeats)');
-      tr.dots('o', x, x.map(() => 0.4), { color: '--c-B', size: 6 }); tr.dots('r', rx, ry, { color: '--c-I', size: 6 });
-      const m = mean(x), s = sd(x), t = tQ(0.975, n - 1), tl = m - t * s / Math.sqrt(n), tu = m + t * s / Math.sqrt(n);
-      br.range([0, 2], [0, Math.max(25, ci[1] * 1.2, tu * 1.2)]); br.titles('bootstrap · t formula', 'intervals: bootstrap (orange), t formula (blue, mean only); green: true value');
-      rect(br, 'bi', 0.2, 0.8, ci[0], ci[1], '--c-I'); if (state.bstat === 'mean') rect(br, 'ti', 1.2, 1.8, tl, tu, '--c-B'); else br.hide('ti');
-      br.line('tv', [0, 2], [truth, truth], { color: '--c-v', dashed: true, width: 1.4 });
-      const bs = lin(10, B.vals.length, 100).map(Math.round), cis = memo(`c${n}${state.bstat}`, () => bs.map((j) => percentileCI(B.vals.slice(0, j))));
-      plots.aux.draw({ xlim: [10, B.vals.length], cursor: k, series: [{ x: bs, y: cis.map((c) => c[0]), color: '--c-I', label: 'interval ends as resamples accumulate' }, { x: bs, y: cis.map((c) => c[1]), color: '--c-I', label: '' }] });
-      hud.set('a', `sample of ${n} waits: ${SNAME[state.bstat]} ${fmt(est)} min; ${k} resamples (n values drawn with replacement each)`);
-      hud.set('b', `bootstrap 95 % interval [${fmt(ci[0])}, ${fmt(ci[1])}]${state.bstat === 'mean' ? `; t formula [${fmt(tl)}, ${fmt(tu)}]` : ''}; bootstrap standard error ${fmt(sd(v))}`, ci[0] <= truth && truth <= ci[1] ? 'good' : 'bad');
-      hud.set('c', n < 10 ? 'with very few values the resamples can only reshuffle them: the interval is too narrow' : 'the data stand in for the population: resampling them imitates repeating the experiment', n < 10 ? 'bad' : '');
-    }
-
-    return {
-      changed() { charts.forEach((k) => k.show(true)); ctx.setClock(state.case === 'mle' ? 0 : D); },
-      update() {
-        charts.forEach((k) => k.clear()); used = 0; pool.forEach((l) => { l.visible = false; });
-        ({ sampling: samplingCase, mle: mleCase, bootstrap: bootCase })[state.case]();
+    const { state, hud, plots } = ctx, k = createKit(ctx, { floor: -2.7 }), C = k.cases(), once = keep(); C.on('sampling mle bootstrap', (g) => ({ c: createCircuit(k, { parent: g, balls: 1100, blocks: 300 }), p: createPlate(k, { parent: g, id: 'pl' }), q: createPlate(k, { parent: g, id: 'qu' }) }));
+    // first five slow rounds, then all of them quickly
+    const pace = (t, M) => { const slow = t < 7.5, f = slow ? t / 1.5 : 5 + (M - 5) * clamp((t - 7.5) / (D - 9.5)) ** 1.5; return { slow, f, i: Math.min(M - 1, Math.floor(f)), u: slow ? f % 1 : 1 }; };
+    const falling = (c, V, a, b, { slow, f, i, u }) => pile(c, V, { x0: -5.5, x1: 5.5, z: -2.25, h: 2.4, range: [a, b], bins: 64, shown: slow ? i + clamp((u - 0.6) / 0.4) * 1.2 : f, fly: slow ? 1.2 : 12, from: 0.75 });
+    const draw = {
+      sampling(S, t) {
+        S.p.show(false); S.q.show(false); const P = POPS[state.pop], n = Math.round(state.n), key = `${state.pop}${n}${state.stat}`, V = once(`s${key}`, () => sampling(state.pop, n, state.stat, SHOW).values), few = once(`f${key}`, () => Array.from({ length: 5 }, (_, j) => sampling(state.pop, n, state.stat, j + 1).last)), th = state.stat === 'mean' ? P.mu : state.stat === 'median' ? P.med : P.sigma, se = sd(V), c = S.c, hi = P.hi, p = pace(t, SHOW); c.begin();
+        const X = scale(c, -5.5, 5.5, 1.1, [0, hi], { n: 6, dz: 0.24 }), xs = samples(0, hi, 100), top = Math.max(...xs.map(P.pdf)); for (let j = 1; j < 100; j++) c.tube([X(xs[j - 1]), 0.2, 1.1 + 1.25 * P.pdf(xs[j - 1]) / top], [X(xs[j]), 0.2, 1.1 + 1.25 * P.pdf(xs[j]) / top], 0.022, '--c-ref'); const d = few[Math.min(4, p.i)], e = smooth(clamp((p.u - 0.35) / 0.25)); if (p.slow) d.forEach((v, j) => { if (v < hi && v > 0) c.ball([state.stat === 'sd' ? X(v) : mix(X(v), X(V[p.i]), e), -0.1, 1.23], n > 30 ? 0.07 : 0.11, '--c-I'); });
+        c.text(P.label.toLowerCase(), 5.5, 2.5, '', 1); const Y = scale(c, -5.5, 5.5, -2.25, [0, hi], { n: 6 }); falling(c, V, 0, hi, p); if (p.slow && p.u > 0.6) c.text(`${SNAME[state.stat]} ${fmt(V[p.i])}`, Y(V[p.i]) + 0.25, 0.45, '--c-B', 0); c.tube([Y(th), -0.2, -2.25], [Y(th), -0.2, 0.55], 0.03, '--c-v'); c.text('truth', Y(th), 0.72, '--c-v').end();
+        const ns = [2, 3, 5, 8, 12, 20, 30, 50, 80, 130, 200], E = once(`e${state.pop}${state.stat}`, () => ns.map((m) => sd(sampling(state.pop, m, state.stat, 300, 77).values))); plots.a.draw({ xlim: [2, 200], ylim: [0, Math.max(...E) * 1.1], cursor: n, series: [{ x: ns, y: E, color: '--c-B', label: `spread of the ${SNAME[state.stat]} vs numbers in a sample` }] }); const m = mean(V), low = state.stat === 'sd' && m / P.sigma < 0.95; hud.set('a', `Samples of ${n}: the ${SNAME[state.stat]} is ${fmt(m)} ± ${fmt(se)}, the truth ${fmt(th)}`, low ? 'bad' : 'good'); hud.set('b', `This ± is the standard error. ${state.stat === 'mean' ? `For the mean it is σ/√n = ${fmt(P.sigma)}/√${n} = ${fmt(P.sigma / Math.sqrt(n))}: four times the data, half the spread.` : state.stat === 'sd' ? 'Small samples seldom contain the rare far values, so their standard deviation is on average too small.' : 'The median has one too. For bell-shaped data it is about 1.25 times that of the mean.'}`);
       },
-      theme() { charts.forEach((k) => k.theme()); },
+      mle(S) {
+        const A = MLE[state.model], n = Math.round(state.nm), Dt = once(`m${state.model}${n}`, () => A.data(n)), coinM = state.model === 'coin', gs = state.model === 'gauss', th = coinM ? state.p : gs ? state.mu : state.lam, hat = A.hat(Dt), se = A.se(Dt, hat), c = S.c, P = S.p, Q = S.q, ref = A.ll(Dt, hat), rel = Math.exp(A.ll(Dt, th) - ref), name = coinM ? 'p' : gs ? 'μ' : 'λ'; c.begin();
+        if (coinM) { P.show(false); const s = Math.min(0.42, 6.2 / Math.min(n, 40)), row = Math.ceil(n / Math.ceil(n / 25)), w = Math.min(s, 6 / row); for (let i = 0; i < n; i++) c.ball([-5.6 + (i % row + 0.5) * w, 0, 1.9 - Math.floor(i / row) * w], w * 0.42, (i * 7) % 10 < 7 && i < n ? (i < Dt.h ? '--c-E' : '--c-B') : i < Dt.h ? '--c-E' : '--c-B'); c.text(`the data: ${Dt.h} heads, ${n - Dt.h} tails`, -5.6, 2.35, '', 0); const z = -2, H = 2.2; [['heads', Dt.h / n, th, '--c-E'], ['tails', 1 - Dt.h / n, 1 - th, '--c-B']].forEach(([m, a, b, col], i) => { const x = -4.8 + i * 2.8; c.block([x, 0, z + H * a / 2], 0.7, 0.4, Math.max(0.02, H * a), col); c.block([x + 0.85, 0, z + H * b / 2], 0.7, 0.4, Math.max(0.02, H * b), '--c-I'); c.text(m, x, z - 0.24, col).text('model', x + 0.85, z - 0.24, '--c-I'); }); } else { const hi = gs ? 12 : 15, f = gs ? (x) => normPdf(x, th, 2) : (x) => th * Math.exp(-th * x), top = gs ? 0.24 : Math.max(0.45, th * 1.08); P.set(-2.6, 0, 6.2, 4.4, [0, hi], [0, top], { title: 'data (blue) and model (orange)', x: gs ? 'measured value' : 'waiting time (min)' }).paint('', null); const xs = samples(0, hi, 120); P.line(c, xs, xs.map(f), '--c-I', 0.045); Dt.x.forEach((x) => { P.line(c, [x, x], [0, f(x)], '--c-v', 0.02, 0.05); P.dots(c, [[x, 0]], '--c-B', 0.085, -0.1); }); }
+        const ts = samples(A.lo, A.hi, 200); Q.set(3.6, 0, 4.4, 4.4, [A.lo, A.hi], [0, 1.08], { title: 'how well the data fit the model (best = 1)', x: `value tried for ${name}` }).paint('', null); const L = (m) => { const B = once(`m${state.model}${m}`, () => A.data(m)), r = A.ll(B, A.hat(B)); return ts.map((v) => Math.exp(A.ll(B, v) - r)); }; Q.line(c, ts, L(4 * n), '--c-ref', 0.022, 0.1); Q.line(c, ts, L(n), '--c-v', 0.045); Q.line(c, [hat, hat], [0, 1], '--c-v', 0.014, 0.1); Q.dots(c, [[clamp(th, A.lo, A.hi), rel]], '--accent', 0.17, -0.15); c.text(`grey: with ${4 * n} data`, 5.7, -1.95, '', 1); c.end();
+        const near = Math.abs(th - hat) < se / 4; hud.set('a', near ? `At the top: ${name} = ${fmt(th)} makes these data most likely` : `${name} = ${fmt(th)}: these data are ${rel > 0.01 ? `${fmt(1 / rel)} times less likely than with the best value` : 'far less likely than with the best value'}`, near ? 'good' : rel < 0.1 ? 'bad' : ''); hud.set('b', `Best value: ${fmt(hat)}, ${coinM ? 'simply the share of heads' : gs ? 'simply the average of the data' : 'one over the average wait'}. ${coinM ? 'The likelihood is pʰ·(1 − p)ᵗ.' : 'The likelihood is the product of the green heights.'} The hill is about ± ${fmt(se)} wide; four times the data make it half as wide.`);
+      },
+      bootstrap(S, t) {
+        S.p.show(false); S.q.show(false); const n = Math.round(state.nb), x = once(`o${n}`, () => original(n)), B = once(`b${n}${state.bstat}`, () => bootstrap(x, state.bstat)), V = B.vals.slice(0, SHOW), est = STATS[state.bstat](x), ci = once(`c${n}${state.bstat}`, () => percentileCI(B.vals)), truth = state.bstat === 'mean' ? 10 : 10 * Math.LN2, hi = Math.max(30, Math.ceil(Math.max(...x) / 10) * 10), c = S.c, p = pace(t, SHOW); c.begin(); const X = scale(c, -5.5, 5.5, 1.55, [0, hi], { n: 6, dz: 0.24 }); x.forEach((v) => c.ball([X(v), 0, 1.68], n > 60 ? 0.07 : 0.11, '--c-B')); c.text('the one sample we have (waits in minutes)', 5.5, 2.15, '', 1);
+        const ix = B.idx[p.slow ? Math.min(39, p.i) : Math.floor(t * 4) % 40], cnt = {}, e = smooth(clamp(p.u / 0.35)), z = 0.72; ix.forEach((q) => { const m = cnt[q] = (cnt[q] || 0) + 1; c.ball([X(x[q]), -0.1, mix(1.68, z + (m - 1) * 0.16, e)], n > 60 ? 0.05 : 0.08, m > 1 ? '--c-E' : '--c-I'); }); if (e >= 1) c.text('drawn from it; yellow: drawn more than once', 5.5, z - 0.42, '', 1); const Y = scale(c, -5.5, 5.5, -2.25, [0, hi], { n: 6 }); pile(c, V, { x0: -5.5, x1: 5.5, z: -2.25, h: 2, range: [0, hi], bins: 80, shown: p.slow ? p.i + clamp((p.u - 0.6) / 0.4) * 1.2 : p.f, fly: p.slow ? 1.2 : 12, from: 0.5, color: (v) => (v >= ci[0] && v <= ci[1] ? '--c-v' : '--c-ref') });
+        c.tube([Y(ci[0]), -0.2, -2.7], [Y(ci[1]), -0.2, -2.7], 0.05, '--c-v'); c.text(`95 % between ${fmt(ci[0])} and ${fmt(ci[1])}`, 5.5, -2.75, '--c-v', 1); c.tube([Y(truth), -0.2, -2.25], [Y(truth), -0.2, -0.1], 0.025, '--accent'); c.text('truth', Y(truth), 0.05, '--accent').end(); const bs = once(`w${n}${state.bstat}`, () => lin(10, 1000, 80).map((m) => [m, percentileCI(B.vals.slice(0, Math.round(m)))])); plots.a.draw({ xlim: [10, 1000], ylim: [0, hi / 1.5], series: [0, 1].map((j) => ({ x: bs.map((q) => q[0]), y: bs.map((q) => q[1][j]), color: '--c-v', label: j ? 'upper end' : 'ends of the 95 % range (min) vs number of draws: lower end' })) });
+        const s = sd(x), m = mean(x), T = tQ(0.975, n - 1) * s / Math.sqrt(n), ok = ci[0] <= truth && truth <= ci[1]; hud.set('a', `The ${SNAME[state.bstat]} of the sample is ${fmt(est)} min; the truth is probably between ${fmt(ci[0])} and ${fmt(ci[1])}`, ok ? 'good' : 'bad'); hud.set('b', `${state.bstat === 'mean' ? `For the mean there is a formula too, and it says ${fmt(m - T)} to ${fmt(m + T)}.` : 'For the median there is no simple formula, but the bag does not mind.'} ${n < 10 ? 'With so few values the bag knows too little of the world: the range is too narrow.' : 'The sample stands in for the world: drawing from it imitates repeating the experiment.'}`);
+      },
     };
+    return C.run(draw, { sampling: D, mle: 0, bootstrap: D });
   },
 };

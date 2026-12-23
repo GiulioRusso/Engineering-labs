@@ -1,6 +1,6 @@
 <section data-case="dist">
   <h3>Probability distributions</h3>
-  <div class="look"><h4>What you are looking at</h4>Top: the distribution — a curve (continuous) or bars (discrete). The green part is the interval you chose; its area (or the sum of its bars) is the probability. Bottom: the cumulative distribution F(x) = P(X ≤ x).</div>
+  <div class="look"><h4>What you are looking at</h4>Above, the story that produces the numbers: twelve small pushes, a pointer that stops anywhere, a wait, one hour of events, or a row of tries. Each result falls as a ball onto its place. The yellow curve (or the grey columns) is the exact distribution; green is the interval you chose, and its area is the probability. The first six results are slow, the other 394 fast. Below: the chance of a result up to x, F(x) = P(X ≤ x).</div>
   <p>A random quantity does not have one value, it has a spread of possible values. The distribution says how likely each region is. For a continuous quantity (a height, a time) the probability of an interval is the area under the curve; for a count (people in a queue) each value has its own bar.</p>
   <div class="eq">$$P(a \le X \le b) = \int_a^b f(x)\,dx = F(b) - F(a), \qquad \int_{-\infty}^{\infty} f = 1$$</div>
   <ol class="steps">
@@ -19,7 +19,7 @@
 <section data-case="dist" data-example="binom"><h3>Binomial</h3><p>20 tries at 30 %: mean 6, standard deviation 2.05.</p></section>
 <section data-case="bayes">
   <h3>Bayes' theorem: the screening paradox</h3>
-  <div class="look"><h4>What you are looking at</h4>1000 people, each a dot: ill and positive (red), ill but missed (orange), healthy but positive — false alarms (yellow), healthy and negative (grey). Right: the chance that a positive person is really ill, against how common the disease is.</div>
+  <div class="look"><h4>What you are looking at</h4>One thousand people, each a ball: ill and found (red), ill but missed (orange), healthy but called ill (yellow), healthy and left in peace (grey). Everybody with a positive test walks to the right. Look at how much of that group is red. Below: the chance that a positive person is really ill, against how common the illness is.</div>
   <p>A test that is "99 % accurate" sounds decisive. But if the disease is rare, the healthy people vastly outnumber the ill, and even a small false-positive rate on that huge group produces more false alarms than true cases. The question "am I ill given a positive test?" depends on how common the disease is.</p>
   <div class="eq">$$P(\text{ill}\mid +) = \frac{P(+\mid\text{ill})\,P(\text{ill})}{P(+\mid\text{ill})P(\text{ill}) + P(+\mid\text{healthy})P(\text{healthy})}$$</div>
   <ol class="steps">
@@ -36,7 +36,7 @@
 <section data-case="bayes" data-example="better"><h3>Better specificity</h3><p>Cutting false alarms to 0.1 % lifts P(ill | +) to about 91 % even for a 1 % disease.</p></section>
 <section data-case="clt">
   <h3>The central limit theorem</h3>
-  <div class="look"><h4>What you are looking at</h4>Top: a very skewed population (exponential). Bottom: 4000 averages, each of n values drawn from it, with the normal curve predicted by the theorem.</div>
+  <div class="look"><h4>What you are looking at</h4>Above, how single numbers are spread: small ones common, large ones rare. The orange balls are one sample; they run together to their average, which falls as one blue ball. After five slow rounds, 500 averages have piled up. The yellow curve is the bell that the theorem predicts. Below: how the pile gets narrower with more numbers in each average.</div>
   <p>Take n values and average them. The average varies less than the single values, and — whatever the shape of the population — its distribution becomes a bell. That is why the normal distribution is everywhere and why polls work.</p>
   <div class="eq">$$\bar X = \frac{1}{n}\sum X_i \;\approx\; \mathcal N\!\left(\mu,\ \frac{\sigma}{\sqrt n}\right)$$</div>
   <div class="worked"><h4>Worked example</h4>A poll of 1000 people with an opinion split 50/50: σ of one answer is 0.5, of the average 0.5/√1000 = 1.6 %: the result is within ±3.2 % 95 % of the time.</div>
@@ -48,7 +48,7 @@
 <section data-case="clt" data-example="big"><h3>n = 50</h3><p>Averages of 50: a narrow bell around 1, spread 0.14.</p></section>
 <section data-case="walk">
   <h3>Random walks</h3>
-  <div class="look"><h4>What you are looking at</h4>Top: walkers stepping randomly left or right; dashed: the expected drift ± 2 typical deviations. Bottom: where 3000 walkers end up.</div>
+  <div class="look"><h4>What you are looking at</h4>Thirty walkers seen from above, each on their own lane, step left or right by the toss of a coin. The green ground is the expected middle ± 2 typical distances. At the end, 1000 walkers fall onto the places they reached. Below: the typical distance grows like √steps, while a drift grows in a straight line.</div>
   <p>Each step is a coin toss. Positive and negative steps mostly cancel, so a walker does not get far — but it does drift away slowly: the typical distance grows like the square root of the number of steps. Diffusion of heat, of perfume in a room, of share prices, all follow this law.</p>
   <div class="eq">$$E[S_n] = n(2p - 1), \qquad \text{sd}(S_n) = 2\sqrt{n\,p(1 - p)} \;(= \sqrt n \text{ for } p = \tfrac12)$$</div>
   <div class="worked"><h4>Worked example</h4>100 fair steps: typically about 10 away from the start. 400 steps: about 20, not 40.</div>
@@ -59,7 +59,7 @@
 <section data-case="walk" data-example="drift"><h3>A biased coin</h3><p>p = 0.6: the crowd drifts 0.2 per step, while still spreading as √n around the drift.</p></section>
 <section data-case="pi">
   <h3>Monte Carlo: π by throwing darts</h3>
-  <div class="look"><h4>What you are looking at</h4>Random points in a unit square (green if inside the quarter circle), and the running estimate of π with its expected error band.</div>
+  <div class="look"><h4>What you are looking at</h4>Darts fall at random on a square; green ones land inside the quarter circle. The columns count them. Below: the estimate of π as the darts add up.</div>
   <p>The quarter circle covers π/4 of the square. Throw points at random: the fraction landing inside estimates π/4. Random sampling can estimate any area or integral, in any number of dimensions — the method is called Monte Carlo.</p>
   <div class="eq">$$\pi \approx 4\,\frac{N_\text{inside}}{N}, \qquad \text{error} \sim \frac{1.64}{\sqrt N}$$</div>
   <div class="worked"><h4>Worked example</h4>4000 darts: error typically ±0.026, so π ≈ 3.14 ± 0.03. One more correct digit needs 100 times the darts.</div>

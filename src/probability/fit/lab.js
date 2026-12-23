@@ -1,20 +1,21 @@
-// Fitting a line by least squares: drag the line's two ends; each residual is drawn as a real square,
-// and the best line is the one with the least total area. The error bowl over (slope, intercept) shows
-// why there is exactly one best line, and gradient descent can slide down to it.
-import { createChart } from '../../lib/viz/chart.js';
+// Fitting a line: drag its two ends; every miss is drawn as a real square, and the best line has the least total area. The
+// map on the right shows the total area for every possible line, and a ball that rolls down to the lowest point.
+import { createKit, KITCAMS, clamp, fmt, samples } from '../../lib/viz/kit.js';
+import { createCircuit } from '../../lib/viz/circuit.js';
+import { createPlate } from '../../lib/viz/plate.js';
 import { createKnob } from '../../lib/viz/knob.js';
-import { lin, mean, fmt } from '../core/model.js';
+import { mean } from '../core/model.js';
 import { points, sse, descent, linfit } from './model.js';
+import { keep } from '../scene.js';
 
-const SQ = [-4.6, -2.35, 5.4, 4.6], TR = [1.4, 0.55, 3.1, 1.9], BR = [1.4, -2.35, 3.1, 1.9];
-const XR = [0, 10], YR = [-1, 13], AR = [-4, 8], BRG = [-0.4, 1.6], NX = 60, NY = 40, X1 = 1, X2 = 9;
+const XR = [0, 10], YR = [-1, 13], AR = [-4, 8], BRG = [-0.4, 1.6], X1 = 1, X2 = 9, D = 9;
 const end = (k, kind) => { const P = points(kind), F = linfit(P.x, P.y); return F.a + F.b * k; };
 
 export default {
-  id: 'fit', title: 'Least squares', size: 4.4, ortho: true, plain: true, cam: 'top', duration: 0, loop: false,
+  id: 'fit', title: 'Least squares', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: 0, loop: false,
   defaults: { data: 'clean', yl: 6, yr: 4, gd: false },
   cases: [
-    { id: 'lsq', label: 'Least squares', set: {}, examples: [
+    { id: 'lsq', label: 'Least squares', idea: 'Drag the ends of the line. Each miss is drawn as a square. The best line is the one that leaves the least orange area in total.', plots: ['a'], set: {}, examples: [
       { id: 'best', label: 'The best line', set: { data: 'clean', yl: end(X1, 'clean'), yr: end(X2, 'clean'), gd: false } },
       { id: 'descent', label: 'Gradient descent finds it', set: { data: 'clean', yl: 7, yr: 4, gd: true } },
       { id: 'outlier', label: 'One outlier pulls the line', set: { data: 'outlier', yl: end(X1, 'outlier'), yr: end(X2, 'outlier'), gd: false } },
@@ -28,57 +29,20 @@ export default {
       { id: 'gd', label: 'Let gradient descent move it', type: 'check', color: '--c-v' },
     ] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: [{ id: 'a', title: '', xLabel: '', xUnit: '', yUnit: '' }, { id: 'b', title: '', xLabel: '', xUnit: '', yUnit: '' }],
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, time, hud, plots, stage, scene, handles } = ctx;
-    stage.controls.enableRotate = false;
-    const sq = createChart(ctx, { box: SQ }), tr = createChart(ctx, { box: TR, grid: false }), br = createChart(ctx, { box: BR }), all = [sq, tr, br];
-    sq.range(XR, YR);
-    const knobs = [createKnob(scene, '--accent', 0.11), createKnob(scene, '--accent', 0.11)];
-    const toY = (wy) => YR[0] + (wy - SQ[1]) / SQ[3] * (YR[1] - YR[0]), clamp = (v) => Math.max(YR[0], Math.min(YR[1], v));
-    knobs.forEach((k, i) => handles.add({ object: k.group, axes: 'y', hint: 'Drag the line', get: () => k.get(), set: ([, y]) => { state[i ? 'yr' : 'yl'] = clamp(toY(y)); state.gd = false; ctx.setClock(0); ctx.requestUpdate(); ctx.panelSync(); } }));
-    let C = { key: '' };
-    const D = 8, side = (SQ[3] / (YR[1] - YR[0])) / (SQ[2] / (XR[1] - XR[0]));   // x units per y unit, so squares look square
-
-    return {
-      changed() { all.forEach((k) => k.show(true)); ctx.setClock(state.gd ? D : 0); },
-      update() {
-        all.forEach((k) => k.clear());
-        const key = `${state.data}`;
-        if (C.key !== key) {
-          const P = points(state.data), F = linfit(P.x, P.y), v = new Array(NX * NY);
-          for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) v[j * NX + i] = Math.log(sse(P, AR[0] + (AR[1] - AR[0]) * (j + 0.5) / NY, BRG[0] + (BRG[1] - BRG[0]) * (i + 0.5) / NX));
-          C = { key, P, F, v, lo: Math.min(...v), hi: Math.max(...v) };
-        }
-        const { P, F } = C;
-        let b = (state.yr - state.yl) / (X2 - X1), a = state.yl - b * X1, path = null;
-        if (state.gd) { path = descent(P, a, b); const u = Math.min(1, time.t / D), k = Math.round((path.length - 1) * u * u); [a, b] = path[k]; path = path.slice(0, k + 1); }
-        const fit = P.x.map((x) => a + b * x), res = P.y.map((y, i) => y - fit[i]), E = sse(P, a, b), Eb = sse(P, F.a, F.b);
-        // the points, the squares, the lines
-        sq.titles('x', 'y: each residual drawn as a square; the best line (green) has the least total area');
-        res.forEach((r, i) => { const x0 = P.x[i], y0 = fit[i], s = Math.abs(r) * side; sq.line(`q${i}`, [x0, x0 + s, x0 + s, x0, x0], [y0, y0, P.y[i], P.y[i], y0], { color: '--c-I', width: 1.6 }); sq.line(`r${i}`, [x0, x0], [y0, P.y[i]], { color: '--c-north', width: 2 }); });
-        sq.line('best', XR, XR.map((x) => F.a + F.b * x), { color: '--c-v', width: 1.8, dashed: true });
-        sq.line('mine', XR, XR.map((x) => a + b * x), { color: '--c-B', width: 2.6 });
-        sq.dots('p', P.x, P.y, { color: '--ink', size: 9 }); sq.dots('c', [mean(P.x)], [mean(P.y)], { color: '--c-v', size: 12 });
-        knobs.forEach((k, i) => k.set([sq.mx(i ? X2 : X1), sq.my(a + b * (i ? X2 : X1)), 0.03]));
-        // the error bowl over (slope, intercept)
-        tr.range(BRG, AR); tr.titles('slope b', 'intercept a: total squared error, dark = small');
-        tr.image('bowl', C.v, NX, NY, { map: 'magma', norm: (x) => 1 - (x - C.lo) / (C.hi - C.lo) });
-        if (path) tr.line('path', path.map((p) => p[1]), path.map((p) => p[0]), { color: '--c-v', width: 1.6 });
-        tr.dots('best', [F.b], [F.a], { color: '--c-v', size: 10 }); tr.dots('me', [Math.max(BRG[0], Math.min(BRG[1], b))], [Math.max(AR[0], Math.min(AR[1], a))], { color: '--accent', size: 11 });   // pinned to the edge when off the map
-        // residuals
-        br.range(XR, [-7, 7]); br.titles('x', 'residual y − line: yours (stems) and the best line (dots)');
-        br.stems('r', P.x, res, { color: '--c-north', width: 3 }); br.dots('rb', P.x, F.res, { color: '--c-v', size: 7 });
-        const bs = lin(BRG[0], BRG[1], 120), mx = mean(P.x), my = mean(P.y);
-        plots.aux.draw({ xlim: BRG, cursor: b, series: [{ x: bs, y: bs.map((s) => sse(P, my - s * mx, s)), color: '--c-I', label: 'least total area for each slope: a parabola with one minimum' }] });
-        const big = Math.max(...F.res.map((r) => r * r));
-        hud.set('a', `your line y = ${fmt(a)} ${b < 0 ? '−' : '+'} ${fmt(Math.abs(b))}x: total square area ${fmt(E)}, ${fmt(E / Eb)} × the least possible`, E / Eb < 1.02 ? 'good' : '');
-        hud.set('b', `best line y = ${fmt(F.a)} ${F.b < 0 ? '−' : '+'} ${fmt(Math.abs(F.b))}x (SSE ${fmt(Eb)}, r² = ${fmt(F.r2)}): it passes through the mean point (green dot), and its residuals add up to 0`);
-        hud.set('c', state.data === 'outlier' ? `the outlier's square is ${fmt(100 * big / Eb, 2)} % of the total area: squaring punishes big misses, so one point drags the line` : state.data === 'curve' ? 'curved data: the best straight line still misses in a pattern (residuals +, −, +): fit a curve instead' : 'b = Σ(x − x̄)(y − ȳ) / Σ(x − x̄)², a = ȳ − b·x̄: setting both slopes of the bowl to zero', state.data === 'clean' ? '' : 'bad');
+    const { state, hud, plots, handles } = ctx, k = createKit(ctx, { floor: -2.7 }), C = k.cases(), once = keep(); C.on('lsq', (g) => ({ c: createCircuit(k, { parent: g }), p: createPlate(k, { parent: g, id: 'pl' }), q: createPlate(k, { parent: g, id: 'qu' }), n: [0, 1].map((i) => { const kn = createKnob(g, '--accent', 0.17); handles.add({ object: kn.group, axes: 'xz', hint: 'Drag the line', get: () => kn.get(), set: ([, , z]) => { state[i ? 'yr' : 'yl'] = clamp(-1 + (z + 2.3) / 4.8 * 14, ...YR); state.gd = false; ctx.setClock(0); ctx.requestUpdate(); ctx.panelSync(); } }); return kn; }) }));
+    const draw = {
+      lsq(S, t) {
+        const { P, F, lo, hi } = once(state.data, () => { const P = points(state.data), F = linfit(P.x, P.y), all = samples(...AR, 30).flatMap((a) => samples(...BRG, 30).map((b) => Math.log(sse(P, a, b)))); return { P, F, lo: Math.log(sse(P, F.a, F.b)), hi: Math.max(...all) }; }), c = S.c, L = S.p, Q = S.q; let b = (state.yr - state.yl) / (X2 - X1), a = state.yl - b * X1, path = null; if (state.gd) { path = descent(P, a, b); const i = Math.round((path.length - 1) * clamp(t / (D - 1)) ** 2); path = path.slice(0, i + 1); [a, b] = path[i]; }
+        const E = sse(P, a, b), Eb = sse(P, F.a, F.b), u = 4.8 / 14; L.set(-2.55, 0.1, 6.6, 4.8, XR, YR, { x: 'x', y: 'y' }).paint('', null); c.begin(); P.x.forEach((x, i) => { const z0 = L.Z(a + b * x), z1 = L.Z(P.y[i]), s = Math.abs(z1 - z0), left = L.X(x) + s > 0.75, m = L.X(x) + (left ? -s / 2 : s / 2); if (s > 0.01) c.block([m, 0.2, (z0 + z1) / 2], s, 0.05, s, c.blend('--panel', '--c-I', 0.6)); c.tube([L.X(x), -0.05, z0], [L.X(x), -0.05, z1], 0.03, '--c-north'); }); L.dots(c, P.x.map((x, i) => [x, P.y[i]]), '--c-B', 0.11, -0.1); L.line(c, XR, XR.map((x) => F.a + F.b * x), '--c-v', 0.025, 0); L.line(c, XR, XR.map((x) => a + b * x), '--accent', 0.045, -0.12);
+        S.n.forEach((kn, i) => { const x = i ? X2 : X1; kn.set([L.X(x), -0.3, L.Z(clamp(a + b * x, ...YR))]); }); const cx = 3.4, w = 3.9; Q.set(cx, 0.75, w, 3.4, BRG, AR, { title: 'total area for every line', x: '→ slope,  ↑ height at x = 0' }).paint(state.data, (s, h) => clamp((Math.log(sse(P, h, s)) - lo) / (hi - lo)), '--c-v', '--panel', 0.8); if (path) Q.line(c, path.map((q) => q[1]), path.map((q) => q[0]), '--c-E', 0.03, -0.05); Q.dots(c, [[F.b, F.a]], '--c-v', 0.1, -0.1); c.ball([Q.X(clamp(b, ...BRG)), -0.25, Q.Z(clamp(a, ...AR))], 0.15, '--accent');
+        const full = 3.7, k1 = Math.min(1, full * Eb / E), k2 = Math.min(full, full * 1); c.block([cx - w / 2 + k2 / 2, 0, -1.72], k2, 0.3, 0.26, '--c-I'); c.block([cx - w / 2 + full * Eb / E / 2, -0.1, -1.72], full * Eb / E, 0.32, 0.27, '--c-v'); c.text(`area left ${fmt(E)}; least possible ${fmt(Eb)}`, cx, -2.05).end();
+        const bs = samples(...BRG, 120), mx = mean(P.x), my = mean(P.y); plots.a.draw({ xlim: BRG, cursor: clamp(b, ...BRG), series: [{ x: bs, y: bs.map((s) => sse(P, my - s * mx, s)), color: '--c-I', label: 'least total area vs slope' }] }); const sg = (v) => `${v < 0 ? '−' : '+'} ${fmt(Math.abs(v))}`, big = Math.max(...F.res.map((r) => r * r)); hud.set('a', `Your line y = ${fmt(a)} ${sg(b)}·x leaves an area of ${fmt(E)}, ${E / Eb < 1.005 ? 'the least possible' : `${fmt(E / Eb)} times the least possible`}`, E / Eb < 1.02 ? 'good' : ''); hud.set('b', state.data === 'outlier' ? `One far point owns ${fmt(100 * big / Eb, 2)} % of the area at the best line. Squares punish big misses, so this one point drags the line towards itself.` : state.data === 'curve' ? 'The best straight line still misses in a pattern: too low, too high, too low. These points want a curve.' : `Best line: y = ${fmt(F.a)} ${sg(F.b)}·x. Slope = Σ(x − x̄)(y − ȳ)/Σ(x − x̄)². It passes through the average point, and its misses add up to zero.`);
       },
-      theme() { all.forEach((k) => k.theme()); knobs.forEach((k) => k.theme()); },
     };
+    return C.run(draw, { lsq: 0 }, { reset: () => queueMicrotask(() => { if (state.case === 'lsq') ctx.setClock(state.gd ? D : 0); }) });
   },
 };

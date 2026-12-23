@@ -1,36 +1,36 @@
-// Probability from the start: events as sets of outcomes (two dice), counting, conditional probability as
-// areas of a square, the law of large numbers, and expected value of a game.
-import { createChart } from '../../lib/viz/chart.js';
-import { createCurve } from '../../lib/viz/curve.js';
+// First steps in chance: two dice and their 36 outcomes, groups picked from a circle of people, a square cut into areas, a
+// coin tossed many times, and a game balanced on a point.
+import { createKit, KITCAMS, clamp, fmt, mix, samples, smooth, sway } from '../../lib/viz/kit.js';
+import { createCircuit } from '../../lib/viz/circuit.js';
+import { createPlate } from '../../lib/viz/plate.js';
+import { rng } from '../../lib/random.js';
 import { OUTCOMES, EVENTS, prob, both, choose, birthday, conditional, frequencies, GAMES, moments, plays } from './model.js';
+import { createColumns } from '../../physics/scene.js';
+import { coin, die, keep, lin, pct, scale, tick } from '../scene.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? (Math.abs(v) < 1e-12 ? '0' : String(Number(v.toPrecision(d)))) : '—');
-const SQ = [-4.6, -2.35, 4.6, 4.6], TR = [1.0, 0.55, 3.5, 1.9], BR = [1.0, -2.35, 3.5, 1.9];
-const lin = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1 || 1));
-const EOPT = Object.entries(EVENTS).map(([k, v]) => [k, v.label]), GOPT = Object.entries(GAMES).map(([k, v]) => [k, v.label]);
-const frac = (p) => `${Math.round(p * 36)}/36`;
+const EOPT = Object.entries(EVENTS).map(([k, v]) => [k, v.label]), GOPT = Object.entries(GAMES).map(([k, v]) => [k, v.label]), frac = (p) => `${Math.round(p * 36)}/36`, D = 14;
 
 export default {
-  id: 'basics', title: 'Probability basics', size: 4.4, ortho: true, plain: true, cam: 'top', duration: 10, loop: false,
+  id: 'basics', title: 'Probability basics', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: D,
   defaults: { eA: 'sum', kA: 7, eB: 'doubles', kB: 8, n: 6, k: 2, g: 23, pA: 0.3, pBA: 0.8, pBnA: 0.1, p: 0.5, game: 'die' },
   cases: [
-    { id: 'space', label: 'Outcomes and events', set: {}, examples: [
+    { id: 'space', label: 'Outcomes and events', idea: 'Two dice can fall in 36 ways, all equally likely. The chance of an event is the number of tiles it covers, out of 36.', plots: ['a'], set: {}, examples: [
       { id: 'seven', label: 'Sum 7: the most likely sum', controls: ['kA'], set: { eA: 'sum', kA: 7, eB: 'six' } },
       { id: 'six', label: 'At least one 6: count the cells', controls: ['eA'], set: { eA: 'six', eB: 'doubles' } },
       { id: 'disjoint', label: 'Disjoint events', controls: ['kA'], set: { eA: 'sum', kA: 7, eB: 'doubles' } },
     ] },
-    { id: 'counting', label: 'Counting', set: {}, examples: [
+    { id: 'counting', label: 'Counting', idea: 'How many different groups can you pick? Light them up one by one and count. In a room with many people there are so many pairs that two birthdays soon meet.', plots: ['a'], set: {}, examples: [
       { id: 'pascal', label: 'C(10, 5) = 252', controls: ['n', 'k'], set: { n: 10, k: 5 } },
       { id: 'bday', label: '23 people: better than even odds', controls: ['g'], set: { g: 23 } },
     ] },
-    { id: 'conditional', label: 'Conditional probability', set: {}, examples: [
+    { id: 'conditional', label: 'Conditional probability', idea: 'The square is everybody. Once you know that B happened, only the B pieces are left; push them together and look again at how much of them is A.', plots: ['a'], set: {}, examples: [
       { id: 'indep', label: 'Independent: P(B|A) = P(B|not A)', controls: ['pBA', 'pBnA'], set: { pBA: 0.4, pBnA: 0.4 } },
       { id: 'rare', label: 'Rare A, reliable B', controls: ['pA'], set: { pA: 0.02, pBA: 0.95, pBnA: 0.05 } },
     ] },
-    { id: 'lln', label: 'Law of large numbers', set: {}, examples: [
+    { id: 'lln', label: 'Law of large numbers', idea: 'Toss a coin again and again. At first the share of successes jumps about; later each toss hardly moves it, and it settles on the true chance.', plots: ['a'], set: {}, examples: [
       { id: 'rare', label: 'p = 0.05: slower to settle', controls: ['p'], set: { p: 0.05 } },
     ] },
-    { id: 'expect', label: 'Expected value', set: {}, examples: [
+    { id: 'expect', label: 'Expected value', idea: 'Put each prize on a beam, as heavy as it is likely. The point where the beam balances is what you win on average.', plots: ['a'], set: {}, examples: [
       { id: 'roulette', label: 'Roulette: the house edge', controls: ['game'], set: { game: 'roulette' } },
       { id: 'lottery', label: 'Lottery: rare big prizes', controls: ['game'], set: { game: 'lottery' } },
     ] },
@@ -45,88 +45,44 @@ export default {
     { title: 'Coin', show: (s) => s.case === 'lln', items: [{ id: 'p', label: 'P(success)', unit: '', min: 0.01, max: 0.99, step: 0.01 }] },
     { title: 'Game', show: (s) => s.case === 'expect', items: [{ id: 'game', label: 'Game', type: 'select', options: GOPT }] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: [{ id: 'a', title: '', xLabel: '', xUnit: '', yUnit: '' }, { id: 'b', title: '', xLabel: '', xUnit: '', yUnit: '' }],
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, time, hud, plots, stage, scene } = ctx;
-    stage.controls.enableRotate = false;
-    const sq = createChart(ctx, { box: SQ, grid: false }), tr = createChart(ctx, { box: TR }), br = createChart(ctx, { box: BR }), wide = createChart(ctx, { box: [-4.4, -2.35, 8.8, 4.6] }), charts = [sq, tr, br, wide];
-    const lines = createCurve(stage, { max: 3000, width: 1.4, color: '--line' }), hot = createCurve(stage, { max: 600, width: 3, color: '--accent' });
-    const pool = Array.from({ length: 100 }, () => { const l = ctx.label('', 'tick'); scene.add(l); return l; }); let nl = 0;
-    const text = (t, x, y) => { if (nl >= pool.length) return; const l = pool[nl++]; l.element.textContent = t; l.position.set(x, y, 0.02); l.visible = true; };
-    let F = null, fk = '', G = null, gk = '';
-    return {
-      changed() {
-        const c = state.case; charts.forEach((k) => k.show(false));
-        if (c === 'lln') wide.show(true); else { sq.show(c !== 'counting'); tr.show(c !== 'conditional'); br.show(c !== 'expect'); }
-        ctx.setClock(c === 'lln' || c === 'expect' ? 10 : 0);
+    const { state, hud, plots } = ctx, k = createKit(ctx, { floor: -2.7 }), C = k.cases(), once = keep(); C.on('space counting conditional expect', (g) => ({ c: createCircuit(k, { parent: g, blocks: 500, balls: 900 }) })); C.on('lln', (g) => ({ c: createCircuit(k, { parent: g, tubes: 2600 }), p: createPlate(k, { parent: g, id: 'pl' }), n: createColumns(k, { parent: g, id: 'ht', n: 2 }) }));
+    const rolls = once('rolls', () => { const r = rng(12); return Array.from({ length: 12 }, () => OUTCOMES[Math.floor(r() * 36)]); });
+    const draw = {
+      space(S, t) {
+        const c = S.c, [i, u] = tick(t, D, 12), [a, b] = rolls[i], s = 0.74, x0 = -5, z0 = -2, on = (e, q) => EVENTS[state[`e${e}`]].f(q, state[`k${e}`]); c.begin(); OUTCOMES.forEach((q) => { const A = on('A', q), B = on('B', q), hit = u > 0.45 && q[0] === a && q[1] === b, p = [x0 + q[0] * s, hit ? -0.15 : 0, z0 + (q[1] - 1) * s + s / 2]; c.block(p, s * 0.9, 0.25, s * 0.9, A && B ? '--c-v' : A ? '--c-B' : B ? '--c-I' : c.blend('--panel', '--c-ref', 0.35)); c.text(`${q[0]}·${q[1]}`, p[0], p[2], 'white'); if (hit) for (const [m, n, o, r] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) c.tube([p[0] + m * s / 2, -0.3, p[2] + n * s / 2], [p[0] + o * s / 2, -0.3, p[2] + r * s / 2], 0.04, '--accent'); });
+        c.text('first die →', x0 + 3.5 * s, z0 - 0.25).text('second die ↑', x0 + 0.3, z0 + 3 * s, '', 1); const turn = u < 0.45 ? u / 0.45 : 0, hop = 0.7 * Math.sin(Math.PI * turn); die(c, 2, 1.5 + hop, 0.95, turn ? 1 + Math.floor(turn * 23) % 6 : a, '--c-F', turn * Math.PI * 1.5); die(c, 3.4, 1.5 + hop * 0.8, 0.95, turn ? 1 + Math.floor(turn * 29) % 6 : b, '--c-F', -turn * Math.PI * 1.5);
+        const pA = prob(state.eA, state.kA), pB = prob(state.eB, state.kB), AB = both(state.eA, state.kA, state.eB, state.kB), or = pA + pB - AB; [['A', pA, '--c-B'], ['B', pB, '--c-I'], ['A and B', AB, '--c-v'], ['A or B', or, '--c-E']].forEach(([n, p, col], j) => { const z = 0.1 - j * 0.6, w = 3 * p; c.text(n, 1.7, z, col, 1); c.block([1.85 + Math.max(0.02, w) / 2, 0, z], Math.max(0.02, w), 0.3, 0.36, col); c.text(frac(p), 1.95 + w, z, col, 0); }); c.end();
+        const ss = lin(2, 12, 11), steps = ss.flatMap((v) => [v - 0.5, v - 0.5, v + 0.5, v + 0.5]); plots.a.draw({ xlim: [1.5, 12.5], ylim: [0, 0.2], series: [{ x: steps, y: ss.flatMap((v) => [0, prob('sum', v), prob('sum', v), 0]), color: '--c-B', label: 'chance vs sum of the two dice' }] }); hud.set('a', `This roll: ${a} and ${b}. ${on('A', rolls[i]) ? (on('B', rolls[i]) ? 'A and B both happened' : 'A happened') : on('B', rolls[i]) ? 'B happened' : 'Neither A nor B'}`, u < 0.45 ? '' : on('A', rolls[i]) ? 'good' : ''); hud.set('b', `P(A) = ${frac(pA)} = ${pct(pA)}. P(A or B) = P(A) + P(B) − P(A and B) = ${frac(or)}: the tiles in both must not be counted twice.${AB ? '' : ' Here no tile is in both: the events exclude each other.'}`);
       },
-      update() {
-        const c = state.case, u = Math.min(1, time.t / 9.5); nl = 0; pool.forEach((l) => { l.visible = false; }); let L = [], H = [];
-        if (c === 'space') {
-          const A = OUTCOMES.map((o) => EVENTS[state.eA].f(o, state.kA)), B = OUTCOMES.map((o) => EVENTS[state.eB].f(o, state.kB));
-          sq.range([0.5, 6.5], [0.5, 6.5]); sq.titles('first die', 'second die: the 36 equally likely outcomes');
-          const pick = (f) => OUTCOMES.filter((_, i) => f(i)); const xs = (P) => P.map((o) => o[0]), ys = (P) => P.map((o) => o[1]);
-          const none = pick((i) => !A[i] && !B[i]), a = pick((i) => A[i] && !B[i]), b = pick((i) => B[i] && !A[i]), ab = pick((i) => A[i] && B[i]);
-          sq.dots('n', xs(none), ys(none), { color: '--c-ref', size: 26 }); sq.dots('a', xs(a), ys(a), { color: '--c-B', size: 30 }); sq.dots('b', xs(b), ys(b), { color: '--c-I', size: 30 }); sq.dots('ab', xs(ab), ys(ab), { color: '--c-v', size: 34 });
-          const pA = prob(state.eA, state.kA), pB = prob(state.eB, state.kB), pAB = both(state.eA, state.kA, state.eB, state.kB);
-          const ss = lin(2, 12, 11); tr.range([1.5, 12.5], [0, 0.2]); tr.titles('sum of the two dice', 'P(sum)'); tr.stems('s', ss, ss.map((s) => prob('sum', s)), { color: '--c-B', width: 8 });
-          br.range([0.4, 4.6], [0, 1]); br.titles('A · B · A and B · A or B', 'probability'); br.stems('p', [1, 2, 3, 4], [pA, pB, pAB, pA + pB - pAB], { color: '--c-E', width: 16 });
-          hud.set('a', `P(A) = ${frac(pA)} = ${fmt(pA)} · P(B) = ${frac(pB)} = ${fmt(pB)}`); hud.set('b', `P(A and B) = ${frac(pAB)} (green) · P(A or B) = P(A) + P(B) − P(A and B) = ${frac(pA + pB - pAB)}`);
-          hud.set('c', pAB === 0 ? 'no outcome in both: A and B are disjoint (mutually exclusive)' : 'probability = favourable outcomes ÷ possible outcomes, when all outcomes are equally likely');
-          plots.aux.draw({ xlim: [2, 12], series: [{ x: ss, y: ss.map((s) => prob('sumge', s)), color: '--c-B', label: 'P(sum ≥ k) vs k' }] });
-        } else if (c === 'counting') {
-          const n = state.n, k = Math.min(state.k, n), cs = 0.32; text('Pascal’s triangle: each number = the two above it added', -2.3, 2.4);
-          for (let r = 0; r <= n; r++) for (let j = 0; j <= r; j++) { const x = -2.3 + (j - r / 2) * cs * 1.15, y = 1.9 - r * cs; text(String(choose(r, j)), x, y); if (r === n && j === k) H.push(x - 0.17, y - 0.12, 0.01, x + 0.17, y - 0.12, 0.01, x + 0.17, y + 0.12, 0.01, x + 0.17, y + 0.12, 0.01, x - 0.17, y + 0.12, 0.01, x - 0.17, y + 0.12, 0.01, x - 0.17, y - 0.12, 0.01, x - 0.17, y - 0.12, 0.01, x + 0.17, y - 0.12, 0.01); }
-          const ks = lin(0, n, n + 1); tr.range([-0.5, n + 0.5], [0, Math.max(1, choose(n, Math.floor(n / 2))) * 1.1]); tr.titles('k', `C(${n}, k): ways to choose k of ${n}`); tr.stems('c', ks, ks.map((j) => choose(n, j)), { color: '--c-B', width: 8 }); tr.dots('q', [k], [choose(n, k)], { color: '--accent', size: 12 });
-          const gs = lin(2, 70, 69); br.range([2, 70], [0, 1]); br.titles('people in the room', 'P(two share a birthday)'); br.line('b', gs, gs.map(birthday), { color: '--c-I' }); br.line('h', [2, 70], [0.5, 0.5], { color: '--ink-dim', dashed: true, width: 1 }); br.dots('q', [state.g], [birthday(state.g)], { color: '--accent', size: 12 });
-          hud.set('a', `C(${n}, ${k}) = ${n}! / (${k}! · ${n - k}!) = ${choose(n, k)} ways to choose ${k} of ${n} (order does not matter)`);
-          hud.set('b', `${state.g} people: P(at least two share a birthday) = 1 − (365·364·…)/365^${state.g} = ${fmt(birthday(state.g))}`, birthday(state.g) > 0.5 ? 'good' : '');
-          hud.set('c', 'it is easier to count the complement: P(all different) and subtract from 1');
-          plots.aux.draw({ xlim: [0, 12], series: [{ x: lin(0, 12, 13), y: lin(0, 12, 13).map((m) => Math.log10(choose(12, m))), color: '--c-B', label: 'log₁₀ C(12, k) vs k' }] });
-        } else if (c === 'conditional') {
-          const { pA, pBA, pBnA } = state, C = conditional(pA, pBA, pBnA);
-          // the unit square: columns A / not A (width = probability), each split by B within it
-          sq.range([0, 1], [0, 1]); sq.titles('A (left, width P(A)) · not A (right)', 'P(B | column): B is the lower part of each column');
-          const rect = (x0, y0, x1, y1) => L.push(sq.mx(x0), sq.my(y0), 0.01, sq.mx(x1), sq.my(y0), 0.01, sq.mx(x1), sq.my(y0), 0.01, sq.mx(x1), sq.my(y1), 0.01, sq.mx(x1), sq.my(y1), 0.01, sq.mx(x0), sq.my(y1), 0.01, sq.mx(x0), sq.my(y1), 0.01, sq.mx(x0), sq.my(y0), 0.01);
-          const n = 60, img = new Float64Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + 0.5) / n, y = (j + 0.5) / n, inA = x < pA, inB = y < (inA ? pBA : pBnA); img[j * n + i] = (inA ? 1 : 0) + (inB ? 2 : 0); }
-          sq.image('m', img, n, n, { alpha: true, rgb: (k, out) => { const v = img[k]; out[3] = v ? 1 : 0.25; const C3 = [[0.5, 0.55, 0.65], [0.2, 0.42, 0.75], [0.8, 0.5, 0.3], [0.3, 0.7, 0.45]][v]; out[0] = C3[0]; out[1] = C3[1]; out[2] = C3[2]; } });
-          rect(0, 0, 1, 1); rect(0, 0, pA, pBA); rect(pA, 0, 1, pBnA);
-          text(`A and B = ${fmt(pA * pBA)}`, sq.mx(pA / 2), sq.my(pBA / 2)); text(`not A and B = ${fmt((1 - pA) * pBnA)}`, sq.mx((1 + pA) / 2), sq.my(pBnA / 2));
-          // tree diagram on the right
-          const tx = 1.3, ty = 1.5, nodes = [[tx, ty], [tx + 1.2, ty + 0.35], [tx + 1.2, ty - 0.35], [tx + 2.6, ty + 0.55], [tx + 2.6, ty + 0.15], [tx + 2.6, ty - 0.15], [tx + 2.6, ty - 0.55]];
-          [[0, 1, `P(A)=${fmt(pA, 2)}`], [0, 2, `${fmt(1 - pA, 2)}`], [1, 3, `P(B|A)=${fmt(pBA, 2)}`], [1, 4, fmt(1 - pBA, 2)], [2, 5, `P(B|¬A)=${fmt(pBnA, 2)}`], [2, 6, fmt(1 - pBnA, 2)]].forEach(([a, b, t]) => { L.push(nodes[a][0], nodes[a][1], 0.01, nodes[b][0], nodes[b][1], 0.01); text(t, (nodes[a][0] + nodes[b][0]) / 2, (nodes[a][1] + nodes[b][1]) / 2 + 0.12); });
-          ['A, B', 'A, not B', 'not A, B', 'not A, not B'].forEach((t, i) => text(t, nodes[3 + i][0] + 0.55, nodes[3 + i][1]));
-          br.range([0.4, 3.6], [0, 1]); br.titles('P(B) · P(A | B) · P(A)', 'probability'); br.stems('p', [1, 2, 3], [C.pB, C.pAB, pA], { color: '--c-E', width: 16 });
-          hud.set('a', `P(B) = P(A)P(B|A) + P(not A)P(B|not A) = ${fmt(C.pB)} (total probability: add the orange-green areas)`);
-          hud.set('b', `P(A | B) = P(A and B)/P(B) = ${fmt(C.pAB)}: of the B region, the share that lies in A (Bayes)`);
-          hud.set('c', Math.abs(pBA - pBnA) < 0.005 ? 'P(B | A) = P(B | not A): knowing A tells nothing about B — independent' : 'P(B | A) ≠ P(B | not A): A and B are dependent', Math.abs(pBA - pBnA) < 0.005 ? 'good' : '');
-          plots.aux.draw({ xlim: [0, 1], cursor: pA, series: [{ x: lin(0.001, 1, 100), y: lin(0.001, 1, 100).map((a) => conditional(a, pBA, pBnA).pAB), color: '--c-B', label: 'P(A | B) vs P(A)' }] });
-        } else if (c === 'lln') {
-          const N = 3000, key = `${state.p}`; if (key !== fk) { fk = key; F = frequencies(state.p, N, 5); }
-          const k = Math.max(2, Math.floor(10 ** (u * Math.log10(N)))), ln = lin(0, Math.log10(N), 200);
-          wide.range([0, Math.log10(N)], [0, 1]); wide.titles('log₁₀ number of trials n', 'relative frequency of successes: 5 runs; band = p ± 2√(p(1−p)/n)');
-          F.forEach((f, r) => wide.line(`r${r}`, f.slice(0, k).map((_, i) => Math.log10(i + 1)), f.slice(0, k), { color: ['--c-B', '--c-I', '--c-v', '--c-E', '--c-F'][r], width: 1.6 }));
-          const band = (sg) => ln.map((l) => state.p + sg * 2 * Math.sqrt(state.p * (1 - state.p) / 10 ** l)); wide.line('u', ln, band(1), { color: '--ink-dim', dashed: true, width: 1 }); wide.line('d', ln, band(-1), { color: '--ink-dim', dashed: true, width: 1 }); wide.line('p', [0, Math.log10(N)], [state.p, state.p], { color: '--ink', width: 1 });
-          hud.set('a', `after ${k} trials: frequencies ${F.map((f) => fmt(f[k - 1], 2)).join(', ')} — true p = ${state.p}`);
-          hud.set('b', 'early on the frequency jumps around; it settles toward p, with typical error √(p(1−p)/n)'); hud.set('c', 'to halve the error you need four times the trials — and the coin has no memory: no “catching up” after a run of losses');
-          plots.aux.draw({ xlim: [0, Math.log10(N)], series: [{ x: ln, y: ln.map((l) => Math.log10(Math.sqrt(state.p * (1 - state.p) / 10 ** l))), color: '--c-north', label: 'log₁₀ typical error vs log₁₀ n: slope −½' }] });
-        } else {
-          const Gm = GAMES[state.game], { mean, sd } = moments(Gm.X), N = 2000; if (gk !== state.game) { gk = state.game; G = plays(Gm.X, N); }
-          const k = Math.max(1, Math.floor(u * N)), vs = Gm.X.map((x) => x[0]), lo = Math.min(...vs), hi = Math.max(...vs), pad = (hi - lo) * 0.1 || 1;
-          sq.range([lo - pad, hi + pad], [0, 1.05]); sq.titles('value of the outcome', 'probability: the balance point is the mean');
-          sq.stems('x', vs, Gm.X.map((x) => x[1]), { color: '--c-B', width: 8 }); sq.line('mean', [mean, mean], [0, 1.05], { color: '--c-I', width: 2.4 }); sq.line('sd', [mean - sd, mean + sd], [0.95, 0.95], { color: '--c-v', width: 4 });
-          const tri = sq.mx(mean), ty = sq.my(0); L.push(tri - 0.15, ty - 0.25, 0.01, tri + 0.15, ty - 0.25, 0.01, tri + 0.15, ty - 0.25, 0.01, tri, ty, 0.01, tri, ty, 0.01, tri - 0.15, ty - 0.25, 0.01);
-          const ns = lin(1, k, Math.min(k, 400)).map(Math.round); tr.range([1, N], [mean - 3 * sd, mean + 3 * sd]); tr.titles('plays', 'running average winnings per play'); tr.line('avg', ns, ns.map((i) => G[i - 1]), { color: '--c-B' }); tr.line('E', [1, N], [mean, mean], { color: '--c-I', dashed: true, width: 1.4 });
-          hud.set('a', `E[X] = Σ x·P(x) = ${fmt(mean)} per play · standard deviation ${fmt(sd)}`, mean < 0 ? 'bad' : 'good');
-          hud.set('b', `after ${k} plays the average is ${fmt(G[k - 1])}: it drifts to E[X], whatever happened in the first rounds`);
-          hud.set('c', state.game === 'roulette' ? 'the 0 makes red lose 19 of 37 spins: −2.7 cents per euro, forever' : state.game === 'lottery' ? 'big prizes are so rare that the mean is still negative; the spread (σ) is huge' : state.game === 'insurance' ? 'the insurer wins on average; you pay a little to remove a large risk' : 'mean 3.5, never an actual outcome');
-          plots.aux.draw({ xlim: [1, N], cursor: k, series: [{ x: ns, y: ns.map((i) => Math.abs(G[i - 1] - mean)), color: '--c-north', label: '|average − E[X]| vs plays' }] });
-        }
-        lines.segments(L); hot.segments(H);
+      counting(S, t) {
+        const c = S.c, n = state.n, m = Math.min(state.k, n), T = choose(n, m), sets = once(`s${n},${m}`, () => { const out = [], go = (a, i) => { if (a.length === m) { out.push(a); return; } for (let j = i; j < n; j++) go([...a, j], j + 1); }; go([], 0); return out; }), [i, u] = tick(t, D - 1, T), now = sets[i], R = 1.75, x = -3.4, at = (j) => [x + R * Math.sin(2 * Math.PI * j / n), 0, 0.15 + R * Math.cos(2 * Math.PI * j / n)]; c.begin();
+        if (m === 2) for (const q of sets.slice(0, i)) c.tube(at(q[0]), at(q[1]), 0.016, '--c-ref'); for (let a = 0; a < now.length; a++) for (let b = a + 1; b < now.length; b++) c.tube(at(now[a]), at(now[b]), 0.045, '--accent'); for (let j = 0; j < n; j++) c.ball(at(j), now.includes(j) ? 0.24 : 0.19, now.includes(j) ? '--c-E' : '--c-B'); c.text(`group ${i + 1} of ${T}`, x, -2.25, '--accent');
+        const g = state.g, rooms = once(`g${g}`, () => { const r = rng(5 + g); return Array.from({ length: 4 }, () => Array.from({ length: g }, () => Math.floor(r() * 365))); }), [q, v] = tick(t, D, 4), days = rooms[q].slice(0, Math.ceil(g * clamp(v / 0.6))), seen = {}; days.forEach((d) => { seen[d] = (seen[d] || 0) + 1; }); const s = 0.205, x0 = 0.4; for (let d = 0; d < 365; d++) { const p = [x0 + (d % 25) * s, 0, 1.75 - Math.floor(d / 25) * s], e = seen[d] || 0; c.block(p, s * 0.82, 0.12, s * 0.82, e > 1 ? '--c-north' : e ? '--c-E' : c.blend('--panel', '--c-ref', 0.4)); if (e > 1) c.ball([p[0], -0.2, p[2]], 0.17, '--c-north'); } const pairs = Object.values(seen).filter((e) => e > 1).length; c.text(`a year of 365 days, room ${q + 1} with ${g} people`, x0 + 12 * s, 2.15).text(pairs ? 'two people share a day' : v > 0.6 ? 'all different' : '', x0 + 12 * s, -1.75, pairs ? '--c-north' : ''); c.end();
+        const gs = lin(2, 70, 69), P = birthday(g); plots.a.draw({ xlim: [2, 70], ylim: [0, 1], cursor: g, series: [{ x: gs, y: gs.map(birthday), color: '--c-I', label: 'chance that two share a birthday vs people in the room' }, { x: [2, 70], y: [0.5, 0.5], color: '--ink-dim', dash: [5, 4], label: 'even odds' }] }); hud.set('a', `${m} out of ${n}: C(${n}, ${m}) = ${n}!/(${m}!·${n - m}!) = ${T} groups. With ${g} people there are ${choose(g, 2)} pairs, and two share a birthday with a chance of ${pct(P)}`, P > 0.5 ? 'good' : ''); hud.set('b', `The order in a group does not count. For birthdays it is easier to find the chance that all are different, 365/365 · 364/365 · 363/365 …, and take it away from 1.`);
       },
-      theme() { charts.forEach((k) => k.theme()); lines.theme(); hot.theme(); },
+      conditional(S, t) {
+        const { pA, pBA, pBnA } = state, Q = conditional(pA, pBA, pBnA), c = S.c, s = 4.2, x0 = -5.6, z0 = -2.1, e = sway(t / D, 0.18, 0.2), W = [pA * pBA, (1 - pA) * pBnA]; c.begin(); const piece = (x, z, w, h, col, y = 0) => { if (w > 0.004 && h > 0.004) c.block([x + w / 2, y, z + h / 2], w * 0.99, 0.25, h * 0.99, col); };
+        piece(x0, z0 + s * pBA, s * pA, s * (1 - pBA), c.blend('--panel', '--c-B', 0.35)); piece(x0 + s * pA, z0 + s * pBnA, s * (1 - pA), s * (1 - pBnA), c.blend('--panel', '--c-ref', 0.35)); // B leaves: both pieces keep their area and become slices of one column
+        const cw = 1.6, H = s * s * Q.pB / cw, k1 = Math.min(1, 4.2 / H), h1 = s * s * W[0] / cw * k1, h2 = s * s * W[1] / cw * k1; piece(mix(x0, 1.3, e), mix(z0, z0, e), mix(s * pA, cw, e), mix(s * pBA, h1, e), '--c-v', -0.3); piece(mix(x0 + s * pA, 1.3, e), mix(z0, z0 + h1, e), mix(s * (1 - pA), cw, e), mix(s * pBnA, h2, e), '--c-I', -0.3);
+        c.text(`A: ${pct(pA)}`, x0 + s * pA / 2, z0 + s + 0.25, '--c-B').text(`not A: ${pct(1 - pA)}`, x0 + s * (1 + pA) / 2, z0 + s + 0.25); if (e > 0.98) { c.text(`A: ${pct(Q.pAB)} of B`, 3.05, z0 + h1 / 2, '--c-v', 0).text(`not A: ${pct(1 - Q.pAB)}`, 3.05, z0 + h1 + h2 / 2, '--c-I', 0).text('only B is left', 2.1, z0 + h1 + h2 + 0.3); } else if (e < 0.02) c.text('B', x0 - 0.2, z0 + s * pBA / 2, '--c-v', 1).text('B', x0 + s + 0.15, z0 + s * pBnA / 2, '--c-I', 0); c.end();
+        const a = samples(0.001, 1, 120), same = Math.abs(pBA - pBnA) < 0.005; plots.a.draw({ xlim: [0, 1], ylim: [0, 1], cursor: pA, series: [{ x: a, y: a.map((v) => conditional(v, pBA, pBnA).pAB), color: '--c-v', label: 'chance of A once B is known vs chance of A before' }, { x: [0, 1], y: [0, 1], color: '--ink-dim', dash: [5, 4], label: 'nothing learnt' }] }); hud.set('a', same ? `Before: ${pct(pA)}. After B: still ${pct(Q.pAB)}. A and B are independent` : `Before, A had a chance of ${pct(pA)}. Knowing that B happened, it has ${pct(Q.pAB)}`, 'good'); hud.set('b', `P(B) = ${fmt(pA)}·${fmt(pBA)} + ${fmt(1 - pA)}·${fmt(pBnA)} = ${fmt(Q.pB)}, the coloured area. P(A | B) = ${fmt(W[0])}/${fmt(Q.pB)} = ${fmt(Q.pAB)}: Bayes' rule is only a share of an area.`);
+      },
+      lln(S, t) {
+        const N = 3000, F = once(`f${state.p}`, () => frequencies(state.p, N, 5)), l = clamp(t / (D - 1)) * Math.log10(N), n = Math.max(1, Math.floor(10 ** l)), f = F[0], c = S.c, P = S.p, s = Math.sqrt(state.p * (1 - state.p)), heads = Math.round(f[n - 1] * n), ok = n < 2 ? heads === 1 : Math.round(f[n - 1] * n) > Math.round(f[n - 2] * (n - 1)); P.set(1.7, 0.1, 8, 4.4, [0, Math.log10(N)], [0, 1], { title: 'share of successes', x: 'number of tosses: 1, 10, 100, 1000 at equal distances' }).paint('', null); c.begin(); const ln = samples(0, Math.log10(N), 80), lo = ln.map((v) => state.p - 2 * s / Math.sqrt(10 ** v)), hi = ln.map((v) => state.p + 2 * s / Math.sqrt(10 ** v));
+        P.line(c, ln, hi, '--c-v', 0.018, 0.15); P.line(c, ln, lo, '--c-v', 0.018, 0.15); P.line(c, [0, Math.log10(N)], [state.p, state.p], '--c-ref', 0.02, 0.15); F.forEach((r, i) => { const at = once('idx', () => [...new Set(samples(0, Math.log10(N), 260).map((v) => Math.round(10 ** v)))]).filter((q) => q <= n); P.line(c, at.map((q) => Math.log10(q)), at.map((q) => r[q - 1]), i ? '--c-B' : '--c-E', i ? 0.016 : 0.045, i ? 0.08 : 0); }); P.dots(c, [[Math.log10(n), f[n - 1]]], '--c-E', 0.14, -0.1); const u = (t * 2) % 1; coin(c, -4.6, 1.15, 0.55, ok, n < 40 && u < 0.6 ? u / 0.6 : 0); c.end();
+        S.n.set(-5.2, -2.1, 1.8, n, [['success', heads, '--c-E'], ['failure', n - heads, '--c-B']], '', 1.25); plots.a.draw({ xlim: [0, Math.log10(N)], cursor: Math.log10(n), series: [{ x: ln, y: ln.map((v) => 100 * s / Math.sqrt(10 ** v)), color: '--c-north', label: 'typical distance from the truth (%) vs log₁₀ of the number of tosses' }] }); hud.set('a', `${heads} successes in ${n} tosses: ${pct(f[n - 1])}. The true chance is ${pct(state.p)}`, Math.abs(f[n - 1] - state.p) < 0.03 ? 'good' : ''); hud.set('b', `Yellow: this coin. Blue: four more like it. Green: ±2·√(p(1 − p)/n), where most of them stay. Half the error needs four times the tosses. The coin remembers nothing: early luck is not paid back, only diluted.`);
+      },
+      expect(S, t) {
+        const G = GAMES[state.game], { mean, sd } = moments(G.X), N = 2000, L = once(`p${state.game}`, () => plays(G.X, N)), n = Math.max(1, Math.floor(N ** clamp(t / (D - 1)))), avg = L[n - 1], c = S.c, v = G.X.map((q) => q[0]), lo = Math.min(...v), hi = Math.max(...v), X = (q) => -4.6 + 9.2 * (q - lo) / (hi - lo), z = -0.75, tilt = Math.max(-0.12, Math.min(0.12, -0.5 * (avg - mean) / sd)), Z = (x) => z + (x - X(mean)) * tilt; c.begin();
+        c.tube([-5.3, 0, Z(-5.3)], [5.3, 0, Z(5.3)], 0.09, '--c-ref'); G.X.forEach(([q, p], i) => { const h = Math.max(0.05, 2.6 * p / Math.max(...G.X.map((e) => e[1]))), x = X(q); c.block([x, 0, Z(x) + 0.09 + h / 2], 0.62, 0.45, h, '--c-B'); if (i && x - X(v[i - 1]) < 0.6) c.text(`${fmt(q)} (${pct(p)})`, x + 0.4, Z(x) + 0.35, '--c-B', 0); else c.text(`${fmt(q)}`, x, Z(x) - 0.3).text(pct(p), x, Z(x) + h + 0.32, '--c-B'); }); const m = X(mean); for (let i = 0; i < 12; i++) c.block([m, 0, z - 0.16 - i * 0.07], 0.12 + i * 0.09, 0.4, 0.075, '--c-v'); c.text(`balance point ${fmt(mean)}`, m, z - 1.3, '--c-v'); const a = Math.max(-5.3, Math.min(5.3, X(avg))); c.ball([a, -0.35, Z(a) + 0.02], 0.15, '--c-E'); c.text(`average so far ${fmt(avg)}`, 0, -2.5, '--c-E').end();
+        const ns = once('ns', () => [...new Set(samples(0, Math.log10(N), 300).map((q) => Math.round(10 ** q)))]); plots.a.draw({ xlim: [0, Math.log10(N)], ylim: [mean - 2 * sd, mean + 2 * sd], cursor: Math.log10(n), series: [{ x: ns.map(Math.log10), y: ns.map((q) => L[q - 1]), color: '--c-E', label: 'average win vs log₁₀ of the number of games' }, { x: [0, Math.log10(N)], y: [mean, mean], color: '--c-v', dash: [5, 4], label: 'expected value' }] });
+        hud.set('a', `Expected value: ${G.X.length < 4 ? G.X.map(([q, p]) => `${fmt(q)}·${fmt(p)}`).join(' + ').replaceAll('+ −', '− ') : '(1 + 2 + 3 + 4 + 5 + 6)/6'} = ${fmt(mean)} per game`, mean < 0 ? 'bad' : 'good'); hud.set('b', `After ${n} game${n > 1 ? 's' : ''} the average is ${fmt(avg)}. ${{ die: 'It is 3.5, a number no die can show.', roulette: 'The zero makes red lose 19 times out of 37: 2.7 cents gone per euro, for ever.', lottery: 'A rare big prize hardly moves the balance point, but it makes single results jump (standard deviation ' + fmt(sd) + ').', insurance: 'The insurer earns a little on average; you pay it to be rid of a large risk.' }[state.game]}`);
+      },
     };
+    return C.run(draw, { space: D, counting: D, conditional: D, lln: D, expect: D });
   },
 };

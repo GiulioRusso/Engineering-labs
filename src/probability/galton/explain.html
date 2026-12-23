@@ -1,6 +1,6 @@
 <section data-case="galton">
   <h3>The Galton board</h3>
-  <div class="look"><h4>What you are looking at</h4>Balls falling through n rows of pegs; at each peg they go right with probability p. The histogram counts where they land; the curve is the binomial prediction (and the normal approximation).</div>
+  <div class="look"><h4>What you are looking at</h4>Balls fall through rows of pegs; at each peg they go right with chance p, otherwise left. Four balls go one by one, then the others follow faster and faster. The yellow marks are the exact (binomial) chances, the green line is the normal curve. Below: the share of balls in each place.</div>
   <p>Each ball makes n independent left/right choices. Its final position is the number of "rights". Many paths lead to the middle, very few to the edges: there is only one way to go right every time, but many ways to go right half the time. Counting those paths gives the binomial distribution.</p>
   <div class="eq">$$P(k) = \binom{n}{k}p^k(1-p)^{n-k}, \qquad \mu = np, \qquad \sigma = \sqrt{np(1-p)}$$</div>
   <ol class="steps">
@@ -19,7 +19,7 @@
 
 <section data-case="dice">
   <h3>Sums of dice</h3>
-  <div class="look"><h4>What you are looking at</h4>The histogram of the sum of k dice over many throws, and the normal curve with the same mean and spread.</div>
+  <div class="look"><h4>What you are looking at</h4>The dice are thrown and their sum falls as a ball onto its place. Four throws are slow, then the others follow quickly. The yellow marks are the exact chances, the green line is the normal curve with the same average and spread. Below: the share of throws for each sum.</div>
   <p>One die is flat: every face equally likely. Two dice already make a triangle (7 has six combinations, 2 only one). Add more and the shape turns into a bell, whatever the starting distribution: this is the central limit theorem, the reason the normal distribution is everywhere.</p>
   <div class="eq">$$\mu = 3.5\,k, \qquad \sigma = \sqrt{\tfrac{35}{12}k} \approx 1.71\sqrt k$$</div>
   <div class="worked"><h4>Worked example</h4>Ten dice: mean 35, σ = 5.4; about 68 % of throws land between 30 and 40.</div>

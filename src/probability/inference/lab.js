@@ -1,22 +1,22 @@
-// Statistical inference: confidence intervals drawn one experiment at a time (how many cover the truth),
-// and a hypothesis test as two distributions with a threshold (α, p-value, power).
-import { createChart } from '../../lib/viz/chart.js';
-import { intervals, test, Phi, zOf } from './model.js';
+// Sixty repeated experiments that try to catch the truth, and two crowds of results with a line drawn between them.
+import { createKit, KITCAMS, clamp, fmt, mix, samples } from '../../lib/viz/kit.js';
+import { createCircuit } from '../../lib/viz/circuit.js';
+import { createPlate } from '../../lib/viz/plate.js';
+import { intervals, Phi, zOf, test } from './model.js';
+import { normPdf } from '../core/model.js';
+import { area, keep, lin, pct, pile, scale } from '../scene.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? (Math.abs(v) < 1e-12 ? '0' : String(Number(v.toPrecision(d)))) : '—');
-const SQ = [-4.6, -2.35, 5.0, 4.6], TR = [1.3, 0.55, 3.2, 1.9], BR = [1.3, -2.35, 3.2, 1.9], WIDE = [-4.4, -2.35, 8.8, 2.0], TOPW = [-4.4, 0.55, 8.8, 2.0];
-const lin = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1 || 1));
-const pdf = (x, m = 0) => Math.exp(-0.5 * (x - m) ** 2) / Math.sqrt(2 * Math.PI);
+const D = 13, M = 60;
 
 export default {
-  id: 'inference', title: 'Statistical inference', size: 4.4, ortho: true, plain: true, cam: 'top', duration: 12, loop: false,
+  id: 'inference', title: 'Statistical inference', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: D,
   defaults: { n: 10, conf: 0.95, d: 0.4, nt: 25, alpha: 0.05, zobs: 1.2 },
   cases: [
-    { id: 'ci', label: 'Confidence intervals', set: {}, examples: [
+    { id: 'ci', label: 'Confidence intervals', idea: 'Repeat the same experiment sixty times. Each time you get a slightly different answer, with a bar around it. The bars are made so that most of them, not all, catch the truth.', plots: ['a'], set: {}, examples: [
       { id: 'c80', label: '80% intervals: shorter, miss more', controls: ['conf'], set: { conf: 0.8 } },
       { id: 'n100', label: 'n = 100: narrower, same 95%', controls: ['n'], set: { n: 100 } },
     ] },
-    { id: 'test', label: 'Hypothesis test', set: {}, examples: [
+    { id: 'test', label: 'Hypothesis test', idea: 'Blue: results when there is no effect. Orange: results when there is one. Draw a line and call everything to its right a discovery: some will be false, and some real effects will be missed.', plots: ['a'], set: {}, examples: [
       { id: 'big', label: 'More data: more power', controls: ['nt'], set: { nt: 100 } },
       { id: 'strict', label: 'α = 0.01: fewer false alarms, less power', controls: ['alpha'], set: { alpha: 0.01 } },
     ] },
@@ -25,44 +25,24 @@ export default {
     { title: 'Experiment', show: (s) => s.case === 'ci', items: [{ id: 'n', label: 'Sample size n', unit: '', min: 2, max: 200, log: true }, { id: 'conf', label: 'Confidence level', unit: '', min: 0.5, max: 0.99, step: 0.01 }] },
     { title: 'Test', show: (s) => s.case === 'test', items: [{ id: 'd', label: 'True effect (in σ)', unit: '', min: 0, max: 1.5, step: 0.01 }, { id: 'nt', label: 'Sample size n', unit: '', min: 2, max: 200, log: true }, { id: 'alpha', label: 'Significance α', unit: '', min: 0.001, max: 0.2, log: true }, { id: 'zobs', label: 'Observed z', unit: '', min: -1, max: 5, step: 0.01 }] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: [{ id: 'a', title: '', xLabel: '', xUnit: '', yUnit: '' }, { id: 'b', title: '', xLabel: '', xUnit: '', yUnit: '' }],
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, time, hud, plots, stage } = ctx;
-    stage.controls.enableRotate = false;
-    const sq = createChart(ctx, { box: SQ }), tr = createChart(ctx, { box: TR }), br = createChart(ctx, { box: BR }), top = createChart(ctx, { box: TOPW }), wide = createChart(ctx, { box: WIDE }), charts = [sq, tr, br, top, wide];
-    let I = null, ik = '';
-    return {
-      changed() { const ci = state.case === 'ci'; charts.forEach((k) => k.show(false)); (ci ? [sq, tr, br] : [top, wide]).forEach((k) => k.show(true)); ctx.setClock(ci ? 12 : 0); },
-      update() {
-        if (state.case === 'ci') {
-          const n = Math.round(state.n), key = `${n},${state.conf}`, M = 60; if (key !== ik) { ik = key; I = intervals(M, n, state.conf); }
-          const k = Math.max(1, Math.min(M, Math.floor(Math.min(1, time.t / 11) * M))), S = I.slice(0, k), w = 2 * 2 * 2.6 / Math.sqrt(2);
-          sq.range([10 - w, 10 + w], [0, M + 1]); sq.titles('value (true mean μ = 10, dashed)', 'experiment number: each bar is one interval x̄ ± z·σ/√n');
-          S.forEach((iv, i) => sq.line(`i${i}`, [iv.lo, iv.hi], [i + 1, i + 1], { color: iv.hit ? '--c-B' : '--c-north', width: 3 })); for (let i = k; i < M; i++) sq.hide(`i${i}`);
-          sq.dots('x', S.map((iv) => iv.x), S.map((_, i) => i + 1), { color: '--ink', size: 5 }); sq.line('mu', [10, 10], [0, M + 1], { color: '--ink-dim', dashed: true, width: 1.2 });
-          const hits = S.filter((iv) => iv.hit).length, cs = lin(0.5, 0.99, 50);
-          tr.range([0.5, 0.99], [0, 4]); tr.titles('confidence level', 'half-width (in σ/√n): z'); tr.line('z', cs, cs.map((c) => zOf(1 - (1 - c) / 2)), { color: '--c-B' }); tr.dots('q', [state.conf], [zOf(1 - (1 - state.conf) / 2)], { color: '--accent', size: 11 });
-          const ns = lin(0.3, 2.3, 60); br.range([0.3, 2.3], [0, 4]); br.titles('log₁₀ n', 'interval width (σ = 2)'); br.line('w', ns, ns.map((l) => 2 * zOf(1 - (1 - state.conf) / 2) * 2 / Math.sqrt(10 ** l)), { color: '--c-v' }); br.dots('q', [Math.log10(n)], [2 * zOf(1 - (1 - state.conf) / 2) * 2 / Math.sqrt(n)], { color: '--accent', size: 11 });
-          hud.set('a', `${hits} of ${k} intervals contain μ (${fmt(100 * hits / k, 3)}%) — the method promises ${Math.round(state.conf * 100)}% in the long run`);
-          hud.set('b', 'the interval is random, μ is fixed: “95%” describes how often the procedure catches μ, not one interval'); hud.set('c', `width ∝ z/√n: ${Math.round(state.conf * 100)}% needs z = ${fmt(zOf(1 - (1 - state.conf) / 2))}; quadruple n to halve it`);
-          plots.aux.draw({ xlim: [1, M], cursor: k, series: [{ x: I.map((_, i) => i + 1), y: I.map((_, i) => 100 * I.slice(0, i + 1).filter((iv) => iv.hit).length / (i + 1)), color: '--c-B', label: 'running coverage (%) vs experiments' }] });
-        } else {
-          const n = Math.round(state.nt), T = test(state.d, n, state.alpha), zs = lin(-4, 8, 500), pv = 1 - Phi(state.zobs);
-          top.range([-4, 8], [0, 0.45]); top.titles('test statistic z = (x̄ − 0)/(σ/√n)', 'density: no effect H₀ (blue), true effect (orange)');
-          top.line('h0', zs, zs.map((z) => pdf(z)), { color: '--c-B' }); top.line('h1', zs, zs.map((z) => pdf(z, T.shift)), { color: '--c-I' });
-          const tail = zs.filter((z) => z >= T.zc); top.area('a', tail, tail.map((z) => pdf(z)), { color: '--c-north', opacity: 0.55 });
-          top.line('zc', [T.zc, T.zc], [0, 0.45], { color: '--ink', width: 1.4 }); top.line('obs', [state.zobs, state.zobs], [0, 0.45], { color: '--accent', dashed: true, width: 1.6 });
-          const ns = lin(0.3, 2.3, 60); wide.range([0.3, 2.3], [0, 1]); wide.titles('log₁₀ sample size n', 'power = P(reject H₀ | effect is real)');
-          wide.line('p', ns, ns.map((l) => test(state.d, 10 ** l, state.alpha).power), { color: '--c-I' }); wide.line('a', [0.3, 2.3], [state.alpha, state.alpha], { color: '--c-north', dashed: true, width: 1 }); wide.dots('q', [Math.log10(n)], [T.power], { color: '--accent', size: 12 });
-          hud.set('a', `reject H₀ when z > ${fmt(T.zc)} (red tail = α = ${fmt(state.alpha)}: false alarms) · power ${fmt(T.power)} (miss rate β = ${fmt(T.beta)})`, T.power > 0.8 ? 'good' : 'bad');
-          hud.set('b', `observed z = ${state.zobs}: p-value = P(z this large | H₀) = ${fmt(pv)} → ${pv < state.alpha ? 'reject H₀' : 'not enough evidence'}`, pv < state.alpha ? 'good' : '');
-          hud.set('c', 'the p-value is NOT the probability that H₀ is true; it is how surprising the data would be if it were');
-          const ds = lin(0, 1.5, 60); plots.aux.draw({ xlim: [0, 1.5], cursor: state.d, series: [{ x: ds, y: ds.map((d) => test(d, n, state.alpha).power), color: '--c-I', label: `power vs true effect (σ units), n = ${n}` }] });
-        }
+    const { state, hud, plots } = ctx, k = createKit(ctx, { floor: -2.7 }), C = k.cases(), once = keep(); C.on('ci test', (g) => ({ c: createCircuit(k, { parent: g, balls: 900, blocks: 400 }), p: createPlate(k, { parent: g, id: 'pl' }) }));
+    const draw = {
+      ci(S, t) {
+        S.p.show(false); const n = Math.round(state.n), I = once(`${n},${state.conf}`, () => intervals(M, n, state.conf)), f = M * clamp(t / (D - 1.5)), i = Math.min(M, Math.ceil(f)), z = zOf(1 - (1 - state.conf) / 2), c = S.c, w = 4.2; c.begin(); const X = scale(c, -5.6, 5.6, -2.2, [10 - w, 10 + w], { at: [6, 7, 8, 9, 10, 11, 12, 13, 14] }), Z = (j) => 2.3 - j * 0.073; c.tube([X(10), 0.1, -2.2], [X(10), 0.1, 2.5], 0.035, '--c-v'); c.text('the truth', X(10), 2.65, '--c-v');
+        I.slice(0, i).forEach((v, j) => { const u = clamp((f - j) * 1), a = mix(v.x, v.lo, u), b = mix(v.x, v.hi, u), col = v.hit ? '--c-B' : '--c-north'; c.tube([X(Math.max(10 - w, a)), 0, Z(j)], [X(Math.min(10 + w, b)), 0, Z(j)], j === i - 1 ? 0.045 : 0.024, col); c.ball([X(clamp(v.x, 10 - w, 10 + w)), -0.05, Z(j)], j === i - 1 ? 0.1 : 0.045, col); }); const hit = I.slice(0, i).filter((v) => v.hit).length; c.text(`caught it: ${hit}`, -5.6, 2.3, '--c-B', 0).text(`missed it: ${i - hit}`, -5.6, 1.95, '--c-north', 0).end();
+        const cs = lin(0.5, 0.99, 60); plots.a.draw({ xlim: [50, 99], ylim: [0, 8], cursor: 100 * state.conf, series: [[n, '--c-B', 2.6], [4 * n, '--c-F', 1.4]].map(([m, col, wd], j) => ({ x: cs.map((v) => 100 * v), y: cs.map((v) => 4 * zOf(1 - (1 - v) / 2) / Math.sqrt(m)), color: col, width: wd, label: j ? `${m} measurements` : `width of the bar vs confidence (%): ${m} measurements` })) });
+        hud.set('a', `${hit} of ${i || 1} bars catch the truth: ${pct(hit / (i || 1))}. In the long run it is ${pct(state.conf)}`, 'good'); hud.set('b', `Each bar is the average of ${n} measurements ± ${fmt(z)}·σ/√${n} = ± ${fmt(2 * z / Math.sqrt(n))}. The truth stands still, the bars jump. "${pct(state.conf)}" says how often this recipe works, not how sure one bar is. Four times the data halve the bars.`);
       },
-      theme() { charts.forEach((k) => k.theme()); },
+      test(S) {
+        const n = Math.round(state.nt), T = test(state.d, n, state.alpha), c = S.c, P = S.p, x0 = -3.6, x1 = Math.max(6, T.shift + 3.6), xs = samples(x0, x1, 200), f0 = (z) => normPdf(z), f1 = (z) => normPdf(z, T.shift), pv = 1 - Phi(state.zobs); P.set(0, 0.35, 11, 3.6, [x0, x1], [0, 0.46], { x: 'result of the experiment, in units of its own uncertainty (z)' }).paint('', null); c.begin(); area(c, P, f1, T.zc, x1, c.blend('--panel', '--c-v', 0.45), 90, 0.2); area(c, P, f1, x0, T.zc, c.blend('--panel', '--c-I', 0.4), 90, 0.2); area(c, P, f0, T.zc, x1, '--c-north', 60, 0.05); P.line(c, xs, xs.map(f0), '--c-B', 0.045, 0); P.line(c, xs, xs.map(f1), '--c-I', 0.045, 0); P.line(c, [T.zc, T.zc], [0, 0.46], '--ink', 0.03, -0.1);
+        c.text('no effect', P.X(0), P.Z(0.425), '--c-B'); if (T.shift > 1.4) c.text('real effect', P.X(T.shift), P.Z(0.425), '--c-I'); c.text('call it a discovery →', P.X(T.zc) + 0.1, 2.35, '', 0); const zo = clamp(state.zobs, x0, x1); c.ball([P.X(zo), -0.3, P.Z(0) + 0.15], 0.15, '--accent'); c.text('your result', P.X(zo), P.Z(0) + 0.45, '--accent'); [['false alarms α', state.alpha, '--c-north'], ['found (power)', T.power, '--c-v'], ['missed β', T.beta, '--c-I']].forEach(([m, v, col], i) => { const x = -4.6 + i * 3.7; c.block([x + 1.2 * v, 0, -2.45], Math.max(0.02, 2.4 * v), 0.3, 0.2, col); c.text(`${m}: ${pct(v)}`, x, -2.13, col, 0); }); c.end();
+        const ns = lin(2, 200, 100); plots.a.draw({ xlim: [2, 200], ylim: [0, 1], cursor: n, series: [{ x: ns, y: ns.map((m) => test(state.d, m, state.alpha).power), color: '--c-v', label: 'chance to find a real effect vs number of measurements' }] }); hud.set('a', `Your result z = ${fmt(state.zobs)}: with no effect, one this large or larger happens in ${pct(pv)} of the cases (the p-value) → ${pv < state.alpha ? 'a discovery' : 'not enough'}`, pv < state.alpha ? 'good' : ''); hud.set('b', `Move the line right: fewer false alarms, more misses. More data push the orange hill away from the blue one, and only that helps both. The p-value is not the chance that there is no effect.`);
+      },
     };
+    return C.run(draw, { ci: D, test: 0 });
   },
 };

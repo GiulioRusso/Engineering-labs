@@ -1,6 +1,6 @@
 <section data-case="summary">
   <h3>Centre and spread</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: sixteen commute times as dots (the red one is the sixteenth, which you control), the mean (orange line), the median (green dashed), a bar one standard deviation either side of the mean, and a box plot along the bottom. Right: how the mean and median (top), and the standard deviation and interquartile range (bottom), change as the sixteenth commute moves. Below: the share of people with a commute up to x.</div>
+  <div class="look"><h4>What you are looking at</h4>Sixteen people on a ruler, one ball each, placed at their commute. The orange support is the mean: the ruler balances there. The two green balls are the people in the middle, and the green line is the median. The red ball is the person you can move. Below the ruler, the box holds the middle half, and the orange bar is the mean ± one standard deviation. The chart shows how the three numbers follow the red ball.</div>
   <p>Two numbers summarise most data sets: where they sit, and how widely they spread. The <b>mean</b> adds everything up and divides; the <b>median</b> is the middle value once they are sorted. For spread, the <b>standard deviation</b> is a typical distance from the mean, and the <b>interquartile range</b> (IQR) is the width of the middle half. The mean and standard deviation use every value's size, so one extreme value drags them. The median and IQR only use the order, so they barely move. Statisticians call them <i>robust</i>.</p>
   <div class="eq">$$\bar x = \frac1n\sum x_i, \qquad s = \sqrt{\frac{1}{n-1}\sum (x_i-\bar x)^2}, \qquad \text{IQR} = Q_3 - Q_1$$</div>
   <ol class="steps">
@@ -11,7 +11,7 @@
   <div class="worked"><h4>Worked example</h4>Fifteen commutes with mean 29.5 min and median 28 min, plus a sixteenth of 30 min: mean 29.6, median 28, standard deviation 6.2, IQR 8.5. Make the sixteenth 150 min: the mean jumps to 37.1 and the standard deviation to 30.7, while the median and IQR stay at 28 and 9.</div>
   <div class="pitfall"><h4>Common mistake</h4>Reporting only the mean for skewed data such as incomes, house prices or waiting times. A few large values make the mean look typical when most people are below it. Give the median, or both.</div>
   <div class="predict"><h4>Predict first</h4><p>You add one huge outlier to a dataset. What moves most?</p><ul class="choices"><li>The median</li><li data-correct>The mean (and the standard deviation)</li><li>Neither</li><li>The interquartile range</li></ul><div class="answer">The mean uses every value, so one extreme point drags it. The median and the IQR depend only on ranks around the middle and barely move: they are robust.</div></div>
-  <div class="try"><h4>Try it</h4>Drag the sixteenth commute from 0 to 150: in the top-right chart the orange mean climbs in a straight line, while the green median moves one step and stops.</div>
+  <div class="try"><h4>Try it</h4>Move the red person from 0 to 150: the mean climbs in a straight line, the median moves one step and stops.</div>
 </section>
 <section data-case="summary" data-example="outlier"><h3>One very long commute</h3><p>150 min, five times the others: the mean is pulled 7.5 min up and sits right of almost everyone, while the standard deviation grows fivefold. The box plot flags the value as an outlier (more than 1.5 IQR beyond the box).</p></section>
 <section data-case="summary" data-example="skew"><h3>Skewed data</h3><p>Commutes with a long right tail (a few people come from far away): mean 18.6 min, median 15. Whenever the mean sits right of the median, there is a tail to the right.</p></section>
@@ -19,7 +19,7 @@
 
 <section data-case="histogram">
   <h3>Histograms and box plots</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: a histogram of the sample, scaled so its total area is 1, with the true population density in orange. Top right: a box plot of the same values. Bottom right: the raw values themselves, jittered up and down so they don't overlap. Below: the empirical cumulative distribution, which needs no bins.</div>
+  <div class="look"><h4>What you are looking at</h4>Values fall one by one into boxes, and the columns grow. The yellow curve is the population they were drawn from. Under the columns, the values themselves; at the bottom, the box plot, with values far outside as red dots.</div>
   <p>A histogram splits the range into bins and counts how many values fall in each. Its shape depends on a choice you make, the bin width. With too few bins the shape is lost; with too many, every random wiggle looks like a feature. Rules of thumb help. The Freedman–Diaconis rule makes the width 2·IQR/∛n, so it narrows slowly as data grow. A box plot is smaller: five numbers (the two whisker ends, the quartiles and the median) plus any outliers. It is good for comparing many groups side by side, but it cannot show two humps.</p>
   <div class="eq">$$\text{height} = \frac{\text{count}}{n\cdot w}, \qquad w_{FD} = \frac{2\,\text{IQR}}{\sqrt[3]{n}}, \qquad \text{whiskers to the last point within } 1.5\,\text{IQR}$$</div>
   <ol class="steps">
@@ -39,7 +39,7 @@
 
 <section data-case="correlation">
   <h3>Correlation</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: pairs (x, y) as dots, with the least-squares line. Top right: Pearson's r (orange), Spearman's ρ (green) and r² (blue). Bottom right: the residuals, what the line misses at each point. Below: r and ρ computed from the first k points.</div>
+  <div class="look"><h4>What you are looking at</h4>The cloud is cut at the average x and the average y. A yellow dot is above both averages or below both; a blue dot is above one and below the other. Dots far from both averages are larger, because they count more. The columns add them up; next to them, Pearson's r and Spearman's ρ (the same, computed from places in a queue). Below: how far each point is from the orange line.</div>
   <p>Correlation measures how strongly two quantities move together, on a scale from −1 to +1. <b>Pearson's r</b> measures a straight-line relation. <b>Spearman's ρ</b> is Pearson's r applied to the ranks, so it measures any relation that only rises (or only falls), and an outlier cannot pull it far. r² is the share of the variance of y that the line explains. One number cannot describe a cloud of points. Anscombe built four data sets with the same means, variances, r = 0.816 and line y = 3 + 0.5x that look completely different when plotted.</p>
   <div class="eq">$$r = \frac{\sum (x_i-\bar x)(y_i-\bar y)}{\sqrt{\sum (x_i-\bar x)^2\,\sum (y_i-\bar y)^2}}, \qquad \rho = r(\text{rank}\,x, \text{rank}\,y), \qquad b = r\,\frac{s_y}{s_x}$$</div>
   <ol class="steps">

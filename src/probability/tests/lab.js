@@ -1,36 +1,38 @@
-// Hypothesis tests on data: z against t (one-sample, two-sample, paired), the distribution of p-values
-// over many experiments (power, false alarms, testing many outcomes), one-way ANOVA, Mann–Whitney.
-import { createChart } from '../../lib/viz/chart.js';
-import { mean, sd, lin, fmt, fmtP, normPdf, normQ, tPdf, tQ, fPdf, fQ } from '../core/model.js';
-import { bars, hist, edges, rect } from '../core/draw.js';
-import { SIGMA, MU0, groups, test, tTwo, experiments, power, anovaData, anova, patternVar, mannWhitney, twoGroups } from './model.js';
+// Is a difference real, or only luck? Two groups on a scale, three hundred experiments with nothing in them, several groups
+// at once, and values replaced by their places in a queue.
+import { createKit, KITCAMS, clamp, fmt, mix, samples, sway } from '../../lib/viz/kit.js';
+import { createCircuit } from '../../lib/viz/circuit.js';
+import { createPlate } from '../../lib/viz/plate.js';
+import { mean, sd, normPdf, tPdf, tQ, fPdf, fQ, normQ, fmtP } from '../core/model.js';
+import { MU0, SIGMA, groups, test, tTwo, experiments, power, anovaData, anova, mannWhitney, twoGroups } from './model.js';
+import { createColumns } from '../../physics/scene.js';
+import { area, keep, lin, pct, pEq, pile, scale } from '../scene.js';
 
-const SQ = [-4.6, -2.35, 4.6, 4.6], TR = [1.0, 0.55, 3.5, 1.9], BR = [1.0, -2.35, 3.5, 1.9], D = 12;
-const KIND = { one: 'one-sample', two: 'two-sample', paired: 'paired' };
+const D = 13, G2 = ['--c-B', '--c-I'], G5 = ['--c-B', '--c-I', '--c-F', '--c-E', '--c-v'], jit = (i) => ((i * 0.618) % 1) - 0.5;
 
 export default {
-  id: 'tests', title: 'Hypothesis tests', size: 4.4, ortho: true, plain: true, cam: 'top', duration: D, loop: false,
+  id: 'tests', title: 'Hypothesis tests', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: D,
   defaults: { kind: 'two', d: 1, n: 10, pd: 0, pn: 15, alpha: 0.05, looks: 1, k: 3, an: 10, spread: 1, noise: 2, md: 1.5, out: 0 },
   cases: [
-    { id: 'ttest', label: 'z and t tests', set: {}, examples: [
+    { id: 'ttest', label: 'z and t tests', idea: 'Two averages always differ a little. Ask how large the difference is compared with how much it would jump about by luck alone: that number is t.', plots: ['a'], set: {}, examples: [
       { id: 'one', label: 'One sample against μ₀ = 10', set: { kind: 'one', d: 1, n: 10 } },
       { id: 'paired', label: 'Same data, paired: far stronger', set: { kind: 'paired', d: 1, n: 10 } },
       { id: 'tiny', label: 'n = 3: t has fat tails', set: { kind: 'one', d: 2, n: 3 } },
       { id: 'large', label: 'n = 60: t ≈ z', set: { kind: 'two', d: 1, n: 60 } },
     ] },
-    { id: 'pvalues', label: 'p-values and power', set: {}, examples: [
+    { id: 'pvalues', label: 'p-values and power', idea: 'Three hundred experiments, each one drops its p-value. Even when there is nothing to find, some land left of the line and look like a discovery.', plots: ['a'], set: {}, examples: [
       { id: 'effect', label: 'A real effect: p piles up near 0', set: { pd: 1.5, pn: 15 } },
       { id: 'low', label: 'Low power: most effects missed', set: { pd: 1, pn: 8 } },
       { id: 'hack', label: 'Test 20 outcomes, report the best', set: { pd: 0, looks: 20 } },
       { id: 'strict', label: 'α = 0.005', set: { pd: 1.5, alpha: 0.005 } },
     ] },
-    { id: 'anova', label: 'ANOVA', set: {}, examples: [
+    { id: 'anova', label: 'ANOVA', idea: 'Do the groups differ? Compare how far apart their averages are with how scattered the values are inside each group.', plots: ['a'], set: {}, examples: [
       { id: 'none', label: 'No differences: F ≈ 1', set: { spread: 0 } },
       { id: 'clear', label: 'Clear differences', set: { spread: 2.5 } },
       { id: 'noisy', label: 'Same means, more noise', set: { spread: 1, noise: 4 } },
       { id: 'five', label: 'Five groups', set: { k: 5, spread: 1.5 } },
     ] },
-    { id: 'nonparam', label: 'Rank test', set: {}, examples: [
+    { id: 'nonparam', label: 'Rank test', idea: 'Put everybody in a queue and keep only the places. A wild value is then just the last in the queue, however wild it is.', plots: ['a'], set: {}, examples: [
       { id: 'one', label: 'One wild value', set: { out: 25 } },
       { id: 'huge', label: 'A huge one: t gives up', set: { out: 60 } },
       { id: 'none', label: 'No shift', set: { md: 0, out: 0 } },
@@ -59,106 +61,36 @@ export default {
       { id: 'out', label: 'Add to one value of B', unit: '', min: 0, max: 80, step: 0.5 },
     ] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: [{ id: 'a', title: '', xLabel: '', xUnit: '', yUnit: '' }, { id: 'b', title: '', xLabel: '', xUnit: '', yUnit: '' }],
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, hud, plots, stage, scene, time } = ctx;
-    stage.controls.enableRotate = false;
-    const sq = createChart(ctx, { box: SQ }), tr = createChart(ctx, { box: TR }), br = createChart(ctx, { box: BR }), charts = [sq, tr, br];
-    const pool = Array.from({ length: 30 }, () => { const l = ctx.label('', 'tick'); scene.add(l); return l; });
-    let used = 0; const put = (t, x, y) => { const l = pool[used++]; if (!l) return; l.element.textContent = t; l.position.set(x, y, 0.02); l.visible = true; };
-    const cache = {}; const memo = (k, f) => (cache[k] ??= f());
-    const jit = (i) => ((i * 0.6180339887) % 1) - 0.5;
-
-    function strips(G, names, lo, hi) {
-      sq.range([lo, hi], [0, G.length + 1]);
-      G.forEach((g, j) => { const y = G.length - j; sq.dots(`g${j}`, g, g.map((_, i) => y + 0.5 * jit(i)), { color: j % 2 ? '--c-I' : '--c-B', size: 7 });
-        const m = mean(g); sq.line(`m${j}`, [m, m], [y - 0.38, y + 0.38], { color: '--ink', width: 3 }); put(names[j], sq.mx(lo) + 0.35, sq.my(y + 0.42)); });
-    }
-
-    function tCase() {
-      const n = Math.round(state.n), k = state.kind, Dt = memo(`t${k}${state.d}${n}`, () => groups(k, state.d, n)), R = test(k, Dt);
-      const G = k === 'one' ? [Dt.a] : [Dt.a, Dt.b], names = k === 'one' ? ['sample'] : k === 'two' ? ['group A', 'group B'] : ['before', 'after'];
-      strips(G, names, 0, 22);
-      if (k === 'one') sq.line('mu0', [MU0, MU0], [0, 2], { color: '--c-north', width: 1.6, dashed: true });
-      if (k === 'paired') { Dt.a.slice(0, 30).forEach((v, i) => sq.line(`p${i}`, [v, Dt.b[i]], [2 + 0.5 * jit(i), 1 + 0.5 * jit(i)], { color: '--ink-dim', width: 1 })); }
-      sq.titles('score', `${KIND[k]} data (σ = 2); bars = means${k === 'one' ? '; red dashed = μ₀' : k === 'paired' ? '; lines join each subject' : ''}`);
-      const ts = lin(-6, 6, 300), tc = tQ(0.975, R.df);
-      tr.range([-6, 6], [0, 0.42]); tr.titles('t', `t distribution, ${R.df} degrees of freedom (blue) against the normal (green)`);
-      tr.line('t', ts, ts.map((t) => tPdf(t, R.df)), { color: '--c-B' }); tr.line('z', ts, ts.map((t) => normPdf(t)), { color: '--c-v', width: 1.4, dashed: true });
-      const tail = ts.filter((t) => Math.abs(t) >= Math.abs(R.t)); tr.area('tail', ts, ts.map((t) => (Math.abs(t) >= Math.abs(R.t) ? tPdf(t, R.df) : NaN)), { color: '--c-north', opacity: 0.55 });
-      tr.line('obs', [R.t, R.t], [0, 0.42], { color: '--accent', width: 2 }); tr.line('c1', [tc, tc], [0, 0.42], { color: '--ink-dim', width: 1, dashed: true }); tr.line('c2', [-tc, -tc], [0, 0.42], { color: '--ink-dim', width: 1, dashed: true });
-      const dfs = lin(0, 2, 60); br.range([0, 2], [1.8, 13]); br.titles('log₁₀ degrees of freedom', 'critical value for 95 % (two-sided): t (blue), z = 1.96 (green)');
-      br.line('tq', dfs, dfs.map((l) => tQ(0.975, 10 ** l)), { color: '--c-B' }); br.line('zq', [0, 2], [1.96, 1.96], { color: '--c-v', dashed: true, width: 1.4 }); br.dots('q', [Math.log10(R.df)], [tc], { color: '--accent', size: 12 });
-      const ns = lin(2, 100, 99), pw = ns.map((m) => { const df = k === 'two' ? 2 * m - 2 : m - 1, se = k === 'two' ? SIGMA * Math.sqrt(2 / m) : k === 'one' ? SIGMA / Math.sqrt(m) : 0.5 * Math.SQRT2 / Math.sqrt(m); return state.d / se; });
-      plots.aux.draw({ xlim: [2, 100], cursor: n, series: [{ x: ns, y: pw, color: '--c-I', label: 'expected t (true effect ÷ standard error) against n' }, { x: [2, 100], y: [1.96, 1.96], color: '--ink-dim', label: '' }] });
-      hud.set('a', `difference ${fmt(R.diff)}, standard error ${fmt(R.se)}: t = ${fmt(R.t)} with ${R.df} df`);
-      hud.set('b', `p = ${fmtP(R.p)} (two-sided) → ${R.p < 0.05 ? 'significant at 5 %' : 'not significant at 5 %'}; ±${fmt(tc)} needed (z would need ±1.96)`, R.p < 0.05 ? 'good' : '');
-      hud.set('c', k === 'paired' ? `same numbers as two groups: p = ${fmtP(tTwo(Dt.a, Dt.b).p)}; pairing removes the person-to-person variation` : 'σ unknown → estimate it with s → t, not z; the extra uncertainty fattens the tails');
-    }
-
-    function pCase() {
-      const n = Math.round(state.pn), m = Math.round(state.looks), ps = memo(`p${state.pd}${n}${m}`, () => experiments(state.pd, n, m)), M = ps.length, k = Math.max(1, Math.min(M, Math.ceil(M * Math.min(1, time.t / (D - 1))))), v = ps.slice(0, k);
-      const h = hist(v, 0, 1, 20).map((c) => c / (k * 0.05)), sig = v.filter((p) => p < state.alpha).length, top = Math.max(4, ...h) * 1.1;
-      sq.range([0, 1], [0, top]); sq.titles('p-value', `density of ${m > 1 ? 'the smallest of ' + m + ' p-values' : 'p'} over ${k} experiments; red line = α`);
-      bars(sq, 'h', edges(0, 1, 20), h, { color: '--c-B' }); sq.line('one', [0, 1], [1, 1], { color: '--c-v', dashed: true, width: 1.4 }); sq.line('a', [state.alpha, state.alpha], [0, top], { color: '--c-north', width: 2 });
-      const ds = lin(0, 3, 80); tr.range([0, 3], [0, 1]); tr.titles('true effect', `power (chance of p < α), n = ${n} per group`);
-      tr.line('pw', ds, ds.map((d) => power(d, n, state.alpha, normQ)), { color: '--c-I' }); tr.dots('q', [state.pd], [sig / k], { color: '--accent', size: 12 });
-      tr.line('al', [0, 3], [state.alpha, state.alpha], { color: '--c-north', width: 1, dashed: true });
-      const nul = state.pd === 0;
-      br.range([0, 2], [0, k]); br.titles(nul ? 'false alarm · quiet' : 'found · missed', nul ? 'experiments: false alarms (red), correctly quiet (blue)' : 'experiments: effect found (green), missed (red)');
-      rect(br, 'y', 0.2, 0.8, 0, sig, nul ? '--c-north' : '--c-v'); rect(br, 'n', 1.2, 1.8, 0, k - sig, nul ? '--c-B' : '--c-north');
-      put(String(sig), br.mx(0.5), br.my(sig) + 0.14); put(String(k - sig), br.mx(1.5), br.my(k - sig) + 0.14);
-      const ls = lin(1, 20, 20);
-      plots.aux.draw({ xlim: [1, 20], cursor: m, series: [{ x: ls, y: ls.map((j) => 1 - (1 - state.alpha) ** j), color: '--c-north', label: 'chance of at least one p < α among j outcomes with no effect: 1 − (1 − α)ʲ' }] });
-      hud.set('a', `${sig} of ${k} experiments gave p < ${fmt(state.alpha)} (${fmt(100 * sig / k, 3)} %)`, nul ? (sig / k > 1.5 * state.alpha ? 'bad' : '') : (sig / k > 0.8 ? 'good' : 'bad'));
-      hud.set('b', nul ? (m > 1 ? `no effect anywhere, yet ${fmt(100 * (1 - (1 - state.alpha) ** m), 2)} % of experiments find "something": the family-wise error` : `no effect: p is uniform on [0, 1], and α = ${fmt(state.alpha)} of them fall below α by chance`) : `power ≈ ${fmt(power(state.pd, n, state.alpha, normQ), 2)}: ${fmt(100 * (1 - power(state.pd, n, state.alpha, normQ)), 2)} % of real effects missed`);
-      hud.set('c', m > 1 ? `Bonferroni: test each at α/${m} = ${fmt(state.alpha / m)} to keep the overall rate at α` : 'p < α is a decision rule with known error rates, not a measure of how big or important an effect is');
-    }
-
-    function aCase() {
-      const k = Math.round(state.k), n = Math.round(state.an), G = memo(`a${k}${n}${state.spread}${state.noise}`, () => anovaData(k, n, state.spread, state.noise)), A = anova(G);
-      strips(G, G.map((_, j) => `group ${'ABCDE'[j]}`), 0, 22); sq.line('gm', [A.gm, A.gm], [0, k + 1], { color: '--c-v', width: 1.6, dashed: true });
-      sq.titles('value', 'each group (bars = group means); green dashed = grand mean');
-      const fh = Math.max(8, A.F * 1.2, fQ(0.99, A.df1, A.df2)), fs = lin(0.01, fh, 300), fc = fQ(0.95, A.df1, A.df2), ft = Math.max(...fs.map((x) => fPdf(x, A.df1, A.df2)).filter(Number.isFinite).slice(5)) * 1.15 || 1;
-      tr.range([0, fh], [0, Math.min(ft, 2.5)]); tr.titles('F', `F distribution (${A.df1}, ${A.df2}) if all means are equal; red = area beyond F`);
-      tr.line('f', fs, fs.map((x) => fPdf(x, A.df1, A.df2)), { color: '--c-B' }); const tail = fs.filter((x) => x >= A.F); tr.area('tail', tail, tail.map((x) => fPdf(x, A.df1, A.df2)), { color: '--c-north', opacity: 0.55 });
-      tr.line('obs', [A.F, A.F], [0, ft], { color: '--accent', width: 2 }); tr.line('c', [fc, fc], [0, ft], { color: '--ink-dim', width: 1, dashed: true });
-      const top = Math.max(A.msb, A.msw) * 1.25;
-      br.range([0, 2], [0, top]); br.titles('between · within', 'mean squares: between groups (orange), within groups (blue)');
-      rect(br, 'b', 0.2, 0.8, 0, A.msb, '--c-I'); rect(br, 'w', 1.2, 1.8, 0, A.msw, '--c-B');
-      put(`${fmt(A.msb)}`, br.mx(0.5), br.my(A.msb) + 0.14); put(`${fmt(A.msw)}`, br.mx(1.5), br.my(A.msw) + 0.14);
-      const ns = lin(3, 60, 58), v = patternVar(k) * state.spread ** 2;
-      plots.aux.draw({ xlim: [3, 60], cursor: n, series: [{ x: ns, y: ns.map((m) => 1 + m * v / state.noise ** 2), color: '--c-I', label: 'expected F against n per group: 1 + n·(variance of true means)/σ²' }] });
-      hud.set('a', `between: ${fmt(A.ssb)} / ${A.df1} = ${fmt(A.msb)}; within: ${fmt(A.ssw)} / ${A.df2} = ${fmt(A.msw)}`);
-      hud.set('b', `F = ${fmt(A.F)}, p = ${fmtP(A.p)} → ${A.p < 0.05 ? 'at least one mean differs' : 'no evidence that the means differ'}`, A.p < 0.05 ? 'good' : '');
-      hud.set('c', `one test for all ${k} groups; ${k * (k - 1) / 2} separate t tests would raise the false-alarm rate`);
-    }
-
-    function nCase() {
-      const G = twoGroups(state.md, state.out), T = tTwo(G.a, G.b), W = mannWhitney(G.a, G.b), hi = Math.max(25, ...G.b) + 2;
-      strips([G.a, G.b], ['A', 'B'], 0, hi); sq.titles('value', 'two groups of 12; small numbers are the ranks of all 24 values');
-      [...G.a, ...G.b].forEach((v, i) => { const j = i < 12 ? 0 : 1, y = 2 - j + 0.5 * jit(i % 12); put(String(W.R[i]), sq.mx(v), sq.my(y) + 0.17); });
-      const os = lin(0, 80, 81), pt = os.map((o) => { const g = twoGroups(state.md, o); return tTwo(g.a, g.b).p; }), pm = os.map((o) => { const g = twoGroups(state.md, o); return mannWhitney(g.a, g.b).p; });
-      tr.range([0, 80], [0, 1]); tr.titles('added to one value of B', 'p-value: t test (blue), Mann–Whitney (green)');
-      tr.line('t', os, pt, { color: '--c-B' }); tr.line('m', os, pm, { color: '--c-v' }); tr.line('a', [0, 80], [0.05, 0.05], { color: '--c-north', dashed: true, width: 1 });
-      tr.dots('q', [state.out, state.out], [T.p, W.p], { color: '--accent', size: 10 });
-      br.range([0, 2], [0, 230]); br.titles('A · B', 'rank sums: A (blue), B (orange); dashed = 150 each if no difference');
-      rect(br, 'a', 0.2, 0.8, 0, W.Ra, '--c-B'); rect(br, 'b', 1.2, 1.8, 0, W.Rb, '--c-I'); br.line('e', [0, 2], [150, 150], { color: '--ink-dim', dashed: true, width: 1.2 });
-      plots.aux.draw({ xlim: [0, 80], cursor: state.out, series: [{ x: os, y: os.map((o) => sd(twoGroups(state.md, o).b)), color: '--c-I', label: 'standard deviation of group B: one value inflates it' }] });
-      hud.set('a', `t test: difference ${fmt(T.diff)}, t = ${fmt(T.t)}, p = ${fmtP(T.p)}`, T.p < 0.05 ? 'good' : 'bad');
-      hud.set('b', `Mann–Whitney: U = ${W.U} of 144, z = ${fmt(W.z)}, p = ${fmtP(W.p)}`, W.p < 0.05 ? 'good' : 'bad');
-      hud.set('c', 'ranks only know the order: the largest value has rank 24 however large it is');
-    }
-
-    return {
-      changed() { charts.forEach((k) => k.show(true)); ctx.setClock(state.case === 'pvalues' ? D : 0); },
-      update() {
-        charts.forEach((k) => k.clear()); used = 0; pool.forEach((l) => { l.visible = false; });
-        ({ ttest: tCase, pvalues: pCase, anova: aCase, nonparam: nCase })[state.case]();
+    const { state, hud, plots } = ctx, k = createKit(ctx, { floor: -2.7 }), C = k.cases(), once = keep(); C.on('ttest pvalues anova nonparam', (g) => ({ c: createCircuit(k, { parent: g, balls: 700, blocks: 260 }), p: createPlate(k, { parent: g, id: 'pl' }) }));
+    const strip = (c, X, g, z, col, name, r = 0.09) => { c.tube([X(0), 0.15, z - 0.3], [X(22), 0.15, z - 0.3], 0.01, '--c-ref'); g.forEach((v, i) => { if (v > 0 && v < 22) c.ball([X(v), 0, z + 0.36 * jit(i)], r, col); }); const m = mean(g); c.tube([X(m), -0.12, z - 0.3], [X(m), -0.12, z + 0.32], 0.045, col); c.text(name, X(0) - 0.12, z, col, 1); return m; };
+    // the curve of what luck alone does, with the observed value on it
+    const luck = (c, P, f, x0, x1, top, obs, crit, two, title, x) => { P.set(0.4, -1.45, 10, 1.75, [x0, x1], [0, top], { title, x }).paint('', null); const xs = samples(x0, x1, 180), o = clamp(obs, x0, x1); area(c, P, f, two ? Math.abs(o) : o, x1, '--c-north', 50, 0.05); if (two) area(c, P, f, x0, -Math.abs(o), '--c-north', 50, 0.05); P.line(c, xs, xs.map(f), '--c-B', 0.035, 0); for (const q of two ? [-crit, crit] : [crit]) P.line(c, [q, q], [0, top], '--c-ref', 0.018, 0.1); P.line(c, [o, o], [0, top], '--accent', 0.03, -0.1); P.dots(c, [[o, top * 0.12]], '--accent', 0.14, -0.2); };
+    const draw = {
+      ttest(S) {
+        const n = Math.round(state.n), kd = state.kind, Q = once(`t${kd}${state.d}${n}`, () => groups(kd, state.d, n)), R = test(kd, Q), c = S.c, X = (v) => -4.6 + 10 * v / 22, tc = tQ(0.975, R.df); c.begin(); if (kd === 'one') { const m = strip(c, X, Q.a, 1.3, '--c-B', 'sample'); c.tube([X(MU0), 0, 0.7], [X(MU0), 0, 1.9], 0.03, '--c-v'); c.text(`expected ${MU0}`, X(MU0), 2.1, '--c-v'); c.tube([X(MU0), -0.2, 0.75], [X(m), -0.2, 0.75], 0.05, '--accent'); } else { const names = kd === 'two' ? ['group A', 'group B'] : ['before', 'after']; if (kd === 'paired') Q.a.slice(0, 40).forEach((v, i) => c.tube([X(v), 0.1, 1.85 + 0.36 * jit(i)], [X(Q.b[i]), 0.1, 0.85 + 0.36 * jit(i)], 0.014, '--c-ref')); const a = strip(c, X, Q.a, 1.85, G2[0], names[0]), b = strip(c, X, Q.b, 0.85, G2[1], names[1]); c.tube([X(a), -0.2, 1.36], [X(b), -0.2, 1.36], 0.05, '--accent'); c.text(`difference ${fmt(R.diff)}`, X(Math.max(a, b)) + 0.2, 1.36, '--accent', 0); }
+        luck(c, S.p, (v) => tPdf(v, R.df), -6, 6, 0.44, R.t, tc, true, 'what luck alone would give', 't = difference ÷ its uncertainty'); c.end(); const ns = lin(2, 100, 99), se = (m) => (kd === 'two' ? SIGMA * Math.sqrt(2 / m) : kd === 'one' ? SIGMA / Math.sqrt(m) : 0.5 * Math.SQRT2 / Math.sqrt(m)); plots.a.draw({ xlim: [2, 100], ylim: [0, 10], cursor: n, series: [{ x: ns, y: ns.map((m) => state.d / se(m)), color: '--c-I', label: 'typical t vs people in a group' }, { x: ns, y: ns.map((m) => tQ(0.975, kd === 'two' ? 2 * m - 2 : m - 1)), color: '--ink-dim', dash: [5, 4], label: 'needed' }] });
+        hud.set('a', `t = ${fmt(R.diff)}/${fmt(R.se)} = ${fmt(R.t)}. Luck alone goes that far or farther in ${fmtP(R.p)} of the cases (p, the red area)`, R.p < 0.05 ? 'good' : 'bad'); hud.set('b', kd === 'paired' ? `The same people before and after: everyone is compared with themselves, so the differences between people drop out. Treated as two separate groups, p would be ${fmtP(tTwo(Q.a, Q.b).p)}.` : `To pass at 5 % t must lie beyond ± ${fmt(tc)} (thin lines). With few data the spread itself is uncertain, the curve has fatter tails than a bell, and more is needed than 1.96.`);
       },
-      theme() { charts.forEach((k) => k.theme()); },
+      pvalues(S, t) {
+        S.p.show(false); const n = Math.round(state.pn), m = Math.round(state.looks), V = once(`p${state.pd}${n}${m}`, () => experiments(state.pd, n, m)), M = V.length, slow = t < 4, f = slow ? t * 2 : 8 + (M - 8) * clamp((t - 4) / (D - 6)) ** 1.4, done = Math.min(M, Math.floor(f)), nul = state.pd === 0, sig = V.slice(0, done).filter((p) => p < state.alpha).length, hot = nul ? '--c-north' : '--c-v', c = S.c; c.begin(); const X = scale(c, -5.4, 5.4, -1.7, [0, 1], { at: lin(0, 1, 11), name: m > 1 ? `smallest of ${m} p-values` : 'p-value' }); pile(c, V, { x0: -5.4, x1: 5.4, z: -1.7, h: 3.2, range: [0, 1], bins: 60, shown: f, fly: slow ? 1.2 : 8, from: 2.4, color: (p) => (p < state.alpha ? hot : '--c-B') }); c.tube([X(state.alpha), -0.3, -1.75], [X(state.alpha), -0.3, 2.4], 0.035, '--accent'); c.text(`line at ${fmt(state.alpha)}`, X(state.alpha) + 0.15, 2.4, '--accent', 0).text(nul ? `${sig} false alarms` : `${sig} found`, 5.4, 2.4, hot, 1).text(nul ? `${done - sig} rightly quiet` : `${done - sig} missed`, 5.4, 2.05, '--c-B', 1).end();
+        const j = lin(1, 20, 20), pw = power(state.pd, n, state.alpha, normQ), ds = lin(0, 3, 80); plots.a.draw(nul ? { xlim: [1, 20], ylim: [0, 1], cursor: m, series: [{ x: j, y: j.map((q) => 1 - (1 - state.alpha) ** q), color: '--c-north', label: 'chance of at least one false alarm vs things tested per experiment' }] } : { xlim: [0, 3], ylim: [0, 1], cursor: state.pd, series: [{ x: ds, y: ds.map((d) => power(d, n, state.alpha, normQ)), color: '--c-v', label: 'chance to find the effect vs size of the effect' }] });
+        hud.set('a', `${sig} of ${done} experiments pass the line${done ? `: ${pct(sig / done)}` : ''}. ${nul ? `Expected from luck alone: ${pct(1 - (1 - state.alpha) ** m)}` : `Expected for this effect (the power): ${pct(pw)}`}`, nul ? 'bad' : pw > 0.8 ? 'good' : 'bad'); hud.set('b', nul ? (m > 1 ? `Test ${m} things and report the best one, and "discoveries" come for free. A cure (Bonferroni): demand ${fmt(state.alpha)}/${m} = ${fmt(state.alpha / m)} from each.` : 'With no effect every p-value is equally likely, so the pile is flat. The line decides how many false alarms you accept.') : 'A real effect pushes the pile to the left. More people per group push harder. A small p does not mean a large effect.');
+      },
+      anova(S) {
+        const kk = Math.round(state.k), n = Math.round(state.an), G = once(`a${kk}${n}${state.spread}${state.noise}`, () => anovaData(kk, n, state.spread, state.noise)), R = anova(G), c = S.c, X = (v) => -4.6 + 6.6 * v / 22, dz = 2.6 / kk; c.begin(); G.forEach((g, j) => { const z = 2.35 - (j + 0.5) * dz, m = mean(g); c.tube([X(0), 0.15, z - dz * 0.42], [X(22), 0.15, z - dz * 0.42], 0.01, '--c-ref'); g.forEach((v, i) => { if (v > 0 && v < 22) c.ball([X(v), 0, z + dz * 0.6 * jit(i)], 0.075, G5[j]); }); c.tube([X(m), -0.12, z - dz * 0.4], [X(m), -0.12, z + dz * 0.4], 0.05, G5[j]); c.text(`group ${'ABCDE'[j]}`, X(0) - 0.12, z, G5[j], 1); c.tube([X(R.gm), 0.05, z - 0.1], [X(m), 0.05, z - 0.1], 0.03, '--accent'); }); c.tube([X(R.gm), 0.1, -0.3], [X(R.gm), 0.1, 2.4], 0.022, '--accent'); c.text('average of all', X(R.gm), 2.6, '--accent');
+        const top = Math.max(R.msb, R.msw), H = 1.9; [['between', R.msb, '--accent'], ['inside', R.msw, '--c-ref']].forEach(([m, v, col], i) => { const x = 3.4 + i * 1.5; c.block([x, 0, 0.1 + H * v / top / 2], 0.8, 0.45, Math.max(0.02, H * v / top), col); c.text(m, x, -0.14, col === '--accent' ? col : '').text(fmt(v), x, 0.3 + H * v / top, col === '--accent' ? col : ''); }); const hi = Math.max(8, R.F * 1.15, fQ(0.99, R.df1, R.df2)), ft = Math.min(1.1, Math.max(...lin(0.1, hi, 200).map((v) => fPdf(v, R.df1, R.df2))) * 1.1); luck(c, S.p, (v) => fPdf(Math.max(0.02, v), R.df1, R.df2), 0, hi, ft, R.F, fQ(0.95, R.df1, R.df2), false, '', 'F = between ÷ inside; blue: what luck alone would give'); c.end();
+        const ns = lin(3, 60, 58), v = once(`v${kk}`, () => { const m = [-1, 0.6, 1, -0.4, 0.1].slice(0, kk), a = mean(m); return m.reduce((q, w) => q + (w - a) ** 2, 0) / (kk - 1); }); plots.a.draw({ xlim: [3, 60], cursor: n, series: [{ x: ns, y: ns.map((m) => 1 + m * v * state.spread ** 2 / state.noise ** 2), color: '--accent', label: 'typical F vs values in a group' }] }); hud.set('a', `F = ${fmt(R.msb)}/${fmt(R.msw)} = ${fmt(R.F)}, ${pEq(R.p)}: ${R.p < 0.05 ? 'at least one group is different' : 'the averages differ no more than by luck'}`, R.p < 0.05 ? 'good' : ''); hud.set('b', `If all groups were the same, both columns would measure the same scatter and F would be about 1. One question for all ${kk} groups; ${kk * (kk - 1) / 2} separate comparison${kk > 2 ? 's' : ''} would give more false alarms.`);
+      },
+      nonparam(S, t) {
+        S.p.show(false); const G = twoGroups(state.md, state.out), T = tTwo(G.a, G.b), W = mannWhitney(G.a, G.b), c = S.c, hi = Math.max(25, Math.ceil(Math.max(...G.b) / 10) * 10 + 2), e = sway(t / D, 0.18, 0.22); c.begin(); const X = scale(c, -4.8, 5.4, 0.35, [0, hi], { n: 6, name: 'value' }), Y = (r) => -4.8 + 10.2 * (r - 0.5) / 24; for (let i = 1; i <= 24; i++) c.text(`${i}`, Y(i), -2.05); c.tube([-4.8, 0, -1.85], [5.4, 0, -1.85], 0.02, '--c-ref'); c.text('place in the queue', 0.3, -2.4);
+        [...G.a, ...G.b].forEach((v, i) => { const j = i < 12 ? 0 : 1, a = [X(Math.max(0, v)), 1.75 - j * 0.75 + 0.3 * jit(i)], b = [Y(W.R[i]), -1.62]; c.ball([a[0], 0.02, a[1]], 0.05, c.blend('--panel', G2[j], 0.5)); c.ball([mix(a[0], b[0], e), -0.15, mix(a[1], b[1], e)], 0.12, G2[j]); }); c.text('A', -5, 1.75, G2[0], 1).text('B', -5, 1, G2[1], 1); for (const [g, j] of [[G.a, 0], [G.b, 1]]) c.tube([X(mean(g)), 0, 1.5 - j * 0.75], [X(mean(g)), 0, 2 - j * 0.75], 0.045, G2[j]); c.text(`places of A add up to ${fmt(W.Ra, 4)}, of B to ${fmt(W.Rb, 4)}; without a difference 150 each`, 0.3, -1.1).end();
+        const o = lin(0, 80, 81), F = once(`n${state.md}`, () => o.map((q) => { const g = twoGroups(state.md, q); return [tTwo(g.a, g.b).p, mannWhitney(g.a, g.b).p]; })); plots.a.draw({ xlim: [0, 80], ylim: [0, 0.6], cursor: state.out, series: [{ x: o, y: F.map((q) => q[0]), color: '--c-north', label: 'p-value vs what was added to one value: t test' }, { x: o, y: F.map((q) => q[1]), color: '--c-v', label: 'queue test' }, { x: [0, 80], y: [0.05, 0.05], color: '--ink-dim', dash: [5, 4], label: '5 %' }] }); hud.set('a', `t test: ${pEq(T.p)}. Queue test (Mann–Whitney): ${pEq(W.p)}`, W.p < 0.05 ? 'good' : ''); hud.set('b', `${state.out > 5 ? `One wild value moves the average of B, but it blows up the scatter even more (standard deviation ${fmt(sd(G.b))}), so t gets smaller. In the queue it is just number 24.` : 'Without wild values both tests agree. Add something to one value of B and watch them part.'}`);
+      },
     };
+    return C.run(draw, { ttest: 0, pvalues: D, anova: 0, nonparam: D });
   },
 };

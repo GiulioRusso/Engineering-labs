@@ -1,30 +1,24 @@
-// Markov chains: a state diagram (arrow thickness = transition probability) with a walker hopping along
-// the arrows, the share of time it spends in each state as the hops pile up, and the exact distribution
-// p_t = p₀Pᵗ settling to the long-run share.
-import { createChart } from '../../lib/viz/chart.js';
-import { rect } from '../core/draw.js';
-import { fmt } from '../core/model.js';
+// Three places and a crowd that hops between them by chance. Everybody hops at the same moment; the yellow ball is the one we
+// follow. The crowd settles although nobody ever does.
+import { createKit, KITCAMS, clamp, fmt, mix, samples, smooth } from '../../lib/viz/kit.js';
+import { createCircuit } from '../../lib/viz/circuit.js';
+import { createColumns } from '../../physics/scene.js';
 import { CHAINS, sticky, evolve, longRun, walk, tv } from './model.js';
+import { keep } from '../scene.js';
 
-const DG = [-4.6, -2.35, 4.6, 4.6], TR = [1.0, 0.55, 3.5, 1.9], BR = [1.0, -2.35, 3.5, 1.9];
-const COL = ['--c-I', '--c-B', '--c-v'], RATE = 2, D = 60, T = 30, NR = 0.24;
-const CY = 1.27, POS = [90, 210, 330].map((a) => [0.8 * Math.cos(a * Math.PI / 180), CY + 0.8 * Math.sin(a * Math.PI / 180)]);   // y from 0: no zero line
+const RATE = 1, T = 30, D = 30, M = 150, COL = ['--c-I', '--c-B', '--c-v'], NR = 0.62, CX = -2.6, CZ = -0.35, POS = [90, 210, 330].map((a) => [CX + 2.15 * Math.cos(a * Math.PI / 180), CZ + 1.75 * Math.sin(a * Math.PI / 180)]);
 const pct = (v) => `${Math.round(100 * v)} %`;
-// the arrow i → j: a bent curve between the two circles (i → j and j → i bend to opposite sides)
-function arc(i, j) {
-  const [ax, ay] = POS[i], [bx, by] = POS[j], dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = uy, ny = -ux;
-  const p0 = [ax + ux * NR, ay + uy * NR], p2 = [bx - ux * NR, by - uy * NR], c = [(ax + bx) / 2 + nx * 0.22, (ay + by) / 2 + ny * 0.22];
-  return (t) => [(1 - t) ** 2 * p0[0] + 2 * t * (1 - t) * c[0] + t * t * p2[0], (1 - t) ** 2 * p0[1] + 2 * t * (1 - t) * c[1] + t * t * p2[1]];
+// the way i → j: a bent curve between two discs, or a small ring outside the disc for staying put
+function way(i, j) {
+  if (i === j) { const [x, z] = POS[i], L = Math.hypot(x - CX, z - CZ), ux = (x - CX) / L, uz = (z - CZ) / L, a0 = Math.atan2(-uz, -ux), q = NR + 0.2; return (t) => [x + ux * q + 0.27 * Math.cos(a0 + 0.7 + t * (2 * Math.PI - 1.4)), z + uz * q + 0.27 * Math.sin(a0 + 0.7 + t * (2 * Math.PI - 1.4))]; }
+  const [ax, az] = POS[i], [bx, bz] = POS[j], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, c = [(ax + bx) / 2 + uz * 0.75, (az + bz) / 2 - ux * 0.75]; return (t, r = NR) => [(1 - t) ** 2 * (ax + ux * r) + 2 * t * (1 - t) * c[0] + t * t * (bx - ux * r), (1 - t) ** 2 * (az + uz * r) + 2 * t * (1 - t) * c[1] + t * t * (bz - uz * r)];
 }
-// the self-loop of state i: a small circle outside the node
-function loop(i) { const [x, y] = POS[i], L = Math.hypot(x, y - CY), ux = x / L, uy = (y - CY) / L, cx = x + ux * (NR + 0.14), cy = y + uy * (NR + 0.14), a0 = Math.atan2(-uy, -ux); return (t) => [cx + 0.16 * Math.cos(a0 + 0.5 + t * (2 * Math.PI - 1)), cy + 0.16 * Math.sin(a0 + 0.5 + t * (2 * Math.PI - 1))]; }
-const pts = (f, n = 40, t0 = 0, t1 = 1) => { const x = [], y = []; for (let k = 0; k <= n; k++) { const p = f(t0 + (t1 - t0) * k / n); x.push(p[0]); y.push(p[1]); } return { x, y }; };
 
 export default {
-  id: 'markov', title: 'Markov chains', size: 4.4, ortho: true, plain: true, cam: 'top', duration: D,
+  id: 'markov', title: 'Markov chains', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: D,
   defaults: { chain: 'weather', stay: 0, start: '0' },
   cases: [
-    { id: 'markov', label: 'Markov chain', set: {}, examples: [
+    { id: 'markov', label: 'Markov chain', idea: 'Where you go next depends only on where you are now. Everybody starts in one place and hops by chance; soon the share of people in each place stops changing, although nobody stops.', plots: ['a'], set: {}, examples: [
       { id: 'sticky', label: 'Sticky states: slow to forget', set: { chain: 'sticky', stay: 0, start: '0' } },
       { id: 'cycle', label: 'A cycle never settles', set: { chain: 'cycle', stay: 0, start: '0' } },
       { id: 'absorb', label: 'Absorbing states: a game until ruin', set: { chain: 'absorb', stay: 0, start: '1' } },
@@ -38,55 +32,20 @@ export default {
       { id: 'start', label: 'Start in state', type: 'segmented', options: [['0', '1'], ['1', '2'], ['2', '3']] },
     ] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: [{ id: 'a', title: '', xLabel: '', xUnit: '', yUnit: '' }, { id: 'b', title: '', xLabel: '', xUnit: '', yUnit: '' }],
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, time, hud, plots, stage, scene } = ctx;
-    stage.controls.enableRotate = false;
-    const dg = createChart(ctx, { box: DG, xTicks: false, yTicks: false, grid: false, frame: false }), tr = createChart(ctx, { box: TR }), br = createChart(ctx, { box: BR }), all = [dg, tr, br];
-    const pool = Array.from({ length: 20 }, () => { const l = ctx.label('', 'tick'); scene.add(l); return l; });
-    let used = 0; const put = (t, x, y) => { const l = pool[used++]; l.element.textContent = t; l.position.set(dg.mx(x), dg.my(y), 0.02); l.visible = true; };
-    const putW = (t, x, y) => { const l = pool[used++]; l.element.textContent = t; l.position.set(x, y, 0.02); l.visible = true; };
-    let C = { key: '' };
-
-    return {
-      changed() { all.forEach((k) => k.show(true)); ctx.setClock(D); },
-      update() {
-        all.forEach((k) => k.clear()); used = 0; pool.forEach((l) => { l.visible = false; });
-        const ch = CHAINS[state.chain], s0 = Number(state.start), key = `${state.chain},${state.stay},${s0}`;
-        if (C.key !== key) { const P = sticky(ch.P, state.stay); C = { key, P, w: walk(P, s0, RATE * D + 2), ps: evolve(P, s0, T), L: longRun(P, s0) }; }
-        const { P, w, ps, L } = C, f = time.t * RATE, k = Math.min(w.length - 2, Math.floor(f)), frac = f - k, from = w[k], to = w[k + 1];
-        // the diagram
-        dg.range([-1.35, 1.35], [0, 2.7]); dg.titles('', ': arrow thickness = chance of taking it at the next step');
-        for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
-          const p = P[i][j]; if (p < 0.005) continue;
-          const wd = Math.round(1 + 7 * p), f2 = i === j ? loop(i) : arc(i, j), c = pts(f2), col = i === j ? COL[i] : '--ink-dim';
-          dg.line(`e${i}${j}w${wd}`, c.x, c.y, { color: col, width: wd });
-          if (i !== j) { const [hx, hy] = f2(1), [bx, by] = f2(0.86), ux = hx - bx, uy = hy - by, L2 = Math.hypot(ux, uy), u = [ux / L2, uy / L2], s = 0.09; dg.line(`h${i}${j}`, [hx - s * u[0] + s * 0.6 * u[1], hx, hx - s * u[0] - s * 0.6 * u[1]], [hy - s * u[1] - s * 0.6 * u[0], hy, hy - s * u[1] + s * 0.6 * u[0]], { color: '--ink-dim', width: 2.2 }); }
-          const [lx, ly] = f2(i === j ? 0.5 : 0.5), [cx, cy] = i === j ? POS[i] : [0, CY], d = Math.hypot(lx - cx, ly - cy) || 1;
-          put(fmt(p, 2), lx + (lx - cx) / d * 0.13, ly + (ly - cy) / d * 0.13);
-        }
-        for (let i = 0; i < 3; i++) { const c = pts((t) => [POS[i][0] + NR * Math.cos(2 * Math.PI * t), POS[i][1] + NR * Math.sin(2 * Math.PI * t)], 60); dg.line(`n${i}`, c.x, c.y, { color: COL[i], width: i === (frac < 0.6 ? from : to) ? 5 : 2.4 }); put(`${i + 1} ${ch.names[i]}`, POS[i][0], POS[i][1]); }
-        // the walker: hops along the arrow in the first 60 % of each step
-        const m = Math.min(1, frac / 0.6), e = m * m * (3 - 2 * m), tok = from === to ? loop(from)(e) : arc(from, to)(e), rest = POS[frac < 0.6 ? from : to], at = frac < 0.6 && P[from][to] > 0 ? tok : [rest[0], rest[1] - 0.13];
-        dg.dots('tok', [at[0]], [at[1]], { color: '--accent', size: 18 });
-        // share of time so far
-        const seen = w.slice(0, k + 1), share = [0, 1, 2].map((i) => seen.filter((v) => v === i).length / seen.length);
-        tr.range([0, 3], [0, 1]); tr.titles('', `share of time after ${k} hops (bars), long run (dashed)`);
-        share.forEach((v, i) => { rect(tr, `b${i}`, i + 0.2, i + 0.8, 0, v, COL[i]); tr.line(`l${i}`, [i + 0.08, i + 0.92], [L[i], L[i]], { color: '--ink', width: 1.8, dashed: true }); putW(`${i + 1}: ${pct(v)}`, tr.mx(i + 0.5), tr.my(Math.min(0.86, Math.max(v, L[i]))) + 0.14); });
-        // exact distribution after t steps
-        const ts = ps.map((_, t) => t);
-        br.range([0, T], [0, 1]); br.titles('step t', `chance of each state after t steps, starting in ${s0 + 1}`);
-        for (let i = 0; i < 3; i++) { br.line(`p${i}`, ts, ps.map((p) => p[i]), { color: COL[i], width: 2.2 }); br.line(`L${i}`, [0, T], [L[i], L[i]], { color: COL[i], width: 1, dashed: true }); }
-        if (k <= T) br.line('now', [k, k], [0, 1], { color: '--accent', width: 1.4 });
-        const dist = ps.map((p) => tv(p, L)), mix = dist.findIndex((d) => d < 0.05);
-        plots.aux.draw({ xlim: [0, T], cursor: Math.min(k, T), series: [{ x: ts, y: dist, color: '--c-north', label: 'distance from the long-run share (total variation)' }] });
-        hud.set('a', `now in ${ch.names[w[k]]}; time so far: ${share.map((v, i) => `${ch.names[i]} ${pct(v)}`).join(', ')}`);
-        hud.set('b', `long run: ${L.map((v, i) => `${ch.names[i]} ${pct(v)}`).join(', ')}; ${mix >= 0 ? `p_t is within 5 % of it after ${mix} steps` : 'p_t never settles'}`, mix >= 0 && mix < 10 ? 'good' : 'bad');
-        hud.set('c', state.chain === 'cycle' && !state.stay ? 'a cycle: p_t goes round for ever, yet a third of the time is spent in each state' : state.chain === 'absorb' ? `two absorbing states: from Playing, ruin ${pct(L[0])} and win ${pct(L[2])}; once there, the walk stays` : 'only the present state matters, not the path: the chain forgets where it started, and π = πP');
+    const { state, hud, plots } = ctx, k = createKit(ctx, { floor: -2.7 }), C = k.cases(), once = keep(); C.on('markov', (g) => ({ c: createCircuit(k, { parent: g }), n: createColumns(k, { parent: g, id: 'nn', n: 6 }) }));
+    const draw = {
+      markov(S, t) {
+        const ch = CHAINS[state.chain], s0 = Number(state.start), { P, W, ps, L } = once(`${state.chain},${state.stay},${s0}`, () => { const P = sticky(ch.P, state.stay); return { P, W: Array.from({ length: M }, (_, i) => walk(P, s0, T + 2, i ? 1000 + 77 * i : 7)), ps: evolve(P, s0, T), L: longRun(P, s0) }; }), f = Math.min(T, t * RATE), i = Math.floor(f), u = f - i, e = smooth(clamp((u - 0.25) / 0.6)), c = S.c; c.begin();
+        for (let a = 0; a < 3; a++) { c.tube([POS[a][0], 0.35, POS[a][1]], [POS[a][0], 0.25, POS[a][1]], NR, c.blend('--panel', COL[a], 0.4)); for (let b = 0; b < 3; b++) { const p = P[a][b]; if (p < 0.005) continue; const w = way(a, b), r = 0.012 + 0.05 * p, col = a === b ? COL[a] : '--c-ref'; for (let j = 0; j < 16; j++) { const q = w(j / 16), s = w((j + 1) / 16); c.tube([q[0], 0.1, q[1]], [s[0], 0.1, s[1]], r, col); } const h = w(1), g = w(0.9), l = Math.hypot(h[0] - g[0], h[1] - g[1]), x = (h[0] - g[0]) / l, z = (h[1] - g[1]) / l; for (const m of [1, -1]) c.tube([h[0], 0.1, h[1]], [h[0] - 0.16 * x + m * 0.1 * z, 0.1, h[1] - 0.16 * z - m * 0.1 * x], r, col); const o = w(0.5), v = a === b ? POS[a] : [CX, CZ], d = Math.hypot(o[0] - v[0], o[1] - v[1]) || 1, far = a === b ? 0.22 : 0.2; c.text(pct(p), o[0] + (o[0] - v[0]) / d * far, o[1] + (o[1] - v[1]) / d * far, a === b ? COL[a] : '--ink'); } }
+        const now = [0, 0, 0]; W.forEach((w, j) => { const a = w[i], b = w[i + 1], ang = 2.4 * j, r = j ? 0.52 * Math.sqrt(j / M) : 0, ox = r * Math.cos(ang), oz = r * Math.sin(ang); let x, z; if (a === b || e === 0 || e === 1) { const q = POS[e === 1 ? b : a]; x = q[0]; z = q[1]; } else { const q = way(a, b)(e, 0); x = q[0]; z = q[1]; } now[e > 0.5 ? b : a]++; const s = a === b ? 1 : 1 - 0.45 * Math.sin(Math.PI * e); c.ball([x + ox * s, j ? 0 : -0.25, z + oz * s], j ? 0.05 : 0.13, j ? '--ink-dim' : '--c-E'); }); ch.names.forEach((q, a) => { const [x, z] = POS[a]; c.text(q, x + (a ? 0 : -0.85), z + (a ? -NR - 0.2 : 0.35), COL[a], a ? 0.5 : 1); }); c.text(`hop ${i}`, CX, CZ, '--c-E').end();
+        const seen = W[0].slice(0, i + 1), sh = [0, 1, 2].map((a) => seen.filter((v) => v === a).length / seen.length); S.n.set(1.9, -2, 3.2, 1, [0, 1, 2].flatMap((a) => [[a === 1 ? 'crowd now' : '', Math.round(100 * now[a] / M) / 100, COL[a]]]).concat([0, 1, 2].map((a) => [a === 1 ? 'long run' : '', Math.round(100 * L[a]) / 100, COL[a]])), '', 0.66); const ts = ps.map((_, q) => q); plots.a.draw({ xlim: [0, T], ylim: [0, 1], cursor: i + e, series: ch.names.map((q, a) => ({ x: ts, y: ps.map((v) => v[a]), color: COL[a], label: a ? q : `chance to be there vs hops: ${q}` })) });
+        const m = ps.findIndex((_, q) => ps.slice(q).every((v) => tv(v, L) < 0.05)); hud.set('a', `Crowd now: ${ch.names.map((q, a) => `${q} ${pct(now[a] / M)}`).join(', ')}. Long run: ${L.map(pct).join(', ')}`, tv(now.map((v) => v / M), L) < 0.08 ? 'good' : ''); hud.set('b', state.chain === 'cycle' && !state.stay ? `The whole crowd goes round for ever and never settles, although the yellow one spends a third of the time in each place (so far ${sh.map(pct).join(', ')}).` : state.chain === 'absorb' ? 'Two places have no way out. Once there you stay, so in the end the game is over for everybody, and the start does matter.' : `${m >= 0 ? `After about ${m} hops the start is forgotten` : `After ${T} hops the start is still not forgotten`}: the long run is the one crowd that a hop does not change. The yellow one alone spends its time in the same shares, if you wait long enough (so far ${sh.map(pct).join(', ')}).`);
       },
-      theme() { all.forEach((k) => k.theme()); },
     };
+    return C.run(draw, { markov: D });
   },
 };
