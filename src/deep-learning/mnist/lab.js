@@ -64,6 +64,6 @@ export default {
         plots.a.draw({ xlim: [0, 9], series: [{ x: TEN, y: q.C.map((r, t) => 100 - r[t]), color: '--c-north', label: 'mistakes in 100 vs digit' }] }); hud.set('a', `${q.wrong.length} of 1000 wrong; the first 25 are shown as "true → answer"`); hud.set('b', `Most common: ${pr.slice(0, 3).map(([v, a, b]) => `${a} read as ${b} (${v} times)`).join(', ')}. Red labels: it was more than 80 % sure, and still wrong.`);
       },
     };
-    return C.run(draw, { train: D, inspect: 0, weights: 0, errors: 0 }, { reset });
+    return C.run(draw, { train: D, inspect: 0, weights: 0, errors: 0 }, { reset, redo: 'H' });
   },
 };

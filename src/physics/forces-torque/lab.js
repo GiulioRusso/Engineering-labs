@@ -7,10 +7,10 @@ import { resultant, torque, barInertia, draft, pressure, bob, G } from './model.
 const KF = 0.13, W = 4.6, COL = [B, I, F], FL = -2.4;
 
 export default {
-  id: 'forces-torque', title: 'Forces and torque', size: 6, plain: true, cam: 'map', cameras: KITCAMS, duration: 6,
+  id: 'forces-torque', title: 'Forces and torque', size: 6, plain: true, cam: 'map', cameras: { ...KITCAMS, table: { pos: [0, -0.01, 26], plane: true } }, duration: 6,
   defaults: { f1x: 12, f1y: 6, f2x: -4, f2y: 10, f3x: -6, f3y: -8, m: 2, F: 10, r: 0.6, alpha: Math.PI / 2, L: 1, M: 20, s: 0.4, rb: 600, rf: 1000 },
   cases: [
-    { id: 'sum', label: 'Adding forces', cam: 'map', idea: 'Three ropes pull a puck on ice. Put the pulls one after the other, tip to tail: the arrow from start to end is the single force that would do the same. The puck goes that way.', plots: [], examples: [
+    { id: 'sum', label: 'Adding forces', cam: 'table', idea: 'Three ropes pull a puck on ice. Put the pulls one after the other, tip to tail: the arrow from start to end is the single force that would do the same. The puck goes that way.', plots: [], examples: [
       { id: 'line', label: 'Along one line', controls: ['m'], set: { f1x: 10, f1y: 0, f2x: -4, f2y: 0, f3x: 0, f3y: 0 } },
       { id: 'right', label: 'At right angles: 3-4-5', controls: ['m'], set: { f1x: 12, f1y: 0, f2x: 0, f2y: 9, f3x: 0, f3y: 0 } },
       { id: 'balance', label: 'Equilibrium: they cancel', controls: ['m'], set: { f1x: 12, f1y: 0, f2x: -6, f2y: 10.39, f3x: -6, f3y: -10.39 } },
@@ -46,9 +46,9 @@ export default {
   hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, hud, plots } = ctx, k = createKit(ctx, { floor: FL }), C = k.cases(), Fs = () => [[state.f1x, state.f1y], [state.f2x, state.f2y], [state.f3x, state.f3y]]; let at = [0, 0];
+    const { state, hud, plots } = ctx, k = createKit(ctx, { floor: FL }), C = k.cases(), Fs = () => [[state.f1x, state.f1y], [state.f2x, state.f2y], [state.f3x, state.f3y]]; let at = [-2.4, 0], held = null, back = null; // held: where the puck waits while a pull is dragged
     C.on('sum', (g) => ({ puck: k.solid(k.disc({ parent: g, r: 0.42, h: 0.22, color: DARK }).show(false).mesh.geometry.clone().rotateX(Math.PI / 2), { parent: g, color: DARK, metal: 0.3 }), ring: k.disc({ parent: g, r: 0.18, h: 0.02, color: DIM }), pull: [0, 1, 2].map((i) => createArrow(k, { parent: g, color: COL[i], id: `f${i}`, r: 0.05 })), chain: [0, 1, 2].map((i) => createArrow(k, { parent: g, color: COL[i], id: `c${i}`, r: 0.05 })), net: createArrow(k, { parent: g, color: GOOD, id: 'n1', r: 0.07 }), sum: createArrow(k, { parent: g, color: GOOD, id: 'n2', r: 0.07 }), path: k.curve({ parent: g, max: 2, width: 2, color: GOOD, dashed: true }), start: k.ball({ parent: g, r: 0.1, color: '--ink', shadow: 0 }),
-      knobs: [0, 1, 2].map((i) => { const q = createKnob(g, COL[i], 0.13); ctx.handles.add({ object: q.group, axes: 'xy', hint: 'drag the pull', get: () => q.get(), set: ([x, y]) => { state[`f${i + 1}x`] = clamp((x - at[0]) / KF, -20, 20); state[`f${i + 1}y`] = clamp((y - at[1]) / KF, -20, 20); ctx.requestUpdate(); ctx.panelSync(); } }); return q; }) }));
+      knobs: [0, 1, 2].map((i) => { const q = createKnob(g, COL[i], 0.13); ctx.handles.add({ object: q.group, axes: 'xy', hint: 'drag the pull', get: () => q.get(), set: ([x, y]) => { state[`f${i + 1}x`] = clamp((x - at[0]) / KF, -20, 20); state[`f${i + 1}y`] = clamp((y - at[1]) / KF, -20, 20); ctx.requestUpdate(); ctx.panelSync(); }, onStart: () => { held = at; }, onEnd: () => { back = held; held = null; ctx.time.t = 0; ctx.requestUpdate(); } }); return q; }) }));
     C.on('torque', (g) => { const door = k.group(g); door.position.set(-2.2, -1.2, FL); k.block({ parent: door, size: [W, 0.16, 2.2], color: '--copper' }).set(W / 2, 0, 1.1); for (const s of [-1, 1]) { k.ball({ parent: door, r: 0.11, color: E, shadow: 0 }).set(W * 0.92, s * 0.2, 1.05); k.block({ parent: door, size: [W * 0.78, 0.02, 0.8], color: DIM }).set(W * 0.48, s * 0.085, s > 0 ? 1.6 : 1.6); }
       k.rod({ parent: g, r: 0.11, color: DARK }).between([-2.2, -1.2, FL], [-2.2, -1.2, FL + 2.5]); k.block({ parent: g, size: [2, 0.4, 2.5], color: DIM }).set(-3.35, -1.2, FL + 1.25);
       return { door, push: createArrow(k, { parent: g, color: I, id: 'push', r: 0.07 }), line: k.curve({ parent: g, max: 2, width: 1.8, color: I, dashed: true }), arm: k.curve({ parent: g, max: 2, width: 5, color: GOOD }), arc: k.curve({ parent: g, max: 60, width: 3, color: F }) }; });
@@ -56,7 +56,7 @@ export default {
     let key = '', bobbing = null;
     const draw = {
       sum(S, t) {
-        const f = Fs(), R = resultant(f), n = Math.hypot(...R), a = n / state.m, u = n > 0.05 ? [R[0] / n, R[1] / n] : [0, 0], go = Math.min(2.2, 0.5 * a * Math.max(0, t - 1) ** 2 * 0.12), out = clamp((t - 5.4) / 0.6), x = -2.4 + u[0] * go, y = u[1] * go; at = [x, y];
+        const f = Fs(), R = resultant(f), n = Math.hypot(...R), a = n / state.m, u = n > 0.05 ? [R[0] / n, R[1] / n] : [0, 0], go = Math.min(2.2, 0.5 * a * Math.max(0, t - 1) ** 2 * 0.12), out = held ? 0 : clamp((t - 5.4) / 0.6); if (t > 0.6) back = null; const s = back ? (1 - t / 0.6) ** 2 : 0, x = held ? held[0] : -2.4 + u[0] * go + (back ? (back[0] + 2.4) * s : 0), y = held ? held[1] : u[1] * go + (back ? back[1] * s : 0); at = [x, y];
         S.puck.set(x, y, 0).fade(1 - out); S.ring.mesh.rotation.x = Math.PI / 2; S.ring.set(x, y, 0.13).fade(1 - out); S.path.set([-2.4, 0, 0, x, y, 0]); f.forEach((v, i) => { const L = Math.hypot(...v) * KF; S.pull[i].set([x, y, 0.2], [...v, 0], L, L > 0.1 ? `${fmt(L / KF)} N` : ''); S.knobs[i].set([x + v[0] * KF, y + v[1] * KF, 0.25]); });
         const O = [3.1 - R[0] * KF / 2, -R[1] * KF / 2 - 0.3], P = [O]; f.forEach((v) => P.push([P.at(-1)[0] + v[0] * KF, P.at(-1)[1] + v[1] * KF])); const mid = P.reduce((s, p) => [s[0] + p[0] / 4, s[1] + p[1] / 4], [0, 0]), sh = [3.1 - mid[0], -mid[1]]; P.forEach((p) => { p[0] += sh[0]; p[1] += sh[1]; }); f.forEach((v, i) => S.chain[i].set([...P[i], 0.1], [...v, 0], Math.hypot(...v) * KF)); S.start.set(...P[0], 0.15); S.sum.set([...P[0], 0.3], [...R, 0], n * KF, n > 0.05 ? `${fmt(n)} N` : ''); S.net.set([x, y, 0.35], [...R, 0], n > 0.05 ? n * KF : 0); k.say('t1', 'the puck, from above', -2.4, 3.1, 0); k.say('t2', 'the same pulls, tip to tail', 3.1, 3.1, 0);
         hud.set('a', n < 0.05 ? 'The three pulls close a triangle: no net force, the puck stays where it is' : `Net force ${fmt(n)} N, so a = F/m = ${fmt(a)} m/s²`, 'good'); hud.set('b', `Add the parts to the right: ${f.map((v) => fmt(v[0])).join(' + ')} = ${fmt(R[0])} N, and the parts upwards: ${f.map((v) => fmt(v[1])).join(' + ')} = ${fmt(R[1])} N. Forces to scale; the motion is drawn smaller.`);

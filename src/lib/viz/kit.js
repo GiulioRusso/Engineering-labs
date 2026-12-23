@@ -155,12 +155,14 @@ export function createKit(ctx, { floor: FLOOR = -1.6, center = [0, 0.5], radius 
       return { set(i, x, z0, z, { y = 0, glow = 0.25, color: c = color } = {}) { const p = P[i]; if (!p) return; p.s.color(c); p.b.color(c); p.s.between([x, y, z0], [x, y, z + 1e-4]); p.b.set(x, y - 0.02, z).glow(glow); }, done(m) { for (let i = m; i < n; i++) { P[i].s.show(false); P[i].b.show(false); } } };
     },
     // one group of objects per case: on(case, (group) => objects); run(draw, seconds, ambient) is what setup() returns.
+    // reset() prepares what a case shows (trains a network, plans the steps): when it opens, and from the
+    // start again when a control named in redo ('L act …') changes.
     // draw[case](objects, t, case) runs on every change and every frame; `always` cases may share a group: on('a b', …)
     cases() {
       const sets = [], axes = [], axis = (i) => (axes[i] ??= api.axis());
-      return { axis, on(ids, make) { const g = api.group(); sets.push({ ids: ids.split(' '), g, o: make(g) }); }, run(draw, seconds = {}, { ambient = [], reset } = {}) {
+      return { axis, on(ids, make) { const g = api.group(); sets.push({ ids: ids.split(' '), g, o: make(g) }); }, run(draw, seconds = {}, { ambient = [], reset, redo = '' } = {}) {
         const { state, time } = ctx;
-        return { changed(id) { if (id !== '*') return; api.clear(); axes.forEach((a) => a?.show(false)); for (const q of sets) q.g.visible = q.ids.includes(state.case); shades.forEach((q) => q(0, 0, 0)); reset?.(); ctx.setClock(seconds[state.case] || 0, { ambient: ambient.includes(state.case) }); },
+        return { changed(id) { if (id !== '*') { if (redo.split(' ').includes(id)) { time.t = 0; reset?.(); } return; } api.clear(); axes.forEach((a) => a?.show(false)); for (const q of sets) q.g.visible = q.ids.includes(state.case); shades.forEach((q) => q(0, 0, 0)); reset?.(); ctx.setClock(seconds[state.case] || 0, { ambient: ambient.includes(state.case) }); },
           update() { const q = sets.find((v) => v.ids.includes(state.case)); draw[state.case](q ? q.o : {}, time.t, state.case); }, theme() { api.theme(); } };
       } };
     },

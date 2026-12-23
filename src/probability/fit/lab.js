@@ -43,6 +43,6 @@ export default {
         const bs = samples(...BRG, 120), mx = mean(P.x), my = mean(P.y); plots.a.draw({ xlim: BRG, cursor: clamp(b, ...BRG), series: [{ x: bs, y: bs.map((s) => sse(P, my - s * mx, s)), color: '--c-I', label: 'least total area vs slope' }] }); const sg = (v) => `${v < 0 ? '−' : '+'} ${fmt(Math.abs(v))}`, big = Math.max(...F.res.map((r) => r * r)); hud.set('a', `Your line y = ${fmt(a)} ${sg(b)}·x leaves an area of ${fmt(E)}, ${E / Eb < 1.005 ? 'the least possible' : `${fmt(E / Eb)} times the least possible`}`, E / Eb < 1.02 ? 'good' : ''); hud.set('b', state.data === 'outlier' ? `One far point owns ${fmt(100 * big / Eb, 2)} % of the area at the best line. Squares punish big misses, so this one point drags the line towards itself.` : state.data === 'curve' ? 'The best straight line still misses in a pattern: too low, too high, too low. These points want a curve.' : `Best line: y = ${fmt(F.a)} ${sg(F.b)}·x. Slope = Σ(x − x̄)(y − ȳ)/Σ(x − x̄)². It passes through the average point, and its misses add up to zero.`);
       },
     };
-    return C.run(draw, { lsq: 0 }, { reset: () => queueMicrotask(() => { if (state.case === 'lsq') ctx.setClock(state.gd ? D : 0); }) });
+    return C.run(draw, { lsq: 0 }, { redo: 'gd', reset: () => queueMicrotask(() => { if (state.case === 'lsq') ctx.setClock(state.gd ? D : 0); }) });
   },
 };

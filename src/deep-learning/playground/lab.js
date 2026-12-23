@@ -56,6 +56,6 @@ export default {
       const h = hist[ep], x = hist.map((_, i) => i); plots.a.draw({ xlim: [0, D * EPS], ylim: [40, 101], cursor: ep, series: [{ x, y: hist.map((q) => 100 * q.te.acc), color: '--c-I', label: 'right answers (%) vs rounds of training: new points' }, { x, y: hist.map((q) => 100 * q.tr.acc), color: '--c-ref', label: 'known points' }] });
       hud.set('a', `Round ${ep}: ${fmt(100 * h.te.acc)} % of new points right, ${fmt(100 * h.tr.acc)} % of the known ones`, h.te.acc > 0.95 ? 'good' : ep > 100 && h.te.acc < 0.8 ? 'bad' : ''); hud.set('b', `${sz.join(' → ')}: ${params(N)} numbers to learn. Each small square shows what one unit says over the whole plane. Wires: yellow adds, blue subtracts, thick counts more. Small balls are new points.`);
     };
-    return C.run({ xor: look, circles: look, spiral: look }, { xor: D, circles: D, spiral: D }, { reset });
+    return C.run({ xor: look, circles: look, spiral: look }, { xor: D, circles: D, spiral: D }, { reset, redo: 'data L U act lr l2 seed' });
   },
 };

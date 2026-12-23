@@ -39,7 +39,7 @@ export default {
     const knob = createKnob(k.root, '--accent', 0.16); k.keep(knob);
     C.on('gas isothermal adiabatic', (g) => ({ plate: k.block({ parent: g, size: [W + 0.5, W + 0.5, 0.3], color: DIM }), glass: k.box({ parent: g, color: DIM, opacity: 0.05 }), lid: k.block({ parent: g, size: [W - 0.04, W - 0.04, 0.16], color: DARK, metal: 0.4 }), rod: k.rod({ parent: g, r: 0.12, color: DARK }), atoms: createBalls(k, { parent: g, n: N, r: 0.055 }), push: createArrow(k, { parent: g, color: E, id: 'p', r: 0.07 }), vol: k.curve({ parent: g, max: 2, width: 1.6, color: '--ink-dim', dashed: true }) }));
     let G = null, simT = 0, h = H0, u = 0, hist = [], P = 0, start = null, lastRead = 0, hand = H0;
-    ctx.handles.add({ object: knob.group, axes: 'z', hint: 'Drag the piston', get: () => knob.get(), set: ([, , z]) => { if (state.mode !== 'manual') return; hand = clamp((z - BASE) / K, 0.25 * H0, 1.2 * H0); ctx.setPlaying(true); } });
+    ctx.handles.add({ object: knob.group, axes: 'z', eases: true, hint: 'Drag the piston', get: () => knob.get(), set: ([, , z]) => { if (state.mode !== 'manual') return; hand = clamp((z - BASE) / K, 0.25 * H0, 1.2 * H0); ctx.setPlaying(true); } });
     const reset = () => { G = createGas({ N, moles: state.moles, T: state.T0, a: A, h: H0 }); simT = 0; h = hand = H0; u = 0; hist = []; lastRead = 0; for (let i = 0; i < 300; i++) step(G, DT, H0, 0); P = readPressure(G); start = { T: temperature(G), V: A * A * H0, P: idealPressure(G) }; time.t = 0; };
     const lidAt = (t) => H0 * (1 - (1 - state.squeeze) * (1 - Math.cos(2 * Math.PI * t / CYCLE)) / 2);
     const gas = (S) => {

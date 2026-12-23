@@ -71,6 +71,6 @@ export default {
         const a = samples(1, 90, 150); plots.a.draw({ xlim: [0, 90], ylim: [0, 120], cursor: state.theta, series: [{ x: a, y: a.map((v) => sv2(rowsAt(v * Math.PI / 180)).cond), color: '--c-north', label: 'how much an error can grow (κ) vs angle between the lines (°)' }] }); hud.set('a', `At ${fmt(state.theta)}° an error in the numbers can grow up to ${fmt(cond)} times in the answer`, cond > 20 ? 'bad' : 'good'); hud.set('b', `Each line moves by at most ±${fmt(e)} (thin lines). The green dots are the crossings seen so far. κ, the condition number, belongs to the problem: no better method can remove it. κ = 1000 costs 3 digits.`);
       },
     };
-    return C.run(draw, { gauss: 14, iterative: DI, condition: 13 }, { reset() { if (state.case === 'gauss') { const { A, b } = sys(); ctx.setClock(eliminate(A, b, state.pivot).steps.length * 1.6 + 1.5); } } });
+    return C.run(draw, { gauss: 14, iterative: DI, condition: 13 }, { redo: 'sys pivot eps', reset() { if (state.case === 'gauss') { const { A, b } = sys(); ctx.setClock(eliminate(A, b, state.pivot).steps.length * 1.6 + 1.5); } } });
   },
 };

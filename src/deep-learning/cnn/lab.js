@@ -50,6 +50,6 @@ export default {
         hud.set('a', `${fmt(100 * h)} % of 1000 new digits right; the dense network has ${fmt(100 * ref[Math.min(ref.length - 1, e)])} % at this point`, h > 0.85 ? 'good' : ''); hud.set('b', `Nobody chose these filters: they start as random numbers. ${K} filters of 26 numbers, then ${K * 25} × 10 + 10 to decide: ${cnnParams(N)} in all. For this digit it says ${P.k}.`);
       },
     };
-    return C.run(draw, { kernels: D, learned: D }, { reset });
+    return C.run(draw, { kernels: D, learned: D }, { reset, redo: 'K' });
   },
 };

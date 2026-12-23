@@ -61,7 +61,7 @@ Everything under `src/` is source; it is not opened directly.
 ├── tracer/
 │   ├── algorithms/               # cpp/ (instrumented C++), traces/ (recorded, committed), views/ (renderers,
 │   └── electronics/              #   catalog.js), tools/check_traces.cjs, build.sh (compile, record, check)
-├── tools/                        # test.mjs, smoke.mjs (+ smoke.sh), capture.mjs, catalogue.mjs
+├── tools/                        # test.mjs, smoke.mjs (+ smoke.sh), drag.mjs, capture.mjs, catalogue.mjs
 ├── web/                          # BUILT, COMMITTED: <subject>.html, media/
 ├── docs/                         # this guide, TOPICS.md (generated)
 └── legacy/                       # archive: notebooks, old visualizers
@@ -129,7 +129,10 @@ setup(ctx) {
   with wires, components and moving charges for circuits. `lib/viz/plate.js` is a panel with axes that can be painted
   (`paint`), dotted and crossed by lines. `lib/viz/models.js` has the jet, the radar and the scenery;
   `lib/viz/wavefield.js` the travelling waves.
-- `lib/viz/knob.js` with `ctx.handles.add` makes something draggable.
+- `lib/viz/knob.js` with `ctx.handles.add` makes something draggable. `set` must not depend on a position that the
+  drag itself changes (a puck moved by the force you are pulling), or the object flickers: freeze it in `onStart`.
+- A case that prepares something first (trains a network, plans its steps) does it in `reset`, and names in `redo` the
+  controls that start it again: `C.run(draw, seconds, { reset, redo: 'L act' })`.
 
 `explain.html`: the case sections are shown in Free, each example section with its example; untagged
 elements show everywhere.
@@ -256,6 +259,8 @@ share one small network engine, `src/deep-learning/net/model.js` (dense layers, 
   rendezvous, Earth–Mars v∞ and Δv; emitter fingerprinting: RC edge 10–90 % = RC ln 9, first-order rise 0.35/B,
   droop e^(−PW/τd), a CFO leaves |z| exact and detrends away, Wiener variance 2πβt, Saleh AM/AM–AM/PM, measured
   IRR = closed form, 6.02 N + 1.76 dB and the jitter limit, plateau SNR as asked.
+- `npm run drag [subject] [k/n] [examples]`: drags every handle and moves every slider, with the animation running. Fails when the
+  view moves during a drag, an object jumps under a still pointer, or the page throws an error.
 - `npm run smoke`: loads every subject page from `file://` in headless Chrome and runs every case and
   every example. Fails on a console error, a network request, a WebGL context loss, a blank scene, or a
   case or example without its explanation; checks that the catalogue links every topic. `node tools/smoke.mjs <subject> k/n`

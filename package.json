@@ -6,6 +6,7 @@
     "build": "node build.mjs",
     "test": "node tools/test.mjs",
     "smoke": "bash tools/smoke.sh",
+    "drag": "node tools/drag.mjs",
     "capture": "node tools/capture.mjs"
   },
   "devDependencies": {

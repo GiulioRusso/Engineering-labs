@@ -78,19 +78,21 @@ export function createStage(container, { size = 0.5, presets }) {
       const u = Math.min(1, (now - tween.t0) / tween.ms), e = u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2;
       camera.position.lerpVectors(tween.p0, tween.p1, e);
       controls.target.lerpVectors(tween.q0, tween.q1, e);
-      if (u >= 1) { tween = null; if (fitted) resize(); }
-      if (camera === ortho) fitOrtho();
+      for (const k of ['top', 'bottom']) inset[k] = tween.i0[k] + (goal[k] - tween.i0[k]) * e;
+      if (u >= 1) tween = null;
+      lens();
       dirty = true;
     }
     const moved = controls.update();
     if (moved) dirty = true;
     if (animating) { onFrame(dt); dirty = true; }
-    if (dirty) { scaled(); renderer.render(scene, camera); labels.render(scene, camera); dirty = false; for (const fn of api.afterRender) fn(); if (fitted && !tween && (++since >= 20 || !animating)) { since = 0; grow(); } }
+    if (dirty) { paint(); if (fitted && !tween && (++since >= 20 || !animating)) { since = 0; grow(); } }
     stats.cpu.push(performance.now() - t0);
     if (stats.cpu.length > 240) { stats.cpu.shift(); stats.interval.shift(); }
     if (animating || tween || moved) kick();
     else { stats.last = 0; }
   }
+  function paint() { scaled(); renderer.render(scene, camera); labels.render(scene, camera); dirty = false; for (const fn of api.afterRender) fn(); }
   controls.addEventListener('change', requestRender);
   controls.addEventListener('start', () => { dirty = true; kick(); });
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting && !document.hidden; if (visible) requestRender(); });
@@ -101,47 +103,52 @@ export function createStage(container, { size = 0.5, presets }) {
   renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (!disposed) window.__labContextLost = true; });
 
   // the orthographic view frames what the perspective camera would see at the current distance
-  const inset = { top: 0, bottom: 0 };
-  const freeSize = () => { const r = container.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height); return { w, h, hf: Math.max(h * 0.4, h - inset.top - inset.bottom) }; };
+  // inset: what the overlays cover now; goal: what they will cover once the view has moved there
+  const inset = { top: 0, bottom: 0 }, goal = { top: 0, bottom: 0 };
+  const freeSize = (inset) => { const r = container.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height); return { w, h, hf: Math.max(h * 0.4, h - inset.top - inset.bottom) }; };
   function fitOrtho() {
-    const { w, h, hf } = freeSize(), a = w / hf;
+    const { w, h, hf } = freeSize(inset), a = w / hf;
     const half = Math.tan(THREE.MathUtils.degToRad(persp.fov / 2)) * camera.position.distanceTo(controls.target);
     ortho.left = -half * a; ortho.right = half * a; ortho.top = half; ortho.bottom = -half;
     ortho.setViewOffset(w, hf, 0, -inset.top, w, h);
   }
+  function lens() { const { w, h, hf } = freeSize(inset); persp.setViewOffset(w, hf, 0, -inset.top, w, h); fitOrtho(); }
+  let size0 = '';
   function resize() {
-    const r = container.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height);
-    renderer.setSize(w, h); labels.setSize(w, h);
-    persp.setViewOffset(w, freeSize().hf, 0, -inset.top, w, h);
-    if (fitted && !tween) { const f = aim(); camera.position.set(...f.p); controls.target.set(...f.q); controls.update(); }
-    fitOrtho();
+    const { w, h } = freeSize(inset), sized = size0 !== (size0 = `${w},${h}`);
+    if (sized) { renderer.setSize(w, h); labels.setSize(w, h); }
+    if (!tween && !held) Object.assign(inset, goal);
+    if (fitted && !tween && !held) { const f = aim(); camera.position.set(...f.p); controls.target.set(...f.q); controls.update(); }
+    lens();
     for (const fn of api.onResize) fn(w, h);
+    if (sized) paint(); // a new size empties the canvas: fill it before it is shown
     requestRender();
   }
   // pixels per world unit at the target, told to dashes, bars and captions when it changes
   let ppu = 0; const scaleFns = [];
   function scaled() {
-    const p = freeSize().hf / (2 * Math.tan(THREE.MathUtils.degToRad(persp.fov / 2)) * camera.position.distanceTo(controls.target));
+    const p = freeSize(inset).hf / (2 * Math.tan(THREE.MathUtils.degToRad(persp.fov / 2)) * camera.position.distanceTo(controls.target));
     if (Math.abs(p / ppu - 1) < 0.01) return;
     ppu = p; for (const fn of scaleFns) fn(p);
   }
   const overhead = (p) => { const t = p.target || [0, 0, 0]; return Math.hypot(p.pos[0] - t[0], p.pos[1] - t[1]) < 0.02 * Math.abs(p.pos[2] - t[2]); };
   // the preset in use, fitted to the content seen since it was chosen: the view only widens as things
   // move or grow, never while something is being dragged, and stops following once the user moves it
-  let fitted = null, seen = [], last = null, since = 0;
+  let fitted = null, seen = [], last = null, since = 0, held = false, cut = false;
   function aim() {
     scene.updateMatrixWorld();
-    const { w, hf } = freeSize(), items = collect(scene, THREE).concat(seen), flat = api.flat;
+    const { w, hf } = freeSize(goal), items = collect(scene, THREE).concat(seen), flat = api.flat;
     for (const b of api.fitBoxes) if (b.visible()) { const [x, y, W, H] = b.box; for (const [u, v] of [[x, y], [x + W, y + H]]) items.push([u, v, 0, b.y ? 64 : 24, 26, 40, b.x ? 44 : 24, true]); }
     last = fitView(items, fitted, { w, h: hf, tan: Math.tan(THREE.MathUtils.degToRad(persp.fov / 2)) }, { ortho: camera === ortho, flat, pad: flat ? 10 : 0.06 * Math.min(w, hf), zoomIn: flat ? 2.2 : 1.6, zoomOut: flat ? 1.8 : 1 });
     seen = last.ext; return last;
   }
   function grow() {
-    if (api.hold()) return;
-    const a = last, b = aim(); if (b.d < a.d * 1.03 && Math.hypot(...b.q.map((v, i) => v - a.q[i])) < 0.02 * a.d) { last = a; return; }
+    if (held || api.hold()) return;
+    const a = last, b = aim(), same = !cut && Math.abs(goal.top - inset.top) < 1 && Math.abs(goal.bottom - inset.bottom) < 1; cut = false;
+    if (same && b.d < a.d * 1.03 && Math.hypot(...b.q.map((v, i) => v - a.q[i])) < 0.02 * a.d) { last = a; return; }
     if (reduced) resize(); else glide(b, 450);
   }
-  const glide = (f, ms) => { tween = { t0: performance.now(), ms, p0: camera.position.clone(), p1: new THREE.Vector3(...f.p), q0: controls.target.clone(), q1: new THREE.Vector3(...f.q) }; requestRender(); };
+  const glide = (f, ms) => { tween = { t0: performance.now(), ms, i0: { ...inset }, p0: camera.position.clone(), p1: new THREE.Vector3(...f.p), q0: controls.target.clone(), q1: new THREE.Vector3(...f.q) }; requestRender(); };
   controls.addEventListener('start', () => { fitted = null; });
   const ro = new ResizeObserver(resize);
   ro.observe(container);
@@ -162,7 +169,11 @@ export function createStage(container, { size = 0.5, presets }) {
     requestRender,
     // fn(pixels per world unit), now and whenever the zoom changes
     onScale(fn) { scaleFns.push(fn); if (ppu) fn(ppu); },
-    setInsets(top, bottom) { if (Math.abs(top - inset.top) < 1 && Math.abs(bottom - inset.bottom) < 1) return; inset.top = top; inset.bottom = bottom; resize(); },
+    // the view glides to the new free area, once nothing is held
+    setInsets(top, bottom) { if (Math.abs(top - goal.top) < 1 && Math.abs(bottom - goal.bottom) < 1) return; goal.top = top; goal.bottom = bottom; since = 99; requestRender(); },
+    // something is being dragged: the view stays as it is until it is let go
+    grab() { held = true; if (tween) { tween = null; cut = true; } controls.enableDamping = false; controls.update(); controls.enableDamping = true; },
+    release() { held = false; requestRender(); },
     setAnimating(on) { animating = on; if (on) kick(); },
     setOnFrame(fn) { onFrame = fn; },
     setTheme,

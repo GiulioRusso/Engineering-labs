@@ -16,11 +16,11 @@ export default {
       { id: 'conj', label: 'z + z̄ is real', set: { zr: 2, zi: 1, wr: 2, wi: -1 } },
       { id: 'opp', label: 'z + (−z) = 0', set: { wr: -2, wi: -1 } },
     ] },
-    { id: 'mul', label: 'Product', idea: 'To multiply two arrows, multiply the lengths and add the angles. Multiplying is stretching and turning.', set: { op: 'mul', zr: 1, zi: 1, wr: 1, wi: 1 }, examples: [
-      { id: 'real', label: 'Times 2: stretch only', set: { wr: 2, wi: 0 } },
+    { id: 'mul', label: 'Product', idea: 'To multiply two arrows, multiply the lengths and add the angles. Multiplying is stretching and turning.', set: { op: 'mul', zr: 2, zi: 1, wr: 1, wi: 1 }, examples: [
+      { id: 'real', label: 'Times 2: stretch only', set: { zr: 1, zi: 1, wr: 2, wi: 0 } },
       { id: 'i', label: 'Times i: quarter turn', set: { zr: 2, zi: 1, wr: 0, wi: 1 } },
       { id: 'ii', label: 'i · i = −1', set: { zr: 0, zi: 1, wr: 0, wi: 1 } },
-      { id: 'conj', label: 'z · z̄ = |z|²', set: { wr: 1, wi: -1 } },
+      { id: 'conj', label: 'z · z̄ = |z|²', set: { zr: 1, zi: 1, wr: 1, wi: -1 } },
     ] },
     { id: 'div', label: 'Quotient', idea: 'Dividing undoes the product: divide the lengths and subtract the angles.', set: { op: 'div', zr: 0, zi: 2, wr: 1, wi: 1 }, examples: [
       { id: 'self', label: 'z / z = 1', set: { zr: 1, zi: 1 } },

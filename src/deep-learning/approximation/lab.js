@@ -45,6 +45,6 @@ export default {
       plots.a.draw({ xlim: [0, D * SPS], ylim: [-6, 0.5], cursor: done, series: [{ x: curve.map((q) => q[0]), y: curve.map((q) => Math.log10(Math.max(q[1], 1e-6))), color: '--c-north', label: 'log₁₀ of the error vs training steps' }] });
       hud.set('a', `${H} unit${H > 1 ? 's' : ''}, ${done} steps: error ${fmt(e)}`, e < 5e-3 ? 'good' : done > 2000 && e > 0.05 ? 'bad' : ''); hud.set('b', `Dashed: the curve to learn. Blue: what each unit adds. Yellow: their sum. ${state.act === 'relu' ? `Orange dots mark the corners${n < H ? `; ${H - n} of them now lie outside the picture` : ''}` : 'Orange dots mark the middle of each step'}. With enough units, one layer gets as close as you like to any continuous curve.`);
     };
-    return C.run({ relu: look, tanh: look }, { relu: D, tanh: D }, { reset });
+    return C.run({ relu: look, tanh: look }, { relu: D, tanh: D }, { reset, redo: 'target H act lr' });
   },
 };
