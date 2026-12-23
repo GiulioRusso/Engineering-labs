@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { createVector } from '../../lib/viz/vector.js';
 import { createCurve } from '../../lib/viz/curve.js';
+import { createJet } from '../../lib/viz/models.js';
 import { I3, Rx, Ry, Rz, mul, mv, zyz, rpy, toZYZ, toRPY, axisAngle, toAxisAngle, toQuat, fromQuat, quatError, slerp } from '../kin/model.js';
 
 const D = 6, DEG = Math.PI / 180, ER = { x: Rx, y: Ry, z: Rz };
@@ -18,27 +19,27 @@ export default {
   cam: 'iso', duration: D, loop: false,
   defaults: { axis: 'z', a: 90, ax1: 'z', a1: 90, ax2: 'x', a2: 90, order: 'current', conv: 'zyz', p: 30, t: 45, s: 60, el: 30, az: 20, th: 120, px: 0.6, py: 0.3, pz: 0.4, bx: 0.5, by: 0.4, bz: 0.2 },
   cases: [
-    { id: 'elementary', label: 'Elementary rotations', controls: ['axis', 'a'], set: { axis: 'z', a: 90 }, examples: [
+    { id: 'elementary', label: 'Elementary rotations', idea: 'Turn a body about one axis. The three columns of the matrix are simply where its own x′, y′ and z′ now point.', controls: ['axis', 'a'], set: { axis: 'z', a: 90 }, examples: [
       { id: 'x45', label: '45° about x', set: { axis: 'x', a: 45 } },
       { id: 'y180', label: '180° about y', set: { axis: 'y', a: 180 } },
       { id: 'neg', label: '−90° undoes +90°', set: { axis: 'z', a: -90 } },
     ] },
-    { id: 'compose', label: 'Composing rotations', controls: ['ax1', 'a1', 'ax2', 'a2', 'order'], set: { ax1: 'z', a1: 90, ax2: 'x', a2: 90, order: 'current' }, examples: [
+    { id: 'compose', label: 'Composing rotations', idea: 'The same two turns, in another order or about other axes, end in a different place. Try it with a book.', controls: ['ax1', 'a1', 'ax2', 'a2', 'order'], set: { ax1: 'z', a1: 90, ax2: 'x', a2: 90, order: 'current' }, examples: [
       { id: 'fixed', label: 'Same two, about fixed axes', set: { order: 'fixed' } },
       { id: 'swap', label: 'Swapped order: a different result', set: { ax1: 'x', ax2: 'z' } },
       { id: 'same', label: 'Same axis: angles just add', set: { ax1: 'z', ax2: 'z', a1: 30, a2: 60 } },
     ] },
-    { id: 'euler', label: 'Euler angles', controls: ['conv', 'p', 't', 's'], set: { conv: 'zyz', p: 30, t: 45, s: 60 }, examples: [
+    { id: 'euler', label: 'Euler angles', idea: 'Any orientation can be reached with three turns, one after the other. If the middle turn lines up the first and last axis, one of the three is wasted.', controls: ['conv', 'p', 't', 's'], set: { conv: 'zyz', p: 30, t: 45, s: 60 }, examples: [
       { id: 'lock', label: 'ZYZ with θ = 0: gimbal lock', set: { conv: 'zyz', t: 0 } },
       { id: 'rpy', label: 'Roll–pitch–yaw', set: { conv: 'rpy', p: 30, t: 20, s: 40 } },
       { id: 'rpylock', label: 'Pitch 90°: gimbal lock', set: { conv: 'rpy', p: 30, t: 90, s: 40 } },
     ] },
-    { id: 'quaternion', label: 'Axis–angle and quaternions', controls: ['az', 'el', 'th'], set: { az: 20, el: 30, th: 120 }, examples: [
+    { id: 'quaternion', label: 'Axis–angle and quaternions', idea: 'Any orientation can also be reached with one single turn about the right axis. The quaternion stores that axis and half the angle.', controls: ['az', 'el', 'th'], set: { az: 20, el: 30, th: 120 }, examples: [
       { id: 'small', label: 'Small error: |ε| ≈ θ/2', set: { th: 10 } },
       { id: 'half', label: '180°: η = 0', set: { th: 180 } },
       { id: 'task3', label: '45° about z (Jaco2 task 3)', set: { az: 0, el: 90, th: 45 } },
     ] },
-    { id: 'homogeneous', label: 'Homogeneous transforms', controls: ['p', 't', 's', 'bx', 'by', 'bz', 'px', 'py', 'pz'], set: { conv: 'rpy', p: 40, t: 0, s: 0, bx: 0.5, by: 0.4, bz: 0.2, px: 0.6, py: 0.3, pz: 0.4 }, examples: [
+    { id: 'homogeneous', label: 'Homogeneous transforms', idea: 'Where is a point that you know only as seen from the robot’s hand? Go to the hand, then along the hand’s own axes.', controls: ['p', 't', 's', 'bx', 'by', 'bz', 'px', 'py', 'pz'], set: { conv: 'rpy', p: 40, t: 0, s: 0, bx: 0.5, by: 0.4, bz: 0.2, px: 0.6, py: 0.3, pz: 0.4 }, examples: [
       { id: 'shift', label: 'Translation only', set: { p: 0, t: 0, s: 0 } },
       { id: 'turn', label: 'Rotation only', set: { bx: 0, by: 0, bz: 0, p: 90 } },
     ] },
@@ -76,11 +77,7 @@ export default {
     const frame = (rad, text) => ['--c-north', '--c-v', '--c-B'].map((c, i) => createVector(scene, c, text ? `${'xyz'[i]}${text}` : '', { radius: rad }));
     const main = frame(0.012, '′'), ghost = frame(0.005, ''), mid = frame(0.006, '');
     for (const v of [...ghost, ...mid]) { v.material.transparent = true; v.material.opacity = 0.45; }
-    const bodyMat = new THREE.MeshStandardMaterial({ roughness: 0.6, transparent: true, opacity: 0.85 });
-    const body = new THREE.Group(); body.add(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.4, 0.12), bodyMat));
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.25, 16), bodyMat); nose.rotation.z = -Math.PI / 2; nose.position.x = 0.47; body.add(nose);
-    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.03, 0.2), bodyMat); fin.position.set(-0.28, 0, 0.14); body.add(fin);
-    scene.add(body);
+    const body = new THREE.Group(), jet = createJet(body, '--c-F'); jet.set(0, 0, 0, { size: 0.72 }); scene.add(body);
     const axisV = createVector(scene, '--accent', 'r', { radius: 0.008 }), pv = createVector(scene, '--c-I', 'p', { radius: 0.007 }), ov = createVector(scene, '--ink-dim', 'o₁', { radius: 0.006 }), p1v = createVector(scene, '--c-E', 'R p¹', { radius: 0.006 });
     const trail = createCurve(ctx.stage, { max: 200, width: 2, color: '--accent' });
     const m4 = new THREE.Matrix4();
@@ -131,7 +128,7 @@ export default {
         }
         setFrame(main, R); place(R); showR(R);
       },
-      theme() { [...main, ...ghost, ...mid, axisV, pv, ov, p1v].forEach((v) => v.theme()); bodyMat.color.set(ctx.cssVar('--c-ref')); trail.theme(); },
+      theme() { [...main, ...ghost, ...mid, axisV, pv, ov, p1v].forEach((v) => v.theme()); jet.theme(); trail.theme(); },
     };
   },
 };

@@ -1,19 +1,18 @@
-// Closed-loop inverse kinematics on a three-link planar arm: the Jaco2 project's square path tracked with
-// the pseudo-inverse, the transpose or damped least squares; and the arm's redundancy used for a second goal.
-import { createChart } from '../../lib/viz/chart.js';
+// The hand follows a path while a loop turns the error into joint speeds; a lens shows the error, thousands of times larger.
+// With a joint to spare, the arm can also look after itself.
+import { createKit, KITCAMS, clamp, fmt, samples } from '../../lib/viz/kit.js';
+import { createCircuit } from '../../lib/viz/circuit.js';
 import { thin } from '../../lib/ui/schema.js';
-import { drawArm } from '../kin/draw.js';
-import { clik, planar, ARM3, STARTS, DEG } from './model.js';
+import { clik, planar, ARM3, STARTS } from './model.js';
+import { arm, arrow, DEG, JOINT, path, ring, view } from '../scene.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? (Math.abs(v) < 1e-12 ? '0' : String(Number(v.toPrecision(d)))) : '—');
-const SQ = [-4.6, -2.35, 4.6, 4.6], TR = [1.0, 0.55, 3.5, 1.9], BR = [1.0, -2.35, 3.5, 1.9], D = 12;
-const ALG = { pinv: 'pseudo-inverse J⁺', transpose: 'transpose Jᵀ', dls: 'damped least squares' };
+const V = view(-5.0, -1.05, 1.75), D = 14, MID = [0, 90, 90];
 
 export default {
-  id: 'clik', title: 'CLIK', size: 4.4, ortho: true, plain: true, cam: 'top', duration: D, loop: false,
+  id: 'clik', title: 'CLIK', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: D,
   defaults: { path: 'square', start: 'comfortable', alg: 'pinv', K: 50, lambda: 0.1, task: 'pos', nul: 'none', k0: 5 },
   cases: [
-    { id: 'clik', label: 'CLIK tracking', controls: ['path', 'alg', 'K', 'lambda', 'task', 'start'], set: { path: 'square', start: 'comfortable', alg: 'pinv', K: 50, task: 'pos', nul: 'none' }, examples: [
+    { id: 'clik', label: 'CLIK tracking', controls: ['path', 'alg', 'K', 'lambda', 'task', 'start'], idea: 'The loop looks at how far the hand is from the point it should follow, and turns that gap into joint speeds. The lens shows the gap, greatly enlarged.', set: { path: 'square', start: 'comfortable', alg: 'pinv', K: 50, task: 'pos', nul: 'none' }, examples: [
       { id: 'transpose', label: 'Transpose: simpler, lags', set: { alg: 'transpose', K: 20 } },
       { id: 'lowgain', label: 'Low gain K = 5', set: { K: 5 } },
       { id: 'pose', label: 'Hold the orientation too', set: { task: 'pose' } },
@@ -21,7 +20,7 @@ export default {
       { id: 'singular', label: 'Out of reach: J⁺ blows up', set: { start: 'stretched' } },
       { id: 'dls', label: 'Same, damped least squares', set: { start: 'stretched', alg: 'dls', lambda: 0.3 } },
     ] },
-    { id: 'redundancy', label: 'Redundancy', controls: ['nul', 'k0', 'path'], set: { path: 'square', start: 'comfortable', alg: 'pinv', K: 50, task: 'pos', nul: 'center', k0: 5 }, examples: [
+    { id: 'redundancy', label: 'Redundancy', controls: ['nul', 'k0', 'path'], idea: 'Three joints, but the hand needs only two numbers. The arm can fold itself in a better way while the hand goes on drawing, undisturbed.', set: { path: 'square', start: 'comfortable', alg: 'pinv', K: 50, task: 'pos', nul: 'center', k0: 5 }, examples: [
       { id: 'none', label: 'No second goal', set: { nul: 'none' } },
       { id: 'manip', label: 'Maximise manipulability', set: { nul: 'manip' } },
       { id: 'self', label: 'Tip still, arm moves', set: { path: 'still', nul: 'center', k0: 2 } },
@@ -43,48 +42,29 @@ export default {
       { id: 'k0', label: 'Gain k₀', unit: '', min: 0, max: 10, step: 0.5 },
     ] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: 't', xUnit: 's', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: [{ id: 'a', title: '', xLabel: '', xUnit: '', yUnit: '' }],
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, hud, plots, stage, time } = ctx;
-    stage.controls.enableRotate = false;
+    const { state, hud, plots } = ctx, k = createKit(ctx, { floor: -2.7 }), C = k.cases(); C.on('clik redundancy', (g) => ({ c: createCircuit(k, { parent: g, tubes: 2200 }) }));
     const sch = ctx.schema({ title: 'closed-loop inverse kinematics', gap: 38, items: [{ id: 'xd', kind: 'node', c: 0 }, { id: 'e', kind: 'sum', c: 1, signs: { l: '+', b: '−' } }, { id: 'K', kind: 'box', t: 'K', c: 2 }, { id: 'ff', kind: 'sum', c: 3, signs: { l: '+', t: '+' } },
       { id: 'J', kind: 'box', t: 'J†(q)', c: 4, label: 'inverse Jacobian' }, { id: 'int', kind: 'int', c: 5, label: 'integrate' }, { id: 'q', kind: 'node', c: 6 }, { id: 'k', kind: 'box', t: 'k(q)', c: 6, r: 1, label: 'forward kinematics' }],
       wires: [['xd', 'e', { label: 'x_d' }], ['e', 'K', { label: 'e' }], ['K', 'ff'], ['ff', 'J'], ['J', 'int', { label: 'q̇' }], ['int', 'q'], ['q', 'k', { v: true }], ['k', 'e', { up: true }]], tiles: [] });
-    const sq = createChart(ctx, { box: SQ }), tr = createChart(ctx, { box: TR }), br = createChart(ctx, { box: BR }), charts = [sq, tr, br];
     let cache = {};
-    return {
-      changed() { charts.forEach((c) => { c.clear(); c.show(false); c.show(true); }); cache = {}; },
-      update() {
-        const red = state.case === 'redundancy', cfg = { q0: STARTS[red ? 'comfortable' : state.start], path: state.path, alg: red ? 'pinv' : state.alg, K: state.K, lambda: state.lambda, task: red ? 'pos' : state.task, nul: red ? state.nul : 'none', k0: state.k0 };
-        const k = JSON.stringify(cfg); if (cache.k !== k) cache = { k, R: clik(cfg) };
-        if (sch.key !== k) { sch.key = k; sch.update({ text: { K: `K = ${state.K}`, J: cfg.alg === 'pinv' ? 'J†(q)' : cfg.alg === 'transpose' ? 'Jᵀ(q)' : cfg.alg === 'dls' ? 'J*(q) damped' : 'J⁻¹(q)', 'J:label': red && state.nul !== 'none' ? 'J† + null-space motion' : 'inverse Jacobian' } }); }
-        const { out, total } = cache.R, ts = out.map((o) => o.t), t = total * time.t / D, i = Math.min(out.length - 1, Math.round(t / 0.01)), o = out[i];
-        sq.range([-0.3, 2.1], [-0.6, 1.8]); sq.titles('x (m)', 'y (m)');
-        sq.line('pd', out.map((p) => p.pd[0]), out.map((p) => p.pd[1]), { color: '--ink-dim', width: 1.4, dashed: true });
-        const done = out.slice(0, i + 1); sq.line('pe', done.map((p) => p.pe[0]), done.map((p) => p.pe[1]), { color: '--c-I', width: 2.4 });
-        [0.25, 0.5, 0.75].forEach((f, j) => { const g = out[Math.round(f * (out.length - 1))]; if (g.t <= t) drawArm(sq, `g${j}`, planar(ARM3, g.q).P, { color: '--line', joints: '--ink-dim', tip: null, width: 3, jointSize: 6 }); else { sq.hide(`g${j}l`); sq.dots(`g${j}j`, [], []); } });
-        drawArm(sq, 'arm', planar(ARM3, o.q).P); sq.dots('tgt', [o.pd[0]], [o.pd[1]], { color: '--c-north', size: 8 });
-        const emm = out.map((p) => p.e * 1000), em = Math.max(...emm);
-        tr.range([0, total], [0, Math.max(em * 1.15, 1e-3)]); tr.titles('time (s)', 'tracking error |p_d − p_e| (mm)'); tr.line('e', ts, emm, { color: '--c-north', width: 2 }); tr.dots('q', [o.t], [o.e * 1000], { color: '--accent', size: 9 });
-        const qs = [0, 1, 2].map((j) => out.map((p) => p.q[j] / DEG)), lo = Math.min(...qs.flat()), hi = Math.max(...qs.flat());
-        br.range([0, total], [Math.min(lo, -10) - 10, Math.max(hi, 10) + 10]); br.titles('time (s)', 'joint angles q₁, q₂, q₃ (°)');
-        ['--c-B', '--c-v', '--c-E'].forEach((c, j) => br.line(`q${j}`, ts, qs[j], { color: c, width: 1.8 }));
-        if (red) plots.aux.draw({ xlim: [0, total], cursor: o.t, series: [{ x: ts, y: out.map((p) => p.dist), color: '--c-v', label: 'distance of the joints from the centres of their ranges (rad)' }, { x: ts, y: out.map((p) => p.w), color: '--c-B', label: 'manipulability √det(J Jᵀ)' }] });
-        else plots.aux.draw({ xlim: [0, total], cursor: o.t, series: [{ x: ts, y: out.map((p) => p.qdn), color: '--c-E', label: 'joint speed |q̇| (rad/s)' }] });
-        const qmax = Math.max(...out.map((p) => p.qdn)), rms = Math.sqrt(out.reduce((s, p) => s + p.e * p.e, 0) / out.length) * 1000;
-        if (red) {
-          hud.set('a', `q̇ = J⁺(ẋ_d + K e) + (I − J⁺J) k₀ ∇w: 3 joints, 2 coordinates to control, one spare`);
-          hud.set('b', `tip error at most ${fmt(em)} mm: the null-space term never disturbs the tip`, 'good');
-          hud.set('c', state.nul === 'none' ? 'no second goal: the posture drifts wherever the minimum-speed solution takes it' : `${state.nul === 'center' ? 'joints pulled towards the middle of their ranges' : 'posture steered to make the tip move freely'}: distance from the centres ${fmt(o.dist)} rad, manipulability ${fmt(o.w)}`);
-        } else {
-          hud.set('a', `${ALG[state.alg]}, K = ${state.K}: error now ${fmt(o.e * 1000)} mm, largest ${fmt(em)} mm, RMS ${fmt(rms)} mm${state.task === 'pose' ? `, angle error ${fmt(o.eo / DEG)}°` : ''}`, em > 5 ? 'bad' : 'good');
-          hud.set('b', state.alg === 'transpose' ? 'q̇ = Jᵀ K e: no inverse to compute and no blow-up, but no feedforward of ẋ_d either: it always lags' : `q̇ = J${state.alg === 'dls' ? 'ᵀ(JJᵀ + λ²I)⁻¹' : '⁺'}(ẋ_d + K e): feedforward of the path speed plus a correction K e, so e decays as e^(−Kt)`);
-          hud.set('c', `largest joint speed ${fmt(qmax)} rad/s${qmax > 10 ? ': near a singularity the inverse explodes' : ''}`, qmax > 10 ? 'bad' : '');
-        }
-      },
-      theme() { charts.forEach((c) => c.theme()); },
+    const run = (S, t) => {
+      const red = state.case === 'redundancy', cfg = { q0: STARTS[red ? 'comfortable' : state.start], path: state.path, alg: red ? 'pinv' : state.alg, K: state.K, lambda: state.lambda, task: red ? 'pos' : state.task, nul: red ? state.nul : 'none', k0: state.k0 }, key = JSON.stringify(cfg);
+      if (cache.k !== key) { cache = { k: key, R: clik(cfg) }; sch.update({ text: { K: `K = ${state.K}`, J: cfg.alg === 'pinv' ? 'J†(q)' : cfg.alg === 'transpose' ? 'Jᵀ(q)' : 'J*(q) damped', 'J:label': red && state.nul !== 'none' ? 'J† + own motion' : 'inverse Jacobian' } }); }
+      const { out, total } = cache.R, ts = out.map((o) => o.t), i = Math.min(out.length - 1, Math.round(total * clamp(t / (D - 1)) / 0.01)), o = out[i], c = S.c, em = Math.max(...out.map((q) => q.e)) * 1000, wild = em > 1e3; c.begin(); const step = 12, dot = (q) => V.at(q);
+      path(c, out.filter((_, j) => j % step === 0).map((q) => dot(q.pd)), '--c-ref', 0.018, 0.2); for (const u of [0, 0.33, 0.66]) { const g = out[Math.round(u * (out.length - 1))]; if (g.t < o.t - 0.8 && !wild) arm(c, V, ARM3, g.q, { ghost: true }); } arm(c, V, ARM3, o.q, { grip: 0.1 }); path(c, out.slice(0, i + 1).filter((_, j) => j % step === 0 || j === i).map((q) => dot(q.pe)).filter((p) => Math.hypot(...p) < 12), '--accent', 0.035, -0.3); const T = dot(o.pd); c.ball([T[0], -0.35, T[1]], 0.07, '--c-north');
+      const X = 3.6, Z = 0.55;
+      if (!red) { // the lens
+        const R = 1.45, want = Math.max(1, 1.2 / Math.max(em / 1000, 1e-7) / V.u), ten = 10 ** Math.floor(Math.log10(want)), mag = ten * [5, 2, 1].find((q) => q * ten <= want * 1.0001), s = V.u * mag, dx = (o.pe[0] - o.pd[0]) * s, dz = (o.pe[1] - o.pd[1]) * s, l = Math.hypot(dx, dz), f = l > R - 0.2 ? (R - 0.2) / l : 1, e = [X + dx * f, Z + dz * f]; c.tube([X, 0.4, Z], [X, 0.3, Z], R, c.blend('--panel', '--c-ref', 0.3)); path(c, ring(X, Z, R), '--c-ref', 0.06); c.tube([X - 0.72 * R, 0, Z - 0.72 * R], [X - 1.15 * R, 0, Z - 1.15 * R], 0.08, '--c-ref'); path(c, ring(T[0], T[1], 0.2), '--c-ref', 0.018, -0.3); c.ball([X, -0.1, Z], 0.13, '--c-north'); c.ball([e[0], -0.2, e[1]], 0.13, '--accent'); arrow(c, e, [X, Z], '--c-E', 0.03, -0.3); c.text(mag > 1 ? `enlarged ${mag.toLocaleString('en')} times` : 'not enlarged', X, Z + R + 0.3).text('red: where it should be', X, Z - R - 0.3, '--c-north').text('blue: where the hand is', X, Z - R - 0.62, '--accent');
+      } else { // three joints, each with the middle of its range
+        c.text('each joint and the middle of its range', X, 2.4); o.q.forEach((q, j) => { const a = q / DEG - MID[j], z = 1.45 - j * 1.1, w = 2, x = X + clamp(a / 60, -1, 1) * w; c.tube([X - w, 0, z], [X + w, 0, z], 0.03, '--c-ref'); c.block([X, 0, z], 0.05, 0.3, 0.45, '--c-v'); c.ball([x, -0.15, z], 0.17, JOINT[j]); c.text(`joint ${j + 1}: ${fmt(q / DEG)}°, middle ${MID[j]}°`, X, z - 0.42, JOINT[j]); }); }
+      c.end(); const qmax = Math.max(...out.map((q) => q.qdn)), rms = Math.sqrt(out.reduce((s, q) => s + q.e * q.e, 0) / out.length) * 1000, th = out.filter((_, j) => j % 3 === 0), tt = th.map((q) => q.t);
+      plots.a.draw({ xlim: [0, total], cursor: o.t, series: red ? [{ x: tt, y: th.map((q) => q.dist), color: '--c-v', label: 'value vs time (s): distance of the joints from their middles (rad)' }, { x: tt, y: th.map((q) => q.w), color: '--c-B', label: 'freedom of the hand √det(J·Jᵀ)' }] : [{ x: tt, y: th.map((q) => q.e * 1000), color: '--c-E', label: 'gap (mm) vs time (s)' }] });
+      if (red) { hud.set('a', `Largest gap at the hand ${fmt(em)} mm, whatever the arm does with its spare joint`, 'good'); hud.set('b', state.nul === 'none' ? 'No second goal: the joints take the shortest way at every moment, and the posture drifts wherever that leads.' : `q̇ = J⁺·(hand) + (I − J⁺J)·(own goal): the second part only contains motions that the hand does not feel. The goal is to ${state.nul === 'center' ? 'keep the joints near the middle of their ranges' : 'stay away from stretched postures'}; distance from the middles ${fmt(o.dist)} rad, freedom ${fmt(o.w)}.`); } else { hud.set('a', `Gap now ${fmt(o.e * 1000)} mm, largest ${fmt(em)} mm, usual ${fmt(rms)} mm. Fastest joint speed ${fmt(qmax)} rad/s${qmax > 10 ? ': near the stretched arm the inverse explodes' : ''}`, em > 5 || qmax > 10 ? 'bad' : 'good'); hud.set('b', state.alg === 'transpose' ? 'Joint speeds = Jᵀ·K·gap. Nothing to invert and nothing that explodes, but the hand only moves because it is behind: it always lags.' : `Joint speeds = J${state.alg === 'dls' ? '*' : '⁺'}·(speed of the point + K·gap). The first part does the work, the second removes what is left, like e^(−${fmt(state.K)}·t).${state.alg === 'dls' ? ' The damping λ gives up a little accuracy where the arm is nearly straight, and keeps the speeds sane.' : ''}${state.task === 'pose' ? ` The angle of the hand is held too: off by ${fmt(o.eo / DEG)}°.` : ''}`); }
     };
+    return C.run({ clik: run, redundancy: run }, { clik: D, redundancy: D });
   },
 };

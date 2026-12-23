@@ -24,7 +24,8 @@ Working file for the branch `viz-overhaul`. It is deleted when the work is finis
 | 9 Deep learning | done |
 | 9 Numerical methods | done |
 | 9 Probability | done |
-| 9 the others | not started; next: robotics |
+| 9 Robotics | done |
+| 9 the others | next: design patterns, digital electronics, maths groups 1–3, then the 2-D check of EW |
 
 To continue in a new session: read this file and `docs/GUIDE.md`, take the first subject that is not done, finish it with the checks below, then update the table.
 

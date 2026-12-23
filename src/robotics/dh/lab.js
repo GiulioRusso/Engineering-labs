@@ -15,13 +15,13 @@ export default {
   cam: 'iso', duration: D, loop: true,
   defaults: { robot: 'anthropomorphic', k: 3, sweep: false, q1: 0, q2: 30, q3: -60, q4: 0, q5: 0, q6: 0, q7: 0 },
   cases: [
-    { id: 'anthro', label: 'Anthropomorphic arm', controls: ['q1', 'q2', 'q3', 'k'], set: { robot: 'anthropomorphic', k: 3, q1: 0, q2: 30, q3: -60 }, examples: [
+    { id: 'anthro', label: 'Anthropomorphic arm', idea: 'A chain of joints: each one carries everything beyond it. Four numbers per joint say where the next one sits, and multiplying them along the chain gives the hand.', controls: ['q1', 'q2', 'q3', 'k'], set: { robot: 'anthropomorphic', k: 3, q1: 0, q2: 30, q3: -60 }, examples: [
       { id: 'base', label: 'Turn the base: the whole arm swings', set: { q1: 60 } },
       { id: 'down', label: 'Elbow down', set: { q2: -20, q3: 60 } },
       { id: 'reach', label: 'Stretched out', set: { q2: 0, q3: 0 } },
       { id: 'frame1', label: 'Frame 1: the first DH row', set: { k: 1 } },
     ] },
-    { id: 'jaco2', label: 'Kinova Jaco2 (7 joints)', controls: ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'k'], set: { robot: 'jaco2', k: 7, q1: 77, q2: -17, q3: 0, q4: 43, q5: -94, q6: 77, q7: 71 }, examples: [
+    { id: 'jaco2', label: 'Kinova Jaco2 (7 joints)', idea: 'A real arm with seven joints, one more than a hand needs. The spare one lets the elbow swing while the hand stays put.', controls: ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'k'], set: { robot: 'jaco2', k: 7, q1: 77, q2: -17, q3: 0, q4: 43, q5: -94, q6: 77, q7: 71 }, examples: [
       { id: 'zero', label: 'All joints at zero', set: { q1: 0, q2: 0, q3: 0, q4: 0, q5: 0, q6: 0, q7: 0 } },
       { id: 'wrist', label: 'Only the wrist turns', set: { q7: 161 } },
       { id: 'elbow', label: 'Joint 3: the redundant elbow', set: { q3: 60 } },
@@ -31,7 +31,7 @@ export default {
     { title: 'Joint angles θᵢ', items: joints(7).map((j, i) => ({ ...j, show: (s) => i < (s.case === 'jaco2' ? 7 : 3) })) },
     { title: 'Inspect', items: [{ id: 'k', label: 'Highlight frame', unit: '', min: 0, max: 7, step: 1 }, { id: 'sweep', label: 'Sweep the highlighted joint', type: 'check' }] },
   ],
-  hud: [{ id: 'row', label: 'DH row' }, { id: 'p', label: 'tip position' }, { id: 'o', label: 'tip roll–pitch–yaw' }, 'sep', { id: 'c', label: '' }],
+  hud: [{ id: 'row', label: 'DH row' }, { id: 'p', label: 'hand at' }, { id: 'o', label: 'roll–pitch–yaw' }, 'sep', { id: 'c', label: '' }],
 
   setup(ctx) {
     const { scene, state, hud, time } = ctx;

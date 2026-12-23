@@ -1,6 +1,6 @@
 <section data-case="elementary">
   <h3>Rotation matrices</h3>
-  <div class="look"><h4>What you are looking at</h4>The world frame (thin) and a body frame x′ y′ z′ (thick, red–green–blue) attached to a small aircraft-like body, turning from the world frame to its final orientation as the clock runs. A vector p fixed in the body turns with it. The panel shows the rotation matrix R.</div>
+  <div class="look"><h4>What you are looking at</h4>The world axes (thin) and an aircraft with its own axes x′ y′ z′ (thick: red, green, blue), turning from the start to the final angle. An arrow p fixed to the aircraft turns with it. The three rows above are the rotation matrix R.</div>
   <p>A robot has to know which way each link and the gripper are pointing. That orientation is a rotation from a reference frame, and it is stored as a 3×3 matrix with a very concrete meaning: its three columns are the unit vectors of the rotated frame, x′, y′ and z′, written in the reference frame’s coordinates. Multiplying R by a vector expressed in the body frame gives the same vector expressed in the world frame. The three simplest rotations are about a single axis; that axis stays put and the other two turn in its plane.</p>
   <div class="eq">$$R_z(\vartheta) = \begin{bmatrix} \cos\vartheta & -\sin\vartheta & 0\\ \sin\vartheta & \cos\vartheta & 0\\ 0 & 0 & 1\end{bmatrix}, \qquad R^\mathsf{T}R = I, \quad \det R = 1, \qquad p^0 = R\,p^1$$</div>
   <ol class="steps">

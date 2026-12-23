@@ -1,25 +1,22 @@
-// Joint trajectories: the trapezoidal velocity profile (with the admissible cruise speeds), and cubic and
-// quintic polynomials compared with it. A one-joint arm swings along the profile.
-import { createChart } from '../../lib/viz/chart.js';
-import { createCurve } from '../../lib/viz/curve.js';
-import { trapezoidal, cubic, quintic } from '../kin/model.js';
+// One joint carries a glass of water from one angle to another. How the speed is planned decides whether the water stays in.
+import { createKit, KITCAMS, clamp, fmt, samples } from '../../lib/viz/kit.js';
+import { createCircuit } from '../../lib/viz/circuit.js';
+import { trapezoidal } from '../kin/model.js';
+import { LAW, slosh, SPILL } from './model.js';
+import { arm, arrow, DEG, keep, lin, path, ring, view } from '../scene.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? (Math.abs(v) < 1e-9 ? '0' : String(Number(v.toPrecision(d)))) : '—');
-const SQ = [-4.6, -2.35, 4.6, 4.6], TR = [1.0, 0.55, 3.5, 1.9], BR = [1.0, -2.35, 3.5, 1.9], D = 6, DEG = Math.PI / 180;
-const lin = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
-const LAW = { trap: trapezoidal, cubic: (a, b, _v, tf, t) => cubic(a, b, tf, t), quintic: (a, b, _v, tf, t) => quintic(a, b, tf, t) };
-const COL = { trap: '--c-I', cubic: '--c-B', quintic: '--c-v' };
+const V = view(-2.9, 0.05, 2.15), D = 9, REST = 1.2, DT = 0.002, NAME = { trap: 'trapezoid', cubic: 'cubic', quintic: 'quintic' }, COL = { trap: '--c-I', cubic: '--c-B', quintic: '--c-v' };
 
 export default {
-  id: 'trajectory', title: 'Trajectories', size: 4.4, ortho: true, plain: true, cam: 'top', duration: D, loop: false,
+  id: 'trajectory', title: 'Trajectories', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: D,
   defaults: { qi: 0, qf: 90, tf: 2, vc: 60, law: 'trap' },
   cases: [
-    { id: 'trap', label: 'Trapezoidal profile', controls: ['qi', 'qf', 'tf', 'vc'], set: { qi: 0, qf: 90, tf: 2, vc: 60, law: 'trap' }, examples: [
+    { id: 'trap', label: 'Trapezoidal profile', controls: ['qi', 'qf', 'tf', 'vc'], idea: 'The simplest plan: speed up, cruise, brake. The glass on the hand feels every sudden change of push, and that is what spills the water.', set: { qi: 0, qf: 90, tf: 2, vc: 60, law: 'trap' }, examples: [
       { id: 'triangle', label: 'Fastest cruise: a triangle', set: { vc: 90 } },
       { id: 'slowcruise', label: 'Barely fast enough: a jolt', set: { vc: 46 } },
       { id: 'bad', label: 'Too slow to arrive in time', set: { vc: 40 } },
     ] },
-    { id: 'poly', label: 'Polynomials', controls: ['law', 'qi', 'qf', 'tf'], set: { qi: 0, qf: 90, tf: 2, law: 'cubic' }, examples: [
+    { id: 'poly', label: 'Polynomials', controls: ['law', 'qi', 'qf', 'tf'], idea: 'Let one smooth curve plan the whole move. The cubic still starts with a jolt; the quintic lets the push grow from nothing, and the water stays in.', set: { qi: 0, qf: 90, tf: 2, law: 'cubic' }, examples: [
       { id: 'quintic', label: 'Quintic: smooth acceleration', set: { law: 'quintic' } },
       { id: 'trapcmp', label: 'Trapezoid with the same time', set: { law: 'trap', vc: 67.5 } },
     ] },
@@ -32,49 +29,23 @@ export default {
       { id: 'law', label: 'Law', type: 'segmented', options: [['trap', 'Trapezoid'], ['cubic', 'Cubic'], ['quintic', 'Quintic']], show: (s) => s.case === 'poly' },
     ] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: 't', xUnit: 's', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: [{ id: 'a', title: '', xLabel: '', xUnit: '', yUnit: '' }, { id: 'b', title: '', xLabel: '', xUnit: '', yUnit: '' }],
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, hud, plots, stage, time } = ctx;
-    stage.controls.enableRotate = false;
-    const sq = createChart(ctx, { box: SQ }), tr = createChart(ctx, { box: TR }), br = createChart(ctx, { box: BR }), charts = [sq, tr, br];
-    const link = createCurve(stage, { max: 2, width: 8, color: '--c-ref' }), arc = createCurve(stage, { max: 80, width: 1.4, color: '--ink-dim', dashed: true });
-    return {
-      changed() { charts.forEach((c) => { c.clear(); c.show(false); c.show(true); }); },
-      update() {
-        const { qi, qf, tf, vc } = state, law = state.case === 'trap' ? 'trap' : state.law, f = LAW[law], T = tf * 1.25, t = Math.min(T, T * time.t / D);
-        const d = qf - qi, ok = law !== 'trap' || trapezoidal(qi, qf, vc, tf, 0).ok, g = (x) => (ok ? f(qi, qf, vc, tf, x) : { q: NaN, v: NaN, a: NaN }); // an inadmissible profile is not drawn
-        const ts = lin(0, T, 400), S = ts.map(g), now = g(t);
-        const vmin = Math.abs(d) / tf, vmax = 2 * vmin;
-        // position chart, with a one-link arm drawn in its top-left corner
-        const lo = Math.min(qi, qf) - 10, hi = Math.max(qi, qf) + 10;
-        sq.range([0, T], [lo, hi]); sq.titles('time (s)', 'joint angle q (°)');
-        sq.line('q', ts, S.map((s) => s.q), { color: COL[law], width: 2.4 }); sq.dots('n', [t], [now.q], { color: '--accent', size: 11 });
-        if (law !== 'trap') sq.line('qt', ts, ts.map((x) => trapezoidal(qi, qf, 1.5 * Math.abs(d) / tf, tf, x).q), { color: '--ink-dim', width: 1.2, dashed: true }); else sq.hide('qt');
-        const cx = sq.mx(T * 0.15), cy = sq.my(hi - (hi - lo) * 0.3), R = 0.9;
-        link.set([cx, cy, 0.03, cx + R * Math.cos(now.q * DEG), cy + R * Math.sin(now.q * DEG), 0.03]); link.object.visible = true;
-        arc.set(lin(qi, qf, 40).flatMap((a) => [cx + R * Math.cos(a * DEG), cy + R * Math.sin(a * DEG), 0.02])); arc.object.visible = true;
-        const v = S.map((s) => s.v), a = S.map((s) => s.a), vm = Math.max(...v.filter(Number.isFinite).map(Math.abs), 2 * Math.abs(d) / tf, 1) * 1.2, am = Math.max(...a.filter(Number.isFinite).map(Math.abs), 1) * 1.2;
-        tr.range([0, T], [-vm * 0.1 * Math.sign(d || 1), vm]); if (d < 0) tr.range([0, T], [-vm, vm * 0.1]); tr.titles('time (s)', 'speed q̇ (°/s)');
-        tr.line('v', ts, v, { color: COL[law], width: 2 }); tr.dots('n', [t], [now.v], { color: '--accent', size: 9 });
-        if (law === 'trap') { tr.line('vmin', [0, T], [Math.sign(d) * vmin, Math.sign(d) * vmin], { color: '--c-v', width: 1, dashed: true }); tr.line('vmax', [0, T], [Math.sign(d) * vmax, Math.sign(d) * vmax], { color: '--c-v', width: 1, dashed: true }); } else { tr.hide('vmin'); tr.hide('vmax'); }
-        br.range([0, T], [-am, am]); br.titles('time (s)', 'acceleration q̈ (°/s²)'); br.line('a', ts, a, { color: COL[law], width: 2 }); br.dots('n', [t], [now.a], { color: '--accent', size: 9 });
-        const jerk = ts.slice(1).map((x, i) => (a[i + 1] - a[i]) / (ts[1] - ts[0]));
-        plots.aux.draw({ xlim: [0, T], cursor: t, series: [{ x: ts.slice(1), y: jerk.map((j) => Math.max(-5e4, Math.min(5e4, j))), color: '--c-E', label: 'jerk (°/s³): spikes where the acceleration jumps' }] });
-        if (law === 'trap') {
-          const tc = tf - d / (Math.sign(d) * vc);
-          hud.set('a', ok ? `accelerate for t_c = t_f − Δq/q̇_c = ${fmt(tc)} s at q̈_c = q̇_c/t_c = ${fmt(vc / tc)} °/s², cruise, then brake symmetrically` : `q̇_c = ${fmt(vc)} °/s is not admissible`, ok ? '' : 'bad');
-          hud.set('b', `admissible cruise speeds: |Δq|/t_f = ${fmt(vmin)} < q̇_c ≤ 2|Δq|/t_f = ${fmt(vmax)} °/s (dashed)`, ok ? 'good' : 'bad');
-          hud.set('c', 'speed continuous, acceleration piecewise constant: jumps at four instants (infinite jerk there)');
-        } else {
-          const pk = Math.max(...v.map(Math.abs)), pa = Math.max(...a.map(Math.abs));
-          hud.set('a', `${law}: peak speed ${fmt(pk)} °/s (${fmt(pk / (Math.abs(d) / tf))} × the average), peak acceleration ${fmt(pa)} °/s²`);
-          hud.set('b', law === 'cubic' ? 'q(t) = q_i + Δq(3s² − 2s³), s = t/t_f: rest to rest, but the acceleration starts and ends with a jump' : 'q(t) = q_i + Δq(10s³ − 15s⁴ + 6s⁵): zero acceleration at both ends, no jumps anywhere', 'good');
-          hud.set('c', 'dashed: a trapezoid with cruise 1.5 |Δq|/t_f for comparison');
-        }
-      },
-      theme() { charts.forEach((c) => c.theme()); link.theme(); arc.theme(); },
+    const { state, hud, plots } = ctx, k = createKit(ctx, { floor: -2.7 }), C = k.cases(), once = keep(); C.on('trap poly', (g) => ({ c: createCircuit(k, { parent: g, blocks: 160 }) }));
+    const run = (S, t) => {
+      const { qi, qf, tf, vc } = state, law = state.case === 'trap' ? 'trap' : state.law, d = qf - qi, sg = Math.sign(d) || 1, T = tf + REST, now = T * t / D, ok = law !== 'trap' || trapezoidal(qi, qf, vc, tf, 0).ok, f = (x) => (ok ? LAW[law](qi, qf, vc, tf, x) : { q: qi, v: 0, a: 0 }), key = `${law},${qi},${qf},${tf},${vc}`, W = once(key, () => { const w = slosh((x) => f(x).a * DEG, T, DT), big = Math.max(...w.map(Math.abs)); return { w, big, drops: w.map((v, i) => [i * DT, v]).filter(([, v], i) => Math.abs(v) > SPILL && i % 12 === 0) }; }), s = f(now), i = Math.min(W.w.length - 1, Math.round(now / DT)), tilt = W.w[i], c = S.c; c.begin();
+      // from above: the arm, its track coloured by what the motor does, and the glass
+      const [bx, bz] = V.at([0, 0]), R = V.u; if (ok && d) lin(0, tf, 61).slice(1).forEach((x) => { const p = f(x - tf / 60), a = f(x - tf / 120).a * sg, col = a > 1 ? '--c-v' : a < -1 ? '--c-north' : '--c-B'; path(c, ring(bx, bz, R + 0.32, p.q * DEG, f(x).q * DEG, 1), col, 0.045, 0.2); }); else path(c, ring(bx, bz, R + 0.32, qi * DEG, qf * DEG), '--c-ref', 0.03, 0.2); for (const q of [qi, qf]) path(c, [ring(bx, bz, 0.3, q * DEG, q * DEG, 1)[0], ring(bx, bz, R + 0.5, q * DEG, q * DEG, 1)[0]], '--c-ref', 0.012, 0.3); arm(c, V, [1], [s.q * DEG], { base: false, grip: 0.25 }); const g = V.at([Math.cos(s.q * DEG), Math.sin(s.q * DEG)]); c.tube([g[0], 0.1, g[1]], [g[0], -0.35, g[1]], 0.2, '--c-ref'); c.tube([g[0], -0.35, g[1]], [g[0], -0.37, g[1]], 0.165, '--c-B'); c.text('seen from above', -5.7, 2.6, '', 0); if (Math.abs(s.a) > 0.5) { const n = [-Math.sin(s.q * DEG), Math.cos(s.q * DEG)], l = clamp(s.a / 150, -1, 1) * 0.9; arrow(c, g, [g[0] + n[0] * l, g[1] + n[1] * l], s.a * sg > 0 ? '--c-v' : '--c-north', 0.04, -0.5); }
+      // from the side: the glass moves to the right; the water stands square to what it feels
+      const X = 3.6, Z = -1.5, w = 1.5, h = 2.5, lv = 1.62, sl = Math.tan(clamp(-tilt * sg, -1.1, 1.1)), n = 44; for (let j = 0; j < n; j++) { const x = (j + 0.5) / n * w - w / 2, top = clamp(lv + x * sl, 0.03, h); c.block([X + x, 0, Z + top / 2], w / n * 1.05, 0.5, top, '--c-B'); } const wall = '--c-ref'; c.tube([X - w / 2 - 0.05, 0, Z], [X - w / 2 - 0.05, 0, Z + h], 0.045, wall); c.tube([X + w / 2 + 0.05, 0, Z], [X + w / 2 + 0.05, 0, Z + h], 0.045, wall); c.tube([X - w / 2 - 0.05, 0, Z], [X + w / 2 + 0.05, 0, Z], 0.06, wall); c.block([X, 0, Z - 0.15], 2.3, 0.6, 0.16, '--c-south');
+      let lost = 0; for (const [t0, v] of W.drops) { const u = (now - t0) * 1.6; if (u < 0) continue; lost++; const e = -Math.sign(v) * sg, r = (t0 * 977) % 1, x = X + e * (w / 2 + 0.1 + (0.5 + 0.8 * r) * u), z = Z + h + (0.7 + 0.8 * r) * u - 3.2 * u * u; if (z > Z - 0.2) c.ball([x, -0.2 + 0.3 * r, z], 0.05 + 0.04 * r, '--c-B'); else if (lost < 60) c.ball([X + e * (w / 2 + 0.35 + 0.7 * r), 0.3 * r, Z - 0.24], 0.05, '--c-B'); }
+      c.text('the glass from the side, moving to the right', X, 2.6).text(lost ? 'spilled' : '', X, 1.4, '--c-north'); if (Math.abs(s.a) > 0.5) { const l = clamp(s.a * sg / 150, -1, 1) * 1.1; arrow(c, [X, Z - 0.5], [X + l, Z - 0.5], l > 0 ? '--c-v' : '--c-north', 0.045, 0); c.text(l > 0 ? 'speeding up' : 'braking', X, Z - 0.82, l > 0 ? '--c-v' : '--c-north'); } c.end();
+      const ts = lin(0, T, 400), Q = ts.map(f), av = Math.abs(d) / tf; plots.a.draw({ xlim: [0, T], ylim: d < 0 ? [-2.2 * av - 1, 5] : [-5, 2.2 * av + 1], cursor: now, series: [{ x: ts, y: Q.map((q) => q.v), color: COL[law], label: 'speed (°/s) vs time (s)' }, ...(law === 'trap' ? [1, 2].map((m) => ({ x: [0, T], y: [m * av * sg, m * av * sg], color: '--ink-dim', dash: [5, 4], label: m > 1 ? '' : 'slowest and fastest cruise' })) : [])] }); plots.b.draw({ xlim: [0, T], cursor: now, series: [{ x: ts, y: Q.map((q) => q.a), color: '--c-E', label: 'push, or acceleration (°/s²) vs time (s)' }], ...(ok ? {} : { ylim: [-1, 1] }) });
+      const spill = W.big > SPILL, deg = fmt(W.big / DEG); if (!ok) { hud.set('a', `${fmt(vc)} °/s is ${vc <= av ? `too slow: even without speeding up and braking it covers only ${fmt(vc * tf)}° in ${fmt(tf)} s` : 'too fast: there is no time left to reach it and brake'}`, 'bad'); hud.set('b', `The cruise speed must be more than Δq/t = ${fmt(av)} °/s, and at most twice that, ${fmt(2 * av)} °/s.`); return; }
+      const pk = Math.max(...Q.map((q) => Math.abs(q.v))), pa = Math.max(...Q.map((q) => Math.abs(q.a))), tc = tf - Math.abs(d) / vc; hud.set('a', `The water tips by up to ${deg}°; it reaches the rim at 20°: ${spill ? 'it spills' : 'it stays in'}`, spill ? 'bad' : 'good'); hud.set('b', law === 'trap' ? `Speed up for t = ${fmt(tf)} − ${fmt(Math.abs(d))}/${fmt(vc)} = ${fmt(tc)} s at ${fmt(vc / tc)} °/s², cruise at ${fmt(vc)} °/s, brake the same way. The push changes at once, and the water swings to twice its new slope. Shown ${fmt(D / T, 2)} times slower.` : `${law === 'cubic' ? 'q = Δq·(3s² − 2s³), with s = t/t_f: the push starts at its full' : 'q = Δq·(10s³ − 15s⁴ + 6s⁵): the push starts from zero and never jumps. It reaches'} ${fmt(pa)} °/s²; top speed ${fmt(pk)} °/s. Shown ${fmt(D / T, 2)} times slower.`);
     };
+    return C.run({ trap: run, poly: run }, { trap: D, poly: D });
   },
 };
