@@ -1,6 +1,6 @@
 <section data-case="train">
   <h3>Recognising handwritten digits</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: 25 test digits the network never trains on, each with its current answer (✓ right, ✗ wrong). Top right: accuracy on all 1000 test digits after each epoch (orange) and on training digits (green). Bottom right: the confusion matrix, true digit against predicted. Below: the training loss. Press play: 3000 training digits, one epoch per second.</div>
+  <div class="look"><h4>What you are looking at</h4>Left: 25 digits the network never learns from, each with its answer. Right: a table of 1000 new digits: rows are what the digit is, columns what the network says; green is right, red a mistake. Below: the share of right answers after each pass, on new digits and on those it learns from.</div>
   <p>Each image is 14 × 14 = 196 numbers, one per pixel. The network multiplies them by weights, passes them through 32 hidden ReLU units, and produces 10 scores, one per digit; softmax turns the scores into probabilities, and the largest is the answer. At the start the weights are random and so are the answers, about one in ten right. Every mini-batch of 32 digits nudges all 6634 weights to make the correct digit a little more likely. Within one epoch most of the 25 digits flip to ✓.</p>
   <div class="eq">$$\mathbf h = \mathrm{ReLU}(W_1\mathbf x + \mathbf b_1), \qquad \mathbf p = \mathrm{softmax}(W_2\mathbf h + \mathbf b_2), \qquad L = -\ln p_{\text{true digit}}$$</div>
   <ol class="steps">
@@ -12,14 +12,14 @@
   <div class="worked"><h4>Worked example</h4>196 → 32 → 10: 196 · 32 + 32 + 32 · 10 + 10 = 6634 parameters. Test accuracy after 1, 3, 6 and 12 epochs: 81 %, 88 %, 89 %, 90 %; on the training digits it keeps climbing (96 % at 12): the gap is overfitting starting.</div>
   <div class="pitfall"><h4>Common mistake</h4>Reading the confusion matrix by columns. Rows are the true digit, columns the answer: off-diagonal brightness in row 4, column 9 means fours mistaken for nines.</div>
   <div class="predict"><h4>Predict first</h4><p>Training accuracy 99 %, test accuracy 85 %. The most likely problem is…</p><ul class="choices"><li>underfitting</li><li data-correct>overfitting</li><li>a bug in the loss</li><li>too little capacity</li></ul><div class="answer">A big gap between training and test performance means the model learned the training set rather than the task. More data, augmentation, regularisation or early stopping help.</div></div>
-  <div class="try"><h4>Try it</h4>Watch the confusion matrix sharpen into a bright diagonal, and see which off-diagonal cells stay lit.</div>
+  <div class="try"><h4>Try it</h4>Watch the green diagonal light up, and see which red tiles stay.</div>
 </section>
 <section data-case="train" data-example="linear"><h3>No hidden layer</h3><p>Softmax regression: 1970 parameters, each digit's score a weighted sum of the pixels. It still reaches 87.5 % after 12 epochs: most digits are told apart by where their ink is.</p></section>
 <section data-case="train" data-example="wide"><h3>64 hidden units</h3><p>13 258 parameters: faster and better, 91.5 % on test after 12 epochs, 98 % on training. Notice the widening gap: with only 3000 examples, more capacity also means more memorising.</p></section>
 
 <section data-case="inspect">
   <h3>One digit, up close</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: one test digit, enlarged. Top right: the probability the trained network (32 hidden units, 5 epochs) gives each digit. Bottom right: an occlusion map, how much the answer's probability drops when each 2 × 2 patch is blanked. Below: the hidden units' activations for this digit.</div>
+  <div class="look"><h4>What you are looking at</h4>Left: one digit, with the places that convinced the network in red: the chance of its answer drops most when that ink is rubbed out. Right: the chance it gives each digit; green is the true one. Below: the answers of the hidden units.</div>
   <p>The probabilities say how sure the network is, not just what it thinks. The occlusion map asks the network which parts of the image it relies on: blank a patch, and if the answer weakens, that patch mattered. For a clear 0 the whole ring matters a little; for a confusable digit, a single stroke can decide.</p>
   <div class="eq">$$p_k = \frac{e^{s_k}}{\sum_j e^{s_j}}, \qquad \text{importance of a patch} = p_\text{answer}(\mathbf x) - p_\text{answer}(\mathbf x\ \text{with the patch blanked})$$</div>
   <ol class="steps">
@@ -36,7 +36,7 @@
 
 <section data-case="weights">
   <h3>What the weights look like</h3>
-  <div class="look"><h4>What you are looking at</h4>Softmax regression (no hidden layer) after 5 epochs: for each digit, its 196 weights drawn as an image. Gold pixels raise that digit's score when inked, blue ones lower it. Top right: test accuracy per digit. Bottom right: the confusion matrix.</div>
+  <div class="look"><h4>What you are looking at</h4>For each digit its 196 weights as a picture: yellow ink speaks for the digit, blue ink against it. Right: the table of true digit against answer. Below: the share of right answers for each digit.</div>
   <p>With no hidden layer, each digit's score is just its weights times the pixels: a template. The 0 template is a gold ring with a blue centre (ink in the middle argues against 0); the 1 is a gold vertical bar with blue on both sides. Recognition is overlap with the template. With a hidden layer, the first-layer weights are no longer whole digits but parts: strokes, edges, blobs that many digits share, which the next layer combines.</p>
   <div class="eq">$$s_k = \mathbf w_k\cdot\mathbf x + b_k = \sum_{\text{pixels}} w_{k,i}\,x_i$$</div>
   <ol class="steps">
@@ -52,7 +52,7 @@
 
 <section data-case="errors">
   <h3>Its mistakes</h3>
-  <div class="look"><h4>What you are looking at</h4>The first 25 test digits the network (32 hidden units, 5 epochs) gets wrong, labelled "true→answer confidence". Top right: mistakes per digit. Below: the confidence of every wrong answer, sorted.</div>
+  <div class="look"><h4>What you are looking at</h4>The first 25 digits it gets wrong, labelled "true → answer". Red labels: it was more than 80 % sure. Right: the whole table. Below: the mistakes for each digit.</div>
   <p>Looking at errors is the fastest way to understand a classifier. Some are digits a person would hesitate on: a 4 closed at the top, a 7 with a crossbar, a squashed 5. Some are errors no person would make, often at high confidence: those show what the model's view of the image lacks, here mainly the low resolution and the fact that an MLP has no notion of shapes being shifted.</p>
   <div class="eq">$$\text{error rate} = \frac{\text{wrong}}{1000}, \qquad \text{most common: } 4 \to 9,\; 8 \to 3,\; 2 \to 8$$</div>
   <ol class="steps">

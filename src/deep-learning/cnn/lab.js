@@ -1,31 +1,25 @@
-// Convolution on handwritten digits: a 3×3 kernel sliding over a digit (edges, blur, sharpen), and a small
-// CNN trained live, showing its learned 5×5 filters and the feature maps they produce.
-import { createChart } from '../../lib/viz/chart.js';
+// A 3 × 3 window sliding over a real digit, and a small network that finds out by itself which windows are useful.
+import { createKit, KITCAMS, clamp, fmt, samples, smooth } from '../../lib/viz/kit.js';
+import { createCircuit } from '../../lib/viz/circuit.js';
 import { rng } from '../../lib/random.js';
 import { digits, makeNet, OPT, confusion } from '../mnist/model.js';
 import { epoch } from '../net/model.js';
-import { S, F, C, KERNELS, conv3, createCNN, cnnForward, cnnBackward, zerosCNN, cnnUpdate, cnnPredict, cnnParams } from './model.js';
+import { S as SIDE, F, C as CS, KERNELS, conv3, createCNN, cnnForward, cnnBackward, zerosCNN, cnnUpdate, cnnPredict, cnnParams } from './model.js';
+import { POS, NEG, num, keep, cells, frame, createPics } from '../scene.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? (Math.abs(v) < 1e-9 ? '0' : String(Number(v.toPrecision(d)))) : '—');
-const SQ = [-4.6, -2.35, 4.6, 4.6], TR = [1.0, 0.55, 3.5, 1.9], BR = [1.0, -2.35, 3.5, 1.9], D = 16, RATE = 1500, LR = 0.005;
-const flip = (x, n) => { const v = new Float64Array(n * n); for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) v[(n - 1 - r) * n + c] = x[r * n + c]; return v; };
-const grey = (v) => (k, o) => { const g = 0.06 + 0.9 * Math.max(0, Math.min(1, v[k])); o[0] = g; o[1] = g; o[2] = g; };
-const diverge = (v, m) => (k, o) => { const t = Math.max(-1, Math.min(1, v[k] / (m || 1))); o[0] = t > 0 ? 0.1 + 0.85 * t : 0.1; o[1] = t > 0 ? 0.1 + 0.65 * t : 0.1 + 0.3 * -t; o[2] = t < 0 ? 0.12 + 0.85 * -t : 0.12; };
-// n×n values as (n·f)×(n·f) blocks, so the chart's smooth scaling keeps sharp cells
-const blow = (v, n, f = 6) => { const o = new Float64Array(n * n * f * f); for (let j = 0; j < n * f; j++) for (let i = 0; i < n * f; i++) o[j * n * f + i] = v[Math.floor(j / f) * n + Math.floor(i / f)]; return o; };
-let MLP = null; // reference: the 32-unit MLP's test accuracy after each epoch (computed once)
-const mlpCurve = () => { if (!MLP) { const { X, Y, Xt, Yt } = digits(), n = makeNet(32), st = {}, r = rng(1); MLP = [0.1]; for (let e = 1; e <= D * RATE / 3000; e++) { epoch(n, X, Y, { ...OPT, state: st, r }); MLP.push(confusion(n, Xt, Yt).acc); } } return MLP; };
+const D = 16, RATE = 1500, LR = 0.005, once = keep(), at = (x, n) => (r, c) => x[r * n + c];
+const mlpCurve = () => once('mlp', () => { const { X, Y, Xt, Yt } = digits(), n = makeNet(32), st = {}, r = rng(1), A = [0.1]; for (let e = 1; e <= D * RATE / 3000; e++) { epoch(n, X, Y, { ...OPT, state: st, r }); A.push(confusion(n, Xt, Yt).acc); } return A; });
 
 export default {
-  id: 'cnn', title: 'Convolution on digits', size: 4.4, ortho: true, plain: true, cam: 'top', duration: D, loop: false,
+  id: 'cnn', title: 'Convolution on digits', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: D, loop: false,
   defaults: { kernel: 'vertical', idx: 0, K: '6' },
   cases: [
-    { id: 'kernels', label: 'A kernel sliding over a digit', controls: ['kernel', 'idx'], set: { kernel: 'vertical', idx: 0 }, examples: [
+    { id: 'kernels', label: 'A kernel sliding over a digit', idea: 'Nine weights slide over the digit. Where the ink under them fits their pattern, the result lights up.', plots: [], controls: ['kernel', 'idx'], set: { kernel: 'vertical', idx: 0 }, examples: [
       { id: 'horizontal', label: 'Horizontal edges', set: { kernel: 'horizontal' } },
       { id: 'blur', label: 'Blur: averaging neighbours', set: { kernel: 'blur' } },
       { id: 'sharpen', label: 'Sharpen', set: { kernel: 'sharpen' } },
     ] },
-    { id: 'learned', label: 'A CNN learns its own filters', controls: ['K', 'idx'], set: { K: '6', idx: 0 }, examples: [
+    { id: 'learned', label: 'A CNN learns its own filters', idea: 'Start with random filters and let the mistakes shape them. They turn into detectors for the strokes that tell digits apart.', plots: ['a'], controls: ['K', 'idx'], set: { K: '6', idx: 0 }, examples: [
       { id: 'two', label: 'Only two filters', set: { K: '2' } },
     ] },
   ],
@@ -34,75 +28,28 @@ export default {
     { title: 'CNN: 5×5 filters → ReLU → max-pool → dense → 10', show: (s) => s.case === 'learned', items: [{ id: 'K', label: 'Filters', type: 'segmented', options: [['2', '2'], ['6', '6']] }] },
     { title: 'Digit', items: [{ id: 'idx', label: 'Test digit #', unit: '', min: 0, max: 999, step: 1 }] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: [{ id: 'a', title: '', xLabel: '', xUnit: '', yUnit: '' }, { id: 'b', title: '', xLabel: '', xUnit: '', yUnit: '' }],
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, time, hud, plots, stage, scene } = ctx;
-    stage.controls.enableRotate = false;
-    const sq = createChart(ctx, { box: SQ }), tr = createChart(ctx, { box: TR }), br = createChart(ctx, { box: BR }), charts = [sq, tr, br];
-    const pool = Array.from({ length: 16 }, () => { const l = ctx.label('', 'tick'); scene.add(l); return l; }); let nl = 0;
-    const text = (t, x, y) => { if (nl >= pool.length) return; const l = pool[nl++]; l.element.textContent = t; l.position.set(x, y, 0.02); l.visible = true; };
-    // learned case: 6 filter squares, 6 feature-map squares, one input square, inside the left box
-    const cell = 0.66, gap = 0.12, x0 = SQ[0] + 0.1, small = (row) => Array.from({ length: 6 }, (_, k) => createChart(ctx, { box: [x0 + k * (cell + gap), SQ[1] + SQ[3] - (row + 1) * (cell + 0.55), cell, cell], xTicks: false, yTicks: false, grid: false }));
-    const FIL = small(0), MAP = small(1), INP = createChart(ctx, { box: [x0, SQ[1] + 0.1, 1.9, 1.9], xTicks: false, yTicks: false, grid: false }), extra = [...FIL, ...MAP, INP];
-    let N = null, st, r, seen = 0, pos = 0, order = [], hist = [], losses = [], Cm = null;
-    function reset() { N = createCNN(Number(state.K), 1); st = {}; r = rng(1); seen = 0; pos = 0; order = []; hist = [{ ep: 0, acc: 0.1 }]; losses = []; Cm = Array.from({ length: 10 }, () => new Array(10).fill(0)); }
-    return {
-      changed() {
-        charts.forEach((c) => { c.clear(); c.show(false); c.show(true); }); extra.forEach((c) => c.show(state.case === 'learned'));
-        if (state.case === 'learned') { sq.show(false); reset(); mlpCurve(); ctx.setClock(D); } else ctx.setClock(0);
+    const { state, time, hud, plots } = ctx, k = createKit(ctx, { floor: -2.7 }), C = k.cases();
+    C.on('kernels', (g) => ({ c: createCircuit(k, { parent: g }), pics: createPics(k, { parent: g, count: 2, n: SIDE }) })); C.on('learned', (g) => ({ c: createCircuit(k, { parent: g }), pic: createPics(k, { parent: g, count: 1, n: SIDE }), fil: createPics(k, { parent: g, count: 6, n: F }), map: createPics(k, { parent: g, count: 6, n: CS }) }));
+    let N, st, r, seen, pos, order, hist, ver = 0; const reset = () => { if (state.case !== 'learned') return; N = createCNN(Number(state.K), 1); st = {}; r = rng(1); seen = pos = 0; order = []; hist = [0.1]; ver++; mlpCurve(); };
+    const draw = {
+      kernels(S, t) {
+        const { Xt } = digits(), i = Math.round(state.idx), x = Xt[i], K = KERNELS[state.kernel], y = conv3(x, K.k), m = Math.max(1e-9, ...y.map(Math.abs)), q = Math.min(195, Math.floor(clamp(t / 12) * 196)), r0 = Math.floor(q / SIDE), c0 = q % SIDE, c = S.c, s = 4.4, u = s / SIDE, xa = -6, xb = 1.6, z0 = 2.2; S.pics.set(0, xa + s / 2, 0, s, `i${i}`, at(x, SIDE)); S.pics.set(1, xb + s / 2, 0, s, `${state.kernel},${i},${q}`, (a, b) => (a * SIDE + b <= q ? y[a * SIDE + b] / m : 0), 'sign'); c.begin();
+        const ks = 0.62, kx = -1.6 + 0.67, kz = 0.93; cells(c, [0, 1, 2].map((a) => [...K.k.slice(3 * a, 3 * a + 3)]), kx, kz, ks, { full: Math.max(...K.k.map(Math.abs)) }); frame(c, xa, z0, u, r0 - 1, c0 - 1, '--accent', { w: 3, h: 3, y: -0.2, t: 0.035 }); frame(c, xb, z0, u, r0, c0, '--accent', { y: -0.2, t: 0.035 }); frame(c, kx, kz, ks, 0, 0, '--accent', { w: 3, h: 3, t: 0.03 }); c.tube([xa + (c0 + 2) * u, -0.1, z0 - (r0 + 0.5) * u], [kx, -0.1, 0], 0.014, '--accent'); c.tube([kx + 3 * ks, -0.1, 0], [xb + c0 * u, -0.1, z0 - (r0 + 0.5) * u], 0.014, '--accent'); c.text('the digit', xa + s / 2, 2.5).text(K.label.toLowerCase(), kx + 1.5 * ks, kz + 0.28).text('what the window finds', xb + s / 2, 2.5).text(`here: ${num(y[q])}`, kx + 1.5 * ks, -1.35, y[q] < -0.005 ? NEG : y[q] > 0.005 ? POS : '').end();
+        hud.set('a', { vertical: 'Yellow where ink begins from left to right, blue where it ends', horizontal: 'Yellow where ink begins from top to bottom, blue where it ends', diagonal: 'It lights up along strokes that lean one way', blur: 'Each place becomes the average of its neighbourhood', sharpen: 'Each place is compared with its neighbours: edges stand out', identity: 'Only the middle counts: the digit comes out as it went in' }[state.kernel]); hud.set('b', 'Nine weights times the nine pixels under the window, added up, at each of 196 places. A dense layer of this size would need 196 × 196 = 38 416 weights; here 9 do.');
       },
-      update() {
-        nl = 0; pool.forEach((l) => { l.visible = false; });
-        const { X, Y, Xt, Yt } = digits(), x = Xt[Math.round(state.idx)];
-        if (state.case === 'kernels') {
-          const K = KERNELS[state.kernel], y = conv3(x, K.k), m = Math.max(1e-9, ...y.map(Math.abs));
-          sq.range([0, S], [0, S]); sq.titles(`input: test digit #${Math.round(state.idx)} (14 × 14)`, '');
-          sq.image('in', flip(x, S), S, S, { rgb: grey(flip(x, S)) });
-          tr.range([-1.5, 1.5], [-1.5, 1.5]); tr.titles('', `${K.label}: the 3×3 weights (gold +, blue −)`);
-          const kv = blow(flip(K.k, 3), 3, 10), km = Math.max(...K.k.map(Math.abs)); tr.image('k', kv, 30, 30, { rgb: diverge(kv, km) });
-          K.k.forEach((w, i) => text(fmt(w, 2), tr.mx(-1 + (i % 3)), tr.my(1 - Math.floor(i / 3))));
-          br.range([0, S], [0, S]); br.titles('', 'output: Σ weights × the 3×3 patch under them, at every position');
-          br.image('out', flip(y, S), S, S, { rgb: diverge(flip(y, S), m) });
-          const cs = Array.from({ length: S }, (_, c) => c);
-          plots.aux.draw({ xlim: [0, S - 1], series: [{ x: cs, y: cs.map((c) => x[7 * S + c]), color: '--ink-dim', label: 'row 7 of the input' }, { x: cs, y: cs.map((c) => y[7 * S + c] / m), color: '--c-E', label: 'row 7 of the output (scaled)' }] });
-          hud.set('a', `each output pixel = the 9 weights times the 9 input pixels around it; the same 9 weights everywhere`);
-          hud.set('b', state.kernel === 'vertical' ? 'left side negative, right side positive: responds where ink starts or stops going left to right — vertical strokes light up' : state.kernel === 'horizontal' ? 'top negative, bottom positive: responds to horizontal strokes (tops and bottoms of loops)' : state.kernel === 'blur' ? 'all weights positive, summing to 1: each pixel becomes the average of its neighbourhood' : state.kernel === 'sharpen' ? '5 in the middle, −1 around: boosts a pixel against its neighbours, edges get crisper' : state.kernel === 'identity' ? 'only the centre: the output is the input' : 'responds to strokes along one diagonal');
-          hud.set('c', `9 weights instead of 196 × 196 = 38 416 for a dense layer of the same size: convolution shares weights across positions`);
-        } else {
-          const want = Math.min(D * RATE, Math.floor(time.t * RATE));
-          if (want < seen) reset();
-          let budget = 3;
-          while (seen < want && budget-- > 0) {
-            if (pos === 0) { order = Array.from(X, (_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } }
-            const B = order.slice(pos, pos + 32), G = zerosCNN(N); let l = 0;
-            for (const i of B) l += cnnBackward(N, X[i], Y[i], G).loss;
-            cnnUpdate(N, G, B.length, LR, st); losses.push([seen / X.length, l / B.length]); pos += 32; seen += B.length;
-            if (pos >= X.length) { pos = 0; const C2 = Array.from({ length: 10 }, () => new Array(10).fill(0)); let hit = 0; Xt.forEach((q, i) => { const k = cnnPredict(N, q).k; C2[Yt[i]][k]++; hit += k === Yt[i]; }); Cm = C2; hist.push({ ep: hist.length, acc: hit / Xt.length }); }
-          }
-          const f = cnnForward(N, x), K = N.K, P = cnnPredict(N, x);
-          FIL.forEach((c, k) => { if (k >= K) { c.clear(); return; } const w = blow(flip(N.w.subarray(k * 25, k * 25 + 25), F), F), m = Math.max(...w.map(Math.abs)); c.range([0, 1], [0, 1]); c.image('w', w, F * 6, F * 6, { rgb: diverge(w, m) }); });
-          MAP.forEach((c, k) => { if (k >= K) { c.clear(); return; } const z = flip(f.z.subarray(k * C * C, (k + 1) * C * C), C), m = Math.max(1e-9, ...z); c.range([0, 1], [0, 1]); c.image('z', z, C, C, { rgb: grey(z.map((v) => v / m)) }); });
-          INP.range([0, 1], [0, 1]); INP.image('x', flip(x, S), S, S, { rgb: grey(flip(x, S)) });
-          text('learned 5×5 filters (gold +, blue −)', SQ[0] + SQ[2] / 2 - 0.4, SQ[1] + SQ[3] - 0.4);
-          text('their feature maps for this digit (after ReLU)', SQ[0] + SQ[2] / 2 - 0.4, SQ[1] + SQ[3] - 1.61);
-          text(`input #${Math.round(state.idx)}: it says ${P.k} (${Math.round(100 * P.p[P.k])} %)`, x0 + 2.9, SQ[1] + 1.05);
-          const ref = mlpCurve(), E = D * RATE / X.length;
-          tr.range([0, E], [0, 1]); tr.titles('epoch', `test accuracy: CNN, ${cnnParams(N)} params (orange); MLP, 6634 params (dashed)`);
-          tr.line('mlp', ref.map((_, i) => i), ref, { color: '--ink-dim', dashed: true, width: 1.4 });
-          tr.line('cnn', hist.map((h) => h.ep), hist.map((h) => h.acc), { color: '--c-I', width: 2.2 }); tr.dots('cd', hist.map((h) => h.ep), hist.map((h) => h.acc), { color: '--c-I', size: 7 });
-          br.range([-0.5, 9.5], [-0.5, 9.5]); br.titles('predicted digit', 'true digit: confusion matrix');
-          const v = new Float64Array(100); Cm.forEach((row, t) => row.forEach((n, p) => { v[t * 10 + p] = n / 100; })); br.image('conf', blow(v, 10), 60, 60, { map: 'magma', norm: (q) => Math.sqrt(q) });
-          const sm = losses.map((_, i) => { const a = losses.slice(Math.max(0, i - 15), i + 1); return a.reduce((s, q) => s + q[1], 0) / a.length; });
-          plots.aux.draw({ xlim: [0, E], ylim: [0, 2.5], series: [{ x: losses.map((q) => q[0]), y: sm, color: '--c-I', label: 'training loss (smoothed) vs epoch' }] });
-          const h = hist.at(-1);
-          hud.set('a', `epoch ${fmt(seen / X.length, 2)}: test accuracy ${fmt(100 * h.acc)} % (after epoch ${h.ep}); the MLP reference reaches ${fmt(100 * ref[Math.min(ref.length - 1, h.ep)])} % at the same point`);
-          hud.set('b', `${K} filters × 26 weights + ${K * 25} pooled features × 10 + 10 = ${cnnParams(N)} parameters, a quarter of the MLP's`);
-          hud.set('c', 'each filter looks for one local pattern anywhere in the image; the maps show where it found it');
-        }
+      learned(S) {
+        const { X, Y, Xt, Yt } = digits(), i = Math.round(state.idx), x = Xt[i], goal = Math.min(D * RATE, Math.floor(time.t * RATE)); if (goal < seen) reset(); let budget = 3;
+        while (seen < goal && budget-- > 0) { if (!pos) { order = Array.from(X, (_, j) => j); for (let j = order.length - 1; j > 0; j--) { const q = Math.floor(r() * (j + 1)); [order[j], order[q]] = [order[q], order[j]]; } } const B = order.slice(pos, pos + 32), G = zerosCNN(N); for (const j of B) cnnBackward(N, X[j], Y[j], G); cnnUpdate(N, G, B.length, LR, st); pos += 32; seen += B.length; ver++; if (pos >= X.length) { pos = 0; let hit = 0; Xt.forEach((q, j) => { hit += cnnPredict(N, q).k === Yt[j]; }); hist.push(hit / Xt.length); } }
+        const f = cnnForward(N, x), P = cnnPredict(N, x), K = N.K, c = S.c, s = Math.min(1.3, 4.9 / K - 0.12); S.pic.set(0, -4.9, 0, 2.2, `i${i}`, at(x, SIDE)); c.begin(); c.text('the digit', -4.9, 1.4).text('filters it learnt', -1.5, 2.75).text('what each one finds', 1.3, 2.75).text('chances', 4.4, 2.75);
+        for (let j = 0; j < K; j++) { const z = 2.4 - (j + 0.5) * 4.9 / K, w = N.w.subarray(j * 25, j * 25 + 25), a = f.z.subarray(j * CS * CS, (j + 1) * CS * CS), wm = Math.max(...w.map(Math.abs)), am = Math.max(1e-9, ...a), hot = Math.min(1, am / 2); S.fil.set(j, -1.5, z, s, `${ver},${j}`, (q, p) => w[q * F + p] / wm, 'sign'); S.map.set(j, 1.3, z, s, `${ver},${i},${j}`, (q, p) => a[q * CS + p] / Math.max(1, am)); c.tube([-3.8, 0, z * 0.35], [-1.5 - s / 2, 0, z], 0.014, '--c-ref'); c.tube([-1.5 + s / 2, 0, z], [1.3 - s / 2, 0, z], 0.014 + 0.03 * hot, '--c-ref'); c.tube([1.3 + s / 2, 0, z], [3.1, 0, z * 0.35], 0.014 + 0.03 * hot, '--c-ref'); } S.fil.hide(K); S.map.hide(K);
+        for (let d = 0; d < 10; d++) { const z = 2.15 - d * 0.47, w = 2 * P.p[d]; c.text(String(d), 3.4, z).block([3.65 + Math.max(0.015, w) / 2, 0, z], Math.max(0.015, w), 0.3, 0.3, d === Yt[i] ? '--c-v' : d === P.k ? '--c-north' : NEG); } c.end(); const ref = mlpCurve(), h = hist.at(-1), e = hist.length - 1; plots.a.draw({ xlim: [0, D * RATE / X.length], ylim: [0, 100], series: [{ x: hist.map((_, j) => j), y: hist.map((q) => 100 * q), color: '--c-I', label: `new digits right (%) vs times through all the examples: this network, ${cnnParams(N)} weights` }, { x: ref.map((_, j) => j), y: ref.map((q) => 100 * q), color: '--c-ref', dash: [5, 4], label: 'dense network, 6634 weights' }] });
+        hud.set('a', `${fmt(100 * h)} % of 1000 new digits right; the dense network has ${fmt(100 * ref[Math.min(ref.length - 1, e)])} % at this point`, h > 0.85 ? 'good' : ''); hud.set('b', `Nobody chose these filters: they start as random numbers. ${K} filters of 26 numbers, then ${K * 25} × 10 + 10 to decide: ${cnnParams(N)} in all. For this digit it says ${P.k}.`);
       },
-      theme() { charts.forEach((c) => c.theme()); extra.forEach((c) => c.theme()); },
     };
+    return C.run(draw, { kernels: D, learned: D }, { reset });
   },
 };

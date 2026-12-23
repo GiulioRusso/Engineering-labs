@@ -1,6 +1,6 @@
 <section data-case="xor">
   <h3>Training a small network</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: 240 training points (large) and 240 unseen test points (small) of the XOR pattern, over the network's current answer: gold where it says class 1, blue where it says class 0, dark at the boundary. Top right: the network, 2 inputs → 4 hidden units → 1 output; each square shows what that unit responds to over the whole plane, and the lines are the weights. Bottom: loss and accuracy, epoch by epoch, as it trains (press play).</div>
+  <div class="look"><h4>What you are looking at</h4>Left: the answer of the network over the plane, with 240 points it learns from (large) and 240 new ones (small). Right: the network. Each small picture shows what one unit says over the same plane; the wires are the weights: yellow adds, blue subtracts, thick counts more. Below: the share of right answers, on new and on known points.</div>
   <p>Training adjusts every weight a little, again and again, to lower the loss: a measure of how wrong the predictions are on the training points. Watch the hidden units: each one learns to split the plane with a soft line. The output unit then combines those half-planes, adding some and subtracting others, into a shape no single line could make: here, the four quadrants of XOR. The test points were never used for training: their accuracy tells you whether the network learned the pattern or just the points.</p>
   <div class="eq">$$\mathbf h = \tanh(W_1\mathbf x + \mathbf b_1), \qquad \hat y = \sigma(\mathbf w_2\cdot\mathbf h + b_2), \qquad L = -\frac1N\sum\big[y\ln\hat y + (1 - y)\ln(1 - \hat y)\big]$$</div>
   <ol class="steps">
@@ -19,7 +19,7 @@
 
 <section data-case="circles">
   <h3>Circles: combining half-planes</h3>
-  <div class="look"><h4>What you are looking at</h4>One class inside a disc, the other in a ring around it. Same network, 4 hidden tanh units.</div>
+  <div class="look"><h4>What you are looking at</h4>One class inside a disc, the other in a ring around it. Each hidden unit puts up one fence, and the last unit joins them.</div>
   <p>A closed boundary needs several lines working together: each hidden unit cuts off one side, and the output fires only where all of them agree. With tanh the cuts are soft, so the corners round off into something close to a circle.</p>
   <div class="eq">$$\text{boundary} = \{\mathbf x : \mathbf w_2\cdot\tanh(W_1\mathbf x + \mathbf b_1) + b_2 = 0\}$$</div>
   <ol class="steps">
@@ -36,7 +36,7 @@
 
 <section data-case="spiral">
   <h3>Depth, width and the learning rate</h3>
-  <div class="look"><h4>What you are looking at</h4>Two interleaved spirals, a much harder pattern, learned by two hidden layers of 8 ReLU units each.</div>
+  <div class="look"><h4>What you are looking at</h4>Two spirals wound around each other. Follow the pictures from left to right: straight edges in the first layer, corners and patches in the second, the spiral in the answer.</div>
   <p>The first layer can only make straight folds of the plane. A second layer folds those folded pieces again, so the number of regions grows very quickly with depth: that is the main reason deep networks are so expressive. The learning rate sets the step size; too small and training crawls, too large and each step overshoots, so the loss jumps around or the units die.</p>
   <div class="eq">$$\theta \leftarrow \theta - \eta\,\frac{\hat m}{\sqrt{\hat v} + \epsilon} \;\text{(Adam)}, \qquad L_\text{total} = L + \frac{\lambda}{2}\sum w^2 \;\text{(weight decay)}$$</div>
   <ol class="steps">

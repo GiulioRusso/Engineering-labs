@@ -1,6 +1,6 @@
 <section data-case="kernels">
   <h3>A convolution kernel on a digit</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: a test digit (a 7). Top right: a 3 × 3 kernel, its nine weights written in (gold positive, blue negative). Bottom right: the output, the kernel applied at every position (gold = strong positive response, blue = negative). Below: one row of the input and of the output.</div>
+  <div class="look"><h4>What you are looking at</h4>The window slides over the digit on the left. Its nine weights are in the middle. The picture on the right is filled in while it moves: yellow where the sum is positive, blue where it is negative.</div>
   <p>A convolution slides a small window of weights over the image. At each position it multiplies the nine pixels under the window by the nine weights and adds them up: one number of the output. Because the same nine weights are used everywhere, the kernel asks the same question at every place: "is there a vertical edge here?", "how bright is it around here?". Edge kernels are positive on one side and negative on the other, so they respond where the image changes and give zero where it is flat.</p>
   <div class="eq">$$y_{r,c} = \sum_{a=-1}^{1}\sum_{b=-1}^{1} k_{a,b}\; x_{r+a,\,c+b}$$</div>
   <ol class="steps">
@@ -19,7 +19,7 @@
 
 <section data-case="learned">
   <h3>A CNN learns its own filters</h3>
-  <div class="look"><h4>What you are looking at</h4>A small convolutional network training live on the 3000 digits. Top row: its six 5 × 5 filters, starting random. Second row: what each filter produces on the chosen test digit, after ReLU. Bottom left: the digit and the current answer. Top right: test accuracy per epoch, against the 32-unit MLP (dashed). Bottom right: the confusion matrix.</div>
+  <div class="look"><h4>What you are looking at</h4>From left to right: a digit, the filters the network has learnt so far, the places where each filter finds its pattern in this digit, and the chance of each answer (green: the true one). Thick wires: filters that find a lot. Below: the share of right answers on new digits, compared with a dense network that has four times as many weights.</div>
   <p>Instead of choosing kernels by hand, let gradient descent choose them. The network: six 5 × 5 filters slide over the image (ReLU keeps the positive responses), a 2 × 2 max-pool keeps the strongest response in each little area, and one dense layer turns the 6 × 5 × 5 pooled values into 10 digit scores. Within an epoch or two the filters turn from noise into stroke and edge detectors. Because each filter is reused at every position, the network needs few weights and copes well with digits written a little to the left or right.</p>
   <div class="eq">$$14\times14 \xrightarrow{6\ \text{filters } 5\times5} 6\times10\times10 \xrightarrow{\text{ReLU, max-pool } 2\times2} 6\times5\times5 \xrightarrow{\text{dense}} 10 \xrightarrow{\text{softmax}} \mathbf p$$</div>
   <ol class="steps">

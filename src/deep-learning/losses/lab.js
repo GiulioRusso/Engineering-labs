@@ -1,31 +1,30 @@
-// Loss functions, seen where they act: residual squares under a line fit with an outlier, the vanishing
-// gradient of squared error on a sigmoid, softmax and temperature, and every classifier loss vs the margin.
-import { createChart } from '../../lib/viz/chart.js';
-import { createCurve } from '../../lib/viz/curve.js';
+// How much a miss costs: the bill of a line that misses an outlier, two balls rolling down different valleys, raw scores
+// shared out as a total of 100, and five ways to punish a wrong side.
+import { createKit, KITCAMS, clamp, fmt, samples, smooth } from '../../lib/viz/kit.js';
+import { createCircuit } from '../../lib/viz/circuit.js';
+import { createPlate } from '../../lib/viz/plate.js';
 import { sigmoid } from '../neuron/model.js';
 import { lineData, LOSS, fitLine, gradMSE, gradCE, trainZ, softmax, MARGIN } from './model.js';
+import { num, keep } from '../scene.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? (Math.abs(v) < 1e-12 ? '0' : String(Number(v.toPrecision(d)))) : '—');
-const TOP = [-4.4, 0.55, 8.8, 2.0], BOT = [-4.4, -2.35, 8.8, 2.0];
-const lin = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
-const COL = { mse: '--c-north', mae: '--c-B', huber: '--c-v' }, MC = { zeroone: '--ink', hinge: '--c-B', logistic: '--c-I', exp: '--c-F', square: '--c-v' };
+const COL = { mse: '--c-north', mae: '--c-B', huber: '--c-v' }, MC = { zeroone: '--ink-dim', hinge: '--c-B', logistic: '--c-I', exp: '--c-F', square: '--c-v' }, C4 = ['--c-B', '--c-v', '--c-E', '--c-F'], D = 10;
 
 export default {
-  id: 'losses', title: 'Loss functions', size: 4.4, ortho: true, plain: true, cam: 'top', duration: 8,
+  id: 'losses', title: 'Loss functions', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: D,
   defaults: { out: 8, loss: 'mse', k: 1, z1: 2, z2: 1, z3: 0.5, z4: -1, T: 1, truth: 1, m: 0.5 },
   cases: [
-    { id: 'regress', label: 'Squared, absolute, Huber', set: {}, examples: [
+    { id: 'regress', label: 'Squared, absolute, Huber', idea: 'Every miss has a price. Square it, and one big miss costs more than all the small ones together, so the line runs after it.', plots: ['a'], set: {}, examples: [
       { id: 'abs', label: 'Absolute error: ignores the outlier', controls: ['loss'], set: { loss: 'mae' } },
       { id: 'huber', label: 'Huber: squared near, absolute far', controls: ['loss', 'k'], set: { loss: 'huber' } },
       { id: 'none', label: 'No outlier: they agree', controls: ['out'], set: { out: 0 } },
     ] },
-    { id: 'trap', label: 'The sigmoid trap', set: {}, examples: [] },
-    { id: 'softmax', label: 'Softmax and temperature', set: {}, examples: [
+    { id: 'trap', label: 'The sigmoid trap', idea: 'Two balls start equally wrong. On one hill the ground is flat just where the ball is most wrong, and it hardly moves. On the other it is steepest there.', plots: ['a'], set: {}, examples: [] },
+    { id: 'softmax', label: 'Softmax and temperature', idea: 'A network gives raw scores of any size. Softmax shares out 100 balls among them: the higher the score, the larger the share.', plots: ['a'], set: {}, examples: [
       { id: 'cold', label: 'T = 0.2: winner takes all', controls: ['T'], set: { T: 0.2 } },
       { id: 'hot', label: 'T = 5: nearly uniform', controls: ['T'], set: { T: 5 } },
       { id: 'wrong', label: 'The true class scores low', controls: ['truth'], set: { truth: 4 } },
     ] },
-    { id: 'margin', label: 'One picture: the margin', set: {}, examples: [
+    { id: 'margin', label: 'One picture: the margin', idea: 'Right of the middle the answer is correct, left of it wrong. The five curves are five opinions on how much each place should cost.', plots: [], set: {}, examples: [
       { id: 'wrongside', label: 'Wrong side (m = −1)', controls: ['m'], set: { m: -1 } },
     ] },
   ],
@@ -37,59 +36,38 @@ export default {
     ] },
     { title: 'Margin', show: (s) => s.case === 'margin', items: [{ id: 'm', label: 'Margin m = y·f(x)', unit: '', min: -2.5, max: 2.5, step: 0.01 }] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: [{ id: 'a', title: '', xLabel: '', xUnit: '', yUnit: '' }, { id: 'b', title: '', xLabel: '', xUnit: '', yUnit: '' }],
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, time, hud, plots, stage } = ctx;
-    stage.controls.enableRotate = false;
-    const top = createChart(ctx, { box: TOP }), bot = createChart(ctx, { box: BOT }), sq = createCurve(stage, { max: 400, width: 1.4, color: '--c-north' });
-    return {
-      changed(id) { if (id === '*') { top.clear(); bot.clear(); } sq.object.visible = state.case === 'regress'; ctx.setClock(state.case === 'trap' ? 8 : 0); },
-      update() {
-        const c = state.case;
-        if (c === 'regress') {
-          const P = lineData(state.out), fits = Object.fromEntries(Object.keys(LOSS).map((k) => [k, fitLine(P, k, state.k)])), [a, b] = fits[state.loss];
-          top.range([0, 10], [-3.5, 13]); top.titles('x', 'y: data, and the line each loss fits (bold = selected)');
-          top.dots('d', P.map((p) => p[0]), P.map((p) => p[1]), { color: '--c-E', size: 8 });
-          for (const k of Object.keys(LOSS)) top.line(k, [0, 10], [fits[k][1], fits[k][0] * 10 + fits[k][1]], { color: COL[k], width: k === state.loss ? 3.2 : 1.2, dashed: k !== state.loss });
-          // the penalty made visible: a square of side |residual| (squared), a bar (absolute)
-          const seg = []; for (const [x, y] of P) { const f = a * x + b, r = y - f, X0 = top.mx(x), Y0 = top.my(f), Y1 = top.my(y), side = Math.abs(Y1 - Y0);
-            if (state.loss === 'mae') seg.push(X0, Y0, 0.003, X0, Y1, 0.003); else { const w = state.loss === 'huber' && Math.abs(r) > state.k ? side * state.k / Math.abs(r) : side; seg.push(X0, Y0, 0.003, X0 + w, Y0, 0.003, X0 + w, Y0, 0.003, X0 + w, Y1, 0.003, X0 + w, Y1, 0.003, X0, Y1, 0.003, X0, Y1, 0.003, X0, Y0, 0.003); } }
-          sq.segments(seg);
-          const R0 = P.map(([x, y]) => y - a * x - b), W = Math.max(4, 1.15 * Math.max(...R0.map(Math.abs))), rs = lin(-W, W, 300); bot.range([-W, W], [0, Math.max(...Object.keys(LOSS).map((k) => LOSS[k].f(W, state.k)))]); bot.titles('residual r = y − ŷ', 'penalty: squared (red), absolute (blue), Huber (green)');
-          for (const k of Object.keys(LOSS)) bot.line(k, rs, rs.map((r) => LOSS[k].f(r, state.k)), { color: COL[k], width: k === state.loss ? 3 : 1.3 });
-          const R = P.map(([x, y]) => y - a * x - b); bot.dots('r', R, R.map((r) => LOSS[state.loss].f(r, state.k)), { color: '--accent', size: 9 });
-          hud.set('a', `${LOSS[state.loss].label} fit: y = ${fmt(a)}x + ${fmt(b)} (true line 0.5x + 1)`); hud.set('b', state.loss === 'mse' ? 'squared: the outlier’s square is huge, so the line bends toward it — the mean' : state.loss === 'mae' ? 'absolute: every point pulls with the same force ±1 — the median, robust' : `Huber: squared inside ±${state.k}, absolute outside — smooth and robust`);
-          hud.set('c', `outlier residual ${fmt(R[R.length - 2])}: penalty ${fmt(LOSS[state.loss].f(R[R.length - 2], state.k))}`);
-          const os = lin(-10, 10, 41); plots.aux.draw({ xlim: [-10, 10], cursor: state.out, series: Object.keys(LOSS).map((k) => ({ x: os, y: os.map((o) => fitLine(lineData(o), k, state.k)[0]), color: COL[k], label: `${LOSS[k].label} slope` })).concat([{ x: [], y: [], color: '--ink-dim', label: 'fitted slope vs outlier offset' }]) });
-        } else if (c === 'trap') {
-          const n = 60, k = Math.min(n, Math.floor(Math.min(1, time.t / 7.5) * n)), A = trainZ(gradMSE, -6, 1, n), B = trainZ(gradCE, -6, 1, n), zs = lin(-8, 6, 300);
-          top.range([-8, 6], [0, 6]); top.titles('z (the neuron’s score)', 'loss for a true label 1: 4 × squared (blue) vs cross-entropy (orange)');
-          top.line('m', zs, zs.map((z) => (1 - sigmoid(z)) ** 2 * 4), { color: '--c-B' }); top.line('c', zs, zs.map((z) => -Math.log(sigmoid(z))), { color: '--c-I' });
-          top.dots('a', [A[k]], [(1 - sigmoid(A[k])) ** 2 * 4], { color: '--c-B', size: 12 }); top.dots('b', [B[k]], [-Math.log(sigmoid(B[k]))], { color: '--c-I', size: 12 });
-          const st = lin(0, n, n + 1); bot.range([0, n], [-7, 5]); bot.titles('training step', 'z: the score as each loss trains it'); bot.line('a', st.slice(0, k + 1), A.slice(0, k + 1), { color: '--c-B' }); bot.line('b', st.slice(0, k + 1), B.slice(0, k + 1), { color: '--c-I' }); bot.line('z', [0, n], [0, 0], { color: '--ink-dim', dashed: true, width: 1 });
-          hud.set('a', `step ${k}: squared error z = ${fmt(A[k])} (p = ${fmt(sigmoid(A[k]))}), cross-entropy z = ${fmt(B[k])} (p = ${fmt(sigmoid(B[k]))})`);
-          hud.set('b', '∂(1 − σ)²/∂z = −2(1 − p)·p(1 − p): when p ≈ 0 the factor p(1 − p) kills the gradient — confidently wrong, and stuck'); hud.set('c', '∂(−log p)/∂z = p − 1 ≈ −1: cross-entropy pushes hardest exactly when it is most wrong');
-          plots.aux.draw({ xlim: [-8, 6], series: [{ x: zs, y: zs.map((z) => Math.abs(gradMSE(z))), color: '--c-B', label: '|gradient| squared' }, { x: zs, y: zs.map((z) => Math.abs(gradCE(z))), color: '--c-I', label: '|gradient| cross-entropy vs z' }] });
-        } else if (c === 'softmax') {
-          const z = [state.z1, state.z2, state.z3, state.z4], p = softmax(z, state.T), t = state.truth - 1;
-          top.range([0.4, 4.6], [-4.4, 4.4]); top.titles('class', 'score z (logit): the network’s raw output'); top.stems('z', [1, 2, 3, 4], z, { color: '--c-B', width: 18 });
-          bot.range([0.4, 4.6], [0, 1.05]); bot.titles('class', `probability p = softmax(z / T): the true class (${state.truth}) in orange`); bot.stems('p', [1, 2, 3, 4].filter((i) => i - 1 !== t), p.filter((_, i) => i !== t), { color: '--c-v', width: 18 }); bot.stems('pt', [t + 1], [p[t]], { color: '--c-I', width: 18 });
-          hud.set('a', `p = (${p.map((v) => fmt(v, 2)).join(', ')}) — sums to 1`); hud.set('b', `cross-entropy loss −log p_true = ${fmt(-Math.log(p[t]))}`, p[t] > 0.5 ? 'good' : 'bad');
-          hud.set('c', state.T < 0.5 ? 'low temperature: the largest score takes almost everything' : state.T > 3 ? 'high temperature: scores barely matter, nearly uniform' : 'T = 1: the standard softmax');
-          const Ts = lin(-1, 1, 100); plots.aux.draw({ xlim: [-1, 1], cursor: Math.log10(state.T), series: [0, 1, 2, 3].map((i) => ({ x: Ts, y: Ts.map((l) => softmax(z, 10 ** l)[i]), color: ['--c-B', '--c-v', '--c-E', '--c-F'][i], label: `p${i + 1}` })).concat([{ x: [], y: [], color: '--ink-dim', label: 'probability vs log₁₀ T' }]) });
-        } else {
-          const ms = lin(-2.5, 2.5, 400); top.range([-2.5, 2.5], [0, 5]); top.titles('margin m = y·f(x)  (> 0 correct, < 0 wrong)', 'loss: 0–1 (white), hinge, logistic, exponential, squared');
-          for (const [k, L] of Object.entries(MARGIN)) top.line(k, ms, ms.map(L.f), { color: MC[k], width: k === 'zeroone' ? 3 : 1.8 });
-          top.line('cur', [state.m, state.m], [0, 5], { color: '--accent', dashed: true, width: 1 });
-          const vals = Object.values(MARGIN).map((L) => L.f(state.m)); bot.range([0.4, 5.6], [0, Math.max(1.2, ...vals) * 1.1]); bot.titles('0–1 · hinge · logistic · exponential · squared', `loss at m = ${fmt(state.m)}`); bot.stems('v', [1, 2, 3, 4, 5], vals, { color: '--c-E', width: 18 });
-          hud.set('a', 'what we want is the 0–1 loss (count mistakes), but it is flat: no gradient to follow'); hud.set('b', 'every practical loss is a smooth upper bound that keeps pushing until the margin is comfortable');
-          hud.set('c', state.m > 1 ? 'squared loss penalises being TOO right (m > 1): bad for classification' : state.m < 0 ? 'wrong side: exponential explodes (outliers!), hinge and logistic grow linearly' : 'correct but close: hinge and logistic still push');
-          plots.aux.draw({ xlim: [-2.5, 2.5], cursor: state.m, series: Object.entries(MARGIN).filter(([k]) => k !== 'zeroone').map(([k, L]) => ({ x: ms, y: ms.map((m) => (L.f(m + 1e-4) - L.f(m - 1e-4)) / 2e-4), color: MC[k], label: L.label.split(' ')[0] })).concat([{ x: [], y: [], color: '--ink-dim', label: 'slope dℓ/dm vs margin' }]) });
-        }
+    const { state, hud, plots } = ctx, k = createKit(ctx, { floor: -2.7 }), C = k.cases(), once = keep(); C.on('regress trap softmax margin', (g) => ({ c: createCircuit(k, { parent: g }), p: createPlate(k, { parent: g, id: 'pl' }), sq: Array.from({ length: 12 }, () => k.box({ parent: g, color: '--c-north', opacity: 0.22 })) }));
+    const fit = (o, q, d) => once(`${o},${q},${q === 'huber' ? d : 0}`, () => fitLine(lineData(o), q, d));
+    const draw = {
+      regress(S) {
+        const P = lineData(state.out), q = state.loss, [a, b] = fit(state.out, q, state.k), c = S.c, u = 6.4 / 16; S.p.set(-2.5, 0, 0.7 * 10 * 0.9, 4.8, [0, 10], [-4, 14]); S.p.paint('', null); const uz = 4.8 / 18; c.begin(); for (const o of Object.keys(LOSS)) { const [e, f] = fit(state.out, o, state.k); S.p.line(c, [0, 10], [f, 10 * e + f], COL[o], o === q ? 0.05 : 0.014, o === q ? 0 : 0.15); }
+        const R = P.map(([x, y]) => y - a * x - b); P.forEach(([x, y], i) => { const X = S.p.X(x), z0 = S.p.Z(y - R[i]), z1 = S.p.Z(y), h = Math.abs(z1 - z0), w = q === 'mae' ? 0.05 : q === 'huber' && Math.abs(R[i]) > state.k ? h * state.k / Math.abs(R[i]) : h; S.sq[i].set(X - w, X, 0.05, 0.07, Math.min(z0, z1), Math.max(z0, z1)); c.tube([X, 0, z0], [X, 0, z1], 0.025, COL[q]); c.ball([X, 0, z1], i === 10 ? 0.16 : 0.11, i === 10 ? '--c-north' : '--c-E'); });
+        const cost = R.map((r) => LOSS[q].f(r, state.k)), tot = cost.reduce((s, v) => s + v, 0), o = cost[10] / tot, x = 3.6, H = 3.9, z = -2; c.block([x, 0, z + H * (1 - o) / 2], 1, 0.4, Math.max(0.01, H * (1 - o)), '--c-E'); c.block([x, 0, z + H * (1 - o / 2)], 1, 0.4, Math.max(0.01, H * o), '--c-north'); c.text('the bill', x, z + H + 0.3).text(`the outlier: ${fmt(100 * o)} %`, x + 0.7, z + H * (1 - o / 2), '--c-north', 0).text(`the other 11: ${fmt(100 * (1 - o))} %`, x + 0.7, z + H * (1 - o) / 2, '--c-E', 0).end();
+        const r = samples(-9, 9, 241); plots.a.draw({ xlim: [-9, 9], ylim: [0, 40], series: Object.entries(LOSS).map(([n, L], i) => ({ x: r, y: r.map((v) => L.f(v, state.k)), color: COL[n], width: n === q ? 3 : 1.3, label: i ? L.label : `price vs miss: ${L.label}` })), markers: [{ x: R[10], y: Math.min(40, cost[10]), color: '--c-north', r: 5 }] });
+        hud.set('a', `The line rises ${fmt(a)} per step; without the outlier it would rise about 0.5`, Math.abs(a - 0.5) < 0.08 ? 'good' : 'bad'); hud.set('b', `The outlier is missed by ${fmt(R[10])} and costs ${fmt(cost[10])}. ${{ mse: 'Squared: the line settles where the misses average out to zero.', mae: 'Absolute: every point pulls equally hard, near or far, so one point cannot win.', huber: `Huber: a square up to ${fmt(state.k)}, a straight price beyond it. Smooth near the line, calm far away.` }[q]}`);
       },
-      theme() { top.theme(); bot.theme(); sq.theme(); },
+      trap(S, t) {
+        S.sq.forEach((b) => b.show(false)); const n = 60, f = n * clamp(t / (D - 1.5)), i = Math.min(n, Math.floor(f)), A = once('A', () => trainZ(gradMSE, -6, 1, n)), B = once('B', () => trainZ(gradCE, -6, 1, n)), z = samples(-8, 6, 160), sqr = (v) => 4 * (1 - sigmoid(v)) ** 2, ce = (v) => -Math.log(sigmoid(v)), c = S.c; S.p.set(0, 0.1, 11, 4.8, [-8, 6], [-0.6, 8], { x: 'score z of the neuron →  (the true answer is yes, so higher is better)' }); S.p.paint('', null); c.begin(); S.p.line(c, z, z.map(ce), '--c-I', 0.05); S.p.line(c, z, z.map(sqr), '--c-B', 0.05);
+        for (const [Z, g, h, col, name] of [[A[i], gradMSE, sqr, '--c-B', 'squared error (× 4)'], [B[i], gradCE, ce, '--c-I', 'cross-entropy']]) { const p = [S.p.X(Z), -0.1, S.p.Z(h(Z)) + 0.2], L = 2.2 * Math.abs(g(Z)); c.ball(p, 0.2, col); if (L > 0.02) c.tube(p, [p[0] + L, -0.1, p[2]], 0.05, '--accent'); c.text(name, S.p.X(-7.6), S.p.Z(h(-7.6)) + (h === ce ? 0.45 : -0.35), col, 0); } c.end(); const s = A.map((_, j) => j); plots.a.draw({ xlim: [0, n], ylim: [0, 1], cursor: i, series: [{ x: s, y: B.map(sigmoid), color: '--c-I', label: 'chance given to the true answer vs steps: cross-entropy' }, { x: s, y: A.map(sigmoid), color: '--c-B', label: 'squared error' }] });
+        hud.set('a', `After ${i} step${i === 1 ? '' : 's'}: cross-entropy gives the true answer ${fmt(100 * sigmoid(B[i]))} %, squared error ${fmt(100 * sigmoid(A[i]))} %`); hud.set('b', 'The bars show the push on each ball. Squared: 2(1 − p)·p(1 − p), almost zero when p ≈ 0. Cross-entropy: 1 − p, almost 1 when p ≈ 0.');
+      },
+      softmax(S, t) {
+        S.sq.forEach((b) => b.show(false)); S.p.show(false); const z = [state.z1, state.z2, state.z3, state.z4], p = softmax(z, state.T), y = Math.round(state.truth) - 1, c = S.c, u = 0.45, zb = 0; c.begin(); c.text('raw scores', -4, 2.55).text('100 balls shared out', 2.6, 2.55); c.tube([-5.8, 0, zb], [-2.2, 0, zb], 0.016, '--c-ref'); z.forEach((v, i) => { const x = -5.35 + i * 0.9; c.block([x, 0, zb + u * v / 2], 0.6, 0.4, Math.max(0.01, u * Math.abs(v)), C4[i]); c.text(num(v), x, zb + u * v + (v < 0 ? -0.25 : 0.25), C4[i]); });
+        // largest remainders, so the counts add up to 100
+        const q = p.map((v) => 100 * v), N = q.map(Math.floor); q.map((v, i) => [v - N[i], i]).sort((a, b) => b[0] - a[0]).slice(0, 100 - N.reduce((a, b) => a + b, 0)).forEach(([, i]) => N[i]++); const drop = clamp((t % D) / 3); N.forEach((m, i) => { const x = -0.1 + i * 1.8; for (let j = 0; j < m; j++) { const r = Math.floor(j / 5), z1 = -1.75 + r * 0.21, e = clamp(drop * (N[i] + 14) - j, 0, 14) / 14; if (e > 0) c.ball([x + (j % 5 - 2) * 0.21, 0, z1 + (1 - smooth(e)) * 1.5], 0.095, C4[i]); } c.text(`${fmt(100 * p[i])} %`, x, -2.1, C4[i]); if (i === y) c.text('true', x, -2.45); }); c.end();
+        const l = samples(-1, 1, 100); plots.a.draw({ xlim: [-1, 1], ylim: [0, 1], cursor: Math.log10(state.T), series: C4.map((col, i) => ({ x: l, y: l.map((v) => softmax(z, 10 ** v)[i]), color: col, label: i ? `class ${i + 1}` : 'share vs log₁₀ of the temperature T: class 1' })) });
+        hud.set('a', `The true class gets ${fmt(100 * p[y])} %, so the punishment is −ln ${fmt(p[y])} = ${fmt(-Math.log(p[y]))}`, p[y] > 0.5 ? 'good' : 'bad'); hud.set('b', `Share = e^(score/T) divided by the sum of all four. ${state.T < 0.5 ? 'Cold: the best score takes nearly everything.' : state.T > 3 ? 'Hot: the scores hardly matter.' : 'Only the differences between scores count: add 1 to all four and nothing changes.'}`);
+      },
+      margin(S) {
+        S.sq.forEach((b) => b.show(false)); const c = S.c, m = state.m, x = samples(-2.5, 2.5, 200); S.p.set(-1.9, 0.1, 7.4, 4.8, [-2.5, 2.5], [-0.3, 5], { x: 'wrong  ←  margin m  →  right' }).paint('side', (v) => (v < 0 ? 1 : 0), '--c-v', '--c-north', 0.13); c.begin(); for (const [q, L] of Object.entries(MARGIN)) { S.p.line(c, x, x.map(L.f), MC[q], 0.035); const y = L.f(m); if (y < 5) c.ball([S.p.X(m), -0.05, S.p.Z(y)], 0.12, MC[q]); } S.p.line(c, [m, m], [-0.3, 5], '--accent', 0.014, 0);
+        const E = Object.entries(MARGIN), top = Math.max(2, ...E.map(([, L]) => L.f(m))); E.forEach(([q, L], i) => { const v = L.f(m), w = 2.3 * v / top, z = 1.9 - i * 0.95; c.block([2.4 + w / 2, 0, z - 0.12], Math.max(0.01, w), 0.4, 0.3, MC[q]); c.text(`${L.label.split(' (')[0]}: ${fmt(v)}`, 2.4, z + 0.24, q === 'zeroone' ? '' : MC[q], 0); }); c.end();
+        hud.set('a', m > 0 ? (m > 1 ? 'Right, with room to spare: only the squared loss still complains' : 'Right, but close to the edge: most of them still ask for more') : 'Wrong: the further out, the more it costs, and the exponential explodes', m > 0 ? 'good' : 'bad'); hud.set('b', 'm = y·f(x) with y = ±1. What we really want is the 0–1 loss: count the mistakes. But it is flat, so it gives no hint which way to go. The others are slopes that lead there.');
+      },
     };
+    return C.run(draw, { regress: 0, trap: D, softmax: D, margin: 0 });
   },
 };

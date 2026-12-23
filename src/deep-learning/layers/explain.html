@@ -3,25 +3,25 @@
 </section>
 <section data-case="activation">
   <h3>Activation functions: the bend in every layer</h3>
-  <div class="look"><h4>What you are looking at</h4>Top: five common activation functions f(z), the selected one in bold, with your input z marked. Bottom: their slopes f′(z) — the factor by which gradients are multiplied on the way back during training.</div>
+  <div class="look"><h4>What you are looking at</h4>Left: a wave of values z, swinging around the middle you choose. Centre: the function, with the current value on it. Right: what comes out. Below: the slope of the function, and what is left of a correction after passing 1 to 10 such layers (log₁₀).</div>
   <p>Each layer computes a weighted sum z = w·x + b and passes it through an activation. Without it, any stack of layers would collapse into a single linear map: the activation is what lets a network bend the space.</p>
   <ol class="steps"><li><b>Sigmoid, tanh</b>: smooth and bounded, but flat for large |z| — their slope tends to 0 (vanishing gradients).</li><li><b>ReLU</b>: max(0, z). Slope 1 or 0: simple, fast, the default; a unit stuck at z &lt; 0 stops learning ("dead ReLU").</li><li><b>Leaky ReLU, GELU</b>: keep a little slope for z &lt; 0.</li></ol>
   <div class="worked"><h4>Worked example</h4>Ten sigmoid layers each pass back at most 0.25 of the gradient: 0.25¹⁰ ≈ 10⁻⁶. Ten ReLU layers in their active region pass back 1.</div>
-  <div class="try"><h4>Try it</h4>Slide z from −5 to 5 with the sigmoid: the slope (the gradient) is large only near 0. Switch to ReLU: for z < 0 the gradient is exactly zero.</div>
+  <div class="try"><h4>Try it</h4>Choose the sigmoid and slide the middle of the wave from 0 to 5: the wave on the right becomes a flat line. Switch to ReLU and slide it below 0: everything under zero is cut off.</div>
 </section>
 <section data-case="activation" data-example="sig"><h3>Sigmoid at z = 4</h3><p>Output 0.98, slope 0.018: nearly no gradient.</p></section>
 <section data-case="activation" data-example="dead"><h3>ReLU at z = −2</h3><p>Output 0 and slope 0: this unit contributes nothing and receives no update.</p></section>
 <section data-case="dense">
   <h3>The dense layer: one dot product per output</h3>
-  <div class="look"><h4>What you are looking at</h4>The input vector x, the weight matrix W, the bias b and the output y. Output j is built step by step from row j of W (orange) times the whole input; the current pair is outlined in white.</div>
+  <div class="look"><h4>What you are looking at</h4>The input x, the table of weights W, the bias b and the output y. The outlined row belongs to the output being built. The ball carries one input to its weight and the product on to the output; the line at the bottom keeps the sum.</div>
   <div class="eq">$$y_j=\sum_iW_{ji}x_i+b_j$$</div>
   <div class="worked"><h4>Worked example</h4>y₁ = 0.5·1 + (−1)·2 + 0.3·(−1) + 2·0.5 + 0.1 = −0.7.</div>
   <div class="pitfall"><h4>Common mistake</h4>Feeding an image to a dense layer flattens it: neighbouring pixels end up far apart in the vector, and the layer has to learn every position separately — 784 × 100 weights for a small MNIST layer.</div>
-  <div class="try"><h4>Try it</h4>Follow the white outline as it walks through W: each output is one row of W times the whole input, plus its bias.</div>
+  <div class="try"><h4>Try it</h4>Follow the ball: each output is one row of W times the whole input, plus its bias.</div>
 </section>
 <section data-case="conv">
   <h3>Convolution: one small window, reused everywhere</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: a 7×7 image of a "7" (padding cells darker). Middle: the 3×3 kernel. Right: the output map filling in as the window (outlined) slides. The bottom line spells out the sum for the current output.</div>
+  <div class="look"><h4>What you are looking at</h4>Left: a 7 × 7 picture of a "7" (an added edge is shown darker). Middle: the pattern, 3 × 3 weights. Right: the result, filled in while the window slides. The line at the bottom is the sum for the current place.</div>
   <div class="eq">$$O_{mn}=\sum_{u,v}K_{uv}\,X_{m s+u d-p,\;n s+v d-p},\qquad N_\text{out}=\left\lfloor\frac{N+2p-d(k-1)-1}{s}\right\rfloor+1$$</div>
   <ol class="steps"><li>Place the kernel on a patch; multiply cell by cell; add: one output number.</li><li>Slide by the stride s and repeat.</li><li>Padding p adds a border of zeros; dilation d spaces the taps apart.</li></ol>
   <div class="worked"><h4>Worked example</h4>N = 7, k = 3: no padding, stride 1 → 5×5; padding 1 → 7×7; stride 2 → 3×3; dilation 2 → 3×3.</div>
@@ -35,7 +35,7 @@
 <section data-case="conv" data-example="blur"><h3>Blur</h3><p>All weights 1/9: each output is the average of its patch.</p></section>
 <section data-case="pool">
   <h3>Pooling: summarise each window</h3>
-  <div class="look"><h4>What you are looking at</h4>A 6×6 feature map and the 3×3 result of 2×2 pooling with stride 2; the current window is outlined.</div>
+  <div class="look"><h4>What you are looking at</h4>A 6 × 6 map and the 3 × 3 map that is left. The frame shows the four numbers and the one that is kept.</div>
   <p>Pooling has no parameters. It keeps the strongest (max) or the average response in each window, halving the size. It discards exact position: a feature that moves by one pixel often gives the same output.</p>
   <div class="predict"><h4>Predict first</h4><p>A 2×2 max-pool with stride 2 on a 26×26 feature map gives…</p><ul class="choices"><li>26×26</li><li data-correct>13×13</li><li>24×24</li><li>52×52</li></ul><div class="answer">Each 2×2 block becomes one value: half the size in each direction. It has no weights; it keeps the strongest response and adds a little tolerance to small shifts.</div></div>
   <div class="try"><h4>Try it</h4>Switch from max to average pooling: the strongest response in each window no longer wins; the mean does.</div>
@@ -43,14 +43,14 @@
 <section data-case="pool" data-example="avg"><h3>Average pooling</h3><p>Smoother, keeps more of the weak responses; max keeps only the peaks.</p></section>
 <section data-case="channels">
   <h3>Channels: a filter is a block</h3>
-  <div class="look"><h4>What you are looking at</h4>A 3D view: three input channels stacked as slabs, the 3×3×3 filter block (orange posts, white outlines on each slab), and the single output map it produces. Drag to rotate.</div>
+  <div class="look"><h4>What you are looking at</h4>Three channels stand one behind the other. The blue frames mark the same 3 × 3 window in all of them, joined into one block: that is one filter. Everything inside the block adds up to a single tile on the right. Drag to rotate.</div>
   <p>The step most often misunderstood. With C input channels, one filter is a k × k × C block. It multiplies every cell of all channels at that position and adds everything into <b>one</b> number. F filters give F output maps — the next layer's channels.</p>
   <div class="eq">$$O_{mn}=\sum_{c=1}^{C}\sum_{u,v}K^{(c)}_{uv}X^{(c)}_{m+u,n+v}+b,\qquad \text{parameters}=(k^2C+1)F$$</div>
-  <div class="try"><h4>Try it</h4>Drag to rotate: the filter block reaches through all three slabs, so one filter makes a single output map.</div>
+  <div class="try"><h4>Try it</h4>Drag to look from the side: the block goes through all three channels.</div>
 </section>
 <section data-case="stack">
   <h3>A whole CNN: shapes and parameters</h3>
-  <div class="look"><h4>What you are looking at</h4>Each block is a layer's output: height ∝ spatial size, width ∝ channels; underneath, its shape and parameter count.</div>
+  <div class="look"><h4>What you are looking at</h4>Each group of sheets is what one layer hands on: tall sheets are large pictures, many sheets are many channels (not every one is drawn). The light runs through the network. At the end ten balls, one for each possible answer. Below: the weights to learn in each layer.</div>
   <p>Two patterns appear at once: spatial size shrinks while channels grow — the network trades resolution for description. And most parameters usually sit in the final dense layer, not in the convolutions.</p>
   <div class="worked"><h4>Worked example</h4>28×28 input, 8 then 16 filters: conv1 has (9·1 + 1)·8 = 80 parameters, conv2 (9·8 + 1)·16 = 1168, and the dense layer (7·7·16 + 1)·10 = 7850.</div>
   <div class="try"><h4>Try it</h4>Raise the filters in layer 2: the parameter count grows fast while the image size, set by the pooling, stays the same.</div>

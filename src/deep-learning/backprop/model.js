@@ -21,12 +21,13 @@ export const step = (p, g, lr) => ({ W: p.W.map((w, j) => [w[0] - lr * g.gW[j][0
 export function train(x, y, lr, n) { const out = []; let p = START; for (let k = 0; k <= n; k++) { const g = backward(p, x, y); out.push({ p, ...g, L: loss(g.o, y) }); p = step(p, g, lr); } return out; }
 export const flat = (g) => [g.gW[0][0], g.gW[0][1], g.gW[1][0], g.gW[1][1], g.gb[0], g.gb[1], g.gv[0], g.gv[1], g.gc];
 
-// mini-batch SGD on (w₁, w₂) with the bias held at 0; the loss is always measured on all the data
+// mini-batch SGD on (w₁, w₂) with the bias held at 0; the loss is always measured on all the data.
+// Each entry: [w₁, w₂, loss, the points used for that step]
 export function sgd(P, B, lr, steps, { seed = 2, start = [-1.5, 2.5] } = {}) {
   const r = rng(seed); let [a, c] = start; const path = [[a, c, logLoss(P, a, c, 0)]];
   for (let k = 0; k < steps; k++) {
     const S = B >= P.length ? P : Array.from({ length: B }, () => P[Math.floor(r() * P.length)]), [g1, g2] = logGrad(S, a, c, 0);
-    a -= lr * g1; c -= lr * g2; path.push([a, c, logLoss(P, a, c, 0)]);
+    a -= lr * g1; c -= lr * g2; path.push([a, c, logLoss(P, a, c, 0), S]);
   }
   return path;
 }

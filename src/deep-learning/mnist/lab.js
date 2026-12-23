@@ -1,38 +1,31 @@
-// Handwritten digits (MNIST, 14×14): train an MLP live and watch 25 test digits get recognised; inspect one
-// digit (probabilities, which pixels matter, hidden units); see the learned weights and the mistakes.
-import { createChart } from '../../lib/viz/chart.js';
+// Handwritten digits: a network learns to read them while you watch, shows which strokes convinced it, what its weights
+// look like, and where it still goes wrong.
+import { createKit, KITCAMS, clamp, fmt, samples, smooth } from '../../lib/viz/kit.js';
+import { createCircuit } from '../../lib/viz/circuit.js';
 import { rng } from '../../lib/random.js';
 import { forward, output, backward, update, zeros, evaluate, params } from '../net/model.js';
 import { SIDE, PIX, digits, makeNet, OPT, train, predict, confusion } from './model.js';
+import { POS, NEG, keep, createPics } from '../scene.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? String(Number(v.toPrecision(d))) : '—');
-const SQ = [-4.6, -2.35, 4.6, 4.6], TR = [1.0, 0.55, 3.5, 1.9], BR = [1.0, -2.35, 3.5, 1.9], D = 12, RATE = 3000, CHUNK = 64;
-const HOPT = [['0', 'none (softmax)'], ['16', '16'], ['32', '32'], ['64', '64']];
-// a digit as an image: row 0 of the data is the top, row 0 of a chart image the bottom
-const img = (x) => { const v = new Float64Array(PIX); for (let r = 0; r < SIDE; r++) for (let c = 0; c < SIDE; c++) v[(SIDE - 1 - r) * SIDE + c] = x[r * SIDE + c]; return v; };
-const grey = (v) => (k, o) => { const g = 0.06 + 0.9 * v[k]; o[0] = g; o[1] = g; o[2] = g; };
-const diverge = (v, m) => (k, o) => { const t = Math.max(-1, Math.min(1, v[k] / m)); o[0] = t > 0 ? 0.1 + 0.85 * t : 0.1; o[1] = t > 0 ? 0.1 + 0.65 * t : 0.1 + 0.3 * -t; o[2] = t < 0 ? 0.12 + 0.85 * -t : 0.12; };
-// n×n values as (n·f)×(n·f) blocks, so the chart's smooth scaling keeps sharp cells
-const blow = (v, n, f = 6) => { const o = new Float64Array(n * n * f * f); for (let j = 0; j < n * f; j++) for (let i = 0; i < n * f; i++) o[j * n * f + i] = v[Math.floor(j / f) * n + Math.floor(i / f)]; return o; };
-const trained = new Map(); // H → network trained 5 epochs (inspect, weights, errors)
-const ready = (H) => { if (!trained.has(H)) trained.set(H, train(H, 5)); return trained.get(H); };
+const D = 12, RATE = 3000, ink = (x) => (r, c) => x[r * SIDE + c];
+const HOPT = [['0', 'none (softmax)'], ['16', '16'], ['32', '32'], ['64', '64']], TEN = samples(0, 9, 10);
 
 export default {
-  id: 'mnist', title: 'Handwritten digits', size: 4.4, ortho: true, plain: true, cam: 'top', duration: D, loop: false,
+  id: 'mnist', title: 'Handwritten digits', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: D, loop: false,
   defaults: { H: '32', idx: 25 },
   cases: [
-    { id: 'train', label: 'Training', controls: ['H'], set: { H: '32' }, examples: [
+    { id: 'train', label: 'Training', idea: 'At first it guesses. After every handful of digits each weight moves a little, and the ticks appear one by one.', plots: ['a'], controls: ['H'], set: { H: '32' }, examples: [
       { id: 'linear', label: 'No hidden layer: softmax regression', set: { H: '0' } },
       { id: 'wide', label: '64 hidden units', set: { H: '64' } },
     ] },
-    { id: 'inspect', label: 'One digit, up close', controls: ['idx', 'H'], set: { H: '32', idx: 25 }, examples: [
+    { id: 'inspect', label: 'One digit, up close', idea: 'The network never says "this is a 2". It gives each of the ten digits a chance, and you can see which strokes convinced it.', plots: ['a'], controls: ['idx', 'H'], set: { H: '32', idx: 25 }, examples: [
       { id: 'unsure', label: 'An unsure 2', set: { idx: 38 } },
       { id: 'wrong', label: 'A 7 read as a 9', set: { idx: 80 } },
     ] },
-    { id: 'weights', label: 'Learned weights', controls: ['H'], set: { H: '0' }, examples: [
+    { id: 'weights', label: 'Learned weights', idea: 'Every pixel has a weight, so the weights are a picture too: where ink speaks for an answer, and where against it.', plots: ['a'], controls: ['H'], set: { H: '0' }, examples: [
       { id: 'hidden', label: 'First layer of a 16-unit MLP', set: { H: '16' } },
     ] },
-    { id: 'errors', label: 'Its mistakes', controls: ['H'], set: { H: '32' }, examples: [
+    { id: 'errors', label: 'Its mistakes', idea: 'Look at what it gets wrong. Some of these digits you would misread too; others show what a small network cannot see.', plots: ['a'], controls: ['H'], set: { H: '32' }, examples: [
       { id: 'errors-linear', label: 'Mistakes of softmax regression', set: { H: '0' } },
     ] },
   ],
@@ -40,109 +33,37 @@ export default {
     { title: 'Network: 196 pixels → H → 10 digits', items: [{ id: 'H', label: 'Hidden units (ReLU)', type: 'segmented', options: HOPT }] },
     { title: 'Digit', show: (s) => s.case === 'inspect', items: [{ id: 'idx', label: 'Test digit #', unit: '', min: 0, max: 999, step: 1 }] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: [{ id: 'a', title: '', xLabel: '', xUnit: '', yUnit: '' }, { id: 'b', title: '', xLabel: '', xUnit: '', yUnit: '' }],
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, time, hud, plots, stage, scene } = ctx;
-    stage.controls.enableRotate = false;
-    const sq = createChart(ctx, { box: SQ }), tr = createChart(ctx, { box: TR }), br = createChart(ctx, { box: BR }), charts = [sq, tr, br];
-    const pool = Array.from({ length: 30 }, () => { const l = ctx.label('', 'tick'); scene.add(l); return l; }); let nl = 0;
-    const text = (t, x, y) => { if (nl >= pool.length) return; const l = pool[nl++]; l.element.textContent = t; l.position.set(x, y, 0.02); l.visible = true; };
-    // grids of small image charts inside the square, one set per layout
-    const grids = new Map(); let shownGrid = '';
-    const grid = (rows, cols, gap = 0.36) => {
-      const key = `${rows}x${cols}`;
-      if (!grids.has(key)) { const cw = (SQ[2] - gap * (cols - 1)) / cols, ch = (SQ[3] - gap * (rows - 1)) / rows, s = Math.min(cw, ch), out = [];
-        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const x = SQ[0] + c * (s + gap), y = SQ[1] + SQ[3] - (r + 1) * s - r * gap; out.push({ ch: createChart(ctx, { box: [x, y, s, s], xTicks: false, yTicks: false, grid: false }), x: x + s / 2, top: y + s }); }
-        grids.set(key, out); }
-      if (shownGrid !== key) { for (const [k, g] of grids) g.forEach((q) => q.ch.show(k === key)); shownGrid = key; }
-      return grids.get(key);
-    };
-    const hideGrids = () => { if (shownGrid) { for (const g of grids.values()) g.forEach((q) => q.ch.show(false)); shownGrid = ''; } };
-    const confImage = (C) => { br.range([-0.5, 9.5], [-0.5, 9.5]); br.titles('predicted digit', 'true digit: confusion matrix (bright = often)'); const v = new Float64Array(100); C.forEach((row, t) => row.forEach((n, p) => { v[t * 10 + p] = n / 100; })); br.image('conf', blow(v, 10), 60, 60, { map: 'magma', norm: (q) => Math.sqrt(q) }); };
-    let N = null, st, r, seen = 0, order = [], pos = 0, ep = 0, hist = [], lossAvg = [], C = null;
-    const H = () => Number(state.H);
-    function reset() { N = makeNet(H()); st = {}; r = rng(1); seen = 0; pos = 0; ep = 0; order = []; hist = [{ ep: 0, acc: 0.1, tr: 0.1 }]; lossAvg = []; C = confusion(N, digits().Xt, digits().Yt).C; }
-    return {
-      changed() {
-        charts.forEach((c) => { c.clear(); c.show(false); c.show(true); }); hideGrids();
-        if (state.case !== 'inspect') sq.show(false); // the square holds a grid of small charts instead
-        if (state.case === 'train') { reset(); ctx.setClock(D); } else { ready(H()); ctx.setClock(0); }
+    const { state, time, hud, plots } = ctx, k = createKit(ctx, { floor: -2.7 }), C = k.cases(), once = keep(), H = () => Number(state.H), ready = (h) => once(`n${h}`, () => train(h, 5));
+    C.on('train errors weights', (g) => ({ c: createCircuit(k, { parent: g, blocks: 120 }), pics: createPics(k, { parent: g, count: 25, n: SIDE }) })); C.on('inspect', (g) => ({ c: createCircuit(k, { parent: g }), pics: createPics(k, { parent: g, count: 1, n: SIDE }), over: createPics(k, { parent: g, count: 1, n: 7, y: -0.1 }) }));
+    let N, st, r, seen, pos, order, hist, M; const reset = () => { if (state.case !== 'train') return; N = makeNet(H()); st = {}; r = rng(1); seen = pos = 0; order = []; hist = [{ acc: 0.1, tr: 0.1 }]; M = confusion(N, digits().Xt, digits().Yt).C; };
+    // true digit down, answer across: a bright diagonal is a good reader
+    const table = (c, Q, x, z, s) => { Q.forEach((row, a) => row.forEach((n, b) => { if (n) c.block([x + (b + 0.5) * s, 0, z - (a + 0.5) * s], s * 0.9, 0.1 + 0.3 * n / 100, s * 0.9, c.blend('--panel', a === b ? '--c-v' : '--c-north', Math.min(1, 0.2 + (a === b ? n / 110 : n / 14)))); })); for (const d of TEN) c.text(String(d), x - 0.2, z - (d + 0.5) * s).text(String(d), x + (d + 0.5) * s, z - 10 * s - 0.2); c.text('it is … ↓   it says … →', x + 5 * s, z + 0.25); };
+    const grid = (i, cols, size, x, z, gap = 0.28) => [x + (size + 0.12) * ((i % cols) + 0.5), z - (size + gap) * (Math.floor(i / cols) + 0.5)];
+    const draw = {
+      train(S) {
+        const { X, Y, Xt, Yt } = digits(), goal = Math.min(D * RATE, Math.floor(time.t * RATE)), c = S.c; if (goal < seen) reset(); let budget = 12;
+        while (seen < goal && budget-- > 0) { if (!pos) { order = Array.from(X, (_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } } const B = order.slice(pos, pos + 32), G = zeros(N); for (const i of B) backward(N, forward(N, X[i]), Y[i], G); update(N, G, B.length, { ...OPT, state: st }); pos += 32; seen += B.length; if (pos >= X.length) { pos = 0; const q = confusion(N, Xt, Yt); M = q.C; hist.push({ acc: q.acc, tr: evaluate(N, X.slice(0, 600), Y.slice(0, 600)).acc }); } }
+        c.begin(); let right = 0; for (let i = 0; i < 25; i++) { const [x, z] = grid(i, 5, 0.72, -5.9, 2.8, 0.36), p = predict(N, Xt[i]).k, ok = p === Yt[i]; right += ok; S.pics.set(i, x, z, 0.72, `d${i}`, ink(Xt[i])); c.text(`${p} ${ok ? '✓' : '✗'}`, x, z + 0.51, ok ? '--c-v' : '--c-north'); } table(c, M, 1, 2.15, 0.44); c.end(); const h = hist.at(-1), E = hist.map((_, i) => i);
+        plots.a.draw({ xlim: [0, D * RATE / X.length], ylim: [0, 100], series: [{ x: E, y: hist.map((q) => 100 * q.acc), color: '--c-I', label: 'right answers (%) vs times through all the examples: new digits' }, { x: E, y: hist.map((q) => 100 * q.tr), color: '--c-ref', label: 'digits it learns from' }] }); hud.set('a', `${fmt(100 * h.acc)} % of 1000 new digits right; ${right} of the 25 shown`, h.acc > 0.85 ? 'good' : ''); hud.set('b', `196 pixels → ${H() ? `${H()} → ` : ''}10 answers: ${params(N).toLocaleString('en')} weights and biases, learnt from 3000 digits. Table: 100 of each digit; green is right, red a mistake.`);
       },
-      update() {
-        nl = 0; pool.forEach((l) => { l.visible = false; });
-        const c = state.case, { X, Y, Xt, Yt } = digits();
-        if (c === 'train') {
-          const want = Math.min(D * RATE, Math.floor(time.t * RATE));
-          if (want < seen) reset();
-          // train on the next mini-batches; evaluate at the end of every epoch
-          let budget = 12;
-          while (seen < want && budget-- > 0) {
-            if (pos === 0) { order = Array.from(X, (_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } }
-            const B = order.slice(pos, pos + 32);
-            // the same steps as epoch() in the model, one batch at a time, so the numbers match the text
-            const Gr = zeros(N); let l = 0; for (const i of B) l += backward(N, forward(N, X[i]), Y[i], Gr).loss; update(N, Gr, B.length, { ...OPT, state: st }); l /= B.length;
-            lossAvg.push([seen / X.length, l]); pos += 32; seen += B.length;
-            if (pos >= X.length) { pos = 0; ep++; const cf = confusion(N, Xt, Yt); C = cf.C; hist.push({ ep, acc: cf.acc, tr: evaluate(N, X.slice(0, 600), Y.slice(0, 600)).acc }); }
-          }
-          const G = grid(5, 5);
-          G.forEach((q, i) => { q.ch.range([0, 1], [0, 1]); q.ch.image('d', img(Xt[i]), SIDE, SIDE, { rgb: grey(img(Xt[i])) }); const p = predict(N, Xt[i]); text(`${p.k} ${p.k === Yt[i] ? '✓' : '✗'}`, q.x, q.top + 0.13); });
-          tr.range([0, D * RATE / X.length], [0, 1]); tr.titles('epoch', 'accuracy: test (orange), training (green)');
-          tr.line('te', hist.map((h) => h.ep), hist.map((h) => h.acc), { color: '--c-I', width: 2 }); tr.dots('ted', hist.map((h) => h.ep), hist.map((h) => h.acc), { color: '--c-I', size: 7 });
-          tr.line('tr', hist.map((h) => h.ep), hist.map((h) => h.tr), { color: '--c-v', width: 1.6 });
-          confImage(C);
-          const sm = lossAvg.map((_, i) => { const a = lossAvg.slice(Math.max(0, i - 15), i + 1); return a.reduce((s, q) => s + q[1], 0) / a.length; });
-          plots.aux.draw({ xlim: [0, D * RATE / X.length], ylim: [0, 2.5], series: [{ x: lossAvg.map((q) => q[0]), y: sm, color: '--c-v', label: 'training loss (cross-entropy, smoothed) vs epoch' }] });
-          const h = hist.at(-1), ok = Xt.slice(0, 25).filter((x, i) => predict(N, x).k === Yt[i]).length;
-          hud.set('a', `epoch ${fmt(seen / X.length, 2)}: test accuracy ${fmt(100 * h.acc)} % on 1000 unseen digits (after epoch ${h.ep}); ${ok} of the 25 shown are right`);
-          hud.set('b', `196 → ${H() || ''}${H() ? ' → ' : ''}10: ${params(N)} weights and biases; Adam, mini-batches of 32`);
-          hud.set('c', H() ? 'the hidden layer builds features (strokes, loops) the output combines' : 'no hidden layer: one template per digit, a weighted sum of the pixels');
-        } else if (c === 'inspect') {
-          const net = ready(H()), i = Math.round(state.idx), x = Xt[i], P = predict(net, x), F = forward(net, x);
-          sq.range([0, SIDE], [0, SIDE]); sq.titles(`test digit #${i}: really a ${Yt[i]}`, '');
-          sq.image('big', img(x), SIDE, SIDE, { rgb: grey(img(x)) });
-          tr.range([-0.5, 9.5], [0, 1.05]); tr.titles('digit', 'probability the network gives each digit');
-          for (let d = 0; d < 10; d++) { const on = d === P.k; tr.hide(`p${d}${!on}`); tr.stems(`p${d}${on}`, [d], [P.p[d]], { color: on ? (P.k === Yt[i] ? '--c-v' : '--c-north') : '--c-B', width: 12 }); }
-          // occlusion: blank each 2×2 patch and see how much the probability of the answer drops
-          const occ = new Float64Array(49), y = Float32Array.from(x);
-          for (let a = 0; a < 7; a++) for (let b = 0; b < 7; b++) { const z = Float32Array.from(y); for (const [dr, dc] of [[0, 0], [0, 1], [1, 0], [1, 1]]) z[(2 * a + dr) * SIDE + 2 * b + dc] = 0; occ[(6 - a) * 7 + b] = Math.max(0, P.p[P.k] - output(net, z)[P.k]); }
-          const om = Math.max(1e-6, ...occ);
-          br.range([0, SIDE], [0, SIDE]); br.titles('', `which pixels matter: drop in p(${P.k}) when a 2×2 patch is blanked`);
-          br.image('occ', blow(occ, 7), 42, 42, { map: 'magma', norm: (q) => q / om });
-          const hid = H() ? Array.from(F.a[1]) : Array.from(F.z[1]);
-          plots.aux.draw({ xlim: [0, hid.length - 1], series: [{ x: hid.map((_, j) => j), y: hid, color: '--c-E', label: H() ? `the ${H()} hidden activations for this digit (unit number →)` : 'the 10 scores before softmax (digit →)' }] });
-          hud.set('a', `the network says ${P.k} with probability ${fmt(100 * P.p[P.k])} % — ${P.k === Yt[i] ? 'right' : `wrong, it is a ${Yt[i]} (given ${fmt(100 * P.p[Yt[i]])} %)`}`, P.k === Yt[i] ? 'good' : 'bad');
-          const s = Array.from(P.p, (p, d) => [p, d]).sort((a, b) => b[0] - a[0]);
-          hud.set('b', `runner-up: ${s[1][1]} at ${fmt(100 * s[1][0])} %; probabilities come from softmax of 10 scores and sum to 1`);
-          hud.set('c', 'bright patches (bottom right) are the strokes the decision depends on: blank them and the answer weakens');
-        } else if (c === 'weights') {
-          const net = ready(H()), W = net.W[0], n = H() || 10, G = grid(H() ? 4 : 3, 4, 0.3);
-          G.forEach((q, j) => { if (j >= n) { q.ch.clear(); return; } const v = img(W.subarray(j * PIX, (j + 1) * PIX)), m = Math.max(...v.map(Math.abs)); q.ch.range([0, 1], [0, 1]); q.ch.image('w', v, SIDE, SIDE, { rgb: diverge(v, m) }); text(H() ? `unit ${j + 1}` : `digit ${j}`, q.x, q.top + 0.13); });
-          const cf = confusion(net, Xt, Yt);
-          tr.range([-0.5, 9.5], [0, 1.05]); tr.titles('digit', `test accuracy per digit (overall ${fmt(100 * cf.acc)} %)`);
-          tr.stems('acc', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], cf.C.map((row, t) => row[t] / 100), { color: '--c-v', width: 12 });
-          confImage(cf.C);
-          plots.aux.draw({ xlim: [0, 9], ylim: [0, 1], series: [{ x: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], y: cf.C.map((row, t) => row[t] / 100), color: '--c-v', label: 'accuracy per digit' }] });
-          hud.set('a', H() ? 'each square: the 196 weights of one hidden unit — gold pixels excite it, blue inhibit' : 'each square: the 196 weights of one output digit — gold pixels vote for it, blue against');
-          hud.set('b', H() ? 'hidden units learn strokes and blobs shared by many digits, not whole digits' : 'softmax regression is template matching: score = how well the digit overlaps the gold area minus the blue');
-          hud.set('c', `${params(net)} parameters, trained 5 epochs on 3000 digits`);
-        } else {
-          const net = ready(H()), cf = confusion(net, Xt, Yt), G = grid(5, 5);
-          G.forEach((q, j) => { const i = cf.wrong[j]; if (i === undefined) { q.ch.clear(); return; } const P = predict(net, Xt[i]); q.ch.range([0, 1], [0, 1]); q.ch.image('d', img(Xt[i]), SIDE, SIDE, { rgb: grey(img(Xt[i])) }); text(`${Yt[i]}→${P.k} ${Math.round(100 * P.p[P.k])}%`, q.x, q.top + 0.13); });
-          const per = cf.C.map((row, t) => 100 - row[t]);
-          tr.range([-0.5, 9.5], [0, Math.max(10, ...per) * 1.15]); tr.titles('true digit', 'mistakes per digit (of 100)');
-          tr.stems('m', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], per, { color: '--c-north', width: 12 });
-          confImage(cf.C);
-          const conf = cf.wrong.map((i) => Math.max(...predict(net, Xt[i]).p)).sort((a, b) => a - b);
-          plots.aux.draw({ xlim: [0, Math.max(1, conf.length - 1)], ylim: [0, 1], series: [{ x: conf.map((_, j) => j), y: conf, color: '--c-north', label: 'confidence of each wrong answer, sorted: many are unsure, some are sure and wrong' }] });
-          const pairs = []; cf.C.forEach((row, t) => row.forEach((k, p) => { if (t !== p) pairs.push([k, t, p]); })); pairs.sort((a, b) => b[0] - a[0]);
-          hud.set('a', `${cf.wrong.length} of 1000 test digits wrong (${fmt(100 * cf.acc)} % right); the first 25 shown as "true → said (confidence)"`);
-          hud.set('b', `most common confusions: ${pairs.slice(0, 3).map(([k, t, p]) => `${t} → ${p} (${k}×)`).join(', ')}`);
-          hud.set('c', 'many mistakes are digits a person would hesitate on too; others show what 14×14 pixels and a small network cannot see');
-        }
+      inspect(S) {
+        const n = ready(H()), { Xt, Yt } = digits(), i = Math.round(state.idx), x = Xt[i], P = predict(n, x), O = once(`o${i},${H()}`, () => { const o = []; for (let a = 0; a < 7; a++) for (let b = 0; b < 7; b++) { const z = Float32Array.from(x); for (const [r, c] of [[0, 0], [0, 1], [1, 0], [1, 1]]) z[(2 * a + r) * SIDE + 2 * b + c] = 0; o.push(Math.max(0, P.p[P.k] - output(n, z)[P.k])); } return o; }), om = Math.max(1e-6, ...O), c = S.c, ok = P.k === Yt[i]; S.pics.set(0, -3.1, 0, 4.8, `i${i}`, ink(x)); S.over.set(0, -3.1, 0, 4.8, `o${i},${H()}`, (r, q) => 0.75 * O[r * 7 + q] / om, 'heat'); c.begin();
+        for (const d of TEN) { const z = 2.15 - d * 0.47, w = 3.9 * P.p[d]; c.text(String(d), 0.6, z).block([1 + Math.max(0.015, w) / 2, 0, z], Math.max(0.015, w), 0.3, 0.3, d === Yt[i] ? '--c-v' : d === P.k ? '--c-north' : NEG); if (P.p[d] > 0.005) c.text(`${fmt(100 * P.p[d], 2)} %`, 1.1 + w, z, '', 0); } c.end(); const h = Array.from(H() ? forward(n, x).a[1] : forward(n, x).z[1]); plots.a.draw({ xlim: [0, h.length - 1], series: [{ x: h.map((_, j) => j), y: h, color: POS, label: H() ? 'answer of each hidden unit vs unit' : 'score vs digit' }] });
+        hud.set('a', `It says ${P.k} with ${fmt(100 * P.p[P.k])} %, and it is a ${Yt[i]}: ${ok ? 'right' : 'wrong'}`, ok ? 'good' : 'bad'); hud.set('b', 'Red: the places that convinced it. Rub out that ink, and the chance of this answer drops the most.');
       },
-      theme() { charts.forEach((c) => c.theme()); for (const g of grids.values()) g.forEach((q) => q.ch.theme()); },
+      weights(S) {
+        const n = ready(H()), m = H() || 10, W = n.W[0], { Xt, Yt } = digits(), q = once(`c${H()}`, () => confusion(n, Xt, Yt)), cols = m > 16 ? 5 : m > 10 ? 4 : 4, size = m > 16 ? 0.95 : m > 10 ? 1.05 : 1.35, c = S.c; c.begin(); for (let j = 0; j < Math.min(25, m); j++) { const [x, z] = grid(j, cols, size, -5.9, 2.75, 0.24 - (m > 16 ? 0.2 : 0)), w = W.subarray(j * PIX, (j + 1) * PIX), mx = Math.max(...w.map(Math.abs)); S.pics.set(j, x, z - 0.08, size - (m > 16 ? 0.1 : 0), `w${H()},${j}`, (r, p) => w[r * SIDE + p] / mx, 'sign'); if (m <= 16) c.text(H() ? `unit ${j + 1}` : `for a ${j}`, x, z + size / 2 + 0.04); } S.pics.hide(Math.min(25, m)); table(c, q.C, 1.3, 2.15, 0.44); c.end();
+        plots.a.draw({ xlim: [0, 9], ylim: [0, 100], series: [{ x: TEN, y: q.C.map((r, t) => r[t]), color: '--c-v', label: 'right answers (%) vs digit' }] }); hud.set('a', H() ? `The first ${Math.min(25, m)} hidden units: strokes and blobs, not whole digits` : 'One picture for each digit: yellow ink speaks for it, blue ink against it'); hud.set('b', `${params(n).toLocaleString('en')} weights and biases, ${fmt(100 * q.acc)} % of 1000 new digits right. ${H() ? 'The ten answers share these patterns.' : 'The score of a digit is the ink on yellow minus the ink on blue.'}`);
+      },
+      errors(S) {
+        const n = ready(H()), { Xt, Yt } = digits(), q = once(`c${H()}`, () => confusion(n, Xt, Yt)), c = S.c, pr = []; q.C.forEach((row, a) => row.forEach((v, b) => { if (a !== b) pr.push([v, a, b]); })); pr.sort((a, b) => b[0] - a[0]); c.begin(); q.wrong.slice(0, 25).forEach((i, j) => { const [x, z] = grid(j, 5, 0.72, -5.9, 2.8, 0.36), P = predict(n, Xt[i]); S.pics.set(j, x, z, 0.72, `d${i}`, ink(Xt[i])); c.text(`${Yt[i]} → ${P.k}`, x, z + 0.51, P.p[P.k] > 0.8 ? '--c-north' : ''); }); S.pics.hide(Math.min(25, q.wrong.length)); table(c, q.C, 1, 2.15, 0.44); c.end();
+        plots.a.draw({ xlim: [0, 9], series: [{ x: TEN, y: q.C.map((r, t) => 100 - r[t]), color: '--c-north', label: 'mistakes in 100 vs digit' }] }); hud.set('a', `${q.wrong.length} of 1000 wrong; the first 25 are shown as "true → answer"`); hud.set('b', `Most common: ${pr.slice(0, 3).map(([v, a, b]) => `${a} read as ${b} (${v} times)`).join(', ')}. Red labels: it was more than 80 % sure, and still wrong.`);
+      },
     };
+    return C.run(draw, { train: D, inspect: 0, weights: 0, errors: 0 }, { reset });
   },
 };
