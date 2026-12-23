@@ -1,6 +1,6 @@
 <section data-case="ramp">
   <h3>Kinetic and potential energy</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: a bead sliding from rest down a ramp onto a flat track; the dashed gold line is its energy level, the height it could climb back to. Top right: energy bars. Bottom right: the energies over time. Below: the normal force from the track, in units of the weight.</div>
+  <div class="look"><h4>What you are looking at</h4>A marble let go from rest on a ramp. The dashed line is the height it could still climb back to. The columns show its energy: yellow for height, green for motion. Together they always have the same total.</div>
   <p>Lifting something stores energy: the higher it is, the more it can give back. Let it slide down a frictionless track and that stored (potential) energy turns into motion (kinetic energy). Neither appears from nothing nor disappears: as one bar shrinks the other grows, and their total stays the same. The shape of the track only decides how quickly the trade happens.</p>
   <div class="eq">$$U = mgh, \qquad K = \tfrac12 m v^2, \qquad K + U = \text{const} \;\Rightarrow\; v = \sqrt{2gh}$$</div>
   <ol class="steps">
@@ -18,7 +18,7 @@
 
 <section data-case="loop">
   <h3>Loop the loop</h3>
-  <div class="look"><h4>What you are looking at</h4>The bead runs down a ramp and round a vertical loop of radius R on its inside. The plot below shows the normal force (the push of the track) in units of the weight: if it would have to become negative, the bead falls off.</div>
+  <div class="look"><h4>What you are looking at</h4>The marble runs down a ramp and round a vertical loop of radius R. The chart shows how hard the track pushes on it, in weights of the marble: if that push would have to become negative, the marble falls off.</div>
   <p>On the inside of a loop the track can only push, never pull. At the top, gravity and the push of the track together must provide the centripetal force mv²/R that keeps the bead on its circle. If the bead is too slow, gravity alone is already more than enough: the track would have to pull, it cannot, and the bead leaves the track and falls through the loop.</p>
   <div class="eq">$$\text{top: } N + mg = \frac{mv^2}{R}, \quad N \ge 0 \Rightarrow v^2 \ge gR; \qquad \text{energy: } v^2 = 2g(h - 2R) \;\Rightarrow\; h \ge \tfrac52 R$$</div>
   <ol class="steps">
@@ -37,7 +37,7 @@
 
 <section data-case="friction">
   <h3>Friction turns energy into heat</h3>
-  <div class="look"><h4>What you are looking at</h4>The bead sliding to and fro in a valley with friction μ = 0.1. The red bar is the heat made so far; the dashed total stays flat.</div>
+  <div class="look"><h4>What you are looking at</h4>The marble swinging to and fro in a valley with friction μ = 0.1. The red column is the heat made so far; the dashed line, the height it can still reach, sinks at every swing.</div>
   <p>Friction acts against the motion all the time, so it always takes energy away from the motion. That energy is not lost: it warms the bead and the track. Each swing climbs a bit less high, the dashed energy level sinks, and finally the bead rests at the bottom with all its starting energy turned into heat. Kinetic + potential + heat stays exactly constant.</p>
   <div class="eq">$$f = \mu N, \qquad Q = \int \mu N\, ds, \qquad K + U + Q = \text{const}$$</div>
   <ol class="steps">
@@ -46,10 +46,10 @@
     <li>Energy balance: mgh at the start = K + U + Q at any time.</li>
   </ol>
   <div class="worked"><h4>Worked example</h4>From h = 2 m with μ = 0.1 on 30° slopes: the turning points fall to 1.09 m, 0.57 m, 0.28 m, 0.11 m… and after 9.5 s the 19.6 J per kg are all heat. On the 30° ramp with μ = 0.3, the bead stops 3.4 m along the flat after turning all 29.4 J into heat.</div>
-  <div class="pitfall"><h4>Common mistake</h4>Saying friction "destroys" energy. It converts it to heat; the total is conserved, and the plot shows it.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Saying friction "destroys" energy. It converts it to heat; the total is conserved, and the chart shows it.</div>
   <div class="try"><h4>Try it</h4>Raise μ: fewer swings. Above tan 30° = 0.58 the bead does not even start.</div>
 </section>
-<section data-case="friction" data-example="none"><h3>No friction</h3><p>With \(\mu = 0\) the bead swings back to the same height forever: the energy bars trade places, the heat bar stays at zero.</p></section>
+<section data-case="friction" data-example="none"><h3>No friction</h3><p>With \(\mu = 0\) the bead swings back to the same height forever: the two energy columns trade places, the heat column stays at zero.</p></section>
 <section data-case="friction" data-example="brake"><h3>A ramp with friction</h3><p>Down the ramp friction already takes 52 % of the energy (\(\mu\cot 30° = 0.52\)); the curve at the bottom presses harder and takes more; the flat track does the rest. The bead stops after 3.4 m of flat.</p></section>
 <details><summary>About the model</summary>
   <p>The track is built from straight pieces and circular arcs, so the slope θ and the curvature κ are exact. The bead obeys \(\dot v = -g\sin\theta - \mu |N|/m\), with \(N/m = v^2\kappa + g\cos\theta\), integrated with RK4 at 1 ms together with the heat \(\dot Q = \mu|N||v|\). It leaves the track when N would turn negative and then flies as a projectile. Tests: K + U constant without friction (10⁻⁶); K + U + Q constant with friction (10⁻⁴); distance on the ramp vs ½g(sin θ − μ cos θ)t² (10⁻⁶); loop from 2.55 R stays on, from 2.4 R leaves at the predicted height (0.2 %).</p>

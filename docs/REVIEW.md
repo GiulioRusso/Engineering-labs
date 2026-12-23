@@ -16,6 +16,7 @@ Working file for the branch `viz-overhaul`. It is deleted when the work is finis
 | 6 Structural mechanics | done |
 | 7 Flight and space | done |
 | 8 NLP | done |
+| 9 Physics | done |
 | 9 the others | not started |
 
 To continue in a new session: read this file and `docs/GUIDE.md`, take the first subject that is not done, finish it with the checks below, then update the table.

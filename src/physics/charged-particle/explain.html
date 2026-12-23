@@ -1,6 +1,6 @@
 <section data-case="particle">
   <h3>Cyclotron motion</h3>
-  <div class="look"><h4>What you are looking at</h4>A charged particle in a uniform magnetic field B pointing up (z), seen from above, with its trail and the force and velocity arrows.</div>
+  <div class="look"><h4>What you are looking at</h4>A proton seen along the magnetic field, which points at you (the dots). Green is its velocity, yellow the force on it, always at right angles. The bar gives the scale, which changes in jumps when the circle gets too big.</div>
   <p>A magnetic field pushes on a moving charge at right angles to its velocity. A force that is always sideways never speeds the particle up or slows it down; it only turns it. Turning at a steady rate with a steady speed is exactly circular motion.</p>
   <div class="eq">$$\mathbf F = q\,\mathbf v\times\mathbf B, \qquad r_L = \frac{m v_\perp}{|q|B}, \qquad \omega_c = \frac{|q|B}{m}, \qquad T = \frac{2\pi m}{|q|B}$$</div>
   <ol class="steps">
@@ -9,7 +9,7 @@
     <li>Sign of q sets the sense of rotation: right-hand rule for +, the other way for −.</li>
   </ol>
   <div class="worked"><h4>Worked example</h4>A proton at 10 km/s in 1 mT: r = 1.67·10⁻²⁷ · 10⁴ / (1.60·10⁻¹⁹ · 10⁻³) = 0.104 m, T = 65.6 µs. An electron at 3000 km/s in the same field: r = 1.7 cm, T = 35.7 ns.</div>
-  <div class="pitfall"><h4>Common mistakes</h4>Thinking B does work on the charge: F ⊥ v, so no work, constant speed (the ΔKE readout stays at 0). Getting the turning direction wrong for negative charges: the force reverses.</div>
+  <div class="pitfall"><h4>Common mistakes</h4>Thinking B does work on the charge: F ⊥ v, so no work, constant speed (the speed in the readout does not change). Getting the turning direction wrong for negative charges: the force reverses.</div>
   <div class="try"><h4>Try it</h4>Double the speed: the circle doubles, the period stays the same.</div>
 </section>
 <section data-case="particle" data-example="strong-b"><h3>Stronger field</h3><p>Three times \(B\): a circle three times smaller, turned three times faster.</p></section>
@@ -19,7 +19,7 @@
 
 <section data-case="helix">
   <h3>Helical motion</h3>
-  <div class="look"><h4>What you are looking at</h4>The same particle launched at an angle to B (shown in 3D). The trail is a helix around a field line.</div>
+  <div class="look"><h4>What you are looking at</h4>The same particle launched at an angle to the field, seen from the side. The blue lines are the field, and the path winds round them.</div>
   <p>Split the velocity into a part across B and a part along B. The magnetic force v × B only involves the part across B, so that part goes round in a circle as before. The part along B feels nothing and stays constant. A circle carried steadily along an axis is a helix, like a stretched spring.</p>
   <div class="eq">$$v_\perp = v\sin\alpha,\quad v_\parallel = v\cos\alpha, \qquad r_L = \frac{m v_\perp}{|q|B}, \qquad \text{pitch} = v_\parallel\,T = v_\parallel\frac{2\pi m}{|q|B}$$</div>
   <ol class="steps">
@@ -36,7 +36,7 @@
 
 <section data-case="drift">
   <h3>The E × B drift</h3>
-  <div class="look"><h4>What you are looking at</h4>A proton in B (up, z) and an electric field E along x. Instead of closing, the loops march sideways, along y. The readouts compare the measured drift with E/B.</div>
+  <div class="look"><h4>What you are looking at</h4>Again seen along B, now with an electric field E pointing up the picture. The loops do not close: they march to the right, at right angles to both fields.</div>
   <p>Add an electric field across B. On the half of the circle where the particle moves with E it speeds up, so that part of the loop is wider; on the other half it slows down and the loop is tighter. The loops no longer close, and the centre of the circle moves steadily, at right angles to both E and B.</p>
   <div class="eq">$$\mathbf v_d = \frac{\cE{\mathbf E}\times\cB{\mathbf B}}{B^2}, \qquad |v_d| = \frac{E}{B}$$</div>
   <ol class="steps">
@@ -46,14 +46,14 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>E = 1 V/m, B = 1 mT: v_d = 1/10⁻³ = 1000 m/s. In the frame moving at 1000 m/s the electric field vanishes and the proton just circles.</div>
   <div class="pitfall"><h4>Common mistake</h4>Expecting the particle to accelerate along E. Across a magnetic field it cannot: E only makes it drift sideways at constant average speed.</div>
-  <div class="try"><h4>Try it</h4>Turn on the antiparticle: it circles the other way but drifts alongside.</div>
+  <div class="try"><h4>Try it</h4>Turn on the opposite charge: it circles the other way but drifts alongside.</div>
 </section>
 <section data-case="drift" data-example="pair"><h3>Same drift for both</h3><p>The antiparticle circles the opposite way but drifts in the same direction at the same speed: \(\mathbf v_d\) contains neither \(q\) nor \(m\).</p></section>
 <section data-case="drift" data-example="strong-e"><h3>Stronger E</h3><p>The drift speed is \(E/B\): three times the field, three times faster.</p></section>
 
 <section data-case="parallel">
   <h3>E along B: acceleration</h3>
-  <div class="look"><h4>What you are looking at</h4>Now E points along B (up). The particle circles as before, but the helix stretches upward as it goes; the ΔKE readout grows.</div>
+  <div class="look"><h4>What you are looking at</h4>Now E points along B, to the right. The particle circles as before, but each turn of the helix is longer than the last one. The chart shows its kinetic energy.</div>
   <p>An electric field along B pushes on the motion along B, which the magnetic field ignores. So the particle accelerates along the field line, exactly as if B were not there, while still circling around it. Unlike B, E does work: the kinetic energy rises.</p>
   <div class="eq">$$m\dot v_\parallel = qE_\parallel, \qquad \frac{dK}{dt} = q\,\mathbf E\cdot\mathbf v$$</div>
   <ol class="steps">
@@ -63,7 +63,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>Proton, E = 2 V/m: a = 1.6·10⁻¹⁹ · 2 / 1.67·10⁻²⁷ = 1.9·10⁸ m/s². In five turns (328 µs) it gains 63 km/s along B, six times its start speed.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking the radius grows too: only v∥ changes; v⊥, and so the radius, stay the same.</div>
-  <div class="try"><h4>Try it</h4>Make E_z negative: the helix squeezes, stops and comes back.</div>
+  <div class="try"><h4>Try it</h4>Make E negative: the helix squeezes, stops and comes back.</div>
 </section>
 <section data-case="parallel" data-example="brake"><h3>E against the motion</h3><p>The particle slows along \(\mathbf B\), stops after about a third of a turn, and is pushed back: the helix closes up and reverses.</p></section>
 <details><summary>About the model</summary>

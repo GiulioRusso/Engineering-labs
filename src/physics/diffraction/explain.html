@@ -1,6 +1,6 @@
 <section data-case="single">
   <h3>Single-slit diffraction</h3>
-  <div class="look"><h4>What you are looking at</h4>Green light (550 nm) through a slit 5 µm wide. Left: the intensity at each angle, with a probe angle. Top right: the phasor picture at the probe angle. Bottom: what a screen would show. Below: the same intensity on a log scale, so the faint fringes show.</div>
+  <div class="look"><h4>What you are looking at</h4>Green light (550 nm) comes from your side, passes a slit 5 µm wide and falls on a screen at the back. Above the screen is its brightness, and the dashed line leads to the first dark place. Angles are true; the waves on the floor are drawn far too long and slow.</div>
   <p>Light squeezing through a narrow gap does not make a sharp shadow of the gap: it spreads out. Think of every point of the opening as a small source of waves (Huygens). Straight ahead all of them arrive in step and add up. At an angle, waves from different parts of the slit travel different distances. At the angle where the far edge is one full wavelength behind the near edge, every wavelet has a partner exactly half a wavelength out of step: they all cancel, and the screen is dark.</p>
   <div class="eq">$$\frac{I}{I_0} = \left(\frac{\sin\beta}{\beta}\right)^2, \qquad \beta = \frac{\pi a\sin\theta}{\lambda}, \qquad \text{zeros at } a\sin\theta = m\lambda,\; m = \pm1, \pm2, \dots$$</div>
   <ol class="steps">
@@ -19,7 +19,7 @@
 
 <section data-case="phasor">
   <h3>The phasor picture</h3>
-  <div class="look"><h4>What you are looking at</h4>Main view: the slit split into 60 wavelets, each drawn as an arrow (its amplitude and phase), placed tip to tail. The dashed arrow from start to end is the total wave; its length squared is the intensity. Top right: the intensity with the probe angle.</div>
+  <div class="look"><h4>What you are looking at</h4>Left: the slit split into points, each sending light in the direction θ; the yellow bit is the extra way of the last one. Right: the light of each point as a small arrow, placed tip to tail. The yellow arrow is the sum, and its length squared is the brightness on the chart.</div>
   <p>Adding waves means adding arrows. Straight ahead every wavelet has the same phase: the arrows line up and the total is as long as possible. Tilt the angle and each wavelet is a little more delayed than the one before, so each arrow turns a little more: the chain curls into an arc. When the far edge is a whole wavelength behind, the total turn is 360°: the chain closes into a circle and the resultant is zero. Curl further and it opens again, only smaller: the side fringe.</p>
   <div class="eq">$$\text{total phase across the slit} = \frac{2\pi a\sin\theta}{\lambda} = 2\beta, \qquad |E| = \text{chord of an arc of length } 1 = \frac{\sin\beta}{\beta}$$</div>
   <ol class="steps">
@@ -29,14 +29,14 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>At θ = 3° with a = 5 µm, λ = 550 nm: a sin θ = 0.48 λ, the chain bends through 171°; the chord gives I/I₀ = 0.445 (the 60 arrows give the same to 0.02 %).</div>
   <div class="pitfall"><h4>Common mistake</h4>Adding intensities instead of amplitudes. Waves add as arrows first; only then square.</div>
-  <div class="try"><h4>Try it</h4>Slide the probe angle and watch the chain wind up, close, and reopen.</div>
+  <div class="try"><h4>Try it</h4>Slide the direction and watch the chain wind up, close, and open again.</div>
 </section>
 <section data-case="phasor" data-example="first-zero"><h3>The chain closes</h3><p>At \(\sin\theta = \lambda/a\) the chain is a full circle: the resultant vanishes. Every wavelet cancels with the one half a slit away.</p></section>
 <section data-case="phasor" data-example="side"><h3>First side maximum</h3><p>About one and a half turns: the chain winds once and reaches across the circle again, but the circle is now smaller. \(I/I_0 = 0.047\).</p></section>
 
 <section data-case="grating">
   <h3>Diffraction gratings</h3>
-  <div class="look"><h4>What you are looking at</h4>N slits 1 µm wide, 5 µm apart. Left: the intensity (solid) under the envelope of one slit (dashed). Top right: 2 and 20 slits compared. Bottom: the screen.</div>
+  <div class="look"><h4>What you are looking at</h4>Five slits 1 µm wide, 5 µm apart, and the screen behind them with its brightness above. The chart is an enlargement of the first line beside the middle.</div>
   <p>With many equal slits, light from all of them arrives in step only in a few directions, where the path difference to the next slit is a whole number of wavelengths. There the waves add up to a bright line; anywhere else the N contributions nearly cancel. The more slits, the more precise the cancellation, and the sharper the lines. That makes gratings the heart of spectrometers: each wavelength puts its lines at its own angle.</p>
   <div class="eq">$$d\sin\theta = m\lambda, \qquad \frac{I}{I_0} = \left(\frac{\sin\beta}{\beta}\right)^2\left(\frac{\sin N\varphi}{N\sin\varphi}\right)^2, \quad \varphi = \frac{\pi d\sin\theta}{\lambda}, \qquad \frac{\lambda}{\Delta\lambda} \le mN$$</div>
   <ol class="steps">
@@ -51,7 +51,7 @@
 </section>
 <section data-case="grating" data-example="n2"><h3>Two slits</h3><p>Young's experiment: broad \(\cos^2\) fringes under the envelope, no weak maxima in between.</p></section>
 <section data-case="grating" data-example="n20"><h3>Twenty slits</h3><p>The lines are ten times narrower than with two slits, with 18 tiny bumps between them. A real grating has thousands of lines per millimetre.</p></section>
-<section data-case="grating" data-example="blur"><h3>Two colours, ten slits</h3><p>550 and 570 nm need \(\lambda/\Delta\lambda = 27.5\); first order with 10 slits gives only 10. The first-order lines (at 6.3° and 6.5°) merge into one blur: see the zoom below.</p></section>
+<section data-case="grating" data-example="blur"><h3>Two colours, ten slits</h3><p>550 and 570 nm need \(\lambda/\Delta\lambda = 27.5\); first order with 10 slits gives only 10. The first-order lines (at 6.3° and 6.5°) merge into one blur: see the chart.</p></section>
 <section data-case="grating" data-example="sharp"><h3>Two colours, forty slits</h3><p>With 40 slits, \(mN = 40 &gt; 27.5\): two separate lines in first order, and even more clearly in second order, where \(mN = 80\).</p></section>
 <details><summary>About the model</summary>
   <p>Fraunhofer (far-field) diffraction from slits, scalar waves, small and large angles. Tests: the closed forms vs a direct sum of 2000 Huygens wavelets per slit (10⁻⁶); first zero at \(\sin\theta = \lambda/a\), where the phasor chain closes; principal maxima at \(d\sin\theta = m\lambda\); exactly \(N - 2\) secondary maxima between orders for N = 3, 5, 8.</p>

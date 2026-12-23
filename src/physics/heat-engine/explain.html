@@ -1,6 +1,6 @@
 <section data-case="carnot">
   <h3>Heat engines and the Carnot cycle</h3>
-  <div class="look"><h4>What you are looking at</h4>One mole of a monatomic gas taken round a closed cycle. Left: the p–V diagram, legs coloured red when heat flows in, blue when it flows out, grey when insulated; the thick leg is the current one. Top right: the piston, with the heat arrow. Bottom right: the same cycle on the T–S diagram.</div>
+  <div class="look"><h4>What you are looking at</h4>One mole of a gas with atoms of one kind, in a cylinder. A hot plate, an insulating pad, a cold plate and the pad again slide under it. Beside it the same cycle as pressure against volume: red where heat flows in, blue where it flows out, grey where the gas is insulated. The green area is the work, and the columns give the totals of one cycle.</div>
   <p>An engine takes heat from something hot, turns part of it into work, and must dump the rest into something cold. The gas expands while hot (high pressure, a lot of work out) and is squeezed back while cold (low pressure, less work in): the difference is the net work, the area inside the loop. The Carnot cycle does this in the gentlest way possible: heat flows only at the two fixed temperatures, through isotherms, and the two adiabats change the temperature without any heat at all.</p>
   <div class="eq">$$W_\text{net} = \oint p\,dV = Q_\text{in} - Q_\text{out}, \qquad \eta = \frac{W_\text{net}}{Q_\text{in}}, \qquad \eta_\text{Carnot} = 1 - \frac{T_c}{T_h}$$</div>
   <ol class="steps">
@@ -19,7 +19,7 @@
 
 <section data-case="otto">
   <h3>The Otto cycle: a petrol engine</h3>
-  <div class="look"><h4>What you are looking at</h4>The ideal Otto cycle: adiabatic compression, a sudden heating at constant volume (the spark), adiabatic expansion (the power stroke), cooling at constant volume (the exhaust). The gas here is monatomic.</div>
+  <div class="look"><h4>What you are looking at</h4>The ideal Otto cycle: the gas is squeezed, heated in an instant at constant volume (the spark), pushes the piston (the power stroke), and is cooled at constant volume (the exhaust). The columns give the heat and the work of one cycle.</div>
   <p>A petrol engine does not take heat at one temperature. It squeezes the air–fuel mix (getting it hot), burns it almost instantly at the smallest volume, lets it push the piston out, and throws the hot remains away. The heat goes in and out along constant-volume legs. What sets the efficiency is how much the gas is squeezed: the compression ratio r.</p>
   <div class="eq">$$\eta_\text{Otto} = 1 - \frac{1}{r^{\gamma - 1}}, \qquad r = \frac{V_\text{max}}{V_\text{min}}, \qquad TV^{\gamma - 1} = \text{const on the adiabats}$$</div>
   <ol class="steps">
@@ -36,7 +36,7 @@
 
 <section data-case="ts">
   <h3>Entropy and the T–S diagram</h3>
-  <div class="look"><h4>What you are looking at</h4>The same cycles drawn with temperature against entropy (main view), and the p–V diagram below.</div>
+  <div class="look"><h4>What you are looking at</h4>The same engine, with the cycle drawn as temperature against entropy. The area under a coloured line is the heat of that leg. The small chart below is the same cycle as pressure against volume.</div>
   <p>Entropy S measures how spread out the energy is. When heat Q flows into a gas at temperature T, its entropy rises by Q/T. That makes the T–S diagram a heat diagram: the area under a leg is the heat exchanged on it, and the area inside the loop is the net work. Adiabats (Q = 0) are vertical lines; isotherms are horizontal. The Carnot cycle is a rectangle, which is why it wastes nothing.</p>
   <div class="eq">$$dS = \frac{\delta Q}{T}, \qquad Q = \int T\,dS, \qquad \oint dS = 0, \qquad S = nC_v\ln T + nR\ln V + \text{const}$$</div>
   <ol class="steps">

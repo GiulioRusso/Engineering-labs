@@ -1,92 +1,56 @@
-// Coupled oscillators: two masses swapping energy (beats) and their normal modes; a chain of N beads
-// and its modes. Masses on the left, mode spectrum and motion over time on the right.
-import { createChart } from '../../lib/viz/chart.js';
+// Coupled oscillators: two carts that hand their energy to each other through a spring, and a chain of beads with its modes.
+import { createKit, KITCAMS, fmt, samples } from '../../lib/viz/kit.js';
+import { createCart } from '../../control-systems/scene.js';
+import { createColumns, G as GOOD, B, E, I, R, DIM, DARK } from '../scene.js';
 import { modes, motion, velocity, modeEnergy } from './model.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? (Math.abs(v) < 1e-9 ? '0' : String(Number(v.toPrecision(d)))) : '—');
-const SQ = [-4.6, -2.35, 4.6, 4.6], TR = [1.0, 0.55, 3.5, 1.9], BR = [1.0, -2.35, 3.5, 1.9], A = 0.3, NS = 2000;
-const lin = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
+const A = 0.3, FL = -2.4;
 
 export default {
-  id: 'coupled', title: 'Coupled oscillators and normal modes', size: 4.4, ortho: true, plain: true, cam: 'top', duration: 20, loop: false,
+  id: 'coupled', title: 'Coupled oscillators and normal modes', size: 6, plain: true, cam: 'front', cameras: KITCAMS, duration: 20,
   defaults: { N: 2, k: 10, kc: 2, m: 1, init: 'one', p: 1 },
   cases: [
-    { id: 'two', label: 'Two masses', controls: ['kc', 'init'], set: { N: 2, k: 10, kc: 2, init: 'one', p: 1 }, examples: [
-      { id: 'mode1', label: 'Mode 1: together', set: { init: 'mode', p: 1 } },
-      { id: 'mode2', label: 'Mode 2: opposite', set: { init: 'mode', p: 2 } },
-      { id: 'weak', label: 'Weak coupling: slow swaps', set: { kc: 0.5 } },
+    { id: 'two', label: 'Two masses', idea: 'Pull only the first cart. The weak spring in the middle passes its motion on, swing by swing, until the first stands still and the second has everything. Then it all comes back.', plots: ['x'], set: { N: 2, k: 10, kc: 2, init: 'one', p: 1 }, examples: [
+      { id: 'mode1', label: 'Mode 1: together', controls: ['kc'], set: { init: 'mode', p: 1 } },
+      { id: 'mode2', label: 'Mode 2: opposite', controls: ['kc'], set: { init: 'mode', p: 2 } },
+      { id: 'weak', label: 'Weak coupling: slow swaps', controls: ['kc'], set: { kc: 0.5 } },
     ] },
-    { id: 'chain', label: 'A chain of beads', controls: ['N', 'p', 'init'], set: { N: 8, k: 10, kc: 10, init: 'mode', p: 1 }, examples: [
-      { id: 'n3', label: 'Third mode', set: { p: 3 } },
-      { id: 'pluck', label: 'Pull one bead: all modes', set: { init: 'one' } },
+    { id: 'chain', label: 'A chain of beads', idea: 'A row of beads has a few favourite patterns, its modes. Started in one of them, it keeps that shape for ever and only breathes up and down. Any other motion is a mix of modes.', plots: ['e'], set: { N: 8, k: 10, kc: 10, init: 'mode', p: 1 }, examples: [
+      { id: 'n3', label: 'Third mode', controls: ['p'], set: { p: 3 } },
+      { id: 'pluck', label: 'Pull one bead: all modes', controls: ['N'], set: { init: 'one' } },
     ] },
   ],
   controls: [
-    { title: 'Springs', items: [
-      { id: 'N', label: 'Masses N', unit: '', min: 2, max: 12, step: 1 },
-      { id: 'k', label: 'Wall springs k', unit: 'N/m', min: 1, max: 30, step: 0.5 },
-      { id: 'kc', label: 'Coupling κ', unit: 'N/m', min: 0.1, max: 30, step: 0.1 },
-    ] },
-    { title: 'Start', items: [
-      { id: 'init', label: 'Start from', type: 'segmented', options: [['one', 'First mass pulled'], ['mode', 'A mode shape']] },
+    { title: 'Coupling', show: (s) => s.case === 'two', items: [{ id: 'kc', label: 'Middle spring κ', unit: 'N/m', min: 0.1, max: 30, step: 0.1 }] },
+    { title: 'Pattern', items: [
+      { id: 'init', label: 'Start from', type: 'segmented', options: [['one', 'One pulled'], ['mode', 'A mode']] },
       { id: 'p', label: 'Mode number', unit: '', min: 1, max: 12, step: 1, show: (s) => s.init === 'mode' },
     ] },
+    { title: 'Chain and springs', fold: true, items: [
+      { id: 'N', label: 'Beads N', unit: '', min: 2, max: 12, step: 1, show: (s) => s.case === 'chain' },
+      { id: 'k', label: 'Wall springs k', unit: 'N/m', min: 1, max: 30, step: 0.5 },
+    ] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: 't', xUnit: 's', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: [{ id: 'x', title: '', xLabel: '', xUnit: '', yUnit: '' }, { id: 'e', title: '', xLabel: '', xUnit: '', yUnit: '' }],
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, time, hud, plots, stage } = ctx;
-    stage.controls.enableRotate = false;
-    const sq = createChart(ctx, { box: SQ }), tr = createChart(ctx, { box: TR }), br = createChart(ctx, { box: BR }), charts = [sq, tr, br];
-    let nk = 0; const keys = new Set();
-    const seg = (pts, o) => { const k = `g${nk++}${o.color}`; keys.add(k); sq.line(k, pts.map((p) => p[0]), pts.map((p) => p[1]), o); };
-    const spring = (x0, x1, y = 0) => { const n = 24, pts = [[x0, y]]; for (let i = 1; i < n; i++) pts.push([x0 + (x1 - x0) * i / n, y + (i % 2 ? 0.12 : -0.12)]); pts.push([x1, y]); seg(pts, { color: '--copper', width: 1.6 }); };
-    let M = null, x0 = null, D = 20, T = null, X = null, E = null, Em = null;
-    return {
-      changed() {
-        const N = Math.round(state.N), p = Math.min(N, Math.max(1, Math.round(state.p)));
-        M = modes(N, state.k, state.kc, state.m);
-        x0 = state.init === 'mode' ? M.shape[p - 1].map((c) => (A * c) / Math.max(...M.shape[p - 1].map(Math.abs))) : Array.from({ length: N }, (_, i) => (i ? 0 : A));
-        D = N === 2 && state.init === 'one' ? Math.min(60, Math.max(20, 2.2 * Math.PI / (M.w[1] - M.w[0]))) : 20;
-        T = lin(0, D, NS); X = T.map((t) => Array.from(motion(M, x0, t)));
-        E = T.map((t, j) => { const v = velocity(M, x0, t); return [0, N - 1].map((i) => 0.5 * state.m * v[i] ** 2 + 0.5 * state.k * X[j][i] ** 2); });
-        Em = modeEnergy(M, x0, state.m);
-        ctx.setClock(D);
-        charts.forEach((c) => { c.clear(); c.show(false); c.show(true); }); sq.show(false);
+    const { state, hud, plots } = ctx, k = createKit(ctx, { floor: FL }), C = k.cases(); let M = null, x0 = null, D = 20, Em = null, P = 1;
+    C.on('two', (g) => { for (const x of [-5.1, 5.1]) k.block({ parent: g, size: [0.3, 1.8, 1.8], color: DARK }).set(x, 0, FL + 0.9); k.block({ parent: g, size: [9.9, 1.5, 0.06], color: DARK }).set(0, 0, FL + 0.03); return { carts: [B, I].map((c) => createCart(k, { parent: g, color: c })), s: ['--copper', GOOD, '--copper'].map((c) => k.spring({ parent: g, turns: 9, r: 0.17, color: c, width: 3.4 })), rest: k.curve({ parent: g, max: 4, width: 1.6, color: '--ink-dim', dashed: true }), col: [0, 1].map((i) => createColumns(k, { parent: g, id: `c${i}` })) }; });
+    C.on('chain', (g) => { for (const x of [-5.4, 5.4]) k.block({ parent: g, size: [0.25, 1, 3.6], color: DARK }).set(x, 0, FL + 1.8); return { beads: Array.from({ length: 12 }, () => k.ball({ parent: g, r: 0.25, color: B })), s: Array.from({ length: 13 }, () => k.spring({ parent: g, turns: 6, r: 0.08, color: '--copper', width: 2.4 })), rest: k.curve({ parent: g, max: 2, width: 1.4, color: '--ink-dim', dashed: true }), path: k.curve({ parent: g, max: 200, width: 1.6, color: E, dashed: true }) }; });
+    const draw = {
+      two(S, t) {
+        const x = motion(M, x0, t), v = velocity(M, x0, t), c = [-1.75 + 3.4 * x[0], 1.75 + 3.4 * x[1]], z = FL + 0.5; S.carts.forEach((q, i) => q.set(c[i], 0, FL + 0.06)); S.s[0].between([-4.95, 0, z], [c[0] - 0.75, 0, z]); S.s[1].between([c[0] + 0.75, 0, z], [c[1] - 0.75, 0, z]); S.s[2].between([c[1] + 0.75, 0, z], [4.95, 0, z]); S.rest.segments([-1.75, -0.8, FL + 0.06, -1.75, -0.8, FL + 1.8, 1.75, -0.8, FL + 0.06, 1.75, -0.8, FL + 1.8]);
+        const en = [0, 1].map((i) => 0.5 * state.m * v[i] ** 2 + 0.5 * state.k * x[i] ** 2), full = Math.max(...Em.map((_, i) => 0), 0.5 * (state.k + state.kc) * A * A); S.col.forEach((q, i) => q.set(i ? 2.3 : -2.3, FL + 2.6, 1.6, full, [['', en[i], i ? I : B]])); k.say('en', 'energy of each cart', 0, 0, FL + 4.2);
+        const T = samples(0, D, 900), X = T.map((q) => Array.from(motion(M, x0, q))); plots.x.draw({ xlim: [0, D], cursor: t, series: [{ x: T, y: X.map((q) => 100 * q[0]), color: B, label: 'position (cm) vs time (s): first cart' }, { x: T, y: X.map((q) => 100 * q[1]), color: I, label: 'second cart' }] });
+        hud.set('a', state.init === 'one' ? `All the energy has changed carts after π/(ω₂ − ω₁) = ${fmt(Math.PI / (M.w[1] - M.w[0]))} s` : P === 1 ? 'Together: the middle spring never stretches, the pattern stays for ever' : 'Mirror images: the middle spring helps both back, so they swing faster', 'good'); hud.set('b', `Two patterns never change: both together (ω₁ = √(k/m) = ${fmt(M.w[0])} rad/s) and opposite (ω₂ = √((k + 2κ)/m) = ${fmt(M.w[1])}). Pulling one cart starts both patterns; they drift out of step, and that is the swap.`);
       },
-      update() {
-        nk = 0; keys.forEach((k) => sq.hide(k));
-        const N = x0.length, x = motion(M, x0, time.t), two = N === 2;
-        sq.range([-4, 4], [-4, 4]);
-        if (two) { // side view: wall – spring – mass – spring – mass – spring – wall, displacements to scale ×3
-          const p1 = -1.2 + 3 * x[0], p2 = 1.2 + 3 * x[1];
-          seg([[-3.6, -0.6], [-3.6, 0.6]], { color: '--ink', width: 4 }); seg([[3.6, -0.6], [3.6, 0.6]], { color: '--ink', width: 4 });
-          spring(-3.6, p1 - 0.3); spring(p1 + 0.3, p2 - 0.3); spring(p2 + 0.3, 3.6);
-          for (const [c, q] of [['--c-B', p1], ['--c-I', p2]]) seg([[q - 0.3, -0.3], [q + 0.3, -0.3], [q + 0.3, 0.3], [q - 0.3, 0.3], [q - 0.3, -0.3]], { color: c, width: 3 });
-          seg([[-1.2, -0.6], [-1.2, -0.45]], { color: '--ink-dim', width: 1 }); seg([[1.2, -0.6], [1.2, -0.45]], { color: '--ink-dim', width: 1 });
-        } else { // beads on a string, displacement drawn across (×5)
-          const xs = [-3.6, ...x.map((_, i) => -3.6 + 7.2 * (i + 1) / (N + 1)), 3.6], ys = [0, ...Array.from(x, (v) => 5 * v), 0];
-          seg(xs.map((q, i) => [q, ys[i]]), { color: '--copper', width: 1.6 }); seg([[-3.6, 0], [3.6, 0]], { color: '--ink-dim', width: 1, dashed: true });
-          sq.dots('beads', xs.slice(1, -1), ys.slice(1, -1), { color: '--c-B', size: 14 });
-        }
-        if (two) sq.hide('beads');
-        // mode spectrum: stems at each ωₙ, height = share of the energy
-        const Et = Em.reduce((a, b) => a + b, 0);
-        tr.range([0, Math.max(...M.w) * 1.15], [0, 1]); tr.titles('frequency ω (rad/s)', 'share of energy in each normal mode');
-        tr.stems('modes', M.w, Em.map((e) => e / Et), { color: '--c-v', width: 5 }); tr.dots('w', M.w, M.w.map(() => 0), { color: '--ink-dim', size: 6 });
-        const i = Math.min(NS - 1, Math.round(time.t / D * (NS - 1))), xm = Math.max(A, ...X.flatMap((r) => r.map(Math.abs))) * 1.1;
-        br.range([0, D], [-xm, xm]); br.titles('time t (s)', two ? 'x₁ (blue), x₂ (orange) in m' : 'first bead (blue), middle bead (orange) in m');
-        const j2 = two ? 1 : Math.floor((N - 1) / 2);
-        br.line('x1', T, X.map((r) => r[0]), { color: '--c-B', width: 1.6 }); br.line('x2', T, X.map((r) => r[j2]), { color: '--c-I', width: 1.6 });
-        br.line('now', [T[i], T[i]], [-xm, xm], { color: '--accent', dashed: true, width: 1 });
-        plots.aux.draw({ xlim: [0, D], cursor: time.t, series: [{ x: T, y: E.map((e) => e[0]), color: '--c-B', label: `energy of the first ${two ? 'mass' : 'bead'} (J)` }, { x: T, y: E.map((e) => e[1]), color: '--c-I', label: `last ${two ? 'mass' : 'bead'}` }] });
-        hud.set('a', `normal modes: ω = ${M.w.slice(0, 6).map((w) => fmt(w)).join(', ')}${N > 6 ? ', …' : ''} rad/s`);
-        hud.set('b', `energy per mode: ${Em.slice(0, 6).map((e) => `${fmt(100 * e / Et, 2)} %`).join(', ')}${N > 6 ? ', …' : ''}: each mode keeps its share forever`);
-        hud.set('c', two ? (state.init === 'one' ? `beats: the energy swaps from one mass to the other in π/(ω₂ − ω₁) = ${fmt(Math.PI / (M.w[1] - M.w[0]))} s` : 'a single mode: every mass moves at the same frequency, the pattern never changes')
-          : state.init === 'one' ? 'one bead pulled = a mix of every mode: each runs at its own frequency, so the shape keeps changing' : `mode ${Math.min(N, Math.round(state.p))}: ${Math.min(N, Math.round(state.p)) - 1} node(s) between the walls, ω = ${fmt(M.w[Math.min(N, Math.round(state.p)) - 1])} rad/s`);
+      chain(S, t) {
+        const N = x0.length, x = motion(M, x0, t), X = (i) => -5.27 + 10.54 * i / (N + 1), z0 = FL + 2, Z = (v) => z0 + 4.4 * v; S.beads.forEach((b, i) => { b.show(i < N); if (i < N) b.set(X(i + 1), 0, Z(x[i])); }); S.s.forEach((s, i) => { s.object.visible = i <= N; if (i <= N) s.between([X(i), 0, Z(i ? x[i - 1] : 0)], [X(i + 1), 0, Z(i < N ? x[i] : 0)]); }); S.rest.set([X(0), 0.2, z0, X(N + 1), 0.2, z0]); S.path.object.visible = state.init === 'mode'; if (state.init === 'mode') S.path.set([-1, 1].flatMap((s) => [0, ...x0, 0].flatMap((v, i, a) => { const j = s < 0 ? i : a.length - 1 - i; return [X(j), 0.15, Z(s * a[j])]; })));
+        const Et = Em.reduce((a, b) => a + b, 0), xs = [], ys = []; M.w.forEach((w, i) => { xs.push(w, w, NaN); ys.push(0, 100 * Em[i] / Et, NaN); }); plots.e.draw({ xlim: [0, Math.max(...M.w) * 1.1], ylim: [0, 105], series: [{ x: xs, y: ys, color: GOOD, width: 8, label: 'share of the energy (%) vs frequency of each mode (rad/s)' }], markers: M.w.map((w) => ({ x: w, y: 0, color: DIM, r: 3 })) });
+        hud.set('a', state.init === 'mode' ? `Mode ${P}: ${P} hump${P > 1 ? 's' : ''}, ${P - 1} still point${P === 2 ? '' : 's'} between, one breath in ${fmt(2 * Math.PI / M.w[P - 1])} s` : 'One bead pulled: every mode at once, each at its own speed, so the shape keeps changing', 'good'); hud.set('b', `Every mode keeps its share of the energy for ever. Frequencies: ${M.w.slice(0, 6).map((w) => fmt(w)).join(', ')}${N > 6 ? '…' : ''} rad/s. The more humps, the more the springs are bent, and the faster it moves. Heights drawn larger than the gaps.`);
       },
-      theme() { charts.forEach((c) => c.theme()); },
     };
+    const run = C.run(draw), ch = run.changed; run.changed = (id) => { ch(id); const N = Math.round(state.N), one = state.init === 'one'; P = Math.min(N, Math.max(1, Math.round(state.p))); M = modes(N, state.k, state.kc, state.m); x0 = one ? Array.from({ length: N }, (_, i) => (i ? 0 : A)) : M.shape[P - 1].map((c) => A * c / Math.max(...M.shape[P - 1].map(Math.abs))); D = !one ? 2 * Math.PI / M.w[P - 1] * Math.max(1, Math.round(6 * M.w[P - 1] / 6.28)) : N === 2 ? Math.min(60, 2 * Math.PI / (M.w[1] - M.w[0])) : 20; Em = modeEnergy(M, x0, state.m); ctx.setClock(D); }; return run;
   },
 };

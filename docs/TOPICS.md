@@ -513,8 +513,7 @@ Each subject is one file, `web/<subject>.html`. Generated from `catalog.json` by
 | [Doppler effect and shock waves](web/physics.html?lab=doppler) | A moving source squeezes its waves ahead; faster than the waves, a Mach cone. | done |
 | [Kinetic theory of gases](web/physics.html?lab=thermodynamics) | Atoms in a box: pressure from wall impacts, temperature as speed, Maxwell–Boltzmann. | done |
 | [Isothermal and adiabatic processes](web/physics.html?lab=gas-processes) | Squeeze a gas slowly with the walls held at T, or insulated: p–V paths and heating. | done |
-| [Heat engines and efficiency](web/physics.html?lab=heat-engines) | Carnot and Otto cycles on the p–V diagram: heat in, heat out, net work. | done |
-| [Entropy and the T–S diagram](web/physics.html?lab=entropy-ts) | Heat as area under T(S): why the Carnot rectangle is the best engine. | done |
+| [Heat engines and entropy](web/physics.html?lab=heat-engines) | A piston between a hot and a cold plate: Carnot and Otto cycles, and heat as an area on the T–S diagram. | done |
 | [Heat conduction](web/physics.html?lab=heat-conduction) | Fourier’s law in a rod: the steady straight line, a spreading hot spot, copper joined to wood. | done |
 | [Field of a point charge](web/physics.html?lab=electrostatics) | Field lines, |E| and the potential around a single charge. | done |
 | [Dipoles and charge pairs](web/physics.html?lab=dipole) | Superposition: opposite and like charges, dipoles and a quadrupole. | done |

@@ -1,6 +1,6 @@
 <section data-case="field">
   <h3>The magnetic field of a current</h3>
-  <div class="look"><h4>What you are looking at</h4>A loop or coil carrying current, field lines (and a coloured slice of |B|), and a probe point with its field value.</div>
+  <div class="look"><h4>What you are looking at</h4>A loop of copper with charges running round it and its field lines; the small cones show which way the field points. Drag the blue knob to measure the field anywhere. The chart gives the field along the axis.</div>
   <p>A current makes circles of magnetic field around itself. Bend the wire into a loop and those circles all point the same way through the middle: the field is concentrated there. Stack many loops into a solenoid and inside the field becomes strong and uniform, outside almost nothing — a bar magnet made of current.</p>
   <div class="eq">$$B_\text{loop centre} = \frac{\mu_0 I}{2R}, \qquad B_\text{solenoid} = \mu_0 n I = \mu_0\frac{N}{L}I, \qquad \mu_0 = 4\pi\cdot10^{-7}\ \text{T·m/A}$$</div>
   <ol class="steps">
@@ -10,14 +10,14 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>One loop R = 5 cm, 5 A: B = 4π·10⁻⁷·5/0.1 = 63 µT — about the Earth's field. A solenoid with 150 turns over 0.6 m and 2 A: 0.63 mT.</div>
   <div class="pitfall"><h4>Common mistake</h4>Using the solenoid formula for a short coil: it overestimates the field.</div>
-  <div class="try"><h4>Try it</h4>Move the probe inside and outside the solenoid: almost uniform inside, almost zero beside it.</div>
+  <div class="try"><h4>Try it</h4>Take the solenoid and move the knob inside it and outside it: almost uniform inside, almost zero beside it.</div>
 </section>
 <section data-case="field" data-highlight="coil">
   <h3>One loop of current</h3>
   <p>Every short piece of wire adds a little field, perpendicular to both the wire and the line to the point (Biot–Savart). Summed around a ring, the field threads through the middle and curls back around the wire outside. Far away the ring is a magnetic dipole: the field fades as \(1/r^3\).</p>
   <div class="eq">$$\cB{B_z}(z) = \frac{\mu_0 \cI{I} R^2}{2\,(R^2+z^2)^{3/2}}, \qquad \cB{B}(0) = \frac{\mu_0 \cI{I}}{2R}$$</div>
 </section>
-<section data-case="field" data-example="double"><h3>Double the current</h3><p>The field is proportional to \(I\): every value on the axis plot doubles. The shape of the lines does not change.</p></section>
+<section data-case="field" data-example="double"><h3>Double the current</h3><p>The field is proportional to \(I\): every value on the chart doubles. The shape of the lines does not change.</p></section>
 <section data-case="field" data-example="wide"><h3>A wider loop</h3><p>At the centre \(B = \mu_0 I/2R\): a loop 1.6 times wider gives a field 1.6 times weaker there, but it reaches further along the axis.</p></section>
 
 <section data-case="field" data-highlight="lines">
@@ -25,14 +25,14 @@
   <p>Side by side, the rings' fields add up inside and nearly cancel outside. In a long coil the field inside is uniform and depends only on the turns per metre \(n = N/L\), not on the radius. At an end it is half the central value.</p>
   <div class="eq">$$\cB{B} \approx \mu_0\, n\, \cI{I}$$</div>
 </section>
-<section data-case="field" data-example="solenoid"><h3>A solenoid</h3><p>150 loops side by side over 60 cm. Inside, their fields add up to a nearly uniform \(B = \mu_0 n I\); outside they almost cancel. The model curve sits on the dashed formula.</p></section>
+<section data-case="field" data-example="solenoid"><h3>A solenoid</h3><p>150 loops side by side over 60 cm. Inside, their fields add up to a nearly uniform \(B = \mu_0 n I\); outside they almost cancel. On the chart the computed field sits on the dashed formula.</p></section>
 <section data-case="field" data-example="turns"><h3>More turns per metre</h3><p>200 turns on 40 cm: \(n = 500\)/m instead of 250/m, so twice the field inside.</p></section>
 <section data-case="field" data-example="radius"><h3>Wider, same n</h3><p>Doubling the radius leaves the inside field unchanged: \(\mu_0 n I\) has no \(R\) in it (as long as the coil stays long compared to its width).</p></section>
 <section data-case="field" data-example="short"><h3>Short and wide</h3><p>When \(L\) is smaller than \(R\) the field is no longer uniform: it peaks in the middle and the lines spread out widely (fringing). The coil behaves more like a single loop.</p></section>
 
 <section data-case="magnet">
   <h3>A moving magnet induces a voltage</h3>
-  <div class="look"><h4>What you are looking at</h4>A bar magnet moving through a coil; plots show the magnetic flux through the coil, the induced EMF and the current. Arrows show the opposing (Lenz) field and forces.</div>
+  <div class="look"><h4>What you are looking at</h4>A bar magnet pushed into a coil and pulled out again, very much slowed down. A bulb closes the circuit and lights when a current flows. The purple arrow is the force of the coil on the magnet. The charts show the flux through the coil and its voltage.</div>
   <p>A coil does not care how strong the field is, only how fast the flux through it changes. Push the magnet in: flux rises, a voltage appears. Hold it still: nothing. Pull it out: opposite voltage. The induced current always makes a field that fights the change (Lenz's law) — which is why a magnet falling through a closed coil is braked.</p>
   <div class="eq">$$\mathcal E = -N\frac{d\Phi}{dt}, \qquad \Phi = \int\mathbf B\cdot d\mathbf A, \qquad I = \frac{\mathcal E}{R}$$</div>
   <ol class="steps">
@@ -71,7 +71,7 @@
 <section data-case="magnet" data-example="brake"><h3>Lower resistance</h3><p>Five times less resistance, five times the current for the same EMF: the magnet drifts down almost at a constant, slow speed (as in an eddy-current brake).</p></section>
 <section data-case="ac">
   <h3>An AC coil induces a ring of electric field</h3>
-  <div class="look"><h4>What you are looking at</h4>A coil driven by alternating current, the changing B field, and the induced electric field circling around it; a ring at a distance picks up an EMF.</div>
+  <div class="look"><h4>What you are looking at</h4>A coil driven by an alternating current, and above it a separate copper ring with a bulb. The field lines fade and turn round with the current. The charts show the current in the coil and the voltage it makes in the ring.</div>
   <p>A changing magnetic field creates an electric field that curls around it — even in empty space, with no wire. A ring placed there feels that field all the way round: that is the EMF. Transformers, wireless chargers and induction cookers all work this way.</p>
   <div class="eq">$$\oint\mathbf E\cdot d\mathbf l = -\frac{d\Phi}{dt}, \qquad \mathcal E_\text{peak} = \omega N\Phi_\text{peak} \propto f$$</div>
   <div class="worked"><h4>Worked example</h4>Doubling the frequency doubles the EMF: the flux swings at the same amplitude but twice as fast. At DC there is no induced field at all.</div>
@@ -110,7 +110,7 @@
     \(\propto I\).</p>
   <p><b>What is drawn.</b> Field lines and particles show the applied field: the driven coil, or the
     magnet. The induced current's own field is much weaker. It is shown by the induced-B arrow and the
-    moving charge carriers, and it is included in the slice, the arrow grid and every number.</p>
+    moving charge carriers, and it is left out of the field lines, which are those of the coil or the magnet alone; the forces include it.</p>
   <p><b>Magnet drop.</b> \(m\ddot z = -mg + F_z\), integrated by RK4 at \(\Delta t = 0.5\) ms.</p>
   <table>
     <tr><th>Check (tools/test.mjs)</th><th>Result</th></tr>

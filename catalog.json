@@ -2530,7 +2530,12 @@
    "photoelectric": "modern-physics",
    "particle-in-a-box": "modern-physics",
    "atomic-spectra": "modern-physics",
-   "radioactive-decay": "modern-physics"
+   "radioactive-decay": "modern-physics",
+   "em-wave/wave/glass": "?lab=em-wave&case=glass",
+   "em-wave/wave/matched": "?lab=em-wave&case=glass&ex=matched",
+   "em-wave/wave/dense": "?lab=em-wave&case=glass&ex=dense",
+   "em-wave/wave/mirror": "?lab=em-wave&case=mirror",
+   "entropy-ts": "?lab=heat-engines&case=ts"
   },
   "topics": [
    {
@@ -2769,21 +2774,12 @@
    },
    {
     "id": "heat-engines",
-    "title": "Heat engines and efficiency",
-    "what": "Carnot and Otto cycles on the p–V diagram: heat in, heat out, net work.",
+    "title": "Heat engines and entropy",
+    "what": "A piston between a hot and a cold plate: Carnot and Otto cycles, and heat as an area on the T–S diagram.",
     "from": "heat-engine",
     "cases": [
      "carnot",
-     "otto"
-    ],
-    "group": "3 · Heat"
-   },
-   {
-    "id": "entropy-ts",
-    "title": "Entropy and the T–S diagram",
-    "what": "Heat as area under T(S): why the Carnot rectangle is the best engine.",
-    "from": "heat-engine",
-    "cases": [
+     "otto",
      "ts"
     ],
     "group": "3 · Heat"

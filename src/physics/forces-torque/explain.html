@@ -1,6 +1,6 @@
 <section data-case="sum">
   <h3>Adding forces</h3>
-  <div class="look"><h4>What you are looking at</h4>Three forces on a point (drag their tips), drawn tip to tail to build the resultant, which sets the acceleration.</div>
+  <div class="look"><h4>What you are looking at</h4>A puck on ice pulled by three ropes (drag the tips of the arrows). Beside it the same three pulls are put tip to tail: the arrow from start to end is the resultant, the one pull that would do the same. The puck speeds up in that direction.</div>
   <p>Forces are vectors: direction matters as much as size. The total force is found by placing them tip to tail; the arrow from the first tail to the last tip is the resultant. If they close into a loop, the resultant is zero: equilibrium.</p>
   <div class="eq">$$\mathbf F = \sum_i \mathbf F_i = \Big(\sum F_{ix},\ \sum F_{iy}\Big), \qquad \mathbf a = \frac{\mathbf F}{m}$$</div>
   <div class="worked"><h4>Worked example</h4>12 N east and 9 N north: resultant √(144 + 81) = 15 N at 37° north of east. On 2 kg: a = 7.5 m/s².</div>
@@ -13,22 +13,22 @@
 
 <section data-case="torque">
   <h3>Torque</h3>
-  <div class="look"><h4>What you are looking at</h4>A bar on a pivot, a force applied at distance r and angle α; the lever arm (perpendicular distance) is drawn.</div>
+  <div class="look"><h4>What you are looking at</h4>A 20 kg door seen from above, with its hinge at the left, pushed at a distance r from the hinge. The dashed line is the lever arm: the shortest distance from the hinge to the line of the push. The chart shows the torque for every direction of the push.</div>
   <p>What makes things turn is not the force alone but where and how you push. A door opens easily pushed at the handle, perpendicular; pushed near the hinge or along the door, it barely moves.</p>
   <div class="eq">$$\tau = rF\sin\alpha = F \cdot d_\perp, \qquad \tau = I\alpha_{\text{ang}}$$</div>
   <div class="worked"><h4>Worked example</h4>10 N at 0.6 m, perpendicular: 6 N·m. At 30°: 3 N·m. Along the bar: 0.</div>
   <div class="pitfall"><h4>Common mistake</h4>Using the distance to the point where the force is applied instead of the perpendicular lever arm.</div>
   <div class="predict"><h4>Predict first</h4><p>You push a door with the same force, once at the handle and once halfway to the hinge. The torque halfway is…</p><ul class="choices"><li>the same</li><li data-correct>half</li><li>double</li><li>zero</li></ul><div class="answer">τ = r F sin φ: half the lever arm, half the torque. Pushing at the hinge (r = 0) does nothing however hard you push.</div></div>
-  <div class="try"><h4>Try it</h4>Keep the force and slide it toward the pivot: the torque falls with r. Turn the angle toward 0: pushing along the bar does nothing.</div>
+  <div class="try"><h4>Try it</h4>Keep the push and move it towards the hinge: the door swings more and more slowly. Then turn the angle towards 0: pushing along the door does nothing.</div>
 </section>
 <section data-case="torque" data-example="end"><h3>At the end</h3><p>Largest \(r\), force at 90°: the most torque. That is why door handles are far from the hinges.</p></section>
 <section data-case="torque" data-example="near"><h3>Near the pivot</h3><p>Same force, a tenth of the lever arm: a tenth of the torque.</p></section>
-<section data-case="torque" data-example="along"><h3>Along the bar</h3><p>\(\alpha = 0\): the force pulls straight through the pivot and has no lever arm. Zero torque however strong it is.</p></section>
-<section data-case="torque" data-example="d30"><h3>At 30°</h3><p>\(\sin 30° = \tfrac12\): only half the force is at right angles to the bar.</p></section>
+<section data-case="torque" data-example="along"><h3>Along the door</h3><p>\(\alpha = 0\): the force pulls straight through the pivot and has no lever arm. Zero torque however strong it is.</p></section>
+<section data-case="torque" data-example="d30"><h3>At 30°</h3><p>\(\sin 30° = \tfrac12\): only half the force is at right angles to the door.</p></section>
 
 <section data-case="buoyancy">
   <h3>Buoyancy</h3>
-  <div class="look"><h4>What you are looking at</h4>A block floating (or sinking) in a fluid; the submerged part is shaded and the forces drawn.</div>
+  <div class="look"><h4>What you are looking at</h4>A block in a tank of water. It moves until it finds its level; one arrow is its weight, the other the push of the water, which grows with the part that is under.</div>
   <p>The fluid pushes harder on the bottom of the block than on the top, because pressure grows with depth. The net upward push equals the weight of fluid displaced (Archimedes). A floating body sinks until it displaces its own weight.</p>
   <div class="eq">$$F_b = \rho_f g V_\text{sub}, \qquad \text{floating: } \frac{V_\text{sub}}{V} = \frac{\rho_b}{\rho_f}$$</div>
   <div class="worked"><h4>Worked example</h4>Ice (917 kg/m³) in fresh water: 91.7 % under; in sea water (1025): 89.5 % — the tip of the iceberg is about 10 %.</div>

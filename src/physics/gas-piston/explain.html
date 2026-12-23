@@ -1,12 +1,12 @@
 <section data-case="gas">
   <h3>Kinetic theory: pressure and temperature</h3>
-  <div class="look"><h4>What you are looking at</h4>500 argon atoms bouncing in a box with a piston on top, coloured by speed. The bottom plate heats and cools the gas. Left plot: the p–V diagram. Right plot: a histogram of the atoms' speeds against the Maxwell–Boltzmann curve.</div>
+  <div class="look"><h4>What you are looking at</h4>500 argon atoms bouncing in a box with a piston on top: blue ones are slow, red ones fast. The plate below heats and cools the gas. The chart counts how many atoms have each speed, against the Maxwell–Boltzmann law.</div>
   <p>A gas is a crowd of atoms flying in straight lines and bouncing off the walls. Each bounce pushes the wall a little; billions of bounces per second add up to a steady push per area: the pressure. Temperature is a measure of how fast the atoms move. Heat the gas and the atoms speed up, so they hit harder and more often: the pressure rises.</p>
   <div class="eq">$$pV = N k_B T = nRT, \qquad \tfrac12 m\overline{v^2} = \tfrac32 k_B T, \qquad \bar v = \sqrt{\frac{8k_BT}{\pi m}}$$</div>
   <ol class="steps">
     <li>Count the atoms (N, or n moles) and the volume.</li>
     <li>Temperature in kelvin gives the average kinetic energy per atom, 3/2 k_BT.</li>
-    <li>pV = Nk_BT gives the pressure; the readout compares it with the pressure measured from the wall hits.</li>
+    <li>pV = Nk_BT gives the pressure; the last readout compares it with the pressure counted from the hits on the walls.</li>
     <li>Speeds are spread out, not all equal: few slow, few very fast, the peak at √(2k_BT/m).</li>
   </ol>
   <div class="worked"><h4>Worked example</h4>0.01 mol of argon at 300 K in 1 litre: p = 0.01 · 8.314 · 300 / 0.001 = 24.9 kPa. Mean speed √(8k_BT/πm) = 399 m/s, root-mean-square √(3k_BT/m) = 433 m/s, most probable 353 m/s.</div>
@@ -21,7 +21,7 @@
 
 <section data-case="isothermal">
   <h3>Isothermal compression</h3>
-  <div class="look"><h4>What you are looking at</h4>The piston squeezes the gas slowly while the walls hold its temperature. On the p–V diagram the measured path follows the dashed isotherm; the dotted adiabat is there for comparison.</div>
+  <div class="look"><h4>What you are looking at</h4>The piston squeezes the gas slowly while the walls hold its temperature. On the chart the measured pressure follows the blue dashed line; the red one, for insulated walls, is there for comparison.</div>
   <p>Squeeze a gas and you do work on it. If the walls are kept at a fixed temperature and you go slowly, that energy leaks out as heat as fast as you put it in: the atoms keep their speed. The pressure still rises, only because the same atoms are crowded into less room and hit the walls more often.</p>
   <div class="eq">$$pV = nRT = \text{const}, \qquad W_{\text{on gas}} = nRT\ln\frac{V_1}{V_2}, \qquad \Delta U = 0,\; Q = -W_{\text{on gas}}$$</div>
   <ol class="steps">
@@ -31,13 +31,13 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>0.01 mol at 300 K, 1 litre, 24.9 kPa, squeezed to half: p = 49.9 kPa, work W = nRT ln 2 = 17.3 J, all of it given off as heat. To a quarter: 99.8 kPa, 34.6 J.</div>
   <div class="pitfall"><h4>Common mistake</h4>"Isothermal means no heat." The opposite: heat flows the whole time, that is what keeps T fixed. The process with no heat is the adiabatic one.</div>
-  <div class="try"><h4>Try it</h4>Read the pV/start readout during the squeeze: it stays at 1.</div>
+  <div class="try"><h4>Try it</h4>Watch the first readout during the squeeze: volume and pressure change, their product does not.</div>
 </section>
 <section data-case="isothermal" data-example="iso-quarter"><h3>A quarter of the volume</h3><p>Four times the pressure; on the p–V diagram the path runs further up the hyperbola.</p></section>
 
 <section data-case="adiabatic">
   <h3>Adiabatic compression</h3>
-  <div class="look"><h4>What you are looking at</h4>The same squeeze with insulated walls: no heat in or out. Watch the colours warm up as the piston comes down; on the p–V diagram the path follows the steeper adiabat.</div>
+  <div class="look"><h4>What you are looking at</h4>The same squeeze with insulated walls: no heat in or out. Watch the atoms turn red as the piston comes down; on the chart the pressure follows the steeper dashed line.</div>
   <p>An atom bouncing off a piston that moves inward comes back faster, like a tennis ball off a racket swung into it. With insulated walls nothing takes that energy away, so the gas warms as it is compressed and cools as it expands. Hotter and crowded: the pressure rises faster than for the isothermal squeeze.</p>
   <div class="eq">$$Q = 0,\qquad pV^\gamma = \text{const}, \qquad TV^{\gamma-1} = \text{const}, \qquad \gamma = \frac{c_p}{c_v} = \frac53 \text{ (argon)}$$</div>
   <ol class="steps">

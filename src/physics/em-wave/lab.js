@@ -1,87 +1,55 @@
-// An electromagnetic plane wave: E and B travelling together; reflection, transmission, standing waves.
-import * as THREE from 'three';
-import { createCurve } from '../../lib/viz/curve.js';
+// An electromagnetic wave: E up and down, B across, both running along together. Then glass in its way, then a mirror.
 import { createArrows } from '../../lib/viz/arrows.js';
+import { createKit, KITCAMS, fmt, samples } from '../../lib/viz/kit.js';
 import { si } from '../../lib/ui/format.js';
+import { createArrow, createColumns, G as GOOD, B, E, R, DIM } from '../scene.js';
 import { fields, fresnel, C0, ETA0 } from './model.js';
 
-const L = 3; // the scene shows three incident wavelengths (world units = wavelengths)
+const U = 3.3, HALF = 1.5; // world units per wavelength; half the picture, in wavelengths
 
 export default {
-  id: 'em-wave', title: 'Electromagnetic waves', size: 1.5,
-  cameras: { front: { pos: [0, -4.2, 0.3] }, side: { pos: [4.5, 0, 0.3] }, top: { pos: [0, -0.01, 4.4] }, iso: { pos: [2.6, -3.2, 1.8] } },
-  defaults: { mode: 'travel', f: 1e9, E0: 10, n2: 1.5, showB: true, glyphs: true },
+  id: 'em-wave', title: 'Electromagnetic waves', size: 6, plain: true, cam: 'wave', cameras: { ...KITCAMS, wave: { pos: [6.3, -18, 7.6], target: [1, 0, 0] } }, duration: 8,
+  defaults: { mode: 'travel', f: 1e9, E0: 10, n2: 1.5 },
   cases: [
-    { id: 'wave', label: 'Wave', set: { mode: 'travel' }, examples: [
+    { id: 'wave', label: 'Wave', idea: 'A changing electric field makes a magnetic one, and a changing magnetic field makes an electric one. Together they run through empty space at the speed of light.', plots: [], controls: ['E0', 'f'], set: { mode: 'travel' }, examples: [
       { id: 'high', label: 'Ten times the frequency', set: { f: 1e10 } },
       { id: 'strong', label: 'Double the amplitude', set: { E0: 20 } },
-      { id: 'glass', label: 'Into glass: 4 % reflected', set: { mode: 'interface', n2: 1.5 } },
-      { id: 'matched', label: 'n₂ = 1: no reflection', set: { mode: 'interface', n2: 1 } },
-      { id: 'dense', label: 'n₂ = 4: strong reflection', set: { mode: 'interface', n2: 4 } },
-      { id: 'mirror', label: 'A mirror: standing wave', set: { mode: 'conductor' } },
     ] },
+    { id: 'glass', label: 'Into a material', idea: 'Inside glass the wave is slower, so it gets shorter. At the surface the two sides must agree, and to manage that a little of the wave is sent back.', plots: [], controls: ['n2'], set: { mode: 'interface', n2: 1.5 }, examples: [
+      { id: 'matched', label: 'n = 1: no reflection', set: { n2: 1 } },
+      { id: 'dense', label: 'n = 4: strong reflection', set: { n2: 4 } },
+    ] },
+    { id: 'mirror', label: 'A mirror', idea: 'A metal mirror sends the whole wave back. Going and coming waves add up to one that no longer travels: it swings in place, and at the red points E is always zero.', plots: [], controls: ['E0', 'f'], set: { mode: 'conductor' } },
   ],
   controls: [
     { title: 'Wave', items: [
-      { id: 'mode', label: 'In the middle', type: 'segmented', options: [['travel', 'Nothing'], ['interface', 'A material'], ['conductor', 'A mirror']] },
+      { id: 'n2', label: 'Index n of the material', unit: '', min: 1, max: 5, step: 0.01, show: (s) => s.mode === 'interface' },
+      { id: 'E0', label: 'Amplitude of E', unit: 'V/m', min: 1, max: 25, step: 1 },
       { id: 'f', label: 'Frequency f', unit: 'GHz', k: 1e-9, min: 1e8, max: 1e11, log: true },
-      { id: 'E0', label: 'Amplitude', unit: 'V/m', min: 1, max: 100, step: 1 },
-      { id: 'n2', label: 'Index n₂', unit: '', min: 1, max: 5, step: 0.01, show: (s) => s.mode === 'interface' },
     ] },
   ],
-  display: [{ title: 'Show', items: [
-    { id: 'showB', label: 'B field', type: 'check', color: '--c-B' },
-    { id: 'glyphs', label: 'Arrows', type: 'check' },
-  ] }],
-  plots: [{ id: 'snap', title: 'Fields along x, now', xLabel: 'x', xUnit: 'm', yUnit: 'V/m' }, { id: 'power', title: 'Power balance', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'lam', label: 'λ = c/f' }, { id: 'k', label: 'k, ω' }, { id: 'ratio', label: '|E|/|B|' }, 'sep', { id: 'R', label: 'reflected R' }, { id: 'T', label: 'transmitted T' }, { id: 'sum', label: 'R + T' }],
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { scene, state, time, hud, plots, stage } = ctx;
-    stage.axes.visible = false;
-    const eC = createCurve(stage, { max: 400, width: 2.6, color: '--c-E' }), bC = createCurve(stage, { max: 400, width: 2.6, color: '--c-B' });
-    const axis = createCurve(stage, { max: 1, width: 1.4, color: '--ink-dim' });
-    axis.segments([-L / 2, 0, 0, L / 2, 0, 0]);
-    const eA = createArrows(stage, 80), bA = createArrows(stage, 80);
-    const slabMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false });
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(L / 2, 1.4, 1.4), slabMat); slab.position.set(L / 4, 0, 0); scene.add(slab);
-    const mirrorMat = new THREE.MeshStandardMaterial({ metalness: 0.6, roughness: 0.3, transparent: true, opacity: 0.8 });
-    const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.4, 1.4), mirrorMat); scene.add(mirror);
-    const labels = { E: ctx.label('E'), B: ctx.label('B'), k: ctx.label('travels →'), n: ctx.label('') };
-    for (const l of Object.values(labels)) scene.add(l);
-    labels.k.position.set(L / 2 - 0.3, 0, -0.75); labels.n.position.set(L / 4, 0, 0.78);
-    let lam = 1;
-
-    return {
-      changed() { lam = C0 / state.f; time.scale = 1 / state.f / 2; ctx.setDuration(0); },
-      update() {
-        const m = state.mode, t = time.t, s = 0.55 / state.E0; // world units per V/m
-        slab.visible = m === 'interface'; mirror.visible = m === 'conductor';
-        labels.n.element.textContent = m === 'interface' ? `n₂ = ${state.n2}` : m === 'conductor' ? 'mirror' : ''; labels.n.visible = m !== 'travel';
-        const pe = [], pb = [], ge = [], gb = [], n = 300, X = [], EZ = [], CB = [];
-        for (let i = 0; i <= n; i++) {
-          const u = -L / 2 + L * i / n, x = u * lam;
-          const [E, B] = fields(state, x, t);
-          pe.push(u, 0, E * s); pb.push(u, -B * C0 * s, 0);
-          X.push(x); EZ.push(E); CB.push(B * C0);
-          if (i % 6 === 0) { ge.push({ p: [u, 0, E * s / 2], v: [0, 0, E] }); gb.push({ p: [u, -B * C0 * s / 2, 0], v: [0, -B, 0] }); }
-        }
-        eC.set(pe); bC.set(pb); bC.object.visible = bA.mesh.visible = state.showB; eA.mesh.visible = state.glyphs; bA.mesh.visible = state.glyphs && state.showB;
-        eA.set(ge, { len: (q) => q * s, width: 0.05, color: ctx.cssVar('--c-E') });
-        bA.set(gb, { len: (q) => q * C0 * s, width: 0.05, color: ctx.cssVar('--c-B') });
-        const [E1] = fields(state, -lam, t); labels.E.position.set(-1, 0, E1 * s + 0.08 * Math.sign(E1 || 1));
-        labels.B.position.set(-1.25, -fields(state, -1.25 * lam, t)[1] * C0 * s, 0.1); labels.B.visible = state.showB;
-        const F = m === 'travel' ? { R: 0, T: 1 } : fresnel(1, state.n2, m === 'conductor');
-        hud.set('lam', si(lam, 'm')); hud.set('k', `${si(2 * Math.PI / lam, 'rad/m')}, ${si(2 * Math.PI * state.f, 'rad/s')}`);
-        const [Ea, Ba] = fields({ ...state, mode: 'travel' }, 0.1 * lam, t);
-        hud.set('ratio', `${si(Math.abs(Ea / Ba), 'm/s')} = c ✓`, 'good');
-        hud.set('R', `${(100 * F.R).toFixed(2)} %`); hud.set('T', `${(100 * F.T).toFixed(2)} %`); hud.set('sum', `${(F.R + F.T).toFixed(6)} ✓`, 'good');
-        plots.snap.draw({ xlim: [X[0], X[X.length - 1]], ylim: [-2.2 * state.E0, 2.2 * state.E0], shade: m !== 'travel' ? [0, X[X.length - 1]] : null, series: [
-          { x: X, y: EZ, color: '--c-E', label: 'E_z' }, ...(state.showB ? [{ x: X, y: CB, color: '--c-B', dash: [4, 3], label: 'c·B_y' }] : [])] });
-        const I0 = state.E0 ** 2 / (2 * ETA0);
-        plots.power.draw({ xlim: [0.5, 3.5], ylim: [0, 1.05], series: [{ x: [1, 1, NaN, 2, 2, NaN, 3, 3], y: [0, 1, NaN, 0, F.R, NaN, 0, F.T], color: '--c-F', width: 14, label: `incident (${si(I0, 'W/m²')}), reflected, transmitted` }] });
-      },
-      theme() { eC.theme(); bC.theme(); axis.theme(); slabMat.color.set(ctx.cssVar('--c-ref')); mirrorMat.color.set(ctx.cssVar('--c-ref')); },
+    const { state, time, hud, stage } = ctx, k = createKit(ctx, { floor: -2.4 }), C = k.cases();
+    C.on('wave glass mirror', (g) => {
+      const side = k.group(g); side.rotation.x = Math.PI / 2; const o = { e: k.trace({ parent: g, color: E, width: 3.2, opacity: 0.2, max: 420 }), b: k.trace({ parent: side, color: B, width: 3.2, opacity: 0.2, max: 420 }), ea: createArrows(stage, 80), ba: createArrows(stage, 80), axis: k.curve({ parent: g, max: 2, width: 1.6, color: '--ink-dim' }), slab: k.box({ parent: g, color: B, opacity: 0.14 }), mir: k.block({ parent: g, size: [0.14, 3.4, 3.4], color: DIM, metal: 0.6 }), go: createArrow(k, { parent: g, color: GOOD, id: 'go', r: 0.06 }), back: createArrow(k, { parent: g, color: R, id: 'back', r: 0.06 }), lam: k.curve({ parent: g, max: 6, width: 1.8, color: '--ink' }), nodes: Array.from({ length: 3 }, () => k.ball({ parent: g, r: 0.11, color: R, shadow: 0 })), env: [1, -1].map(() => k.curve({ parent: g, max: 160, width: 1.5, color: E, dashed: true })), cols: createColumns(k, { parent: g }) };
+      for (const a of [o.ea, o.ba]) g.add(a.mesh); return o;
+    });
+    const wave = (S, t) => {
+      const lam = C0 / state.f, s = 0.1, m = state.mode, xs = samples(-HALF, m === 'conductor' ? 0 : HALF, 400), f = xs.map((u) => fields(state, u * lam, t)), X = xs.map((u) => u * U); S.axis.set([-HALF * U, 0, 0, m === 'conductor' ? 0 : HALF * U, 0, 0]); S.e.set(X, f.map((v) => v[0] * s), 0, 0); S.b.set(X, f.map((v) => -v[1] * C0 * s), 0, 0);
+      const ge = [], gb = []; samples(-HALF, HALF, 46).forEach((u) => { if (m === 'conductor' && u > 0) return; const [e, b] = fields(state, u * lam, t), y = b * C0 * s; ge.push({ p: [u * U, 0, e * s / 2], v: [0, 0, e] }); gb.push({ p: [u * U, y / 2, 0], v: [0, b, 0] }); }); S.ea.set(ge, { len: (q) => q * s, width: 0.07, color: k.css(E) }); S.ba.set(gb, { len: (q) => q * C0 * s, width: 0.07, color: k.css(B) });
+      S.slab.show(m === 'interface' && state.n2 > 1.001); if (m === 'interface' && state.n2 > 1.001) S.slab.set(0, HALF * U, -1.7, 1.7, -1.7, 1.7); S.mir.show(m === 'conductor'); if (m === 'conductor') S.mir.set(0.07, 0, 0); k.say('m', m === 'conductor' ? 'metal mirror' : m === 'interface' ? `n = ${fmt(state.n2)}` : '', m === 'conductor' ? 0.1 : HALF * U * 0.75, 0, 2, m === 'conductor' ? '' : B);
+      const top = 0.45 + Math.min(2.6, state.E0 * s * (m === 'conductor' ? 2 : 1)); k.say('E', 'E', -HALF * U - 0.3, 0, 0.35, E); k.say('B', 'B', -HALF * U - 0.3, -0.7, 0, B); S.lam.segments([-1.2 * U, 0, top, -0.2 * U, 0, top, ...[-1.2, -0.2].flatMap((u) => [u * U, 0, top - 0.12, u * U, 0, top + 0.12])]); k.say('lam', `λ = ${si(lam, 'm')}`, -0.7 * U, 0, top + 0.25);
+      S.go.set([-HALF * U, 0, -1.9], [1, 0, 0], 1.6, ''); k.say('go', 'comes in', -HALF * U + 0.8, 0, -1.62, GOOD); return lam;
     };
+    const plain = (S) => { S.back.set([0, 0, 0], [1, 0, 0], 0); S.nodes.forEach((n) => n.show(false)); S.env.forEach((e) => { e.object.visible = false; }); S.cols.show(false); };
+    const slow = () => `Slowed down ${fmt(2 * state.f / 1e9, 2)} billion times.`;
+    const draw = {
+      wave(S, t) { plain(S); const lam = wave(S, t), B0 = state.E0 / C0; hud.set('a', `E up to ${fmt(state.E0)} V/m, B up to ${si(B0, 'T')}: they peak together, and E/B = c`, 'good'); hud.set('b', `λ = c/f = 3·10⁸ / ${si(state.f, 'Hz')} = ${si(lam, 'm')} (the picture always shows three waves). Power carried: E₀²/(2·377 Ω) = ${si(state.E0 ** 2 / (2 * ETA0), 'W')} per m². ${slow()}`); },
+      glass(S, t) { plain(S); const lam = wave(S, t), F = fresnel(1, state.n2); S.back.set([-0.7, 0, -1.9], [-1, 0, 0], F.R > 1e-6 ? 0.35 + 1.4 * Math.sqrt(F.R) : 0, ''); k.say('back', F.R > 1e-6 ? 'sent back' : '', -1, 0, -1.62, R); S.cols.set(HALF * U + 0.9, -1.9, 2.6, 100, [['comes in', 100, GOOD], ['back', 100 * F.R, R], ['through', 100 * F.T, B]], '%', 0.95); hud.set('a', `${fmt(100 * F.R)} % of the power comes back, ${fmt(100 * F.T)} % goes on`, 'good'); hud.set('b', `Sent back: ((n − 1)/(n + 1))² = ${fmt(F.R)}. Inside, the wave is ${fmt(state.n2)} times slower and shorter: ${si(lam / state.n2, 'm')}. ${slow()}`); },
+      mirror(S, t) { plain(S); const lam = wave(S, t); S.back.set([-0.7, 0, -1.9], [-1, 0, 0], 1.6, ''); k.say('back', 'sent back', -1.4, 0, -1.62, R); S.nodes.forEach((n, i) => n.set(-0.5 * U * (i + (i ? 0 : 0)), 0, 0).glow(0.4)); S.env.forEach((e, i) => { e.object.visible = true; e.set(samples(-HALF, 0, 140).flatMap((u) => [u * U, 0, (i ? -1 : 1) * 0.2 * state.E0 * Math.abs(Math.sin(2 * Math.PI * u))])); }); hud.set('a', `Red points half a wave apart: ${si(lam / 2, 'm')}. Halfway between them E swings up to ${fmt(2 * state.E0)} V/m`, 'good'); hud.set('b', `At the metal E must be zero, so the wave that comes back is the same one turned upside down. B is largest exactly where E is always zero. ${slow()}`); },
+    };
+    const run = C.run(draw), ch = run.changed; run.changed = (id) => { ch(id); time.scale = 1 / state.f / 2; ctx.setClock(4 / state.f); }; return run;
   },
 };

@@ -1,442 +1,127 @@
-// Coil: magnetic field and induction. Scene and controls around model/coil.js.
+// A coil: current in it makes a magnetic field; a magnet that moves through it drives a current; and an alternating
+// current in one coil drives a current in a ring beside it. Scene around model/coil.js.
 import * as THREE from 'three';
-import { roundPoints } from '../../lib/viz/points.js';
-import { createFieldLines, traceBoth } from '../../lib/viz/fieldlines.js';
-import { createParticles } from '../../lib/viz/particles.js';
-import { createArrows } from '../../lib/viz/arrows.js';
-import { createSlice } from '../../lib/viz/slice.js';
-import { createVector } from '../../lib/viz/vector.js';
-import { logNorm } from '../../lib/viz/colormap.js';
+import { traceBoth } from '../../lib/viz/fieldlines.js';
+import { createKit, KITCAMS, clamp, fmt, samples } from '../../lib/viz/kit.js';
+import { createKnob } from '../../lib/viz/knob.js';
+import { createBalls } from '../../modern-physics/scene.js';
 import { sampleStack, addStackField } from '../../lib/physics/axisym.js';
-import { MU0 } from '../../lib/physics/loop.js';
 import { si } from '../../lib/ui/format.js';
-import { createModel, scripted, simulateDrop, BOX, DEFAULTS } from './model/coil.js';
+import { createArrow, createFlow, createMagnet, G as GOOD, B, E, F, I, R, DIM, DARK } from '../scene.js';
+import { createModel, scripted, simulateDrop, DEFAULTS, G } from './model/coil.js';
 
-
-const SOL = { mode: 'probe', N: 150, R: 0.025, L: 0.6, I0: 2, f: 0, a: 0.015, x: 0, z: 0.1 }; // a long solenoid
-const DROP = { motion: 'drop', N: 200, R: 0.02, L: 0.2, Rc: 0.05, mass: 0.05, z: 0.3 }; // a magnet released above a long coil
+const FL = -3.6, NQ = 70, SOL = { mode: 'probe', N: 150, R: 0.025, L: 0.6, I0: 2, f: 0 }, DROP = { motion: 'drop', N: 200, R: 0.02, L: 0.2, Rc: 0.1, mass: 0.05, z: 0.28, rm: 0.014, lm: 0.05 }, LOW = -0.27;
 
 export default {
-  id: 'coil-induction',
-  title: 'Coil: magnetic field and induction',
-  size: 0.5,
-  cameras: { front: { pos: [0, -1.25, 0.05] }, side: { pos: [1.25, 0, 0.05] }, top: { pos: [0, -0.001, 1.3] }, iso: { pos: [0.75, -0.85, 0.5] } },
-  gif: { scenario: 'magnet' },
-  defaults: {
-    ...DEFAULTS, open: false, pushT: 0.15, x: 0, z: 0, motion: 'still',
-    lines: true, particles: true, arrows: false, arrowField: 'B', slice: true, sliceField: 'B', sliceOrient: 'xz',
-    lenz: true, forces: true, labels: true, grid: true,
-  },
+  id: 'coil-induction', title: 'Coil: magnetic field and induction', size: 6, plain: true, cam: 'room', cameras: { ...KITCAMS, room: { pos: [4, -13, 5], target: [0, 0, -0.3] } }, duration: 8, gif: { scenario: 'magnet' },
+  defaults: { ...DEFAULTS, open: false, pushT: 0.15, x: 0, z: 0, motion: 'still' },
   cases: [
-    { id: 'field', label: 'Field', cam: 'iso', set: { mode: 'probe', N: 1, R: 0.05, L: 0.002, I0: 5, f: 0, a: 0.02, x: 0.13, z: 0.12 }, examples: [
+    { id: 'field', label: 'Field', idea: 'Every bit of the wire makes a field that circles round it. Inside the loop all those circles point the same way and add up: the coil is a magnet.', plots: ['axis'], controls: ['I0', 'R', 'N', 'L'], set: { mode: 'probe', N: 1, R: 0.05, L: 0.002, I0: 5, f: 0, a: 0.02 }, examples: [
       { id: 'double', label: 'Double the current', set: { I0: 10 } },
       { id: 'wide', label: 'Wider loop: weaker centre', set: { R: 0.08 } },
-      { id: 'solenoid', label: 'Many loops: a solenoid', cam: 'front', controls: ['N', 'L'], set: SOL },
-      { id: 'turns', label: 'More turns per metre', cam: 'front', controls: ['N', 'L'], set: { ...SOL, N: 200, L: 0.4 } },
-      { id: 'radius', label: 'Wider solenoid, same n', cam: 'front', controls: ['R'], set: { ...SOL, R: 0.05 } },
-      { id: 'short', label: 'Short and wide: fringing', cam: 'front', controls: ['N', 'R', 'L'], set: { ...SOL, N: 12, R: 0.06, L: 0.03, I0: 4, a: 0.02, z: 0.09 } },
+      { id: 'solenoid', label: 'Many loops: a solenoid', controls: ['N', 'L'], set: SOL },
+      { id: 'turns', label: 'More turns per metre', controls: ['N', 'L'], set: { ...SOL, N: 200, L: 0.4 } },
+      { id: 'radius', label: 'Wider solenoid, same n', controls: ['R'], set: { ...SOL, R: 0.05 } },
+      { id: 'short', label: 'Short and wide: fringing', controls: ['N', 'R', 'L'], set: { ...SOL, N: 12, R: 0.06, L: 0.03, I0: 4 } },
     ] },
-    { id: 'magnet', label: 'Moving magnet', cam: 'iso', speed: 0.25, set: { mode: 'magnet', motion: 'push', N: 40, R: 0.04, L: 0.16, Rc: 0.5, pushT: 0.15, pol: 1, x: 0, z: -0.3 }, examples: [
-      { id: 'slow', label: 'Ten times slower', speed: 1, set: { pushT: 1.5 } },
+    { id: 'magnet', label: 'Moving magnet', idea: 'The bulb lights only while the magnet moves. The current it drives always fights the motion: it pushes the magnet away on the way in, and holds it back on the way out.', plots: ['flux', 'emf'], controls: ['pushT', 'N', 'open'], set: { mode: 'magnet', motion: 'push', N: 40, R: 0.04, L: 0.16, Rc: 0.5, pushT: 0.15, pol: 1, x: 0, z: 0.22, rm: 0.018, lm: 0.06 }, examples: [
+      { id: 'slow', label: 'Ten times slower', set: { pushT: 1.5 } },
       { id: 'flip', label: 'Flip the magnet', set: { pol: -1 } },
       { id: 'turns', label: 'More turns: more EMF', set: { N: 160 } },
       { id: 'open', label: 'Open circuit', set: { open: true } },
-      { id: 'still', label: 'Held still inside: no EMF', controls: ['motion', 'z'], set: { motion: 'still', z: 0 } },
-      { id: 'hand', label: 'Move it yourself', controls: ['motion'], set: { motion: 'live', z: -0.25 } },
-      { id: 'drop', label: 'Drop it: magnetic braking', cam: 'front', speed: 0.5, controls: ['Rc', 'mass'], set: DROP },
-      { id: 'drop-open', label: 'Drop, open circuit: free fall', cam: 'front', speed: 0.5, controls: ['open'], set: { ...DROP, open: true } },
-      { id: 'brake', label: 'Drop, low resistance: strong braking', cam: 'front', speed: 0.5, controls: ['Rc'], set: { ...DROP, Rc: 0.01 } },
+      { id: 'still', label: 'Held still inside: no EMF', controls: ['z'], set: { motion: 'still', z: 0 } },
+      { id: 'hand', label: 'Move it yourself', controls: ['N', 'open'], set: { motion: 'live', z: 0.2 } },
+      { id: 'drop', label: 'Drop it: magnetic braking', controls: ['Rc', 'mass'], set: DROP },
+      { id: 'drop-open', label: 'Drop, open circuit: free fall', controls: ['open'], set: { ...DROP, open: true } },
+      { id: 'brake', label: 'Drop, low resistance: strong braking', controls: ['Rc'], set: { ...DROP, Rc: 0.01 } },
     ] },
-    { id: 'ac', label: 'AC coil', cam: 'iso', speed: 0.02, set: { mode: 'probe', N: 60, R: 0.03, L: 0.12, I0: 3, f: 50, a: 0.03, Rp: 0.05, x: 0, z: 0.12, sliceField: 'E', arrows: true, arrowField: 'E' }, examples: [
+    { id: 'ac', label: 'AC coil', idea: 'Nothing moves here but the current. As it swings, its field grows and shrinks through the ring above, and that alone drives a current in the ring. This is a transformer.', plots: ['drive', 'emf'], controls: ['f', 'I0', 'z'], set: { mode: 'probe', N: 60, R: 0.03, L: 0.12, I0: 3, f: 50, a: 0.03, Rp: 0.05, x: 0, z: 0.12, motion: 'still' }, examples: [
       { id: 'f100', label: 'Double frequency: double EMF', set: { f: 100 } },
       { id: 'dc', label: 'Direct current: nothing', set: { f: 0 } },
-      { id: 'far', label: 'Ring further away', set: { z: 0.25 } },
+      { id: 'far', label: 'Ring further away', set: { z: 0.2 } },
     ] },
   ],
-
   controls: [
     { title: 'Coil', items: [
-      { id: 'N', label: 'Turns N', unit: '', min: 1, max: 200, step: 1 },
-      { id: 'R', label: 'Radius R', unit: 'cm', k: 100, min: 0.01, max: 0.08, step: 0.0005 },
-      { id: 'L', label: 'Length L', unit: 'cm', k: 100, min: 0.002, max: 0.7, step: 0.001, log: true },
-      { type: 'readout', label: 'n = N/L', value: (s) => `${(s.N / s.L).toFixed(0)} /m` },
+      { id: 'pushT', label: 'Time to push it in', unit: 's', min: 0.05, max: 3, log: true, show: (s) => s.motion === 'push' && s.mode === 'magnet' },
       { id: 'I0', label: 'Current I', unit: 'A', min: 0, max: 10, step: 0.1, show: (s) => s.mode === 'probe' },
-      { id: 'f', label: 'Frequency f', unit: 'Hz', min: 0, max: 100, step: 1, show: (s) => s.mode === 'probe', hint: '0 = DC' },
+      { id: 'f', label: 'Frequency f', unit: 'Hz', min: 0, max: 100, step: 1, show: (s) => s.case === 'ac', hint: '0 = direct current' },
+      { id: 'N', label: 'Turns N', unit: '', min: 1, max: 200, step: 1 },
+      { id: 'R', label: 'Radius R', unit: 'cm', k: 100, min: 0.015, max: 0.08, step: 0.0005 },
+      { id: 'L', label: 'Length L', unit: 'cm', k: 100, min: 0.002, max: 0.7, step: 0.001, log: true },
+      { id: 'open', label: 'Open the circuit', type: 'check', show: (s) => s.mode === 'magnet' },
       { id: 'Rc', label: 'Resistance', unit: 'Ω', min: 0.01, max: 100, log: true, show: (s) => s.mode === 'magnet' },
-      { id: 'open', label: 'Open circuit', type: 'check', show: (s) => s.mode === 'magnet' },
-    ] },
-    { title: 'Probe ring', show: (s) => s.mode === 'probe', items: [
-      { id: 'a', label: 'Radius a', unit: 'cm', k: 100, min: 0.005, max: 0.05, step: 0.0005 },
-      { id: 'Rp', label: 'Resistance', unit: 'Ω', min: 0.001, max: 10, log: true },
-    ] },
-    { title: 'Magnet', show: (s) => s.mode === 'magnet', items: [
-      { id: 'motion', label: 'Motion', type: 'segmented', options: [['push', 'Push in'], ['drop', 'Drop'], ['live', 'By hand'], ['still', 'Hold']] },
-      { id: 'pol', label: 'Polarity', type: 'segmented', options: [[1, 'N up'], [-1, 'N down']] },
-      { id: 'Br', label: 'Strength B_r', unit: 'T', min: 0.1, max: 1.4, step: 0.01 },
-      { id: 'mass', label: 'Mass', unit: 'kg', min: 0.01, max: 0.5, log: true, show: (s) => s.motion === 'drop' },
-    ] },
-    { title: 'Start', show: (s) => s.motion !== 'live', items: [
-      { id: 'x', label: 'x', unit: 'cm', k: 100, min: -0.2, max: 0.2, step: 0.001 },
-      { id: 'z', label: 'z', unit: 'cm', k: 100, min: -0.35, max: 0.35, step: 0.001 },
-      { id: 'pushT', label: 'Push time', unit: 's', min: 0.05, max: 3, log: true, show: (s) => s.motion === 'push' },
+      { id: 'z', label: 'Height of the ring', unit: 'cm', k: 100, min: 0.08, max: 0.22, step: 0.001, show: (s) => s.case === 'ac' },
+      { id: 'z', label: 'Height of the magnet', unit: 'cm', k: 100, min: -0.22, max: 0.22, step: 0.001, show: (s) => s.mode === 'magnet' && s.motion === 'still' },
+      { id: 'mass', label: 'Mass of the magnet', unit: 'kg', min: 0.01, max: 0.5, log: true, show: (s) => s.motion === 'drop' },
+      { id: 'Br', label: 'Strength of the magnet', unit: 'T', min: 0.1, max: 1.4, step: 0.01, show: (s) => s.mode === 'magnet' },
     ] },
   ],
-  display: [
-    { title: 'Field', items: [
-      { id: 'lines', label: 'Field lines', type: 'check', color: '--c-B' },
-      { id: 'particles', label: 'Flow', type: 'check' },
-      { id: 'slice', label: 'Colour slice', type: 'check' },
-      { id: 'sliceField', label: 'Slice', type: 'select', options: [['B', '|B|'], ['E', '|E|']], show: (s) => s.slice },
-      { id: 'sliceOrient', label: 'Plane', type: 'select', options: [['xz', 'along'], ['xy', 'across']], show: (s) => s.slice },
-      { id: 'arrows', label: 'Arrows', type: 'check' },
-      { id: 'arrowField', label: 'Arrows', type: 'select', options: [['B', 'B'], ['E', 'E (induced)']], show: (s) => s.arrows },
-    ] },
-    { title: 'Annotations', items: [
-      { id: 'lenz', label: 'Lenz arrows', type: 'check', color: '--c-ref' },
-      { id: 'forces', label: 'Forces', type: 'check', color: '--c-F' },
-      { id: 'labels', label: 'Labels', type: 'check' },
-      { id: 'grid', label: 'Grid', type: 'check' },
-    ] },
-  ],
-  plots: [
-    { id: 'axis', title: 'Bz on the axis', xLabel: 'z', xUnit: 'm', yUnit: 'T' },
-    { id: 'flux', title: 'Flux Φ(t)', xLabel: 't', xUnit: 's', yUnit: 'Wb' },
-    { id: 'emf', title: 'EMF and induced current', xLabel: 't', xUnit: 's', yUnit: 'V', y2Unit: 'A' },
-  ],
-  hud: [
-    { id: 'I', label: 'I coil' }, { id: 'B0', label: 'B at coil centre' }, { id: 'phi', label: 'Φ' }, { id: 'emf', label: 'EMF' },
-    { id: 'iind', label: 'I induced' }, 'sep', { id: 'faraday', label: 'EMF vs −ΔΦ/Δt' },
-  ],
-
+  plots: ['axis', 'flux', 'drive', 'emf'].map((id) => ({ id, title: '', xLabel: '', xUnit: '', yUnit: '' })),
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { scene, stage, state, time, plots, hud, legend, label, cssVar } = ctx;
-    const model = createModel();
-    stage.grid.position.z = -BOX.z - 0.02;
-
-    const mats = {
-      copper: new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.35, transparent: true, opacity: 0.62, depthWrite: false }),
-      probe: new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.2 }),
-      north: new THREE.MeshStandardMaterial({ roughness: 0.7 }), south: new THREE.MeshStandardMaterial({ roughness: 0.7 }),
+    const { state, time, plots, hud } = ctx, k = createKit(ctx, { floor: FL }), C = k.cases(), M = createModel(), knob = k.keep(createKnob(k.root, '--accent', 0.12));
+    let K = 16, D = 1, TL = null, drop = null, film = 8, probe = [0.13, 0.12], live = null, coilKey = '', lineKey = '', mag;
+    const helix = (n, r, L) => new (class extends THREE.Curve { getPoint(u, o = new THREE.Vector3()) { const a = 2 * Math.PI * n * u - Math.PI / 2; return o.set(r * Math.cos(a), r * Math.sin(a), n < 2 ? 0 : -L / 2 + L * u); } })();
+    C.on('field magnet ac', (g) => ({
+      coil: k.solid(new THREE.BufferGeometry(), { parent: g, color: '--copper', metal: 0.45, rough: 0.35 }), q: createBalls(k, { parent: g, n: NQ, r: 0.075 }), flow: createFlow(k, { parent: g, color: B, gap: 0.9, size: 0.055, opacity: 0.55, fade: true }), mag: (mag = createMagnet(k, { parent: g })),
+      ring: k.solid(new THREE.TorusGeometry(1, 0.05, 14, 80), { parent: g, color: '--copper', metal: 0.45 }), rq: createBalls(k, { parent: g, n: 14, r: 0.075 }), bulb: k.ball({ parent: g, r: 0.26, color: E }), cap: k.block({ parent: g, size: [0.24, 0.24, 0.22], color: DARK }), wires: [0, 1].map(() => k.curve({ parent: g, max: 12, width: 3, color: '--copper' })), key: k.rod({ parent: g, r: 0.045, color: DARK }),
+      bv: createArrow(k, { parent: g, color: GOOD, id: 'Bp', r: 0.055 }), v: createArrow(k, { parent: g, color: GOOD, id: 'v', r: 0.055 }), f: createArrow(k, { parent: g, color: F, id: 'F', r: 0.055 }),
+    }));
+    // equal steps of flux through the middle plane, so that crowded lines mean a strong field
+    const seeds = (T, rad) => { const tmp = { Br: 0, Bz: 0, A: 0 }, phi = (r) => (sampleStack(T, r, 0, tmp), 2 * Math.PI * r * tmp.A); let rm = rad, best = 0; for (let r = rad * 0.02; r < rad * 2; r += rad * 0.01) { const p = phi(r); if (p > best) { best = p; rm = r; } } const out = []; for (const fr of [0.1, 0.4, 0.72]) { let lo = 0, hi = rm; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; phi(m) < fr * best ? (lo = m) : (hi = m); } for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; out.push([lo * Math.cos(a), lo * Math.sin(a), 0]); } } return out; };
+    const kin = (t) => {
+      const s = state; if (s.mode === 'probe') return { pos: [0, 0, s.case === 'ac' ? s.z : 0.1], vel: [0, 0, 0] };
+      if (s.motion === 'push') { const T = s.pushT, a = scripted({ z0: s.z, z1: 0, t0: 0.12 * T, T }), b = scripted({ z0: 0, z1: s.z, t0: 1.7 * T, T }); return t < 1.4 * T ? a(t) : b(t); }
+      if (s.motion === 'drop' && drop) { const i = clamp(Math.floor(t / drop.dt), 0, drop.t.length - 2), u = clamp((t - drop.t[i]) / drop.dt); return { pos: [0, 0, drop.z[i] + u * (drop.z[i + 1] - drop.z[i])], vel: [0, 0, drop.v[i] + u * (drop.v[i + 1] - drop.v[i])] }; }
+      if (s.motion === 'live' && live) return { pos: [0, 0, live.z], vel: [0, 0, live.v] }; return { pos: [0, 0, s.z], vel: [0, 0, 0] };
     };
-    const coilGroup = new THREE.Group(); scene.add(coilGroup);
-    let coilMesh = null, coilCurve = null;
-    const coilLabel = label('coil'); scene.add(coilLabel);
-    const probe = new THREE.Group(); scene.add(probe);
-    const probeMesh = new THREE.Mesh(new THREE.TorusGeometry(1, 1, 8, 72), mats.probe); probe.add(probeMesh);
-    const probeHit = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.02, 32), new THREE.MeshBasicMaterial({ visible: false }));
-    probeHit.rotation.x = Math.PI / 2; probe.add(probeHit);
-    const probeLabel = label('probe ring'); probe.add(probeLabel);
-    const magnet = new THREE.Group(); scene.add(magnet);
-    const magTop = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 32), mats.north), magBot = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 32), mats.south);
-    for (const m of [magTop, magBot]) { m.rotation.x = Math.PI / 2; magnet.add(m); }
-    const nLabel = label('N'), sLabel = label('S'); magnet.add(nLabel, sLabel);
-
-    const carriers = (n, parent) => {
-      const geom = new THREE.BufferGeometry();
-      geom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
-      const pts = new THREE.Points(geom, roundPoints({ size: 5.5, depthTest: false }));
-      pts.frustumCulled = false; pts.renderOrder = 2; parent.add(pts);
-      return { pts, u: 0, n };
+    const configure = (id) => {
+      const s = state; if (s.mode === 'probe') s.motion = 'still'; M.configure({ ...Object.fromEntries(Object.keys(DEFAULTS).map((q) => [q, s[q]])), Rc: s.open ? Infinity : s.Rc }); K = s.case === 'field' ? (s.L > 0.3 ? 8.5 : 17) : s.motion === 'drop' ? 11.5 : 15; time.live = s.motion === 'live'; if (!time.live) live = null; else if (id === '*' || !live) live = { z: s.z, v: 0, prev: s.z, hist: [], q: 0 };
+      drop = s.motion === 'drop' ? simulateDrop(M, { x: 0, z0: s.z, tEnd: 1.6 }) : null; if (drop) { const n = drop.z.findIndex((z) => z < LOW); if (n > 0) for (const a of ['t', 'z', 'v']) drop[a] = drop[a].slice(0, n + 1); }
+      D = s.case === 'field' ? 6 : s.mode === 'probe' ? 3 / (s.f || 50) : s.motion === 'push' ? 2.9 * s.pushT : drop ? drop.t.at(-1) : 1; film = s.case === 'field' ? 6 : s.mode === 'probe' ? (s.f ? 9 * 50 / s.f : 6) : s.motion === 'push' ? 9 : 7; time.scale = time.live ? 1 : D / film; ctx.setClock(time.live ? 0 : D, { ambient: time.live }); if (time.live) { TL = null; return; }
+      const n = 300, t = samples(0, D, n), e = t.map((x) => M.evaluate({ t: x, ...kin(x) })), Iw = e.map((x) => (s.case === 'field' ? s.I0 : s.mode === 'probe' ? x.iProbe : x.iCoil)), q = [0]; for (let i = 1; i < n; i++) q.push(q[i - 1] + (Iw[i] + Iw[i - 1]) / 2 * (t[i] - t[i - 1])); TL = { t, phi: e.map((x) => x.phi), emf: e.map((x) => x.emf), i: Iw, q, v: t.map((x) => kin(x).vel[2]), F: e.map((x) => x.F[2]) }; TL.im = Math.max(1e-9, ...Iw.map(Math.abs)); TL.qm = Math.max(1e-15, ...q.map(Math.abs)); TL.fm = Math.max(1e-9, ...TL.F.map(Math.abs)); TL.vm = Math.max(1e-6, ...TL.v.map(Math.abs)); TL.em = Math.max(1e-12, ...TL.emf.map(Math.abs));
     };
-    const coilCarriers = carriers(1300, scene), probeCarriers = carriers(48, probe);
-    const fArrow = createVector(scene, '--c-F', 'F'), vArrow = createVector(scene, '--c-v', 'v');
-    const dphiArrow = createVector(scene, '--c-ref', 'dΦ/dt'), bindArrow = createVector(scene, '--c-B', 'B ind');
-    const lines = createFieldLines(stage), parts = createParticles(stage, { count: 700, size: 2.6 });
-    const arrows = createArrows(stage, 800);
-    const slice = createSlice(stage, { w: 2 * BOX.rho, h: 2 * BOX.z, res: [120, 160] });
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.012, 16, 12), new THREE.MeshStandardMaterial({ roughness: 0.5 }));
-    scene.add(knob);
-
-    let timeline = null, drop = null, snap = null, lineRange = [1e-6, 1], linesKey = '', frameNo = 0, sliceDirty = true, arrowsDirty = true;
-    let maxima = { emf: 1e-9, I: 1e-9, F: 1e-12, v: 1e-3, phi: 1e-15 };
-    const live = { pos: [0, 0, 0], vel: [0, 0, 0], prev: null, hist: [] };
-    let normB = logNorm(1e-6, 1), normE = logNorm(1e-6, 1);
-    const b3 = [0, 0, 0], e3 = [0, 0, 0];
-    const tube = () => Math.max(0.0005, Math.min(state.N > 1 ? 0.4 * state.L / state.N : 0.0025, 0.0025));
-
-    function rebuildCoilMesh() {
-      const { N, R, L } = state;
-      if (coilMesh) { coilGroup.remove(coilMesh); coilMesh.geometry.dispose(); }
-      coilCurve = new (class extends THREE.Curve {
-        getPoint(u, o = new THREE.Vector3()) { const th = 2 * Math.PI * N * u; return o.set(R * Math.cos(th), R * Math.sin(th), N === 1 ? 0 : -L / 2 + L * u); }
-      })();
-      coilMesh = new THREE.Mesh(new THREE.TubeGeometry(coilCurve, Math.min(6000, Math.max(96, N * 28)), tube(), 6, false), mats.copper);
-      coilGroup.add(coilMesh);
-      coilLabel.position.set(R + 0.03, 0, N === 1 ? 0.02 : L / 2 + 0.02);
-    }
-
-    // equal-flux seeds on the source mid-plane: Φ(r) = 2πr·A(r, 0), so line density follows |B|
-    function seeds(T, radius) {
-      const tmp = { Br: 0, Bz: 0, A: 0 }, phi = (r) => (sampleStack(T, r, 0, tmp), 2 * Math.PI * r * tmp.A);
-      let rmax = radius, best = 0;
-      for (let r = radius * 0.02; r < radius * 2; r += radius * 0.01) { const p = phi(r); if (p > best) { best = p; rmax = r; } }
-      const out = [];
-      for (const frac of [0.08, 0.3, 0.55, 0.78, 0.94]) {
-        let lo = 0, hi = rmax;
-        for (let k = 0; k < 40; k++) { const mid = 0.5 * (lo + hi); phi(mid) < frac * best ? (lo = mid) : (hi = mid); }
-        const r = 0.5 * (lo + hi);
-        for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; out.push([r * Math.cos(a), r * Math.sin(a), 0]); }
-      }
-      return out;
-    }
-    function rebuildLines() {
-      const key = state.mode === 'probe' ? `c${state.N},${state.R},${state.L}` : `m${state.Br},${state.pol}`;
-      if (key === linesKey) return;
-      linesKey = key;
-      const T = state.mode === 'probe' ? model.coil : model.magnet, I = state.mode === 'probe' ? 1 : model.magnetRingCurrent();
-      const field = (x, y, z, b) => { b[0] = b[1] = b[2] = 0; addStackField(T, I, 0, 0, 0, x, y, z, b); return Math.hypot(b[0], b[1], b[2]); };
-      const inside = (x, y, z) => Math.hypot(x, y) < BOX.rho + 0.05 && Math.abs(z) < BOX.z + 0.05;
-      const t0 = performance.now();
-      const L = seeds(T, state.mode === 'probe' ? state.R : model.p.rm).map((s) => traceBoth(field, s, { hMin: 2e-4, hMax: 0.01, tol: 2e-4, maxLen: 2.5, inside }));
-      ctx.timings.lines = performance.now() - t0;
-      lines.set(L); parts.setLines(L);
-      // colours span the 2nd–97th percentile of |B| along the lines (the top few % sit on the ring currents)
-      const all = L.flatMap((l) => l.mags).filter((m) => m > 0).sort((a, b) => a - b);
-      lineRange = all.length ? [all[Math.floor(0.02 * all.length)], all[Math.floor(0.97 * (all.length - 1))]] : [1e-6, 1];
-    }
-    const bRange = () => { const k = state.mode === 'probe' ? Math.max(Math.abs(state.I0), 1e-3) : 1; return [lineRange[0] * k, lineRange[1] * k]; };
-    const bRef = () => Math.sqrt(bRange()[0] * bRange()[1]);
-    const eRef = () => (state.mode === 'probe'
-      ? Math.max(1e-9, 2 * Math.PI * (state.f || 0) * Math.abs(state.I0) * MU0 * state.N / Math.max(state.L, 2 * state.R) * state.R / 2)
-      : Math.max(1e-9, (maxima.v || 0.5) * state.Br / 2 * model.p.rm));
-
-    function kinAt(tt) {
-      if (state.motion === 'push') return scripted({ x: state.x, z0: state.z, z1: 0, t0: 0.2, T: state.pushT })(tt);
-      if (state.motion === 'drop' && drop) {
-        const i = Math.min(drop.t.length - 2, Math.max(0, Math.floor(tt / drop.dt))), u = Math.min(1, (tt - drop.t[i]) / drop.dt);
-        return { pos: [state.x, 0, drop.z[i] + u * (drop.z[i + 1] - drop.z[i])], vel: [0, 0, drop.v[i] + u * (drop.v[i + 1] - drop.v[i])] };
-      }
-      if (state.motion === 'live') return { pos: [...live.pos], vel: [...live.vel] };
-      return { pos: [state.x, 0, state.z], vel: [0, 0, 0] };
-    }
-
-    function buildTimeline() {
-      time.live = state.motion === 'live';
-      drop = state.motion === 'drop' ? simulateDrop(model, { x: state.x, z0: state.z, tEnd: 1.6 }) : null;
-      let D = 2;
-      if (state.motion === 'push') D = 0.2 + state.pushT + 0.5;
-      else if (state.motion === 'drop') D = drop.t[drop.t.length - 1];
-      else if (state.mode === 'probe' && state.f) D = 3 / state.f;
-      ctx.setDuration(D);
-      if (time.live) { timeline = null; return; }
-      const n = 400, T = new Float64Array(n), phi = new Float64Array(n), emf = new Float64Array(n), iInd = new Float64Array(n);
-      maxima = { emf: 1e-9, I: 1e-9, F: 1e-12, v: 1e-6, phi: 1e-15 };
-      for (let i = 0; i < n; i++) {
-        T[i] = D * i / (n - 1);
-        const k = kinAt(T[i]), s = model.evaluate({ t: T[i], ...k });
-        phi[i] = s.phi; emf[i] = s.emf; iInd[i] = s.iInd;
-        maxima.emf = Math.max(maxima.emf, Math.abs(s.emf)); maxima.I = Math.max(maxima.I, Math.abs(s.iInd));
-        maxima.F = Math.max(maxima.F, Math.hypot(...s.F)); maxima.v = Math.max(maxima.v, Math.hypot(...k.vel));
-      }
-      timeline = { t: T, phi, emf, iInd };
-    }
-
-    function refreshLegend() {
-      const [blo, bhi] = bRange();
-      normB = logNorm(blo, bhi); normE = logNorm(eRef() / 1000, eRef() * 3);
-      const showE = state.slice && state.sliceField === 'E';
-      legend.set({
-        title: showE ? '|E| slice' : '|B| lines and slice', map: showE ? 'magma' : 'viridis',
-        lo: showE ? eRef() / 1000 : blo, hi: showE ? eRef() * 3 : bhi, unit: showE ? 'V/m' : 'T',
-        swatches: [
-          { color: '--c-I', label: 'charge carriers (speed ∝ I)' },
-          ...(state.forces ? [{ color: '--c-F', label: 'force on object' }, { color: '--c-v', label: 'velocity' }] : []),
-          ...(state.lenz ? [{ color: '--c-ref', label: 'dΦ/dt' }, { color: '--c-B', label: 'induced B (Lenz)' }] : []),
-        ],
-      });
-    }
-
-    function placeKnob() {
-      if (slice.orientation === 'xz') knob.position.set(BOX.rho, slice.offset, BOX.z);
-      else knob.position.set(BOX.rho, BOX.rho, slice.offset);
-    }
-    function placeStatic() {
-      const pr = state.mode === 'probe';
-      probe.visible = pr; magnet.visible = !pr;
-      probeMesh.geometry.dispose(); probeMesh.geometry = new THREE.TorusGeometry(state.a, 0.0018, 8, 72);
-      probeHit.scale.set(state.a, 1, state.a);
-      probeLabel.position.set(state.a + 0.02, 0, 0.012);
-      const { rm, lm } = model.p, nUp = state.pol > 0;
-      for (const [m, up] of [[magTop, true], [magBot, false]]) { m.scale.set(rm, lm / 2, rm); m.position.z = (up ? 1 : -1) * lm / 4; m.material = up === nUp ? mats.north : mats.south; }
-      nLabel.position.set(0, 0, (nUp ? 1 : -1) * (lm / 2 + 0.012)); sLabel.position.set(0, 0, (nUp ? -1 : 1) * (lm / 2 + 0.012));
-      lines.object.visible = state.lines; parts.object.visible = state.particles;
-      arrows.mesh.visible = state.arrows; slice.mesh.visible = state.slice; knob.visible = state.slice;
-      stage.grid.visible = state.grid; stage.axes.visible = state.labels;
-      for (const o of [coilLabel, probeLabel, nLabel, sLabel]) o.visible = state.labels;
-      slice.place(state.sliceOrient, slice.offset ?? 0); placeKnob();
-      sliceDirty = arrowsDirty = true;
-    }
-
-    function placeCarriers() {
-      const N = state.N, a = coilCarriers.pts.geometry.attributes.position, n = Math.min(coilCarriers.n, Math.max(23, Math.round(N * 6.37))), v = new THREE.Vector3(), off = tube() * 1.4;
-      for (let i = 0; i < n; i++) {
-        coilCurve.getPoint((((i + 0.5) / n + coilCarriers.u) % 1 + 1) % 1, v);
-        const r = Math.hypot(v.x, v.y), f = (r + off) / r;
-        a.setXYZ(i, v.x * f, v.y * f, v.z);
-      }
-      coilCarriers.pts.geometry.setDrawRange(0, n); a.needsUpdate = true;
-      const p = probeCarriers.pts.geometry.attributes.position, ra = state.a + 0.003;
-      for (let i = 0; i < probeCarriers.n; i++) { const th = 2 * Math.PI * ((i / probeCarriers.n + probeCarriers.u) % 1); p.setXYZ(i, ra * Math.cos(th), ra * Math.sin(th), 0); }
-      p.needsUpdate = true;
-    }
-
-    const fieldMag = (kind, x, y, z) => { const v = kind === 'E' ? model.efield(x, y, z, snap, e3) : model.field(x, y, z, snap, b3); return Math.hypot(v[0], v[1], v[2]); };
-    function drawArrowGrid() {
-      const items = [], E = state.arrowField === 'E';
-      for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) for (let k = -4; k <= 4; k++) {
-        const x = i * 0.045, y = j * 0.045, z = k * 0.08;
-        items.push({ p: [x, y, z], v: E ? model.efield(x, y, z, snap, [0, 0, 0]) : model.field(x, y, z, snap, [0, 0, 0]) });
-      }
-      const norm = E ? normE : normB;
-      arrows.set(items, { len: (m) => 0.008 + 0.03 * norm(m), width: 0.013, map: E ? 'magma' : 'viridis', norm });
-    }
-
-    function drawPlots() {
-      const n = 160, zs = new Float64Array(n), m1 = new Float64Array(n), ref = new Float64Array(n), pr = state.mode === 'probe';
-      for (let i = 0; i < n; i++) {
-        const z = zs[i] = -BOX.z + 2 * BOX.z * i / (n - 1);
-        b3[2] = 0;
-        if (pr) { addStackField(model.coil, state.I0, 0, 0, 0, 0, 0, z, b3); m1[i] = b3[2]; ref[i] = model.solenoidAxis(z, state.I0); }
-        else {
-          addStackField(model.magnet, model.magnetRingCurrent(), 0, 0, snap.pos[2], snap.pos[0], 0, z, b3); m1[i] = b3[2];
-          const d = Math.abs(z - snap.pos[2]);
-          ref[i] = d > model.p.lm && !snap.pos[0] ? MU0 * model.magnetMoment() / (2 * Math.PI * d ** 3) : NaN;
-        }
-      }
-      plots.axis.draw({ xlim: [-BOX.z, BOX.z], shade: [-state.L / 2, state.L / 2], cursor: snap.pos[2], series: [
-        { x: zs, y: m1, color: '--c-B', label: pr ? 'model (peak I)' : 'magnet' },
-        { x: zs, y: ref, color: '--ink', dash: [3, 4], width: 1.3, label: pr ? 'continuous formula' : 'dipole' }] });
-      let T, phi, emf, iInd, xlim;
-      if (timeline) { ({ t: T, phi, emf, iInd } = timeline); xlim = [0, time.D]; }
-      else { const h = live.hist; T = h.map((r) => r[0]); phi = h.map((r) => r[1]); emf = h.map((r) => r[2]); iInd = h.map((r) => r[3]); xlim = [Math.max(0, time.t - 3), Math.max(3, time.t)]; }
-      plots.flux.draw({ xlim, cursor: time.t, series: [{ x: T, y: phi, color: '--c-B', label: pr ? 'through the ring' : 'through the coil' }] });
-      plots.emf.draw({ xlim, cursor: time.t, series: [{ x: T, y: emf, color: '--c-E', label: 'EMF' }, { x: T, y: iInd, color: '--c-I', dash: [5, 3], axis: 1, label: 'I induced' }] });
-    }
-
-    function drawHud(s, k) {
-      hud.set('I', si(s.iCoil, 'A'));
-      model.field(0, 0, 0, snap, b3); hud.set('B0', si(b3[2], 'T'));
-      hud.set('phi', si(s.phi, 'Wb')); hud.set('emf', si(s.emf, 'V')); hud.set('iind', si(s.iInd, 'A'));
-      hud.set('Fz', si(s.F[2], 'N')); hud.set('vz', si(k.vel[2], 'm/s')); hud.set('pj', si(s.pJoule, 'W'));
-      let fd = NaN;
-      if (timeline) { const h = 1e-5, t = time.t; fd = -(model.evaluate({ t: t + h, ...kinAt(t + h) }).phi - model.evaluate({ t: t - h, ...kinAt(t - h) }).phi) / (2 * h); }
-      else if (live.hist.length > 2) { const [p, q] = live.hist.slice(-2); fd = -(q[1] - p[1]) / (q[0] - p[0] || 1); }
-      const ok = Math.abs(fd - s.emf) <= 0.02 * Math.max(Math.abs(s.emf), maxima.emf * 1e-3);
-      hud.set('faraday', `${si(fd, 'V')} ${ok ? '✓' : '≠'}`, ok ? 'good' : 'bad');
-      hud.show('energy', state.mode === 'magnet');
-      const res = s.pMech + s.pJoule;
-      hud.set('energy', `${si(res, 'W', 2)} ✓`, Math.abs(res) <= 1e-9 * Math.max(s.pJoule, 1e-12) ? 'good' : 'bad');
-      const [x, y, z] = [k.pos[0] + 0.018, k.pos[1] + 0.011, k.pos[2] + 0.02], hh = 1e-3, B = (a, b, c) => model.field(a, b, c, snap, [0, 0, 0]);
-      const d = [B(x + hh, y, z)[0] - B(x - hh, y, z)[0], B(x, y + hh, z)[1] - B(x, y - hh, z)[1], B(x, y, z + hh)[2] - B(x, y, z - hh)[2]];
-      const rel = Math.abs(d[0] + d[1] + d[2]) / (Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) || 1);
-      hud.set('div', `${(rel * 100).toFixed(2)} %`, rel < 0.03 ? 'good' : 'bad');
-    }
-
-    function highlightNow() {
-      const k = ctx.highlight;
-      mats.copper.emissive.set(k === 'coil' ? 0x553311 : 0x000000);
-      lines.object.material.linewidth = k === 'lines' ? 3.4 : 2.2;
-      mats.probe.emissive.set(k === 'pickup' ? 0x334455 : 0x000000);
-      for (const m of [mats.north, mats.south]) m.emissive.set(k === 'pickup' ? 0x222222 : 0x000000);
-      if (k === 'lenz' && !state.lenz) { state.lenz = true; placeStatic(); }
-      if (k === 'efield' && state.sliceField !== 'E') { state.sliceField = 'E'; state.slice = true; placeStatic(); refreshLegend(); }
-    }
-
-    // drag the ring or the magnet: switches to live motion, velocity from the pointer
-    const dragObj = {
-      axes: 'xz', hint: 'Drag to move it along or across the axis — the EMF follows your speed',
-      get: () => [...(state.motion === 'live' ? live.pos : kinAt(time.t).pos)],
-      set: (p) => {
-        p[0] = Math.max(-0.2, Math.min(0.2, p[0])); p[2] = Math.max(-0.35, Math.min(0.35, p[2]));
-        live.pos = [p[0], 0, p[2]];
-        ctx.requestUpdate();
-      },
-      onStart: () => {
-        if (state.motion !== 'live') {
-          live.pos = kinAt(time.t).pos; live.prev = [...live.pos]; live.vel = [0, 0, 0]; live.hist = [];
-          state.motion = 'live'; time.t = 0; buildTimeline();
-          maxima = { emf: 1e-9, I: 1e-9, F: 1e-12, v: 1e-3, phi: 1e-15 };
-        }
-        ctx.setPlaying(true);
-      },
-      onEnd: () => { state.x = live.pos[0]; state.z = live.pos[2]; },
+    // the coil, its moving charges (drawn at the back of the wire's thickness), its circuit and the field lines
+    const set = (S, t) => {
+      const s = state, n = Math.min(s.N, 60), r = s.R * K, L = Math.max(0, s.L * K), tr = n < 2 ? 0.07 : Math.min(0.06, 0.36 * L / n), ck = [n, r, L].join(); if (ck !== coilKey) { coilKey = ck; S.coil.mesh.geometry.dispose(); S.coil.mesh.geometry = new THREE.TubeGeometry(helix(n, r, L), Math.max(100, n * 40), tr, 8, false); } S.coil.mesh.visible = true; const see = s.mode === 'magnet'; S.coil.fade(see ? 0.5 : 0.95);
+      const lk = [s.mode, s.N, s.R, s.L, s.pol, s.Br, K].join(); if (lk !== lineKey) { lineKey = lk; const T = see ? M.magnet : M.coil, i0 = see ? M.magnetRingCurrent() : 1, f = (x, y, z, b) => { b[0] = b[1] = b[2] = 0; addStackField(T, i0, 0, 0, 0, x, y, z, b); return Math.hypot(...b); }, lim = 3.6 / K, inside = (x, y, z) => Math.hypot(x, y) < lim * 1.2 && Math.abs(z) < lim * 1.15; S.flow.set(seeds(T, see ? M.p.rm : s.R).map((q) => { const p = traceBoth(f, q, { hMin: 2e-4, hMax: 0.01, tol: 2e-4, maxLen: 3, inside }).pts, o = []; for (let i = 0; i < p.length; i++) o.push(p[i] * K); return o; })); }
+      const c = kin(t), e = M.evaluate({ t, ...c }), d = M.drive(t); S.flow.group.position.set(0, 0, see ? c.pos[2] * K : 0); S.flow.run((t / D * (s.case === 'ac' ? 0 : film / 2.5)) % 1, s.mode === 'probe' && s.f ? d.I / (s.I0 || 1) : 1);
+      const zc = s.case === 'ac' && s.mode === 'probe'; S.mag.show(see); if (see) S.mag.set(0, 0, c.pos[2] * K, M.p.rm * K, M.p.lm * K, s.pol > 0); else { k.say('magN', ''); k.say('magS', ''); }
+      S.ring.show(zc); if (zc) { S.ring.mesh.scale.set(s.a * K, s.a * K, 1); S.ring.set(0, 0, s.z * K); } return { c, e, d };
     };
-    ctx.handles.add({ ...dragObj, object: probe });
-    ctx.handles.add({ ...dragObj, object: magnet });
-    ctx.handles.add({
-      object: knob, hint: 'Drag to slide the colour slice', get axes() { return slice.orientation === 'xz' ? 'y' : 'z'; },
-      get: () => knob.position.toArray(),
-      set: (p) => {
-        const i = slice.orientation === 'xz' ? 1 : 2, lim = i === 1 ? BOX.rho : BOX.z;
-        slice.place(slice.orientation, Math.max(-lim, Math.min(lim, p[i]))); placeKnob(); sliceDirty = arrowsDirty = true; ctx.requestUpdate();
+    const beads = (S, u) => { const s = state, n = Math.min(s.N, 60), h = helix(n, s.R * K + 0.1, s.L * K), v = new THREE.Vector3(), m = n < 2 ? 14 : NQ; for (let i = 0; i < m; i++) { h.getPoint((((i / m + u) % 1) + 1) % 1, v); S.q.set(i, v.x, v.y, v.z, k.css(I)); } S.q.done(m); };
+    // the bulb hangs beside the coil or the ring; its two wires leave from the ends
+    const bulb = (S, on, glow, a, b, at, open) => { S.bulb.show(on); S.cap.show(on); S.wires.forEach((w) => { w.object.visible = on; }); S.key.show(on && open); if (!on) { k.say('open', ''); return; } k.say('open', open ? 'open' : '', at[0] - 0.75, 0, at[2] - 0.9, R); const [x, y, z] = at; S.cap.set(x, y, z - 0.3); S.bulb.set(x, y, z).color(E).glow(0.08 + 1.5 * glow); S.wires[0].set([...a, a[0] + 0.3, a[1], a[2], x + 0.08, y, a[2], x + 0.08, y, z - 0.35]); if (open) { S.wires[1].segments([...b, x - 0.6, y, b[2], x - 0.25, y, b[2], x - 0.08, y, b[2], x - 0.08, y, b[2], x - 0.08, y, z - 0.35]); S.key.between([x - 0.6, y, b[2]], [x - 0.35, y, b[2] + 0.35]); } else S.wires[1].set([...b, x - 0.08, y, b[2], x - 0.08, y, z - 0.35]); };
+    const nothing = (S) => { S.v.set([0, 0, 0], [0, 0, 1], 0); S.f.set([0, 0, 0], [0, 0, 1], 0); S.bv.set([0, 0, 0], [0, 0, 1], 0); S.rq.done(0); };
+    const near = (x, a) => { const i = clamp(x / D * (TL.t.length - 1), 0, TL.t.length - 1), j = Math.floor(i), n = Math.min(TL.t.length - 1, j + 1); return a[j] + (a[n] - a[j]) * (i - j); }, ms = (a) => a.map((x) => x * 1e3);
+    const draw = {
+      field(S, t) {
+        nothing(S); bulb(S, false); set(S, t); const s = state; beads(S, s.I0 ? t / D * (s.N < 2 ? 1 : 2) * Math.max(1, Math.round(s.I0 / 2.5)) / Math.min(s.N, 60) * (s.N < 2 ? 1 : 2) : 0); knob.group.visible = true; const b = [0, 0, 0], p = [probe[0] * 17 / K, probe[1] * 17 / K]; addStackField(M.coil, s.I0, 0, 0, 0, p[0], 0, p[1], b); const m = Math.hypot(...b); knob.set([p[0] * K, -0.05, p[1] * K]); S.bv.set([p[0] * K, -0.05, p[1] * K], b, m > 1e-12 ? 0.9 : 0, si(m, 'T'), 0.35);
+        const zs = samples(-0.4, 0.4, 220).map((z) => z * 8.5 / K), ax = (z) => { b[0] = b[1] = b[2] = 0; addStackField(M.coil, s.I0, 0, 0, 0, 0, 0, z, b); return b[2]; }, B0 = ax(0); plots.axis.draw({ xlim: [zs[0] * 100, zs.at(-1) * 100], shade: [-s.L * 50, s.L * 50], series: [{ x: zs.map((z) => z * 100), y: zs.map((z) => ax(z) * 1e6), color: B, label: 'field on the axis (µT) vs height (cm)' }, { x: zs.map((z) => z * 100), y: zs.map((z) => M.solenoidAxis(z, s.I0) * 1e6), color: '--ink-dim', dash: [5, 4], label: 'formula' }] });
+        hud.set('a', `At the centre: ${si(B0, 'T')}${s.N < 2 ? `, about ${fmt(B0 / 5e-5, 2)} times the field of the Earth` : ''}`, 'good'); hud.set('b', s.N < 2 ? `One loop: B = μ₀I/(2R) = 4π·10⁻⁷ × ${fmt(s.I0)} / ${fmt(2 * s.R)}. Drag the blue knob to measure anywhere.` : `Long coil: B = μ₀nI with n = N/L = ${fmt(s.N / s.L)} turns per metre: ${si(4e-7 * Math.PI * s.N / s.L * s.I0, 'T')}. The radius is not in it.${s.N > 60 ? ' Only 60 turns are drawn.' : ''}`);
       },
-    });
-
-    return {
-      changed(id) {
-        if (state.mode === 'probe' && state.motion === 'drop') state.motion = 'still';
-        if (id === '*') { slice.offset = 0; live.hist = []; }
-        model.configure({ ...Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, state[k]])), Rc: state.open ? Infinity : state.Rc });
-        rebuildCoilMesh(); rebuildLines();
-        if (!['lines', 'particles', 'slice', 'sliceField', 'sliceOrient', 'arrows', 'arrowField', 'lenz', 'forces', 'labels', 'grid', 'restart'].includes(id)) buildTimeline();
-        placeStatic(); refreshLegend(); highlightNow();
+      magnet(S, t) {
+        nothing(S); knob.group.visible = false; const { c, e } = set(S, t), s = state, L = s.L * K, r = s.R * K, z = c.pos[2] * K, lv = live, im = lv ? Math.max(0.05, ...lv.hist.map((h) => Math.abs(h[3]))) : TL.im, i = e.iInd; beads(S, (lv ? lv.q * 0.6 : near(t, TL.q) / TL.qm * (s.open ? 0 : 1) * 1.5) / Math.min(s.N, 60) * 3); bulb(S, true, Number.isFinite(i) ? Math.min(1, (Math.abs(i) / im)) * (im > 1e-6 ? 1 : 0) : 0, [0, -r, -L / 2], [0, -r, L / 2], [r + 1.7, 0, 0.2], s.open);
+        const vm = lv ? 2 : TL.vm, fm = lv ? Math.max(0.02, ...lv.hist.map((h) => Math.abs(h[4]))) : TL.fm, v = c.vel[2]; S.v.set([-0.55, -0.2, z], [0, 0, Math.sign(v) || 1], Math.abs(v) > 0.02 * vm ? 0.35 + 1.1 * Math.min(1, Math.abs(v) / vm) : 0, 'moves'); const f = e.F[2]; S.f.set([0.55, -0.2, z], [0, 0, Math.sign(f) || 1], !s.open && Math.abs(f) > 0.03 * fm ? 0.35 + 1.1 * Math.min(1, Math.abs(f) / fm) : 0, 'force of the coil');
+        const T = lv ? lv.hist.map((h) => h[0]) : TL.t, col = (n, a) => (lv ? lv.hist.map((h) => h[n]) : a), sc = lv ? 1 : 1e3, un = lv ? 's' : 'ms', xl = lv ? [Math.max(0, time.t - 4), Math.max(4, time.t)] : [0, D * 1e3], x = T.map((q) => q * sc), cur = time.t * sc;
+        if (drop) plots.flux.draw({ xlim: xl, cursor: cur, series: [{ x, y: TL.v.map((q) => -q), color: GOOD, label: 'speed of the fall (m/s) vs time (ms)' }, { x, y: TL.t.map((q) => G * q), color: '--ink-dim', dash: [5, 4], label: 'free fall' }] }); else plots.flux.draw({ xlim: xl, cursor: cur, series: [{ x, y: ms(col(1, TL?.phi)), color: B, label: `flux through the coil (mWb) vs time (${un})` }] });
+        plots.emf.draw({ xlim: xl, cursor: cur, series: [{ x, y: ms(col(2, TL?.emf)), color: E, label: `voltage of the coil (mV) vs time (${un})` }] });
+        const still = Math.abs(v) < 1e-4; hud.set('a', drop ? (s.open ? `Free fall: ${fmt(-v)} m/s` : `Falls at ${fmt(-v)} m/s; without the coil it would be ${fmt(G * t)}`) : still ? 'Not moving: plenty of flux may pass, but no voltage' : `The flux changes: ${fmt(Math.abs(e.emf) * 1e3)} mV${s.open ? ', but no current can flow' : `, ${fmt(Math.abs(i))} A`}`, still ? '' : 'good');
+        hud.set('b', lv ? 'Drag the magnet up and down through the coil. Fast moves give large voltages; the sign says whether the flux grows or shrinks.' : `EMF = −dΦ/dt, summed over the ${s.N} turns.${s.open ? ' With the circuit open there is no current, so no force either.' : drop ? ' The energy the magnet does not get as speed warms the wire.' : ' Purple: the force on the magnet, always against its motion.'} Slowed down ${fmt(film / D, 2)} times.`);
       },
-      highlight() { highlightNow(); },
-      update(dt) {
-        if (state.motion === 'live' && dt > 0) {
-          const a = 1 - Math.exp(-dt / 0.06);
-          const raw = live.prev ? live.pos.map((p, i) => (p - live.prev[i]) / Math.max(dt, 1e-3)) : [0, 0, 0];
-          live.vel = live.vel.map((v, i) => v + a * (raw[i] - v));
-          live.prev = [...live.pos];
-        }
-        const t = time.t, k = kinAt(t), s = model.evaluate({ t, ...k }), drive = model.drive(t);
-        snap = { ...k, t, iCoil: s.iCoil, iProbe: s.iProbe, dI: state.mode === 'probe' ? drive.dI : 0 };
-        if (state.motion === 'live' && dt > 0) {
-          live.hist.push([t, s.phi, s.emf, s.iInd]);
-          while (live.hist.length && live.hist[0][0] < t - 3) live.hist.shift();
-          for (const [key, v] of [['emf', Math.abs(s.emf)], ['I', Math.abs(s.iInd)], ['F', Math.hypot(...s.F)], ['v', Math.hypot(...k.vel)]])
-            maxima[key] = Math.max(maxima[key] * 0.995, v, 1e-12);
-        }
-        const pos = k.pos;
-        probe.position.set(...pos); magnet.position.set(...pos);
-        const src = state.mode === 'magnet' ? pos : [0, 0, 0];
-        lines.object.position.set(...src); parts.object.position.set(...src);
-        const iSrc = state.mode === 'probe' ? drive.I / Math.max(Math.abs(state.I0), 1e-9) : 1;
-        if (time.playing && dt > 0) {
-          parts.advance(dt, 0.06 * iSrc, state.mode === 'probe' ? bRef() / Math.max(Math.abs(state.I0), 1e-9) : bRef());
-          coilCarriers.u += dt * 0.25 * (state.mode === 'probe' ? iSrc : s.iCoil / maxima.I) / Math.max(1, state.N);
-          probeCarriers.u += dt * 0.25 * (s.iProbe / maxima.I);
-        }
-        lines.color('viridis', normB, state.mode === 'probe' ? Math.abs(drive.I) : 1);
-        placeCarriers();
-        const vmag = Math.hypot(...k.vel), fmag = Math.hypot(...s.F);
-        fArrow.set([pos[0] + 0.03, pos[1], pos[2]], s.F, state.forces ? 0.12 * Math.sqrt(fmag / maxima.F) : 0);
-        vArrow.set([pos[0] - 0.03, pos[1], pos[2]], k.vel, state.forces ? 0.12 * Math.sqrt(vmag / maxima.v) : 0);
-        const pc = state.mode === 'probe' ? pos : [0, 0, 0], rel = Math.abs(s.emf) / maxima.emf, on = state.lenz && rel > 0.02;
-        dphiArrow.set([pc[0] + 0.012, pc[1], pc[2]], [0, 0, Math.sign(-s.emf)], on ? 0.1 * Math.sqrt(rel) : 0);
-        const iInd = state.mode === 'probe' ? s.iProbe : s.iCoil;
-        bindArrow.set([pc[0] - 0.012, pc[1], pc[2]], [0, 0, Math.sign(iInd) || 1], on && iInd ? 0.1 * Math.sqrt(Math.abs(iInd) / maxima.I) : 0);
-        const moving = time.playing && (vmag > 0 || (state.mode === 'probe' && state.f));
-        if (moving && frameNo % 3 === 0) sliceDirty = arrowsDirty = true;
-        if (state.slice && sliceDirty) {
-          const E = state.sliceField === 'E';
-          slice.compute((x, y, z) => fieldMag(state.sliceField, x, y, z), E ? 'magma' : 'viridis', E ? normE : normB);
-          sliceDirty = false;
-        }
-        if (state.arrows && arrowsDirty) { drawArrowGrid(); arrowsDirty = false; }
-        if (frameNo % 2 === 0 || !time.playing) { drawPlots(); drawHud(s, k); }
-        frameNo++;
-      },
-      theme() {
-        mats.copper.color.set(cssVar('--copper')); mats.probe.color.set(cssVar('--c-ref'));
-        mats.north.color.set(cssVar('--c-north')); mats.south.color.set(cssVar('--c-south'));
-        coilCarriers.pts.material.color.set(cssVar('--c-I')); probeCarriers.pts.material.color.set(cssVar('--c-I'));
-        parts.material.color.set(cssVar('--ink')); parts.material.opacity = 0.7;
-        knob.material.color.set(cssVar('--accent'));
-        for (const a of [fArrow, vArrow, dphiArrow, bindArrow]) a.theme();
-        refreshLegend();
+      ac(S, t) {
+        nothing(S); knob.group.visible = false; const { e, d } = set(S, t), s = state, w = 2 * Math.PI * s.f; beads(S, s.f ? 0.012 * (1 - Math.cos(w * t)) * s.I0 / 3 : t / D * 4 / Math.min(s.N, 60)); const a = s.a * K, z = s.z * K, u = TL.qm > 1e-14 ? 0.12 * near(t, TL.q) / TL.qm : 0; for (let i = 0; i < 14; i++) { const q = 2 * Math.PI * (i / 14 + u); S.rq.set(i, (a + 0.08) * Math.cos(q), (a + 0.08) * Math.sin(q), z, k.css(I)); } S.rq.done(14);
+        const on = s.f ? Math.abs(e.emf) / 1.2e-4 : 0; bulb(S, true, Math.min(1, on), [a, 0, z - 0.02], [a * 0.98, 0.1, z + 0.02], [a + 1.7, 0, z + 0.9], false); k.say('c1', 'coil: driven', -s.R * K - 0.8, 0, 0, '--copper'); k.say('c2', 'ring: no contact', -a - 1, 0, z, '--copper');
+        const x = TL.t.map((q) => q * 1e3), xl = [0, D * 1e3]; plots.drive.draw({ xlim: xl, ylim: [-1.15 * (s.I0 || 1), 1.15 * (s.I0 || 1)], cursor: t * 1e3, series: [{ x, y: TL.t.map((q) => M.drive(q).I), color: I, label: 'current in the coil (A) vs time (ms)' }] }); const top = Math.max(60, TL.em * 1.15e6); plots.emf.draw({ xlim: xl, ylim: [-top, top], cursor: t * 1e3, series: [{ x, y: TL.emf.map((q) => q * 1e6), color: E, label: 'voltage in the ring (µV) vs time (ms)' }] });
+        hud.set('a', s.f ? `Ring: up to ${fmt(TL.em * 1e6)} µV. Largest when the coil current crosses zero, because there it changes fastest` : 'A steady current: strong field, nothing in the ring', s.f ? 'good' : ''); hud.set('b', s.f ? `EMF = −M·dI/dt: twice the frequency, twice the voltage. Current now ${fmt(d.I)} A. Slowed down ${fmt(film / D, 2)} times.` : 'Only a change in the field drives a current. That is why transformers need alternating current.');
       },
     };
+    const clampZ = (z) => clamp(z, -0.24, 0.24);
+    ctx.handles.add({ object: mag.group, axes: 'z', hint: 'Drag the magnet: the voltage follows your speed', get: () => mag.group.position.toArray(), set: ([, , z]) => { if (live) live.z = clampZ(z / K); }, onStart: () => { if (state.motion !== 'live') { const z = kin(time.t).pos[2]; state.motion = 'live'; state.z = clampZ(z); time.t = 0; live = null; configure(''); ctx.panelSync(); } ctx.setPlaying(true); } });
+    ctx.handles.add({ object: knob.group, axes: 'xz', hint: 'Drag to measure the field', get: () => knob.get(), set: ([x, , z]) => { probe = [clamp(x, -3.8, 3.8) / 17, clamp(z, -3, 3.2) / 17]; ctx.requestUpdate(); } });
+    const run = C.run(draw), ch = run.changed, up = run.update; run.changed = (id) => { ch(id); configure(id); };
+    run.update = (dt) => { if (live && dt > 0) { const a = 1 - Math.exp(-dt / 0.06); live.v += a * ((live.z - live.prev) / Math.max(dt, 1e-3) - live.v); live.prev = live.z; const e = M.evaluate({ t: 0, pos: [0, 0, live.z], vel: [0, 0, live.v] }); live.q += e.iInd * dt; live.hist.push([time.t, e.phi, e.emf, e.iInd, e.F[2]]); while (live.hist.length && live.hist[0][0] < time.t - 4) live.hist.shift(); } up(dt); }; return run;
   },
 };

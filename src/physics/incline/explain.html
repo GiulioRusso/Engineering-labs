@@ -1,6 +1,6 @@
 <section data-case="incline">
   <h3>Newton's laws and friction on a slope</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: a 2 kg block on a slope with its free-body diagram: weight mg, normal force N from the surface, friction f. Top right: the acceleration for every slope angle (dashed: without friction). Bottom right: the friction law. Below: the block's position over time.</div>
+  <div class="look"><h4>What you are looking at</h4>A 2 kg block on a slope with the forces on it: its weight, the push of the surface N, and the friction. The chart gives the acceleration for every slope, with the angle of now marked.</div>
   <p>Draw every force on the block, then split them along the slope and across it. Across the slope nothing moves, so the surface pushes back exactly as hard as the weight presses into it: N = mg cos θ. Along the slope, gravity pulls down with mg sin θ and friction resists. Static friction is a reaction: it takes whatever value is needed to keep the block still, but only up to μsN. Ask for more and the block slips; then kinetic friction μkN, a bit smaller, acts against the motion.</p>
   <div class="eq">$$\sum F = ma, \qquad N = mg\cos\theta, \qquad |f_s| \le \mu_s N, \qquad f_k = \mu_k N, \qquad a = g(\sin\theta - \mu_k\cos\theta)$$</div>
   <ol class="steps">
@@ -12,7 +12,7 @@
   <div class="worked"><h4>Worked example</h4>m = 2 kg, θ = 35°, μs = 0.5, μk = 0.4: N = 19.62 · cos 35° = 16.07 N; mg sin θ = 11.25 N &gt; μsN = 8.04 N, so it slides with a = 9.81 (0.574 − 0.4 · 0.819) = 2.41 m/s² down the slope (frictionless: 5.63 m/s²).</div>
   <div class="pitfall"><h4>Common mistakes</h4>Using f = μsN when the block is at rest: that is the maximum, not the value. Writing N = mg on a slope: only the part of the weight across the slope presses into it.</div>
   <div class="predict"><h4>Predict first</h4><p>A block rests on an incline with μ_s = 0.5. At what angle does it start to slide?</p><ul class="choices"><li>30°</li><li data-correct>26.6°</li><li>45°</li><li>60°</li></ul><div class="answer">Slip when the downhill pull m g sin θ exceeds the maximum friction μ_s m g cos θ: tan θ = μ_s, θ = arctan 0.5 ≈ 26.6°. The mass cancels.</div></div>
-  <div class="try"><h4>Try it</h4>Raise θ slowly from 0: the block starts at tan θ = μs, 26.6° here, and the acceleration jumps from 0 (top right).</div>
+  <div class="try"><h4>Try it</h4>Raise θ slowly from 0: the block starts at tan θ = μs, 26.6° here, and the acceleration jumps from 0 to a finite value on the chart.</div>
 </section>
 <section data-case="incline" data-example="below"><h3>Friction holds it</h3><p>At 20° the slope pulls with \(mg\sin\theta = 6.71\) N; static friction could give up to \(\mu_s N = 9.22\) N, so it gives exactly 6.71 N and the block stays.</p></section>
 <section data-case="incline" data-example="ice"><h3>On ice</h3><p>Same 20°, but now static friction can give only 1.84 N: the block slides, at 2.89 m/s².</p></section>
@@ -20,7 +20,7 @@
 
 <section data-case="pulley">
   <h3>Connected bodies: a hanging mass over a pulley</h3>
-  <div class="look"><h4>What you are looking at</h4>A rope over a pulley at the top of the slope ties the block to a hanging mass M. The tension T (orange) pulls the block up the slope and holds M up.</div>
+  <div class="look"><h4>What you are looking at</h4>A rope over a pulley at the top of the slope ties the block to a hanging mass M. The rope pulls with the same force T at both ends: up the slope on the block, upwards on M.</div>
   <p>Two bodies tied by a taut rope move together with the same acceleration. Write Newton's law for each one: the hanging mass feels its weight down and the tension up; the block feels the tension up the slope, the slope component of its weight, and friction. The tension is the same at both ends of a light rope, and it is not Mg: if M accelerates downward, the rope must hold it with less than its weight.</p>
   <div class="eq">$$Ma = Mg - T, \qquad ma = T - mg\sin\theta + f \;\Rightarrow\; a = \frac{Mg - mg\sin\theta + f}{m + M}$$</div>
   <ol class="steps">

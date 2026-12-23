@@ -1,6 +1,6 @@
 <section data-case="charges">
   <h3>The field of a point charge</h3>
-  <div class="look"><h4>What you are looking at</h4>A point charge (draggable), its electric field lines, and a colour slice of |E| with equipotential contours.</div>
+  <div class="look"><h4>What you are looking at</h4>A positive charge and the lines of its field, in space; the cones show which way a positive charge would be pushed. The coloured sheet behind it is the potential, and its rings join points of equal potential. Drag the blue knob to measure.</div>
   <p>A charge changes the space around it: put a small positive test charge anywhere and it feels a push away from a positive charge, or a pull towards a negative one. That push per unit charge is the electric field. It spreads out in all directions, so it weakens with the area of a sphere, as 1/r². The potential V is the energy per unit charge; it falls off only as 1/r.</p>
   <div class="eq">$$\mathbf E = \frac{1}{4\pi\varepsilon_0}\frac{q}{r^2}\hat{\mathbf r}, \qquad V = \frac{1}{4\pi\varepsilon_0}\frac{q}{r}, \qquad \frac{1}{4\pi\varepsilon_0} = 8.99\cdot10^9\ \text{N m}^2/\text{C}^2$$</div>
   <ol class="steps">
@@ -17,7 +17,7 @@
 
 <section data-case="pair">
   <h3>Two charges: superposition</h3>
-  <div class="look"><h4>What you are looking at</h4>A +2 nC and a −2 nC charge 30 cm apart, their combined field lines and the |E| slice with equipotentials.</div>
+  <div class="look"><h4>What you are looking at</h4>A +2 nC and a −2 nC charge 30 cm apart: the lines start on one and end on the other. The coloured sheet is the potential, red above zero and blue below.</div>
   <p>Each charge makes its own field as if the other were not there; the total field is their vector sum at every point. That is superposition. For opposite charges the lines leave the + charge and land on the −; between them both fields point the same way and add up.</p>
   <div class="eq">$$\mathbf E = \sum_i \frac{q_i}{4\pi\varepsilon_0 r_i^2}\hat{\mathbf r}_i, \qquad V = \sum_i \frac{q_i}{4\pi\varepsilon_0 r_i}$$</div>
   <ol class="steps">
@@ -52,7 +52,7 @@
 
 <section data-case="gauss">
   <h3>Gauss's law</h3>
-  <div class="look"><h4>What you are looking at</h4>A +2 nC charge inside a sphere (the Gauss surface) and a −1 nC charge outside. The readouts give the flux through the sphere, times ε₀, and the charge inside.</div>
+  <div class="look"><h4>What you are looking at</h4>A +2 nC charge inside a closed sphere and a −1 nC charge outside. Green dots mark where the lines leave the sphere, red dots where they enter. The readouts add the flux up over the whole sphere.</div>
   <p>Count how much field flows out through a closed surface: that is the flux. For one charge at the centre of a sphere the field is the same all over the surface, and the flux is E × area = q/ε₀, whatever the radius. Move the charge, deform the surface, add charges outside: the flux still counts only the charge inside. A charge outside sends as much field in on one side as out on the other.</p>
   <div class="eq">$$\Phi = \oint \cE{\mathbf E}\cdot d\mathbf A = \frac{Q_\text{inside}}{\varepsilon_0}$$</div>
   <ol class="steps">

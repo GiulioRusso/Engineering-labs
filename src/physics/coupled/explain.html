@@ -1,6 +1,6 @@
 <section data-case="two">
   <h3>Coupled oscillators and beats</h3>
-  <div class="look"><h4>What you are looking at</h4>Two 1 kg masses between two walls: each is held by a wall spring k = 10 N/m, and a weaker spring κ = 2 N/m joins them. The first mass is pulled 30 cm and let go. Top right: the two normal-mode frequencies and how the energy is shared between them. Bottom right: both positions. Below: the energy of each mass.</div>
+  <div class="look"><h4>What you are looking at</h4>Two 1 kg carts between two walls: each has its own spring, k = 10 N/m, and a weaker one, κ = 2 N/m, joins them. The first is pulled 30 cm and let go. The chart shows both positions over time.</div>
   <p>Pull one mass and let go: it swings, but through the middle spring it slowly pushes the other one in rhythm, until all the motion has moved across; then it comes back. The trick to understand it is to look for motions that do not change their pattern: the normal modes. Here there are two: both masses swinging together (the middle spring is never stretched), and the two swinging opposite (it is stretched twice as much). Any motion is a mix of these two, and since they have slightly different frequencies, they drift in and out of step: beats.</p>
   <div class="eq">$$\omega_1 = \sqrt{\frac{k}{m}}, \qquad \omega_2 = \sqrt{\frac{k + 2\kappa}{m}}, \qquad x_{1,2} = \frac{A}{2}\left(\cos\omega_1 t \pm \cos\omega_2 t\right)$$</div>
   <ol class="steps">
@@ -20,7 +20,7 @@
 
 <section data-case="chain">
   <h3>Normal modes of a chain</h3>
-  <div class="look"><h4>What you are looking at</h4>Eight equal beads joined by equal springs between two walls, displacements drawn across the string (the maths is the same as along it). Started in the shape of mode 1. Top right: the 8 mode frequencies.</div>
+  <div class="look"><h4>What you are looking at</h4>Eight equal beads joined by equal springs between two walls, moving up and down (the maths is the same as along the line). It starts in the shape of mode 1. The chart shows how the energy is shared among the 8 modes.</div>
   <p>N coupled masses have exactly N normal modes. In mode n all beads move at the same frequency ωₙ, keeping the same shape, a sine with n humps between the walls. The more humps, the more each spring is stretched, and the higher the frequency. Any motion at all is a mix of these modes, each going round at its own pace: that is how a guitar string or a crystal vibrates.</p>
   <div class="eq">$$x_j^{(n)} \propto \sin\frac{n j \pi}{N + 1}, \qquad \omega_n = 2\sqrt{\frac{\kappa}{m}}\,\sin\frac{n\pi}{2(N + 1)}, \quad n = 1, \dots, N$$</div>
   <ol class="steps">
@@ -33,7 +33,7 @@
   <div class="try"><h4>Try it</h4>Change the mode number: count the nodes (beads that never move) in between.</div>
 </section>
 <section data-case="chain" data-example="n3"><h3>Third mode</h3><p>Three humps, two nodes; \(\omega_3 = 3.16\) rad/s, nearly three times mode 1 (a continuous string would give exactly three times).</p></section>
-<section data-case="chain" data-example="pluck"><h3>Pull one bead</h3><p>A single bead pulled at the end is a mix of all eight modes; most of the energy goes to the fast ones (25 % in each of modes 5 and 6, 0.2 % in mode 1). The shape changes all the time, yet the share of each mode (top right) never does.</p></section>
+<section data-case="chain" data-example="pluck"><h3>Pull one bead</h3><p>A single bead pulled at the end is a mix of all eight modes; most of the energy goes to the fast ones (25 % in each of modes 5 and 6, 0.2 % in mode 1). The shape changes all the time, yet the share of each mode (the chart) never does.</p></section>
 <details><summary>About the model</summary>
   <p>Exact solution by normal modes: the stiffness matrix is diagonalised with the Jacobi method and the motion is the sum of the modes, each \(\cos\omega_n t\). Tests: two-mass frequencies and mode shapes; chain frequencies vs the closed form (10⁻¹⁰); one mass pulled vs the beat formula (10⁻¹²); total energy constant and equal to the sum of mode energies (10⁻¹²).</p>
 </details>

@@ -1,6 +1,6 @@
 <section data-case="wave">
   <h3>The electromagnetic wave</h3>
-  <div class="look"><h4>What you are looking at</h4>A plane wave travelling along z: E (one colour) and B (the other) at right angles to each other and to the direction of travel. In interface mode the wave meets a second medium and part of it is reflected.</div>
+  <div class="look"><h4>What you are looking at</h4>A wave running to the right. The electric field E (yellow) swings up and down, the magnetic field B (blue) swings sideways; both peak at the same places. It is slowed down two billion times.</div>
   <p>A changing E makes a B, a changing B makes an E: each sustains the other and the pair travels at the speed of light, with no medium needed. E and B are in phase, perpendicular, and their ratio is fixed. At a boundary between materials the wave slows down (refractive index n) and part of it bounces back.</p>
   <div class="eq">$$c = \frac{1}{\sqrt{\mu_0\varepsilon_0}}, \qquad B = \frac{E}{c}, \qquad \lambda = \frac{c}{f}, \qquad I = \frac{E_0^2}{2\eta_0}, \qquad R = \left(\frac{n_1 - n_2}{n_1 + n_2}\right)^2$$</div>
   <ol class="steps">
@@ -18,13 +18,13 @@
 </section>
 <section data-case="wave" data-example="high"><h3>Higher frequency</h3><p>\(\lambda = c/f\): 10 GHz gives 3 cm instead of 30 cm. The scene always shows three wavelengths; read \(\lambda\) in the readouts.</p></section>
 <section data-case="wave" data-example="strong"><h3>Double amplitude</h3><p>\(\mathbf B\) doubles with \(\mathbf E\); the power carried goes up four times, as \(E_0^2\).</p></section>
-<section data-case="wave"><h3>Reflection at a dielectric</h3><p>At normal incidence part of the wave bounces back and part goes on, shorter and slower (\(\lambda/n\)). The fractions of power add up to one.</p><div class="eq">$$r = \frac{n_1 - n_2}{n_1 + n_2}, \qquad R = r^2, \qquad R + T = 1$$</div>
-  <div class="try"><h4>Try it</h4>Put a material in the middle and raise n₂: more of the wave is reflected, and the wavelength inside shrinks by n₂.</div>
+<section data-case="glass"><h3>Reflection at a dielectric</h3>
+  <div class="look"><h4>What you are looking at</h4>The same wave running into a block of glass. Inside it is slower and shorter. The columns show how much of the power comes back and how much goes on.</div><p>At normal incidence part of the wave bounces back and part goes on, shorter and slower (\(\lambda/n\)). The fractions of power add up to one.</p><div class="eq">$$r = \frac{n_1 - n_2}{n_1 + n_2}, \qquad R = r^2, \qquad R + T = 1$$</div>
+  <div class="try"><h4>Try it</h4>Raise n: more of the wave is sent back, and the wave inside becomes n times shorter.</div>
 </section>
-<section data-case="wave" data-example="matched"><h3>No contrast</h3><p>\(n_2 = n_1\): \(r = 0\), the wave does not see the boundary.</p></section>
-<section data-case="wave" data-example="dense"><h3>A dense material</h3><p>\(r = -3/5\): 36 % of the power is reflected, and the transmitted wave is four times shorter.</p></section>
-<section data-case="wave"><h3>Standing waves</h3><p>A perfect conductor reflects everything with \(\mathbf E\) inverted, so \(\mathbf E = 0\) on its surface. Incoming and reflected waves add up to a pattern that does not travel: nodes every half wavelength.</p><div class="eq">$$E(x, t) = 2E_0 \sin(kx)\sin(\omega t)$$</div>
-  <div class="try"><h4>Try it</h4>Choose the mirror: the incoming and reflected waves add into a standing wave with fixed nodes, half a wavelength apart.</div>
+<section data-case="glass" data-example="matched"><h3>No contrast</h3><p>\(n_2 = n_1\): \(r = 0\), the wave does not see the boundary.</p></section>
+<section data-case="glass" data-example="dense"><h3>A dense material</h3><p>\(r = -3/5\): 36 % of the power is reflected, and the transmitted wave is four times shorter.</p></section>
+<section data-case="mirror"><h3>Standing waves</h3>
+  <div class="look"><h4>What you are looking at</h4>The wave meets a metal mirror and comes back. The two add up to a wave that swings in place between the dashed curves; at the red points E is always zero.</div><p>A perfect conductor reflects everything with \(\mathbf E\) inverted, so \(\mathbf E = 0\) on its surface. Incoming and reflected waves add up to a pattern that does not travel: nodes every half wavelength.</p><div class="eq">$$E(x, t) = 2E_0 \sin(kx)\sin(\omega t)$$</div>
+  <div class="try"><h4>Try it</h4>Raise the frequency: the red points, half a wave apart, get closer in centimetres. This is how the wavelength of a microwave oven can be measured.</div>
 </section>
-<section data-case="wave" data-example="glass"><h3>Into glass</h3><p>\(r = (1 - 1.5)/(1 + 1.5) = -0.2\): \(R = 4\%\) of the power comes back, 96 % goes on with a wavelength 1.5 times shorter.</p></section>
-<section data-case="wave" data-example="mirror"><h3>Standing wave</h3><p>The mirror sends everything back with \(\mathbf E\) inverted. Incoming and reflected waves add up to a pattern that does not travel: nodes every \(\lambda/2\), where \(\mathbf E\) is always zero.</p></section>
