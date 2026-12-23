@@ -1919,7 +1919,15 @@
     ],
     "group": "6 · Multivariable calculus"
    }
-  ]
+  ],
+  "moved": {
+   "matrices/reflection": "?lab=matrices&case=rotation&ex=mirror",
+   "matrices/reflection/floor": "?lab=matrices&case=rotation&ex=floor",
+   "matrices/reflection/point": "?lab=matrices&case=rotation&ex=point",
+   "matrices/projection": "?lab=matrices&case=stretch&ex=shadow",
+   "matrices/projection/floor": "?lab=matrices&case=stretch&ex=floor",
+   "matrices/projection/line": "?lab=matrices&case=stretch&ex=line"
+  }
  },
  {
   "subject": "numerical-methods",

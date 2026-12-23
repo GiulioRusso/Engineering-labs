@@ -1,31 +1,25 @@
 // Integrals and optimisation in two variables: the volume under a surface built from boxes (3D),
 // maximising a function on a circle with Lagrange multipliers, and the work done along a path in a field.
 import * as THREE from 'three';
-import { createChart } from '../../lib/viz/chart.js';
-import { createCurve } from '../../lib/viz/curve.js';
-import { createSurface } from '../../lib/viz/surface.js';
-import { cssVar } from '../../lib/ui/theme.js';
+import { createKit, KITCAMS, clamp, smooth, fmt } from '../../lib/viz/kit.js';
 import { contours } from '../../signal-theory/dipole/model.js';
 import { SURFS, riemann2, OBJ, constrained, FIELDS, PATHS, work, A, B } from './model.js';
 
-const fmt = (v, d = 4) => (Number.isFinite(v) ? (Math.abs(v) < 1e-9 ? '0' : String(Number(v.toPrecision(d)))) : '—');
-const SQL = [-4.3, -2.35, 4.4, 4.9], RIGHT = [0.6, -2.35, 3.95, 4.9], L = 1.5;
+const L = 1.5, ROOF = '--c-B', FENCE = '--c-I', DIM = '--c-ref';
 
 export default {
-  id: 'multi-integrals', title: 'Integrals and constraints', size: 4.4, ortho: true, plain: true, cam: 'top', duration: 8,
-  cameras: { top: { pos: [0, -0.01, 12] }, iso: { pos: [4.2, -4.6, 3.6] } },
-  camOf: (s) => (s.case === 'double' ? 'iso' : 'top'),
+  id: 'multi-integrals', title: 'Integrals and constraints', size: 6, plain: true, cam: 'iso', cameras: { ...KITCAMS, water: { pos: [0, -12, 9.5], target: [0, 0, -0.6] } }, duration: 14,
   defaults: { surf: 'bowl', n: 6, obj: 'sum', r: 1.5, field: 'grad', path: 'straight' },
   cases: [
-    { id: 'double', label: 'Double integral', set: {}, examples: [
+    { id: 'double', label: 'Double integral', plots: [], idea: 'Fill the space under the roof with square boxes. Add their volumes: the smaller the boxes, the closer you get to the true volume.', examples: [
       { id: 'fine', label: '30 × 30 boxes', controls: ['n'], set: { n: 30 } },
       { id: 'bump', label: 'A bump', controls: ['surf'], set: { surf: 'bump', n: 12 } },
     ] },
-    { id: 'lagrange', label: 'Lagrange multipliers', set: {}, examples: [
+    { id: 'lagrange', label: 'Lagrange multipliers', idea: 'Walk along the orange fence on the hill. As long as the fence crosses a contour you can still get higher. At the highest point it runs level with the contour, and the two arrows line up.', examples: [
       { id: 'prod', label: 'Maximise xy on a circle', controls: ['obj'], set: { obj: 'prod' } },
       { id: 'tilt', label: '2x + y: the gradient decides', controls: ['obj'], set: { obj: 'tilt' } },
     ] },
-    { id: 'line', label: 'Line integrals', set: {}, examples: [
+    { id: 'line', label: 'Line integrals', cam: 'water', idea: 'A boat crosses a current. At every step, only the push along its way counts. Add up push × step over the whole trip: that is the work.', examples: [
       { id: 'curved', label: 'Another path: same work', controls: ['path'], set: { path: 'arc' } },
       { id: 'vortex', label: 'Vortex around a loop', controls: ['field'], set: { field: 'vortex', path: 'circle' } },
       { id: 'closed', label: 'Conservative, closed: zero', controls: ['field'], set: { field: 'grad', path: 'circle' } },
@@ -37,61 +31,37 @@ export default {
     { title: 'Path', show: (s) => s.case === 'line', items: [{ id: 'field', label: 'Field', type: 'select', options: Object.entries(FIELDS).map(([k, v]) => [k, v.label]) }, { id: 'path', label: 'Path', type: 'segmented', options: Object.entries(PATHS).map(([k, v]) => [k, v.label.split(' ')[0]]) }] },
   ],
   plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, time, hud, plots, stage, scene } = ctx;
-    const sql = createChart(ctx, { box: SQL }), right = createChart(ctx, { box: RIGHT }), charts = [sql, right];
-    const surf = createSurface(scene, { nx: 60, ny: 60, x: [-L, L], y: [-L, L], opacity: 0.35 }), boxes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: cssVar('--c-B') }), 900), edges = createCurve(stage, { max: 30, width: 1.4, color: '--ink-dim' });
-    boxes.frustumCulled = false; scene.add(boxes);
-    const lines = createCurve(stage, { max: 9000, width: 1, color: '--line' }), arrows = createCurve(stage, { max: 3000, width: 1.2, color: '--c-ref' }), hot = createCurve(stage, { max: 30, width: 3, color: '--c-B' }), hot2 = createCurve(stage, { max: 30, width: 3, color: '--c-I' }), all = [lines, arrows, hot, hot2];
-    const m4 = new THREE.Matrix4(); let key = '';
-    const arrow = (ch, x, y, vx, vy, s = 0.35) => { const L2 = Math.hypot(vx, vy) || 1, ux = vx / L2, uy = vy / L2, ex = x + s * ux, ey = y + s * uy, h = s * 0.3; return [ch.mx(x), ch.my(y), 0.004, ch.mx(ex), ch.my(ey), 0.004, ch.mx(ex), ch.my(ey), 0.004, ch.mx(ex - h * (ux - 0.5 * uy)), ch.my(ey - h * (uy + 0.5 * ux)), 0.004, ch.mx(ex), ch.my(ey), 0.004, ch.mx(ex - h * (ux + 0.5 * uy)), ch.my(ey - h * (uy - 0.5 * ux)), 0.004]; };
-    return {
-      changed() {
-        const c = state.case, v3 = c === 'double'; stage.setOrtho(!v3); stage.controls.enableRotate = v3; stage.preset(v3 ? 'iso' : 'top');
-        for (const k of charts) k.show(!v3); surf.mesh.visible = boxes.visible = edges.object.visible = v3; for (const o of all) o.object.visible = !v3; key = '';
-        ctx.setClock(v3 ? 0 : 8);
+    const { state, hud, plots, cssVar } = ctx, Z = -1.7, k = createKit(ctx, { floor: Z }), C = k.cases(), memo = {}, once = (id, key, f) => (memo[id]?.key === key ? memo[id].v : (memo[id] = { key, v: f() }).v);
+    C.on('double', (g) => ({ roof: k.sheet({ parent: g, nu: 50, nv: 50, color: ROOF, opacity: 0.25 }), net: k.curve({ parent: g, max: 900, width: 1, color: ROOF }), bars: k.bars({ parent: g, n: 900 }), rim: k.curve({ parent: g, max: 4, width: 2, color: DIM }) }));
+    C.on('lagrange', (g) => ({ hill: k.sheet({ parent: g, nu: 70, nv: 70, color: '--c-v', opacity: 0.92 }), lines: k.curve({ parent: g, max: 6000, width: 1.1, color: '--ink' }), here: k.curve({ parent: g, max: 700, width: 4, color: '--c-E' }), wire: k.curve({ parent: g, max: 130, width: 3, color: FENCE }), posts: Array.from({ length: 24 }, () => k.rod({ parent: g, r: 0.03, color: FENCE })), me: k.ball({ parent: g, r: 0.17, color: '--accent', shadow: 0 }), up: k.vector(ROOF, 0.05, g), out: k.vector(FENCE, 0.05, g), flag: k.rod({ parent: g, r: 0.035, color: '--c-north' }), top: k.ball({ parent: g, r: 0.12, color: '--c-north', shadow: 0 }) }));
+    const hull = new THREE.Shape([[-0.42, -0.17], [0.12, -0.17], [0.5, 0], [0.12, 0.17], [-0.42, 0.17]].map((p) => new THREE.Vector2(...p)));
+    C.on('line', (g) => ({ sea: k.solid(new THREE.PlaneGeometry(10.4, 7), { parent: g, color: ROOF, rough: 0.25 }), flow: k.curve({ parent: g, max: 2200, width: 1.6, color: '--ink-dim' }), path: k.curve({ parent: g, max: 201, width: 2, color: '--c-E', dashed: true }), plus: k.sheet({ parent: g, nu: 200, nv: 1, color: '--c-v', opacity: 0.6 }), minus: k.sheet({ parent: g, nu: 200, nv: 1, color: '--c-north', opacity: 0.6 }), boat: k.solid(new THREE.ExtrudeGeometry(hull, { depth: 0.2, bevelEnabled: false }), { parent: g, color: '--accent' }), cab: k.block({ parent: g, size: [0.26, 0.2, 0.2], color: '--ink' }), push: k.vector(FENCE, 0.055, g), ends: [0, 1].map(() => k.ball({ parent: g, r: 0.11, color: '--c-E', shadow: 0 })) }));
+
+    const draw = {
+      double(S, t) {
+        const Q = SURFS[state.surf], n = state.n, w = 2, s = 0.72, H = (x, y) => Z + 0.02 + s * Q.f(x, y), { boxes, V, dx, dy } = once('r', `${state.surf},${n}`, () => riemann2(Q.f, -L, L, -L, L, n)), ex = once('e', state.surf, () => riemann2(Q.f, -L, L, -L, L, 400).V), u = clamp((t % 12 - 0.5) / 8), at = u * boxes.length; S.roof.mold((p, q) => { const x = L * (2 * p - 1), y = L * (2 * q - 1); return [w * x, w * y, H(x, y)]; }); const net = []; for (let i = 0; i <= 8; i++) for (let j = 0; j < 40; j++) for (const m of [j, j + 1]) { const a = L * (i / 4 - 1), b = L * (m / 20 - 1); net.push(w * a, w * b, H(a, b)); } for (let i = 0; i <= 8; i++) for (let j = 0; j < 40; j++) for (const m of [j, j + 1]) { const a = L * (i / 4 - 1), b = L * (m / 20 - 1); net.push(w * b, w * a, H(b, a)); } S.net.segments(net); S.rim.segments([-3, -3, Z + 0.02, 3, -3, Z + 0.02, 3, -3, Z + 0.02, 3, 3, Z + 0.02, 3, 3, Z + 0.02, -3, 3, Z + 0.02, -3, 3, Z + 0.02, -3, -3, Z + 0.02]);
+        const c0 = new THREE.Color(cssVar(ROOF)), c1 = new THREE.Color(cssVar(FENCE)), hm = Math.max(...boxes.map((b) => b[2])); let sum = 0, last = null; boxes.map((b) => b).sort((a, b) => b[1] - a[1] || a[0] - b[0]).forEach(([x, y, h], i) => { const on = smooth(at - i); if (on > 0) { sum += h * dx * dy * on; last = [x, y, h]; } S.bars.set(i, w * x, w * y, w * dx * 0.96, s * h * on, on > 0 && on < 1 ? c1 : c0.clone().lerp(c1, 0.55 * h / hm), Z + 0.02, w * dy * 0.96); }); S.bars.done(Math.min(boxes.length, Math.ceil(at)));
+        k.say('b', last && u < 1 && n <= 12 ? `${fmt(dx, 2)} × ${fmt(dy, 2)} × ${fmt(last[2], 2)}` : '', last ? w * last[0] : 0, last ? w * last[1] : 0, last ? H(last[0], last[1]) + 0.35 : 0, FENCE); hud.set('a', `boxes so far: ${fmt(sum, 4)}; all ${n} × ${n}: ${fmt(V, 4)}`); hud.set('b', `exact volume ∬ f dA = ${fmt(ex, 4)}: the boxes miss it by ${fmt(100 * Math.abs(V - ex) / ex, 2)} %`, Math.abs(V - ex) / ex < 0.01 ? 'good' : '');
       },
-      update() {
-        const c = state.case, u = (time.t % 8) / 8;
-        if (c === 'double') {
-          const S = SURFS[state.surf], sc = 0.5; if (key !== state.surf) { key = state.surf; surf.set((x, y) => S.f(x, y) * sc, { map: 'viridis' }); }
-          const R = riemann2(S.f, -L, L, -L, L, state.n); boxes.count = R.boxes.length;
-          R.boxes.forEach(([x, y, h], i) => { m4.makeScale(R.dx * 0.98, R.dy * 0.98, Math.max(1e-3, h * sc)); m4.setPosition(x, y, h * sc / 2); boxes.setMatrixAt(i, m4); }); boxes.instanceMatrix.needsUpdate = true;
-          edges.segments([-L, -L, 0, L, -L, 0, L, -L, 0, L, L, 0, L, L, 0, -L, L, 0, -L, L, 0, -L, -L, 0]);
-          let ex = S.exact ? S.exact(-L, L, -L, L) : null; if (ex == null) ex = riemann2(S.f, -L, L, -L, L, 300).V;
-          hud.set('a', `∬ f dA over [−1.5, 1.5]²: ${state.n} × ${state.n} boxes give ${fmt(R.V)}`); hud.set('b', `exact ${fmt(ex)}: error ${fmt(Math.abs(R.V - ex), 2)} (${fmt(100 * Math.abs(R.V - ex) / ex, 2)} %)`, Math.abs(R.V - ex) / ex < 0.01 ? 'good' : '');
-          hud.set('c', 'each box: base ΔxΔy, height f at its centre; more boxes → the exact volume');
-          const ns = Array.from({ length: 30 }, (_, i) => i + 1); plots.aux.draw({ xlim: [1, 30], cursor: state.n, series: [{ x: ns, y: ns.map((n) => Math.abs(riemann2(S.f, -L, L, -L, L, n).V - ex)), color: '--c-B', label: 'error vs boxes per side' }] });
-        } else if (c === 'lagrange') {
-          const O = OBJ[state.obj], r = state.r, W = 2.3, ar = SQL[3] / SQL[2]; sql.range([-W, W], [-W * ar, W * ar]); sql.titles('x', `level curves of f = ${O.label} and the circle x² + y² = ${fmt(r * r, 3)}`);
-          const n = 90, v = new Float64Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) v[j * n + i] = O.f(-W + 2 * W * i / (n - 1), -W * ar + 2 * W * ar * j / (n - 1));
-          let lo = Infinity, hi = -Infinity; for (const q of v) { lo = Math.min(lo, q); hi = Math.max(hi, q); }
-          const lv = Array.from({ length: 15 }, (_, i) => lo + (hi - lo) * (i + 1) / 16), seg = contours(v, n, n, [-W, W], [-W * ar, W * ar], lv), out = []; for (let q = 0; q < seg.length; q += 4) out.push(sql.mx(seg[q]), sql.my(seg[q + 1]), 0.002, sql.mx(seg[q + 2]), sql.my(seg[q + 3]), 0.002); lines.segments(out); lines.object.visible = true;
-          const C = Array.from({ length: 181 }, (_, i) => [r * Math.cos(2 * Math.PI * i / 180), r * Math.sin(2 * Math.PI * i / 180)]); sql.line('c', C.map((p) => p[0]), C.map((p) => p[1]), { color: '--c-v', width: 2.4 });
-          const t = 2 * Math.PI * u, P = [r * Math.cos(t), r * Math.sin(t)], gf = O.g(...P), gg = [2 * P[0], 2 * P[1]], cr = constrained(O.f, r);
-          hot.segments(arrow(sql, P[0], P[1], gf[0], gf[1], 0.6)); hot.object.visible = true; hot2.segments(arrow(sql, P[0], P[1], gg[0], gg[1], 0.6)); hot2.object.visible = true;
-          sql.dots('p', [P[0]], [P[1]], { color: '--accent', size: 11 }); sql.dots('m', [cr.max[0]], [cr.max[1]], { color: '--c-north', size: 12 });
-          const ths = Array.from({ length: 361 }, (_, i) => i); right.range([0, 360], [Math.min(...ths.map((d) => O.f(r * Math.cos(d * Math.PI / 180), r * Math.sin(d * Math.PI / 180)))) - 0.2, cr.max[2] + 0.3]); right.titles('angle on the circle (°)', 'f(x, y): along the circle'); right.line('f', ths, ths.map((d) => O.f(r * Math.cos(d * Math.PI / 180), r * Math.sin(d * Math.PI / 180))), { color: '--c-B' }); right.dots('now', [(t * 180 / Math.PI) % 360], [O.f(...P)], { color: '--accent', size: 11 });
-          const ang = Math.abs(Math.atan2(gf[0] * gg[1] - gf[1] * gg[0], gf[0] * gg[0] + gf[1] * gg[1])) * 180 / Math.PI;
-          hud.set('a', `max f = ${fmt(cr.max[2])} at (${fmt(cr.max[0], 3)}, ${fmt(cr.max[1], 3)}) (red dot)`); hud.set('b', `∇f (blue) and ∇g (orange) now at ${fmt(Math.min(ang, 180 - ang), 3)}° — at the optimum they are parallel`, Math.min(ang, 180 - ang) < 3 ? 'good' : '');
-          hud.set('c', '∇f = λ∇g: moving along the circle cannot increase f any more');
-          plots.aux.draw({ xlim: [0, 360], series: [{ x: ths, y: ths.map((d) => O.f(r * Math.cos(d * Math.PI / 180), r * Math.sin(d * Math.PI / 180))), color: '--c-B', label: 'f on the circle vs angle' }] });
-        } else {
-          const Fd = FIELDS[state.field], Pth = PATHS[state.path], W = 3, ar = SQL[3] / SQL[2]; sql.range([-W, W], [-W * ar, W * ar]); sql.titles('x', Fd.label);
-          const ar2 = []; for (let i = -6; i <= 6; i++) for (let j = -8; j <= 8; j++) { const x = i * W / 6.5, y = j * W * ar / 8.5, f = Fd.F(x, y), m = Math.hypot(...f); if (m > 1e-6) ar2.push(...arrow(sql, x, y, f[0], f[1], Math.min(0.35, 0.12 + 0.08 * m))); } arrows.segments(ar2); arrows.object.visible = true;
-          const ps = Array.from({ length: 201 }, (_, i) => Pth.r(i / 200)); sql.line('path', ps.map((p) => p[0]), ps.map((p) => p[1]), { color: '--c-v', width: 2.4 });
-          const p = Pth.r(u), f = Fd.F(...p); hot.segments(arrow(sql, p[0], p[1], f[0], f[1], 0.6)); hot.object.visible = true; hot2.object.visible = false; sql.dots('p', [p[0]], [p[1]], { color: '--accent', size: 12 });
-          if (state.path !== 'circle') sql.dots('ab', [A[0], B[0]], [A[1], B[1]], { color: '--c-north', size: 10 }); else sql.dots('ab', [], [], { color: '--c-north' });
-          const Wk = work(Fd.F, Pth.r), ts = Wk.map((_, i) => i / (Wk.length - 1)), k = Math.round(u * (Wk.length - 1));
-          right.range([0, 1], [Math.min(0, ...Wk) - 0.5, Math.max(0, ...Wk) + 0.5]); right.titles('fraction of the path', 'work so far ∫ F · dr'); right.line('w', ts, Wk, { color: '--c-B' }); right.dots('now', [u], [Wk[k]], { color: '--accent', size: 11 });
-          hud.set('a', `total work ∮ F · dr = ${fmt(Wk.at(-1))}`); hud.set('b', Fd.pot ? `conservative: work = φ(end) − φ(start)${state.path === 'circle' ? ' = 0 around a loop' : ` = ${fmt(Fd.pot(...B) - Fd.pot(...A))} for any path from A to B`}` : `rotational: the work depends on the path; around the circle it is 2πr² = ${fmt(2 * Math.PI * 1.6 ** 2)}`, Fd.pot ? 'good' : '');
-          hud.set('c', 'at each step multiply the push along the path by the step length, and add');
-          plots.aux.draw({ xlim: [0, 1], series: [{ x: ts, y: Wk, color: '--c-B', label: 'running work' }] });
-        }
+      lagrange(S, t) {
+        const O = OBJ[state.obj], r = state.r, W = 2.2, w = 1.65, top = O.f(W, W), s = 1.5 / top, H = (x, y) => 0.1 + s * O.f(x, y), at = (x, y, d = 0.03) => [w * x, w * y, H(x, y) + d], th = 2 * Math.PI * ((t % 16) / 16) - 1.2, P = [r * Math.cos(th), r * Math.sin(th)], g = O.g(...P), v = O.f(...P), cr = once('c', `${state.obj},${r}`, () => constrained(O.f, r)), grid = once('g', state.obj, () => { const n = 90, a = new Float64Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) a[j * n + i] = O.f(-W + 2 * W * i / (n - 1), -W + 2 * W * j / (n - 1)); return a; });
+        const level = (ls, d) => { const q = contours(grid, 90, 90, [-W, W], [-W, W], ls), o = []; for (let i = 0; i < q.length; i += 4) o.push(...at(q[i], q[i + 1], d), ...at(q[i + 2], q[i + 3], d)); return o; };
+        S.hill.mold((a, b) => at(W * (2 * a - 1), W * (2 * b - 1), 0)); once('lv', state.obj, () => S.lines.segments(level(Array.from({ length: 13 }, (_, i) => top * (i / 6.5 - 0.923)), 0.012))); S.here.segments(level([v], 0.03)); S.wire.set(Array.from({ length: 121 }, (_, i) => at(r * Math.cos(Math.PI * i / 60), r * Math.sin(Math.PI * i / 60), 0.3)).flat()); S.posts.forEach((q, i) => { const a = 2 * Math.PI * i / 24, x = r * Math.cos(a), y = r * Math.sin(a); q.between(at(x, y, -0.02), at(x, y, 0.34)); });
+        const p = at(...P, 0.2); S.me.set(...p); const gl = Math.hypot(...g), arr = (V, d, len) => { const e = 0.02, q = at(P[0] + e * d[0], P[1] + e * d[1], 0.2), D = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], n = Math.hypot(...D); V.set([p[0], p[1], p[2] + 0.06], D.map((z) => z / n), len); return D.map((z) => z / n * len); }; const e1 = arr(S.up, g.map((z) => z / gl), 1.3), e2 = arr(S.out, P.map((z) => z / r), 1.3); const ang = Math.abs(Math.atan2(g[0] * P[1] - g[1] * P[0], g[0] * P[0] + g[1] * P[1])) * 180 / Math.PI, off = Math.min(ang, 180 - ang), best = cr.max[2] - v < 0.02 * top;
+        k.say('u', '∇f: uphill', p[0] + 1.2 * e1[0], p[1] + 1.2 * e1[1], p[2] + 1.2 * e1[2] + 0.25, ROOF); k.say('o', '∇g: across the fence', p[0] + 1.2 * e2[0], p[1] + 1.2 * e2[1], p[2] + 1.2 * e2[2] - (off < 25 ? 0.25 : 0), FENCE); const m = at(cr.max[0], cr.max[1], 0); S.flag.between(m, [m[0], m[1], m[2] + 1.1]); S.top.set(m[0], m[1], m[2] + 1.1); k.say('m', `highest: f = ${fmt(cr.max[2])}`, m[0], m[1], m[2] + 1.4, '--c-north');
+        hud.set('a', `f = ${fmt(v)} here; the arrows are ${fmt(off, 2)}° apart`, off < 4 ? 'good' : ''); hud.set('b', off < 4 ? (best ? 'the fence runs level with the yellow contour: this is the highest point' : 'level again: a highest or a lowest point nearby along the fence') : 'the fence crosses the yellow contour: one way along it still goes up', off < 4 ? 'good' : ''); const d = Array.from({ length: 181 }, (_, i) => 2 * i), f = d.map((q) => O.f(r * Math.cos(q * Math.PI / 180), r * Math.sin(q * Math.PI / 180))); plots.aux.draw({ xlim: [0, 360], cursor: (th * 180 / Math.PI + 360) % 360, series: [{ x: d, y: f, color: FENCE, label: 'height along the fence vs direction from the centre (°)' }] });
       },
-      theme() { for (const k of charts) k.theme(); for (const o of all) o.theme(); edges.theme(); boxes.material.color.set(cssVar('--c-B')); key = ''; },
+      line(S, t) {
+        const F = FIELDS[state.field], P = PATHS[state.path], w = 1.45, u = smooth(clamp((t % 14 - 0.5) / 11)), W = once('w', `${state.field},${state.path}`, () => work(F.F, P.r)), n = Math.round(u * 600), now = W[n], mx = Math.max(...W.map(Math.abs), 0.5), s = 1.9 / mx, z = Z + 0.06, at = (q) => [w * q[0], w * q[1]]; S.sea.set(0, 0, Z + 0.03).fade(0.4);
+        const seg = [], step = 0.045; for (let i = 0; i < 260; i++) { const h = (m) => { const v = Math.sin((i + 1) * m) * 43758.5; return v - Math.floor(v); }, ph = (t * 0.45 + h(7.7)) % 1; let x = 3.5 * (2 * h(12.9) - 1), y = 2.35 * (2 * h(78.2) - 1); const go = (d) => { const f = F.F(x, y); x += d * f[0]; y += d * f[1]; }; const k0 = Math.floor(ph * 8); for (let j = 0; j < k0; j++) go(step * 0.8); go((ph * 8 - k0) * step * 0.8); for (let j = 0; j < 3; j++) { const a = [x, y]; go(step); if (Math.abs(x) < 3.55 && Math.abs(y) < 2.4 && Math.abs(a[0]) < 3.55 && Math.abs(a[1]) < 2.4) seg.push(...at(a), z, ...at([x, y]), z); } } S.flow.segments(seg);
+        S.path.set(Array.from({ length: 201 }, (_, i) => [...at(P.r(i / 200)), z + 0.02]).flat()); const wall = (sg) => (a, b) => { const v = a * u; return [...at(P.r(v)), z + b * Math.max(0, sg * W[Math.round(v * 600)] * s)]; }; S.plus.mold(wall(1)); S.minus.mold(wall(-1)); const p = P.r(u), q = P.r(Math.min(1, u + 0.004)), o = P.r(Math.max(0, u - 0.004)), hd = Math.atan2(q[1] - o[1], q[0] - o[0]), f = F.F(...p), fl = Math.hypot(...f); S.boat.set(...at(p), z).mesh.rotation.z = hd; S.cab.set(...at(p), z + 0.3).mesh.rotation.z = hd; S.push.set([...at(p), z + 0.45], fl > 1e-6 ? [f[0] / fl, f[1] / fl, 0] : [1, 0, 0], Math.min(1.7, 0.5 * fl)); const along = f[0] * Math.cos(hd) + f[1] * Math.sin(hd);
+        k.say('p', along > 0.05 ? 'pushed along' : along < -0.05 ? 'pushed back' : 'pushed sideways', at(p)[0] + 0.3, at(p)[1] - 0.5, z + 0.1, along > 0.05 ? '--c-v' : along < -0.05 ? '--c-north' : ''); const loop = state.path === 'circle'; S.ends.forEach((b, i) => { const e = at(i ? B : A); b.show(!loop); if (!loop) b.set(...e, z + 0.1); k.say(i ? 'B' : 'A', loop ? '' : 'AB'[i], e[0] + (i ? 0.3 : -0.3), e[1], z + 0.15, '--c-E'); }); k.say('w', `work ${fmt(now)}`, at(p)[0], at(p)[1], z + Math.abs(now) * s + 0.95, now < 0 ? '--c-north' : '--c-v');
+        hud.set('a', `force along the way ${fmt(along, 2)}; work so far ${fmt(now)}, whole trip ${fmt(W.at(-1))}`); hud.set('b', F.pot ? (loop ? 'back at the start: gains and losses cancel, as on any closed trip here' : `this field has a potential φ: any way from A to B gives φ(B) − φ(A) = ${fmt(F.pot(...B) - F.pot(...A))}`) : loop ? `the water turns with you all the way: 2πr² = ${fmt(2 * Math.PI * 1.6 ** 2)}, not zero` : 'a whirlpool has no potential: another way from A to B gives another work', F.pot ? 'good' : ''); const xs = Array.from({ length: 121 }, (_, i) => i / 1.2); plots.aux.draw({ xlim: [0, 100], cursor: 100 * u, series: [{ x: xs, y: xs.map((x) => W[Math.round(6 * x)]), color: '--c-v', label: 'work so far vs part of the way (%)' }] });
+      },
     };
+    return C.run(draw, { double: 12, lagrange: 16, line: 14 });
   },
 };

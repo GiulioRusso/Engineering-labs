@@ -21,3 +21,6 @@ export function zeros(g, a, b, n = 800) { const out = []; let px = a, pv = g(a);
 export function newton(f, x0, n = 8) { const xs = [x0]; for (let i = 0; i < n; i++) { const x = xs[xs.length - 1], s = d1(f, x); if (!Number.isFinite(s) || Math.abs(s) < 1e-12) break; xs.push(x - f(x) / s); } return xs; }
 export function simpson(f, a, b, n = 400) { const h = (b - a) / n; let s = f(a) + f(b); for (let i = 1; i < n; i++) s += f(a + i * h) * (i % 2 ? 4 : 2); return s * h / 3; }
 export const volume = (f, a, b) => Math.PI * simpson((x) => f(x) ** 2, a, b);
+
+// the largest window |x − a| < δ in which f stays within ε of L (scanned from the outside in); null if there is none
+export function windowFor(f, a, L, eps, max = 2, n = 4000) { let d = max; for (let i = n; i >= 1; i--) { const h = max * (i / n) ** 3; if (Math.abs(f(a + h) - L) >= eps || Math.abs(f(a - h) - L) >= eps) d = max * ((i - 1) / n) ** 3; } return d > 1e-6 ? d : null; }

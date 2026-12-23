@@ -10,23 +10,23 @@ const R = 3, FLOOR = -1.6;
 
 export default {
   id: 'surfaces-gradient', title: 'Surfaces and the gradient', size: 3, timeless: true, plain: true,
-  cameras: { front: { pos: [0, -9, 2.2] }, side: { pos: [9, 0, 2.2] }, top: { pos: [0, -0.01, 9.5] }, iso: { pos: [7.6, -8.2, 6.3] } },
+  cameras: { front: { pos: [0, -9, 2.2] }, side: { pos: [9, 0, 2.2] }, top: { pos: [0, -0.01, 9.5] }, iso: { pos: [8.8, -9.5, 7.2], target: [0, 0, 0.7] } },
   defaults: { surf: 'bowl', x: 0.4, y: -0.3, plane: true, contours: true, floor: true, grad: true },
   cases: [
-    { id: 'bowl', label: 'Bowl', set: { surf: 'bowl', x: 1.5, y: 1 }, examples: [
+    { id: 'bowl', label: 'Bowl', idea: 'Stand on the slope and look for the steepest way up. The gradient is the arrow on the map that points that way, longer where it is steeper, and always straight across the contour.', set: { surf: 'bowl', x: 1.5, y: 1 }, examples: [
       { id: 'bottom', label: 'At the bottom: ∇f = 0', set: { x: 0, y: 0 } },
       { id: 'far', label: 'Far out: steeper', set: { x: 2.5, y: 0 } },
     ] },
-    { id: 'saddle', label: 'Saddle', set: { surf: 'saddle', x: 0.6, y: 0.3 }, examples: [
+    { id: 'saddle', label: 'Saddle', idea: 'On a mountain pass the ground rises in front and behind, and falls to the left and right. At the middle it is flat, but it is neither a top nor a bottom.', set: { surf: 'saddle', x: 0.6, y: 0.3 }, examples: [
       { id: 'centre', label: 'Centre: flat, not an extremum', set: { x: 0, y: 0 } },
       { id: 'x', label: 'Along x it rises', set: { x: 1.5, y: 0 } },
       { id: 'y', label: 'Along y it falls', set: { x: 0, y: 1.5 } },
     ] },
-    { id: 'hills', label: 'Hills', set: { surf: 'hills', x: 0.2, y: -0.2 }, examples: [
+    { id: 'hills', label: 'Hills', idea: 'Walk where the arrow points and you reach a summit. There the arrow vanishes, as it does at the bottom of a hollow.', set: { surf: 'hills', x: 0.2, y: -0.2 }, examples: [
       { id: 'top', label: 'On a summit', set: { x: 1, y: 0.6 } },
       { id: 'valley', label: 'In the hollow', set: { x: -0.3, y: 1.6 } },
     ] },
-    { id: 'ripple', label: 'Ripple', set: { surf: 'ripple', x: 1.2, y: 0.8 }, examples: [
+    { id: 'ripple', label: 'Ripple', idea: 'Round waves: the contours are circles, so the steepest way always points to or from the centre.', set: { surf: 'ripple', x: 1.2, y: 0.8 }, examples: [
       { id: 'trough', label: 'In the trough ring', set: { x: 1.644, y: 0 } },
     ] },
   ],
@@ -43,7 +43,7 @@ export default {
     { id: 'floor', label: 'Contour map', type: 'check' },
   ] }],
   plots: [{ id: 'slice', title: 'Height along the gradient direction', xLabel: 's', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'f', label: 'f(x, y)' }, { id: 'gx', label: '∂f/∂x' }, { id: 'gy', label: '∂f/∂y' }, { id: 'g', label: '|∇f|' }, 'sep', { id: 'perp', label: '∇f vs level curve' }],
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
     const { scene, state, hud, plots } = ctx;
@@ -95,9 +95,9 @@ export default {
         for (let i = 0; i < lv.length; i += 6) { const d = Math.hypot((lv[i] + lv[i + 3]) / 2 - x, (lv[i + 1] + lv[i + 4]) / 2 - y); if (d < bd) { bd = d; best = i; } }
         if (best != null && g > 1e-6) {
           const tx = lv[best + 3] - lv[best], ty = lv[best + 4] - lv[best + 1], ang = Math.acos(Math.abs(tx * gx + ty * gy) / (Math.hypot(tx, ty) * g || 1)) * 180 / Math.PI;
-          hud.set('perp', `${ang.toFixed(1)}° ${Math.abs(ang - 90) < 3 ? '✓' : ''}`, Math.abs(ang - 90) < 3 ? 'good' : '');
-        } else hud.set('perp', g < 1e-6 ? 'flat point: ∇f = 0' : '—');
-        hud.set('f', z.toFixed(4)); hud.set('gx', gx.toFixed(4)); hud.set('gy', gy.toFixed(4)); hud.set('g', g.toFixed(4));
+          hud.set('b', `steepest climb: ${g.toFixed(2)} up for each step of 1, at ${ang.toFixed(0)}° to the contour`, Math.abs(ang - 90) < 3 ? 'good' : '');
+        } else hud.set('b', g < 0.02 ? 'flat here: ∇f = 0' : '', 'good');
+        hud.set('a', `height ${z.toFixed(2)};  ∇f = (∂f/∂x, ∂f/∂y) = (${gx.toFixed(2)}, ${gy.toFixed(2)})`);
         const ux = g > 1e-9 ? gx / g : 1, uy = g > 1e-9 ? gy / g : 0, n = 200, s = new Float64Array(n), fz = new Float64Array(n), tz = new Float64Array(n), T = tangentPlane(S, x, y);
         for (let i = 0; i < n; i++) { s[i] = -2 + 4 * i / (n - 1); fz[i] = S.f(x + s[i] * ux, y + s[i] * uy); tz[i] = T(x + s[i] * ux, y + s[i] * uy); }
         plots.slice.draw({ xlim: [-2, 2], cursor: 0, markers: [{ x: 0, y: z, color: '--accent' }], series: [

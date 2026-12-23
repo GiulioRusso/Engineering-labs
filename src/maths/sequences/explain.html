@@ -1,6 +1,6 @@
 <section data-case="geometric">
   <h3>The geometric series</h3>
-  <div class="look"><h4>What you are looking at</h4>The terms aₙ (bars) and the partial sums Sₙ (dots) as n grows; the band of width ±ε around the limit shows from which n on the sums stay inside.</div>
+  <div class="look"><h4>What you are looking at</h4>With 0 < r < 1 the board has the area of the whole sum. Every piece takes the same share of what is left. In front, the same pieces lie in a row, and the wall stands at the limit. The chart gives the sum after n terms.</div>
   <p>A series is an infinite sum. It can still have a finite value if the terms shrink fast enough — like walking half the way to a wall, then half the remaining, and so on: you never pass the wall. The geometric series multiplies each term by the same ratio r.</p>
   <div class="eq">$$S_N = a\frac{1 - r^{N}}{1 - r} \;\xrightarrow{N\to\infty}\; \frac{a}{1 - r} \quad (|r| < 1)$$</div>
   <ol class="steps">
@@ -11,7 +11,7 @@
   <div class="worked"><h4>Worked example</h4>1 + ½ + ¼ + … = 1/(1 − ½) = 2. The repeating decimal 0.999… = 9/10 + 9/100 + … = 0.9/(1 − 0.1) = 1.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking "infinitely many terms" must give infinity. It depends on how fast they shrink.</div>
   <div class="predict"><h4>Predict first</h4><p>The series 1 + r + r² + … with r = 0.5 adds up to…</p><ul class="choices"><li>∞</li><li data-correct>2</li><li>1.5</li><li>1</li></ul><div class="answer">S = 1/(1 − r) = 2 for |r| < 1. With |r| ≥ 1 the terms do not shrink to zero and the series diverges.</div></div>
-  <div class="try"><h4>Try it</h4>Move r toward 1: the limit grows and the sums take longer and longer to get inside the band.</div>
+  <div class="try"><h4>Try it</h4>Move r towards 1: the pieces shrink more slowly, and the wall moves away. At r = 1 the wall is gone.</div>
 </section>
 <section data-case="geometric" data-example="neg"><h3>Negative ratio</h3><p>With \(r = -\tfrac12\) the steps alternate up and down, closing in on \(\frac{1}{1 + 1/2} = \tfrac23\) from both sides.</p></section>
 <section data-case="geometric" data-example="slow"><h3>Close to 1</h3><p>\(r = 0.9\): the limit is \(10\), but the error only shrinks by 10 % per term, so it takes about 30 terms per digit.</p></section>
@@ -20,13 +20,13 @@
 
 <section data-case="pseries">
   <h3>The p-series 1/nᵖ</h3>
-  <div class="look"><h4>What you are looking at</h4>Terms 1/nᵖ and their partial sums.</div>
+  <div class="look"><h4>What you are looking at</h4>The blocks 1, 1/2ᵖ, 1/3ᵖ… stand in a row on the right and are piled up on the left. The green roof is the limit, if there is one. When the tower grows too high, the picture shrinks to make room.</div>
   <p>Terms shrinking to zero are necessary but not enough. The harmonic series 1 + ½ + ⅓ + … has terms that go to zero, yet its sum grows without limit — just very slowly (like ln N). The dividing line is p = 1.</p>
   <div class="eq">$$\sum_{n=1}^\infty \frac{1}{n^p} \text{ converges} \iff p > 1, \qquad \sum \frac{1}{n^2} = \frac{\pi^2}{6}, \qquad \sum_{n\le N}\frac1n \approx \ln N + 0.577$$</div>
   <div class="worked"><h4>Worked example</h4>Harmonic series: 200 terms sum to 5.88; a million terms to only 14.4 — but it never stops growing.</div>
   <div class="pitfall"><h4>Common mistake</h4>"The terms go to zero, so it converges": false — the harmonic series is the counter-example.</div>
   <div class="predict"><h4>Predict first</h4><p>Does 1 + 1/2 + 1/3 + 1/4 + … converge?</p><ul class="choices"><li>Yes, to about 2</li><li data-correct>No: it grows without bound, very slowly</li><li>Yes, to ln 2</li><li>Yes, to π²/6</li></ul><div class="answer">The harmonic series diverges like ln n, even though its terms go to zero: terms shrinking is necessary but not sufficient. Σ1/n² converges (to π²/6), and so does the alternating version (to ln 2).</div></div>
-  <div class="try"><h4>Try it</h4>Sweep p across 1: above 1 the partial sums level off, at 1 and below they keep climbing, however slowly.</div>
+  <div class="try"><h4>Try it</h4>Slide p down from 2 to 1: the roof goes up and up, and at 1 it disappears.</div>
 </section>
 <section data-case="pseries" data-example="harmonic"><h3>The harmonic series</h3><p>\(1 + \tfrac12 + \tfrac13 + \dots\) grows like \(\ln n\): after 200 terms it is only about 5.9, yet it passes every number eventually. Terms going to zero do not guarantee convergence.</p></section>
 <section data-case="pseries" data-example="p4"><h3>p = 4</h3><p>The terms fall so fast that a handful already gives \(\pi^4/90 \approx 1.0823\) to four digits.</p></section>
@@ -34,23 +34,23 @@
 
 <section data-case="alternating">
   <h3>Alternating series</h3>
-  <div class="look"><h4>What you are looking at</h4>Terms with alternating signs and the partial sums zig-zagging around the limit, inside a narrowing funnel.</div>
+  <div class="look"><h4>What you are looking at</h4>The ball jumps 1 to the right, ½ to the left, ⅓ to the right, and so on. Blue arcs go right, orange ones left. Green: the limit. Yellow: the band ±ε around it.</div>
   <p>If the signs alternate and the sizes shrink steadily to zero, each new term overshoots the previous error by less: the sums trap the limit between them. The error after N terms is smaller than the next term.</p>
   <div class="eq">$$1 - \tfrac12 + \tfrac13 - \cdots = \ln 2, \qquad 1 - \tfrac13 + \tfrac15 - \cdots = \frac{\pi}{4}, \qquad |S - S_N| \le |a_{N+1}|$$</div>
   <div class="worked"><h4>Worked example</h4>Leibniz: to get π to 2 decimals (error 0.005 in π/4 ≈ 0.00125) you need about 400 terms — correct but slow.</div>
   <div class="pitfall"><h4>Common mistake</h4>Rearranging the terms: for conditionally convergent series, reordering can change the sum.</div>
-  <div class="try"><h4>Try it</h4>Lower ε: the number of terms needed grows, while the partial sums keep stepping alternately above and below the limit.</div>
+  <div class="try"><h4>Try it</h4>Make ε smaller: more jumps are needed before the ball stays in the band.</div>
 </section>
 <section data-case="alternating" data-example="leibniz"><h3>π from odd numbers</h3><p>\(4\left(1 - \tfrac13 + \tfrac15 - \dots\right) = \pi\). Beautiful but slow: the error after \(n\) terms is about \(1/n\).</p></section>
 <section data-case="alternating" data-example="tight"><h3>A smaller ε</h3><p>Since the error is below \(1/(n+1)\), staying within 0.01 needs about 100 terms. The ε band shows when the sums stay inside for good.</p></section>
 
 <section data-case="limit">
   <h3>The limit of a sequence</h3>
-  <div class="look"><h4>What you are looking at</h4>The sequence (1 + 1/n)ⁿ approaching e, with a band of width ±ε: from some N on, every term stays inside.</div>
+  <div class="look"><h4>What you are looking at</h4>Each column is 1 € after one year at 100 % interest, paid in n equal shares: (1 + 1/n)ⁿ. The yellow band is e ± ε. Columns inside it are green.</div>
   <p>"aₙ tends to L" means: however thin a band you draw around L, eventually the sequence enters it and never leaves. A smaller ε needs a later N — but there is always one.</p>
   <div class="eq">$$\lim_{n\to\infty} a_n = L \iff \forall\varepsilon > 0\ \exists N: n > N \Rightarrow |a_n - L| < \varepsilon, \qquad \left(1 + \frac1n\right)^n \to e$$</div>
   <div class="worked"><h4>Worked example</h4>(1 + 1/n)ⁿ: n = 1 gives 2, n = 10 gives 2.594, n = 100 gives 2.705, n = 1000 gives 2.717; e = 2.71828. The error is about e/(2n).</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking the sequence must reach L: it only has to get as close as you like.</div>
-  <div class="try"><h4>Try it</h4>Shrink the tolerance ε: the band narrows and N, the point after which every term stays inside, moves right.</div>
+  <div class="try"><h4>Try it</h4>Make ε smaller: the yellow line, from which every column is in the band, moves to the right.</div>
 </section>
 <section data-case="limit" data-example="eps"><h3>A tighter band</h3><p>A smaller \(\varepsilon\) needs a later \(N\). Here the error is about \(e/2n\), so \(\varepsilon = 0.005\) needs \(n \approx 270\).</p></section>

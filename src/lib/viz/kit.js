@@ -118,7 +118,7 @@ export function createKit(ctx, { floor: FLOOR = -1.6, center = [0, 0.5], radius 
     // a lit, bendable surface of nu × nv cells: set((u, v) => [x, y, z]) with u, v from 0 to 1
     sheet({ nu = 60, nv = 40, color = '--c-B', opacity = 1, parent = root } = {}) {
       const g = new THREE.PlaneGeometry(1, 1, nu, nv), o = api.solid(g, { color, parent }); o.fade(opacity); o.mesh.frustumCulled = false;
-      return { ...o, mold(f) { const a = g.attributes.position; for (let j = 0, n = 0; j <= nv; j++) for (let i = 0; i <= nu; i++, n++) a.setXYZ(n, ...f(i / nu, j / nv)); a.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); g.computeBoundingBox(); o.mesh.visible = true; } };
+      return Object.assign(o, { mold(f) { const a = g.attributes.position; for (let j = 0, n = 0; j <= nv; j++) for (let i = 0; i <= nu; i++, n++) a.setXYZ(n, ...f(i / nu, j / nv)); a.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); g.computeBoundingBox(); o.mesh.visible = true; return o; } });
     },
     // n boxes standing on the ground, each with its own place, size and colour. set(i, x, y, width, height, color), then done(count)
     bars({ n = 40, depth = 0.5, parent = root } = {}) {
@@ -126,12 +126,12 @@ export function createKit(ctx, { floor: FLOOR = -1.6, center = [0, 0.5], radius 
       const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), c = new THREE.Color(); m.frustumCulled = false; m.userData.noFit = true; parent.add(m);
       for (let i = 0; i < n; i++) m.setColorAt(i, c);
       return { object: m, show(on) { m.visible = on; },
-        set(i, x, y, w, h, color, z = FLOOR) { M.compose(P.set(x, y, z), Q, S.set(w, depth, Math.max(0.004, h))); m.setMatrixAt(i, M); m.setColorAt(i, c.set(color)); },
+        set(i, x, y, w, h, color, z = FLOOR, d = depth) { M.compose(P.set(x, y, z), Q, S.set(w, d, Math.max(0.004, h))); m.setMatrixAt(i, M); m.setColorAt(i, c.set(color)); },
         done(k = n) { m.count = k; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; m.visible = true; } };
     },
     // a round dial that faces the viewer: one hand and the sector it has swept, in turns, clockwise from the top
-    dial({ at = [0, -2.6, -1.4], r = 0.95, color = '--accent', ticks = [] } = {}) {
-      const g = api.group(); g.position.set(...at); g.add(new THREE.Mesh(new THREE.CircleGeometry(r, 64), mat('--panel', 0.94)));
+    dial({ at = [0, -2.6, -1.4], r = 0.95, color = '--accent', ticks = [], parent = root } = {}) {
+      const g = api.group(parent); g.position.set(...at); g.add(new THREE.Mesh(new THREE.CircleGeometry(r, 64), mat('--panel', 0.94)));
       const pie = new THREE.Mesh(new THREE.BufferGeometry(), mat(color, 0.35)); pie.userData.noFit = true; pie.position.z = 0.015; g.add(pie);
       const rim = api.curve({ parent: g, max: 140, width: 1.6, color: '--ink-dim' }), hand = api.curve({ parent: g, max: 1, width: 4, color: '--ink' }), A = (x) => Math.PI / 2 - 2 * Math.PI * x, s = [];
       for (let i = 0; i < 64; i++) for (const j of [i, i + 1]) s.push(r * Math.cos(2 * Math.PI * j / 64), r * Math.sin(2 * Math.PI * j / 64), 0.01);

@@ -1,10 +1,6 @@
-<section data-case="stretch rotation shear reflection projection general">
-  <p>A \(3\times3\) matrix moves every point of space. Its columns are where the three unit vectors land (red, green, blue arrows), and that is enough to know where everything goes. Drag the arrow tips. The cube's volume is \(\det A\); yellow lines are eigenvectors.</p>
-  <div class="eq">$$A\mathbf x = x_1\mathbf c_1 + x_2\mathbf c_2 + x_3\mathbf c_3, \qquad \det A = \mathbf c_1\cdot(\mathbf c_2\times\mathbf c_3), \qquad A\mathbf v = \lambda\mathbf v$$</div>
-</section>
 <section data-case="stretch">
   <h3>A matrix moves every point</h3>
-  <div class="look"><h4>What you are looking at</h4>The unit cube (ghost) and its image under the matrix A. The three coloured edges are the images of the unit vectors: they are the columns of A. Eigen-directions, if any, are drawn as lines.</div>
+  <div class="look"><h4>What you are looking at</h4>A unit cube (dashed) and what the matrix makes of it, there and back. The three coloured arrows are its edges: they go to the three columns of the matrix. Drag their tips. Yellow lines: directions that are only stretched (eigenvectors).</div>
   <p>A 3×3 matrix is a machine that moves every point of space: x ↦ Ax. It is linear, so it is completely decided by where it sends the three unit vectors — those images are the columns. Everything else follows: a point (x, y, z) goes to x·col₁ + y·col₂ + z·col₃.</p>
   <div class="eq">$$A\mathbf x = x_1\mathbf a_1 + x_2\mathbf a_2 + x_3\mathbf a_3, \qquad \text{volume scale} = |\det A|$$</div>
   <ol class="steps">
@@ -13,20 +9,20 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>diag(1.8, 0.6, 1.2): the cube becomes a box 1.8 × 0.6 × 1.2, volume det = 1.296.</div>
   <div class="pitfall"><h4>Common mistake</h4>Reading the rows as the images of the axes: it is the columns.</div>
-  <div class="try"><h4>Try it</h4>Change a₁₁ alone: the shape stretches along x only. Set a negative value: it flips too.</div>
+  <div class="try"><h4>Try it</h4>Lower the third number to 0: the cube becomes a flat sheet, the volume is 0, and nothing can bring the height back.</div>
 </section>
 <section data-case="stretch" data-example="identity"><h3>Identity</h3><p>\(I\) leaves every point where it is: \(\det I = 1\), every vector is an eigenvector with \(\lambda = 1\).</p></section>
 <section data-case="stretch" data-example="uniform"><h3>Uniform scale</h3><p>Every direction is stretched by 1.5, so every vector is an eigenvector. The volume grows by \(1.5^3 = 3.375\).</p></section>
 <section data-case="stretch" data-example="squash"><h3>Squash</h3><p>Only \(z\) shrinks, to 0.3: the volume is 0.3.</p></section>
 <section data-case="rotation">
   <h3>Rotation</h3>
-  <div class="look"><h4>What you are looking at</h4>The cube turned about the vertical axis.</div>
+  <div class="look"><h4>What you are looking at</h4>The cube turns about the vertical axis. In the mirror examples it turns red: it has become its own mirror image.</div>
   <p>A rotation keeps lengths and angles: its columns are unit vectors at right angles to each other (orthonormal), det = 1, and its inverse is its transpose. The axis of rotation is the only real eigenvector (eigenvalue 1).</p>
   <div class="eq">$$R_z(\theta) = \begin{pmatrix}\cos\theta & -\sin\theta & 0\\ \sin\theta & \cos\theta & 0 \\ 0&0&1\end{pmatrix}, \qquad R^{-1} = R^{T}$$</div>
   <div class="worked"><h4>Worked example</h4>90°: (1, 0, 0) → (0, 1, 0), (0, 1, 0) → (−1, 0, 0). Two 90° turns: 180°, the matrix diag(−1, −1, 1).</div>
   <div class="pitfall"><h4>Common mistake</h4>Composing rotations in the wrong order: in 3D, AB ≠ BA.</div>
   <div class="predict"><h4>Predict first</h4><p>What is the determinant of a rotation matrix?</p><ul class="choices"><li>0</li><li data-correct>1</li><li>−1</li><li>cos θ</li></ul><div class="answer">det = cos²θ + sin²θ = 1: a rotation preserves areas and orientation. A reflection has determinant −1 (area preserved, orientation flipped).</div></div>
-  <div class="try"><h4>Try it</h4>Start from the 90° example and change one entry a little: the cube no longer just turns, it deforms too. A rotation needs its columns to stay unit length and at right angles, and then its determinant is 1.</div>
+  <div class="try"><h4>Try it</h4>Compare "turn by 180°" with "mirror in a wall": the first is a movement you can do with your hand, the second is not.</div>
 </section>
 <section data-case="rotation" data-example="r90"><h3>A quarter turn</h3><p>\(x\) goes to \(y\), \(y\) to \(-x\). Two of the eigenvalues are complex, \(\pm i\).</p></section>
 <section data-case="rotation" data-example="r180"><h3>A half turn</h3><p>Now every vector in the \(xy\) plane is flipped: eigenvalue \(-1\), twice. Still \(\det = 1\): turning is not mirroring.</p></section>
@@ -41,34 +37,31 @@
 </section>
 <section data-case="shear" data-example="small"><h3>Gentle shear</h3><p>The top of the cube moves 0.4 along \(x\). The \(x\) axis is the only eigenvector.</p></section>
 <section data-case="shear" data-example="two"><h3>Along z</h3><p>Higher layers slide diagonally; the floor stays fixed.</p></section>
-<section data-case="reflection">
-  <h3>Reflection</h3>
-  <div class="look"><h4>What you are looking at</h4>The cube mirrored across a plane.</div>
-  <p>A reflection flips one direction and keeps the others: det = −1 — the cube's orientation is reversed (a right hand becomes a left hand). Reflecting twice gives back the identity.</p>
-  <div class="eq">$$\text{diag}(-1, 1, 1): x \mapsto -x, \qquad \det = -1, \qquad A^2 = I$$</div>
-  <div class="pitfall"><h4>Common mistake</h4>Confusing −I (through the origin) with a mirror: in 3D, −I has det −1 but is a point inversion.</div>
-  <div class="try"><h4>Try it</h4>Make one diagonal entry −1: the cube is mirrored and the determinant changes sign.</div>
+<section data-case="general">
+  <h3>Any matrix</h3>
+  <div class="look"><h4>What you are looking at</h4>The cube under a matrix with nine numbers of its own. The yellow lines are its eigenvectors.</div>
+  <p>Any matrix combines stretching, rotating and shearing. Eigenvectors are the special directions that are only stretched, not turned: Av = λv. For a symmetric matrix they are at right angles and the map is a pure stretch along them.</p>
+  <div class="eq">$$A\mathbf v = \lambda\mathbf v, \qquad \det(A - \lambda I) = 0, \qquad \det A = \lambda_1\lambda_2\lambda_3$$</div>
+  <div class="worked"><h4>Worked example</h4>A symmetric 3×3 matrix with eigenvalues 2.2, 0.8 and 0.2 stretches a sphere into an ellipsoid with those semi-axes.</div>
+  <div class="try"><h4>Try it</h4>Drag the three arrow tips until they lie in one plane: the volume goes to zero. Then pick "Undo it".</div>
+  <div class="eq">$$A\mathbf x = x_1\mathbf c_1 + x_2\mathbf c_2 + x_3\mathbf c_3, \qquad \det A = \mathbf c_1\cdot(\mathbf c_2\times\mathbf c_3), \qquad A\mathbf v = \lambda\mathbf v$$</div>
 </section>
-<section data-case="reflection" data-example="floor"><h3>Mirror in the floor</h3><p>\(z \to -z\): the cube hangs below the floor.</p></section>
-<section data-case="reflection" data-example="point"><h3>Through the origin</h3><p>\(-I\) flips all three axes: \(\det = (-1)^3 = -1\).</p></section>
-<section data-case="projection">
-  <h3>Projection</h3>
-  <div class="look"><h4>What you are looking at</h4>The cube flattened onto a plane (or a line).</div>
+<section data-case="general" data-example="inverse"><h3>The inverse</h3><p>\(A^{-1}\) undoes \(A\): its determinant is \(1/\det A\) and it has the same eigenvectors with eigenvalues \(1/\lambda\).</p></section>
+<section data-case="stretch" data-example="floor"><h3>A zero</h3><p>Every point drops to \(z = 0\): the shadow at noon.</p></section>
+<section data-case="stretch" data-example="line"><h3>Onto a line</h3><p>Only one column is left: the whole space lands on the \(x\) axis. The rank (dimension of the image) is 1.</p></section>
+<section data-case="stretch" data-example="shadow">
+  <h3>With a zero: a projection</h3>
   <p>A projection squashes space onto a lower-dimensional subspace: a shadow. Information is lost — many points land on the same image — so it cannot be undone: det = 0, no inverse. The number of dimensions that survive is the rank.</p>
   <div class="eq">$$P^2 = P, \qquad \det P = 0$$</div>
   <div class="worked"><h4>Worked example</h4>Straight onto the floor: (x, y, z) → (x, y, 0), rank 2. Projecting twice is the same as once.</div>
   <div class="pitfall"><h4>Common mistake</h4>Trying to solve Ax = b when det A = 0: there are either no solutions or infinitely many.</div>
   <div class="predict"><h4>Predict first</h4><p>A projection onto a line: what is its determinant, and can you undo it?</p><ul class="choices"><li>1, yes</li><li data-correct>0, no: a whole direction is crushed</li><li>−1, yes</li><li>0, yes</li></ul><div class="answer">Every vector perpendicular to the line is sent to zero, so the unit square collapses to a segment of zero area: det = 0, and many inputs share each output, so no inverse exists.</div></div>
-  <div class="try"><h4>Try it</h4>Set the third row to zero: everything lands on the floor and the volume collapses to 0, so there is no way back.</div>
 </section>
-<section data-case="projection" data-example="floor"><h3>Straight down</h3><p>Every point drops to \(z = 0\): the shadow at noon.</p></section>
-<section data-case="projection" data-example="line"><h3>Onto a line</h3><p>Only one column is left: the whole space lands on the \(x\) axis. The rank (dimension of the image) is 1.</p></section>
-<section data-case="general">
-  <h3>Any matrix</h3>
-  <div class="look"><h4>What you are looking at</h4>The cube under a general matrix, with its eigen-directions.</div>
-  <p>Any matrix combines stretching, rotating and shearing. Eigenvectors are the special directions that are only stretched, not turned: Av = λv. For a symmetric matrix they are at right angles and the map is a pure stretch along them.</p>
-  <div class="eq">$$A\mathbf v = \lambda\mathbf v, \qquad \det(A - \lambda I) = 0, \qquad \det A = \lambda_1\lambda_2\lambda_3$$</div>
-  <div class="worked"><h4>Worked example</h4>A symmetric 3×3 matrix with eigenvalues 2.2, 0.8 and 0.2 stretches a sphere into an ellipsoid with those semi-axes.</div>
-  <div class="try"><h4>Try it</h4>Pick "Undo it": the inverse matrix moves the cube back to the unit cube.</div>
+<section data-case="rotation" data-example="floor"><h3>Mirror in the floor</h3><p>\(z \to -z\): the cube hangs below the floor.</p></section>
+<section data-case="rotation" data-example="point"><h3>Through the origin</h3><p>\(-I\) flips all three axes: \(\det = (-1)^3 = -1\).</p></section>
+<section data-case="rotation" data-example="mirror">
+  <h3>A mirror image</h3>
+  <p>A reflection flips one direction and keeps the others: det = −1 — the cube's orientation is reversed (a right hand becomes a left hand). Reflecting twice gives back the identity.</p>
+  <div class="eq">$$\text{diag}(-1, 1, 1): x \mapsto -x, \qquad \det = -1, \qquad A^2 = I$$</div>
+  <div class="pitfall"><h4>Common mistake</h4>Confusing −I (through the origin) with a mirror: in 3D, −I has det −1 but is a point inversion.</div>
 </section>
-<section data-case="general" data-example="inverse"><h3>The inverse</h3><p>\(A^{-1}\) undoes \(A\): its determinant is \(1/\det A\) and it has the same eigenvectors with eigenvalues \(1/\lambda\).</p></section>

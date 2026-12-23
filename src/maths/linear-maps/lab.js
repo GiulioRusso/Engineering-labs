@@ -13,50 +13,44 @@ const FACES = [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7,
 const entry = (r, c) => ({ id: `a${r}${c}`, label: `a${'₀₁₂₃'[r]}${'₀₁₂₃'[c]}`, unit: '', min: -2.5, max: 2.5, step: 0.01 });
 
 export default {
-  id: 'linear-maps', title: 'Linear maps on the unit cube', size: 1.6, duration: 4,
+  id: 'linear-maps', title: 'Linear maps on the unit cube', size: 1.6, duration: 6,
   cameras: { front: { pos: [0.4, -5, 0.6], target: [0.4, 0.4, 0.4] }, side: { pos: [5, 0.4, 0.6], target: [0.4, 0.4, 0.4] }, top: { pos: [0.4, 0.39, 5], target: [0.4, 0.4, 0.4] }, iso: { pos: [3.2, -3.4, 2.6], target: [0.4, 0.4, 0.4] } },
   defaults: { ...I, morph: true, eigen: true, ghost: true },
   cases: [
-    { id: 'stretch', label: 'Stretch', controls: ['a11', 'a22', 'a33'], set: { ...I, a11: 1.8, a22: 0.6, a33: 1.2 }, examples: [
+    { id: 'stretch', label: 'Stretch and flatten', controls: ['a11', 'a22', 'a33'], idea: 'A matrix says where the three edges of a cube go: one column for each. Three numbers on the diagonal stretch the three edges, and the volume grows by their product.', set: { ...I, a11: 1.8, a22: 0.6, a33: 1.2 }, examples: [
       { id: 'identity', label: 'Identity: nothing moves', set: { a11: 1, a22: 1, a33: 1 } },
       { id: 'uniform', label: 'Uniform ×1.5', set: { a11: 1.5, a22: 1.5, a33: 1.5 } },
       { id: 'squash', label: 'Squash one axis', set: { a11: 1, a22: 1, a33: 0.3 } },
+      { id: 'floor', label: 'A zero: flat on the floor', set: { a11: 1, a22: 1, a33: 0 } },
+      { id: 'line', label: 'Two zeros: only a line is left', set: { a11: 1, a22: 0, a33: 0 } },
+      { id: 'shadow', label: 'A slanted shadow', controls: ['a13', 'a23', 'a33'], set: { a11: 1, a22: 1, a33: 0, a13: 0.4, a23: 0.3 } },
     ] },
-    { id: 'rotation', label: 'Rotation', controls: [], set: rot(0.8), examples: [
-      { id: 'r90', label: '90°', set: rot(Math.PI / 2) },
-      { id: 'r180', label: '180°', set: rot(Math.PI) },
+    { id: 'rotation', label: 'Turn and mirror', controls: [], idea: 'Turn the cube or mirror it: edges and angles stay the same. Only the sign of the determinant tells them apart: +1 for a turn, −1 for a mirror image.', set: rot(0.8), examples: [
+      { id: 'r90', label: 'Turn by 90°', set: rot(Math.PI / 2) },
+      { id: 'r180', label: 'Turn by 180°', set: rot(Math.PI) },
+      { id: 'mirror', label: 'Mirror in a wall', set: { ...I, a11: -1 } },
+      { id: 'floor', label: 'Mirror in the floor', set: { ...I, a33: -1 } },
+      { id: 'point', label: 'Through the origin: −I', set: { ...I, a11: -1, a22: -1, a33: -1 } },
     ] },
-    { id: 'shear', label: 'Shear', controls: ['a12', 'a13', 'a23'], set: { ...I, a12: 1 }, examples: [
+    { id: 'shear', label: 'Shear', controls: ['a12', 'a13', 'a23'], idea: 'Push a deck of cards sideways: it leans over, but no card gets larger, so the volume stays the same.', set: { ...I, a12: 1 }, examples: [
       { id: 'small', label: 'Gentle shear', set: { a12: 0.4 } },
       { id: 'two', label: 'Shear along z', set: { a12: 0, a13: 0.6, a23: 0.6 } },
     ] },
-    { id: 'reflection', label: 'Reflection', controls: ['a11', 'a22', 'a33'], set: { ...I, a11: -1 }, examples: [
-      { id: 'floor', label: 'Mirror in the floor', set: { a11: 1, a33: -1 } },
-      { id: 'point', label: 'Through the origin: −I', set: { a11: -1, a22: -1, a33: -1 } },
-    ] },
-    { id: 'projection', label: 'Projection', controls: ['a13', 'a23', 'a33'], set: { ...I, a33: 0, a13: 0.4, a23: 0.3 }, examples: [
-      { id: 'floor', label: 'Straight onto the floor', set: { a13: 0, a23: 0 } },
-      { id: 'line', label: 'Onto a line: rank 1', set: { a22: 0, a13: 0, a23: 0 } },
-    ] },
-    { id: 'general', label: 'Any', set: { a11: 1.5, a12: 0.5, a13: 0.2, a21: 0.5, a22: 1, a23: 0.4, a31: 0.2, a32: 0.4, a33: 0.7 }, examples: [
+    { id: 'general', label: 'Any matrix', idea: 'Any matrix is a mix of all this. Drag the three edges and see the volume, and the yellow directions that are only stretched.', set: { a11: 1.5, a12: 0.5, a13: 0.2, a21: 0.5, a22: 1, a23: 0.4, a31: 0.2, a32: 0.4, a33: 0.7 }, examples: [
       { id: 'inverse', label: 'Undo it: the inverse', set: { a11: 0.8, a12: -0.4, a13: 0, a21: -0.4, a22: 1.496, a23: -0.741, a31: 0, a32: -0.741, a33: 1.852 } },
     ] },
   ],
   controls: [
-    { title: 'Matrix', items: [
-      { type: 'readout', label: 'det A (volume)', value: (s) => det(cols(s)).toFixed(3) },
-      { type: 'readout', label: 'trace', value: (s) => (s.a11 + s.a22 + s.a33).toFixed(3) },
-    ] },
-    { title: 'Column 1', items: [entry(1, 1), entry(2, 1), entry(3, 1)] },
-    { title: 'Column 2', items: [entry(1, 2), entry(2, 2), entry(3, 2)] },
-    { title: 'Column 3', items: [entry(1, 3), entry(2, 3), entry(3, 3)] },
+    { title: 'Edge 1 → column 1', fold: true, items: [entry(1, 1), entry(2, 1), entry(3, 1)] },
+    { title: 'Edge 2 → column 2', fold: true, items: [entry(1, 2), entry(2, 2), entry(3, 2)] },
+    { title: 'Edge 3 → column 3', fold: true, items: [entry(1, 3), entry(2, 3), entry(3, 3)] },
   ],
   display: [{ title: 'Show', items: [
     { id: 'morph', label: 'Morph from identity', type: 'check' },
     { id: 'ghost', label: 'Original cube', type: 'check', color: '--c-ref' },
     { id: 'eigen', label: 'Eigenvectors', type: 'check', color: '--c-E' },
   ] }],
-  hud: [{ id: 'm1', label: 'A =' }, { id: 'm2', label: '   ' }, { id: 'm3', label: '   ' }, 'sep', { id: 'det', label: 'det A' }, { id: 'ev', label: 'eigenvalues' }],
+  hud: [{ id: 'm1', label: 'A =' }, { id: 'm2', label: '   ' }, { id: 'm3', label: '   ' }, { id: 'det', label: '' }, { id: 'ev', label: '' }],
 
   setup(ctx) {
     const { scene, state, time, hud, stage, label } = ctx;
@@ -106,8 +100,8 @@ export default {
         hud.set('m2', `[${m3(state.a21)} ${m3(state.a22)} ${m3(state.a23)} ]`);
         hud.set('m3', `[${m3(state.a31)} ${m3(state.a32)} ${m3(state.a33)} ]`);
         const d = det(C);
-        hud.set('det', `${d.toFixed(3)}${Math.abs(d) < 1e-9 ? '  (flattened)' : d < 0 ? '  (inside out)' : ''}`);
-        hud.set('ev', E.map((e) => (Math.abs(e.im) < 1e-9 ? e.re.toFixed(2) : `${e.re.toFixed(2)}${e.im < 0 ? '−' : '+'}${Math.abs(e.im).toFixed(2)}i`)).join(', '));
+        hud.set('det', `determinant ${d.toFixed(2)}: the volume becomes ${Math.abs(d).toFixed(2)}${Math.abs(d) < 1e-9 ? ', flat: no way back' : d < 0 ? ', and it is a mirror image' : ''}`, Math.abs(d) < 1e-9 ? 'bad' : '');
+        hud.set('ev', 'eigenvalues ' + E.map((e) => (Math.abs(e.im) < 1e-9 ? e.re.toFixed(2) : `${e.re.toFixed(2)}${e.im < 0 ? '−' : '+'}${Math.abs(e.im).toFixed(2)}i`)).join(', '));
       },
       theme() { ghost.theme(); edges.theme(); eig.theme(); for (const v of vecs) v.theme(); for (const k of knobs) k.theme(); },
     };

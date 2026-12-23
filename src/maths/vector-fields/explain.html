@@ -1,6 +1,6 @@
 <section data-case="dot">
   <h3>The dot product: how much two arrows agree</h3>
-  <div class="look"><h4>What you are looking at</h4>Two vectors a and b (drag their tips), the angle between them, and the shadow of b on a.</div>
+  <div class="look"><h4>What you are looking at</h4>Two arrows a and b; drag their tips. The dashed line falls from b straight onto a, and the green piece is the shadow of b.</div>
   <p>The dot product multiplies the length of a by the part of b that points along a. Same direction: as big as possible. At right angles: zero — they share nothing. Pointing apart: negative. Work in physics (force · displacement) is exactly this.</p>
   <div class="eq">$$\mathbf a\cdot\mathbf b = a_xb_x + a_yb_y + a_zb_z = |\mathbf a||\mathbf b|\cos\theta$$</div>
   <ol class="steps">
@@ -47,7 +47,7 @@
 
 <section data-case="div">
   <h3>Divergence: sources and sinks</h3>
-  <div class="look"><h4>What you are looking at</h4>A flow field with tracers; a probe circle shows how much flows out of it.</div>
+  <div class="look"><h4>What you are looking at</h4>A round spot of ink is dropped into the flow again and again; the dots go with the water. Drag the circle to drop it elsewhere.</div>
   <p>Divergence measures how much more flows out of a tiny region than flows in. Positive: a source (a tap). Negative: a sink (a drain). Zero: whatever comes in goes out.</p>
   <div class="eq">$$\nabla\cdot\mathbf F = \frac{\partial F_x}{\partial x} + \frac{\partial F_y}{\partial y}$$</div>
   <div class="worked"><h4>Worked example</h4>F = (x, y) (pointing outward, growing with distance): div F = 2 everywhere. The vortex (−y, x): div = 0 — it only circulates.</div>
@@ -60,13 +60,13 @@
 
 <section data-case="curl">
   <h3>Curl: local spinning</h3>
-  <div class="look"><h4>What you are looking at</h4>A flow with a small paddle wheel at the probe point: it spins if the curl is nonzero.</div>
+  <div class="look"><h4>What you are looking at</h4>A flow and a small paddle wheel. It turns as the water around it makes it turn: at half the curl. Drag it to another place.</div>
   <p>Curl measures how much a tiny paddle wheel placed in the flow would spin. A whirlpool spins it. Surprisingly, a straight shear flow (faster on one side) spins it too, while a vortex that slows as 1/r away from the centre does not.</p>
   <div class="eq">$$(\nabla\times\mathbf F)_z = \frac{\partial F_y}{\partial x} - \frac{\partial F_x}{\partial y}$$</div>
   <div class="worked"><h4>Worked example</h4>F = (−y, x): curl = 1 + 1 = 2 everywhere. F = (y, 0) (shear): curl = −1, though every arrow is horizontal.</div>
   <div class="pitfall"><h4>Common mistake</h4>Judging curl by whether the arrows go round in circles.</div>
   <div class="predict"><h4>Predict first</h4><p>A field rotates like a whirlpool, v = (−y, x). Its divergence is…</p><ul class="choices"><li>positive</li><li data-correct>0</li><li>negative</li><li>equal to its curl</li></ul><div class="answer">∂(−y)/∂x + ∂x/∂y = 0: the flow neither spreads nor converges, it only swirls. Its curl is 2 (out of the plane).</div></div>
-  <div class="try"><h4>Try it</h4>Choose the shear: the arrows are all parallel, yet a small paddle wheel would spin. Curl measures that spin.</div>
+  <div class="try"><h4>Try it</h4>Choose the shear: all the arrows are parallel, and still the wheel turns, because the water is faster on one side than on the other.</div>
 </section>
 <section data-case="curl" data-example="source"><h3>A source</h3><p>Straight out from the centre: nothing goes round, the curl is 0.</p></section>
 <section data-case="curl" data-example="shear"><h3>Shear</h3><p>\(\mathbf F = (y, 0)\): all streamlines are straight, yet the top moves faster than the bottom, so a paddle wheel turns. Curl \(= -1\).</p></section>
