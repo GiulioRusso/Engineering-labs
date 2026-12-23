@@ -1,6 +1,6 @@
 <section data-case="golden">
   <h3>Golden-section search</h3>
-  <div class="look"><h4>What you are looking at</h4>Top left: the function, the current bracket [a, b] (orange) and the two inner points (green). Bottom right: every bracket so far, stacked downward, each 0.618 times the one above. Top right: the log of the bracket width, a straight line. Below: the centre of the bracket closing on the minimum.</div>
+  <div class="look"><h4>What you are looking at</h4>Above: the curve, the bracket (orange) and the two looks inside it. The red one is higher, so the part beyond it is cut off. Below: all brackets so far, each 0.618 of the one above; the green line is the true lowest point.</div>
   <p>To find the minimum of a function of one variable without derivatives, keep a <b>bracket</b> that contains it and two points inside. Compare f at the two points: the minimum cannot lie beyond the worse one, so cut that end away. Placing the inner points at 0.382 and 0.618 of the bracket, the <b>golden ratio</b>, makes the remaining inner point land exactly where the next step needs one, so every step costs a single new evaluation and shrinks the bracket by the same factor 0.618. It works for any <b>unimodal</b> function, even one with a kink.</p>
   <div class="eq">$$c = b - \varphi(b-a),\quad d = a + \varphi(b-a),\quad \varphi = \tfrac{\sqrt5-1}{2} \approx 0.618,\quad \varphi^2 + \varphi = 1$$</div>
   <ol class="steps">
@@ -17,7 +17,7 @@
 
 <section data-case="descent">
   <h3>Gradient descent and Newton's method</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: the contour map of f (dark = low) with the paths of the chosen methods from the start (bright dot). Top right: log f against iteration; bottom right: log |∇f|. Below: each method's distance to the minimum.</div>
+  <div class="look"><h4>What you are looking at</h4>A map of the height: green is low, red is high, and each band is a height line (heights on a log scale). Three walkers start at the same place. The bars on the right show how far each still is from the lowest point. The first steps are shown slowly. Below: the height of each walker.</div>
   <p><b>Gradient descent</b> steps against the gradient, downhill, by a fixed fraction η. On an elongated bowl it is caught between two limits: η must be below 2/λmax or it overshoots the steep direction and diverges, yet along the shallow direction it then crawls. <b>Steepest descent with a line search</b> chooses the best step along the gradient each time; it never diverges, but on an elongated bowl it zig-zags at right angles, losing a factor ((κ − 1)/(κ + 1))² per step. <b>Newton's method</b> also uses the curvature (the Hessian H): it jumps to the minimum of the local quadratic model, in one step on a quadratic, and near any minimum it doubles its correct digits every step.</p>
   <div class="eq">$$x \leftarrow x - \eta\nabla f, \qquad x \leftarrow x - \alpha^*\nabla f\ \ (\alpha^* = \arg\min_\alpha f), \qquad x \leftarrow x - H^{-1}\nabla f$$</div>
   <ol class="steps">

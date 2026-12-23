@@ -22,7 +22,8 @@ Working file for the branch `viz-overhaul`. It is deleted when the work is finis
 | 9 Information theory | done |
 | 9 Machine learning | done |
 | 9 Deep learning | done |
-| 9 the others | not started; next: numerical methods |
+| 9 Numerical methods | done |
+| 9 the others | not started; next: probability |
 
 To continue in a new session: read this file and `docs/GUIDE.md`, take the first subject that is not done, finish it with the checks below, then update the table.
 

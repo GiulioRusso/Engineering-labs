@@ -1,27 +1,26 @@
-// Root finding replayed one iteration at a time: bisection halving a bracket, the secant method
-// following chords, fixed-point iteration as a cobweb. Error charts show how many digits each step buys.
-import { createChart } from '../../lib/viz/chart.js';
+// Finding where a curve crosses zero: a bracket that halves, a chord that slides down to the axis, and a ball walking
+// between a curve and a line. Beside each, the right digits won at every step.
+import { createKit, KITCAMS, clamp, fmt, mix, samples, smooth } from '../../lib/viz/kit.js';
+import { createCircuit } from '../../lib/viz/circuit.js';
+import { createPlate } from '../../lib/viz/plate.js';
 import { FUNCS, bisect, secant, relax, fixedPoint } from './model.js';
+import { digitBars, digits, keep } from '../scene.js';
 
-const fmt = (v, d = 4) => (Number.isFinite(v) ? (Math.abs(v) < 1e-12 ? '0' : String(Number(v.toPrecision(d)))) : '—');
-const SQ = [-4.6, -2.35, 4.6, 4.6], TR = [1.0, 0.55, 3.5, 1.9], BR = [1.0, -2.35, 3.5, 1.9];
-const lin = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1 || 1));
-const FOPT = Object.entries(FUNCS).map(([k, v]) => [k, v.label]), STEP = 0.6, N = 16;
-const lg = (e) => Math.log10(Math.max(Math.abs(e), 1e-16));
+const FOPT = Object.entries(FUNCS).map(([k, v]) => [k, v.label]), N = 16, DUR = { bisect: 17, secant: 15, fixed: 17 };
 
 export default {
-  id: 'roots', title: 'Root finding', size: 4.4, ortho: true, plain: true, cam: 'top', duration: STEP * N + 0.4, loop: false,
+  id: 'roots', title: 'Root finding', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: 17,
   defaults: { fn: 'cubic', a: 1, b: 3, x0: 1, x1: 3, lam: 0.2, g0: 0.5 },
   cases: [
-    { id: 'bisect', label: 'Bisection', set: {}, examples: [
+    { id: 'bisect', label: 'Bisection', idea: 'The curve is below zero at one end and above at the other, so it crosses in between. Look in the middle, throw away the half without the crossing, repeat.', plots: ['a'], set: {}, examples: [
       { id: 'cos', label: 'cos x = x: same pace, any function', controls: ['fn', 'a', 'b'], set: { fn: 'cos', a: 0, b: 2 } },
       { id: 'nosign', label: 'No sign change: nothing to bisect', controls: ['a', 'b'], set: { a: 2.5, b: 3 } },
     ] },
-    { id: 'secant', label: 'Secant method', set: {}, examples: [
+    { id: 'secant', label: 'Secant method', idea: 'Pretend the curve is straight: draw a line through the last two points and slide down it to zero. The closer you are, the truer the lie.', plots: ['a'], set: {}, examples: [
       { id: 'close', label: 'Start close: digits double and more', controls: ['x0', 'x1'], set: { x0: 2, x1: 2.3 } },
       { id: 'far', label: 'Bad start: it wanders before it locks on', controls: ['x0', 'x1'], set: { x0: 0, x1: 0.6 } },
     ] },
-    { id: 'fixed', label: 'Fixed-point iteration', set: {}, examples: [
+    { id: 'fixed', label: 'Fixed-point iteration', idea: 'Feed the answer back in as the next question. If the curve is flatter than the diagonal where they meet, you are drawn into the crossing; if it is steeper, you are thrown out.', plots: ['a'], set: {}, examples: [
       { id: 'best', label: 'λ = 0.354: g′(√2) = 0, quadratic', controls: ['lam'], set: { lam: 0.354 } },
       { id: 'slow', label: 'λ = 0.05: slow staircase', controls: ['lam'], set: { lam: 0.05 } },
       { id: 'spiral', label: 'λ = 0.6: spirals in', controls: ['lam'], set: { lam: 0.6 } },
@@ -34,67 +33,36 @@ export default {
     { title: 'Start', show: (s) => s.case === 'secant', items: [{ id: 'x0', label: 'x₀', unit: '', min: -0.5, max: 3.5, step: 0.05 }, { id: 'x1', label: 'x₁', unit: '', min: -0.5, max: 3.5, step: 0.05 }] },
     { title: 'Iteration x ← x − λ(x² − 2)', show: (s) => s.case === 'fixed', items: [{ id: 'lam', label: 'Relaxation λ', unit: '', min: 0.02, max: 0.9, step: 0.002 }, { id: 'g0', label: 'Start x₀', unit: '', min: 0.1, max: 2.5, step: 0.05 }] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: [{ id: 'a', title: '', xLabel: '', xUnit: '', yUnit: '' }, { id: 'b', title: '', xLabel: '', xUnit: '', yUnit: '' }],
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, time, hud, plots, stage } = ctx;
-    stage.controls.enableRotate = false;
-    const sq = createChart(ctx, { box: SQ }), tr = createChart(ctx, { box: TR }), br = createChart(ctx, { box: BR }), charts = [sq, tr, br];
-    // the function on its view, y range from its samples
-    const graph = (F) => { const xs = lin(F.view[0], F.view[1], 300), ys = xs.map(F.f), lo = Math.max(-12, Math.min(...ys)), hi = Math.min(12, Math.max(...ys)), p = (hi - lo) * 0.08; sq.range(F.view, [lo - p, hi + p]); sq.line('f', xs, ys, { color: '--c-B', width: 2.6 }); };
-    // error charts shared by every case: log error per iteration, and e(k+1) against e(k)
-    const errors = (xs, root, k) => {
-      const e = xs.filter(Number.isFinite).map((x) => lg(x - root)), it = e.map((_, i) => i); k = Math.min(k, e.length - 1);
-      tr.range([0, N], [-16, 1]); tr.titles('iteration k', 'log₁₀ |error|'); tr.line('e', it.slice(0, k + 1), e.slice(0, k + 1), { color: '--c-I' }); tr.dots('q', k < 0 ? [] : [k], k < 0 ? [] : [e[k]], { color: '--accent', size: 10 });
-      br.range([-16, 1], [-16, 1]); br.titles('log₁₀ |eₖ|', 'log₁₀ |eₖ₊₁|: slope = order (1, 1.618, 2 dashed)');
-      for (const [id, p] of [['p1', 1], ['p16', 1.618], ['p2', 2]]) br.line(id, [-16 / p, 0], [-16, 0], { color: '--ink-dim', dashed: true, width: 1 });
-      const a = e.slice(0, Math.max(0, k)), b = e.slice(1, k + 1); br.dots('o', a, b, { color: '--c-I', size: 8 }); br.line('ol', a, b, { color: '--c-I', width: 1.2 });
-      plots.aux.draw({ xlim: [0, N], cursor: Math.max(0, k), series: [{ x: it, y: xs.slice(0, e.length), color: '--c-B', label: 'estimate xₖ vs iteration' }, { x: [0, N], y: [root, root], color: '--ink-dim', label: 'root' }] });
-    };
-    return {
-      changed() { charts.forEach((k) => { k.show(false); k.show(true); }); },
-      update() {
-        const c = state.case, k = Math.min(N, Math.floor(time.t / STEP));
-        if (c === 'bisect') {
-          const F = FUNCS[state.fn], a = Math.min(state.a, state.b), b = Math.max(state.a, state.b); graph(F);
-          if (F.f(a) * F.f(b) > 0) {
-            sq.line('ab', [a, b], [0, 0], { color: '--c-north', width: 5 }); ['a1', 'b1', 'm', 'q'].forEach((id) => sq.hide(id)); sq.dots('mid', [], []);
-            hud.set('a', `f(a) = ${fmt(F.f(a))} and f(b) = ${fmt(F.f(b))} have the same sign`, 'bad'); hud.set('b', 'bisection needs a bracket: a sign change guarantees a root inside (if f is continuous)'); hud.set('c', 'move a or b until the red segment straddles a crossing');
-            errors([NaN], F.root, 0); return;
-          }
-          const S = bisect(F.f, a, b, N + 1), s = S[k], top = 12;
-          sq.line('ab', [s.a, s.b], [0, 0], { color: '--c-I', width: 6 }); sq.line('a1', [s.a, s.a], [-top, F.f(s.a)], { color: '--c-I', dashed: true, width: 1.2 }); sq.line('b1', [s.b, s.b], [-top, F.f(s.b)], { color: '--c-I', dashed: true, width: 1.2 });
-          sq.line('m', [s.m, s.m], [0, s.fm], { color: '--c-v', width: 1.6 }); sq.dots('mid', [s.m], [s.fm], { color: '--accent', size: 11 });
-          sq.titles('x', `f(x): bracket [a, b] (orange), midpoint (green)`);
-          errors(S.map((q) => q.m), F.root, k);
-          hud.set('a', `step ${k + 1}: [${fmt(s.a, 6)}, ${fmt(s.b, 6)}], width ${fmt(s.b - s.a, 3)}, midpoint ${fmt(s.m, 8)}`);
-          hud.set('b', `f(m) = ${fmt(s.fm, 3)}: keep the half where the sign still changes — the width halves every step, whatever f is`);
-          hud.set('c', 'one bit per step: ≈ 3.3 steps per decimal digit, slope 1 in the bottom chart. Slow, but it cannot fail');
-        } else if (c === 'secant') {
-          const F = FUNCS[state.fn], S = secant(F.f, state.x0, state.x1, N), j = Math.min(k, S.length - 1); graph(F);
-          if (!S.length) return;
-          const s = S[j], xs = [state.x0, ...S.map((q) => q.x1), S.at(-1).x2];
-          sq.line('ab', [s.x0, s.x2], [s.f0, 0], { color: '--c-I', width: 1.6 }); sq.line('a1', [s.x1, s.x1], [0, s.f1], { color: '--c-I', dashed: true, width: 1 }); sq.line('b1', [s.x2, s.x2], [0, F.f(s.x2)], { color: '--c-v', dashed: true, width: 1.2 }); sq.hide('m');
-          const P = [[s.x0, s.f0], [s.x1, s.f1], [s.x2, 0]].filter((q) => q[0] >= F.view[0] && q[0] <= F.view[1]); sq.dots('mid', P.map((q) => q[0]), P.map((q) => q[1]), { color: '--accent', size: 10 }); sq.titles('x', 'f(x): the chord through the last two points (orange) and where it crosses zero');
-          errors(xs.slice(1), F.root, Math.min(k, xs.length - 2));
-          hud.set('a', `step ${j + 1}: chord through x = ${fmt(s.x0, 6)} and ${fmt(s.x1, 6)} → x = ${fmt(s.x2, 10)}`);
-          hud.set('b', 'x₂ = x₁ − f(x₁)·(x₁ − x₀)/(f(x₁) − f(x₀)): Newton’s method with the derivative replaced by a difference quotient');
-          hud.set('c', 'order φ ≈ 1.618: each error is about the product of the two before it — digits grow like Fibonacci numbers');
-        } else {
-          const g = relax(state.lam), xs = fixedPoint(g, state.g0, N), j = Math.min(k, xs.length - 1), r = Math.SQRT2, gp = 1 - 2 * r * state.lam;
-          const v = lin(0, 2.6, 200); sq.range([0, 2.6], [0, 2.6]); sq.titles('xₖ', 'xₖ₊₁ = g(xₖ): the cobweb between g (blue) and y = x');
-          sq.line('f', v, v.map(g), { color: '--c-B', width: 2.6 }); sq.line('ab', [0, 2.6], [0, 2.6], { color: '--ink-dim', width: 1.2 });
-          const cx = [xs[0]], cy = [0]; for (let i = 0; i < j && Number.isFinite(xs[i + 1]); i++) { cx.push(xs[i], xs[i + 1]); cy.push(xs[i + 1], xs[i + 1]); }
-          sq.line('m', cx, cy, { color: '--c-I', width: 1.6 }); sq.dots('mid', [r], [r], { color: '--c-v', size: 10 }); ['a1', 'b1'].forEach((id) => sq.hide(id));
-          errors(xs, r, j);
-          const cls = Math.abs(gp) < 1 ? 'good' : 'bad';
-          hud.set('a', `step ${j}: x = ${fmt(xs[j], 10)} (target √2 = 1.414213562)`);
-          hud.set('b', `g′(√2) = 1 − 2√2 λ = ${fmt(gp, 3)}: ${Math.abs(gp) < 1e-2 ? 'zero — quadratic convergence' : Math.abs(gp) < 1 ? `each error ≈ ${fmt(Math.abs(gp), 2)} × the last${gp < 0 ? ', alternating sides' : ''}` : 'bigger than 1 in size: errors grow, the cobweb spirals out'}`, cls);
-          hud.set('c', 'a fixed point attracts when |g′| < 1 there; the smaller |g′|, the faster. Newton’s method is the choice that makes g′ = 0');
-        }
+    const { state, hud, plots } = ctx, k = createKit(ctx, { floor: -2.7 }), C = k.cases(), once = keep(); C.on('bisect secant fixed', (g) => ({ c: createCircuit(k, { parent: g }), p: createPlate(k, { parent: g, id: 'pl' }) }));
+    const ranges = (F) => once(`r${F.label}`, () => { const ys = samples(...F.view, 200).map(F.f), lo = Math.max(-12, Math.min(...ys)), hi = Math.min(12, Math.max(...ys)); return [lo - 0.08 * (hi - lo), hi + 0.08 * (hi - lo)]; });
+    const curve = (S, F, name) => { S.p.set(-2.2, 0, 6.6, 4.8, F.view, ranges(F), { title: name }).paint('sign', (x, y) => (y > 0 ? 1 : 0), '--c-B', '--c-E', 0.1); const xs = samples(...F.view, 140); S.p.line(S.c, F.view, [0, 0], '--c-ref', 0.02, 0.2); S.p.line(S.c, xs, xs.map(F.f), '--c-B', 0.05); };
+    const race = (F, a, b, x0, x1, i) => { const B = bisect(F.f, Math.min(a, b), Math.max(a, b), N + 1).map((q) => digits(q.m - F.root)), Q = secant(F.f, x0, x1, N), S = [x1, ...Q.map((q) => q.x2)].map((x) => digits(x - F.root)); plots.a.draw({ xlim: [0, N], ylim: [0, 16], cursor: i, series: [{ x: S.map((_, j) => j), y: S, color: '--c-I', label: 'right decimals vs step: chords' }, { x: B.map((_, j) => j), y: B, color: '--c-v', label: 'halving' }] }); };
+    const draw = {
+      bisect(S, t) {
+        const F = FUNCS[state.fn], a = Math.min(state.a, state.b), b = Math.max(state.a, state.b), c = S.c, P = S.p; c.begin(); curve(S, F, `f(x) = ${F.label}`);
+        if (F.f(a) * F.f(b) > 0 || a === b) { for (const x of [a, b]) { P.line(c, [x, x], [0, F.f(x)], '--c-north', 0.02, 0); P.dots(c, [[x, F.f(x)]], '--c-north', 0.13, -0.1); } P.line(c, [a, b], [0, 0], '--c-north', 0.09, 0); c.end(); plots.a.draw({ xlim: [0, N], ylim: [0, 16], series: [] }); hud.set('a', `f(${fmt(a)}) = ${fmt(F.f(a))} and f(${fmt(b)}) = ${fmt(F.f(b))}: same side of zero`, 'bad'); hud.set('b', 'Both ends lie on the same side, so nothing says the curve crosses zero between them. Move an end until the crossing is inside.'); return; }
+        const q = bisect(F.f, a, b, N + 2), f = Math.min(N, t / DUR.bisect * (N + 1)), i = Math.floor(f), u = f - i, s = q[i], n = q[i + 1], e = smooth((u - 0.55) / 0.45), L = mix(s.a, n.a, e), R = mix(s.b, n.b, e);
+        P.line(c, [L, R], [0, 0], '--c-I', 0.1, 0); for (const x of [L, R]) { P.line(c, [x, x], [0, F.f(x)], '--c-I', 0.018, 0); P.dots(c, [[x, F.f(x)]], '--c-I', 0.12, -0.1); } const y = s.fm * smooth(u / 0.35); P.line(c, [s.m, s.m], [0, y], '--c-v', 0.03, -0.05); P.dots(c, [[s.m, y]], '--c-v', 0.15, -0.15);
+        digitBars(c, q.slice(0, N + 1).map((r) => r.m - F.root), i, 2, 2.1, { max: 8, width: 2.8, color: '--c-v' }); c.end(); race(F, a, b, state.x0, state.x1, i);
+        hud.set('a', `Step ${i + 1}: the crossing is between ${fmt(s.a, 6)} and ${fmt(s.b, 6)}, a width of ${fmt(s.b - s.a)}`, 'good'); hud.set('b', `In the middle, f(${fmt(s.m, 6)}) = ${fmt(s.fm)}: keep the half where the sign still changes. Ten halvings make the bracket about 1000 times narrower: 3 more digits. Slow, but it cannot fail.`);
       },
-      theme() { charts.forEach((k) => k.theme()); },
+      secant(S, t) {
+        const F = FUNCS[state.fn], Q = secant(F.f, state.x0, state.x1, N), c = S.c, P = S.p; c.begin(); curve(S, F, `f(x) = ${F.label}`); if (!Q.length) { c.end(); hud.set('a', 'The two starting points have the same height: the line never reaches zero', 'bad'); hud.set('b', 'Choose two different points.'); return; }
+        const f = Math.min(Q.length - 0.001, t / (DUR.secant - 1.5) * Q.length), i = Math.floor(f), u = f - i, s = Q[i], y2 = F.f(s.x2), xs = [s.x0, s.x1, s.x2]; P.line(c, [Math.min(...xs), Math.max(...xs)], [Math.min(...xs), Math.max(...xs)].map((x) => s.f1 + (s.f1 - s.f0) / (s.x1 - s.x0) * (x - s.x1)), '--c-I', 0.03, 0);
+        P.dots(c, [[s.x0, s.f0], [s.x1, s.f1]], '--c-I', 0.12, -0.1); const e = smooth(u / 0.55), d = smooth((u - 0.6) / 0.35), w = e < 1 ? [mix(s.x1, s.x2, e), mix(s.f1, 0, e)] : [s.x2, y2 * d]; if (e >= 1) P.line(c, [s.x2, s.x2], [0, y2 * d], '--c-v', 0.025, 0); P.dots(c, [w], '--c-v', 0.16, -0.2); const E = [state.x1, ...Q.map((q) => q.x2)].map((x) => x - F.root), j = i + (e >= 1 ? 1 : 0); digitBars(c, E, j, 2, 2.1, { max: 15, width: 2.8 }); c.end(); race(F, state.a, state.b, state.x0, state.x1, j);
+        hud.set('a', `Step ${i + 1}: the line through ${fmt(s.x0, 5)} and ${fmt(s.x1, 5)} reaches zero at ${fmt(s.x2, 9)}`); hud.set('b', 'x₂ = x₁ − f(x₁)·(x₁ − x₀)/(f(x₁) − f(x₀)). Close to the crossing each step has about 1.6 times as many right digits as the one before. Far away it may wander first.');
+      },
+      fixed(S, t) {
+        const g = relax(state.lam), xs = fixedPoint(g, state.g0, N), r = Math.SQRT2, gp = 1 - 2 * r * state.lam, c = S.c, P = S.p, M = 2.6; P.set(-2.2, 0, 5, 5, [0, M], [0, M], { title: 'from x (across) to the next x (up)' }).paint('', null); c.begin(); const v = samples(0, M, 100); P.line(c, [0, M], [0, M], '--c-ref', 0.03); P.line(c, v, v.map(g), '--c-B', 0.05); P.dots(c, [[r, r]], '--c-v', 0.13, 0);
+        const W = [[xs[0], 0]]; for (let i = 0; i + 1 < xs.length && Number.isFinite(xs[i + 1]); i++) W.push([xs[i], xs[i + 1]], [xs[i + 1], xs[i + 1]]); const f = Math.min(W.length - 1.001, t / (DUR.fixed - 1) * (2 * N)), i = Math.floor(f), u = smooth(f - i), w = [mix(W[i][0], W[i + 1][0], u), mix(W[i][1], W[i + 1][1], u)], T = [...W.slice(0, i + 1), w]; P.line(c, T.map((q) => q[0]), T.map((q) => q[1]), '--c-I', 0.025, 0); P.dots(c, [w], '--accent', 0.15, -0.15); c.text('next x = x', P.X(2.05), P.Z(2.38)).text('g', P.X(0.12), P.Z(clamp(g(0.12), 0, 2.4)) + 0.25, '--c-B');
+        const n = Math.floor((i + 1) / 2); digitBars(c, xs.map((x) => x - r), n, 1.6, 2.1, { max: 15, width: 3 }); c.end(); const l = samples(0.02, 0.9, 200); plots.a.draw({ xlim: [0.02, 0.9], ylim: [0, 1.6], cursor: state.lam, series: [{ x: l, y: l.map((q) => Math.abs(1 - 2 * r * q)), color: '--c-I', label: 'part of the error that is left after a step vs λ' }, { x: [0.02, 0.9], y: [1, 1], color: '--c-north', dash: [5, 4], label: 'nothing gained' }] });
+        hud.set('a', `Step ${n}: x = ${fmt(xs[n], 9)}, wanted √2 = 1.41421356`, Math.abs(gp) < 1 ? 'good' : 'bad'); hud.set('b', `The slope of g at the crossing is 1 − 2√2·λ = ${fmt(gp)}. ${Math.abs(gp) < 0.01 ? 'Almost flat: the digits double at every step.' : Math.abs(gp) < 1 ? `Each step leaves ${fmt(100 * Math.abs(gp), 2)} % of the error${gp < 0 ? ', and jumps to the other side' : ''}.` : 'Steeper than the diagonal: every step makes the error larger.'}`);
+      },
     };
+    return C.run(draw, DUR);
   },
 };
