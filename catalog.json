@@ -1287,7 +1287,8 @@
    "cnn-stack": "deep-learning",
    "loss-functions": "deep-learning",
    "backpropagation": "deep-learning",
-   "optimizers": "deep-learning"
+   "optimizers": "deep-learning",
+   "overfitting/early": "?lab=overfitting&case=ridge&ex=early"
   },
   "topics": [
    {
@@ -1382,7 +1383,6 @@
      "capacity",
      "biasvar",
      "ridge",
-     "early",
      "cv"
     ],
     "group": "5 · Generalization"

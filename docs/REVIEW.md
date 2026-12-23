@@ -20,7 +20,8 @@ Working file for the branch `viz-overhaul`. It is deleted when the work is finis
 | 9 Circuits | done (shared kit: `src/lib/viz/circuit.js`) |
 | 9 Analog electronics | done |
 | 9 Information theory | done |
-| 9 the others | not started; next: machine learning |
+| 9 Machine learning | done |
+| 9 the others | not started; next: deep learning |
 
 To continue in a new session: read this file and `docs/GUIDE.md`, take the first subject that is not done, finish it with the checks below, then update the table.
 

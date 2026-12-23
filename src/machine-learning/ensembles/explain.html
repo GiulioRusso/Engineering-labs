@@ -1,6 +1,6 @@
 <section data-case="forest">
   <h3>Bagging: a forest of trees</h3>
-  <div class="look"><h4>What you are looking at</h4>200 noisy points of two moons, and the vote of 20 decision trees (gold = class 1, blue = class 0, dark = undecided). Top right: accuracy on unseen points as trees are added (orange) and each tree on its own (grey dots). Bottom right: where the trees disagree.</div>
+  <div class="look"><h4>What you are looking at</h4>Left: the trees take turns, each with its own opinion on every place of the plane. Right: the vote of all of them; darker places are where they disagree. The balls are the known points. Below: the share of new points right, for the vote and for each tree alone.</div>
   <p>A deep decision tree fits its training data in great detail, including the noise, so a slightly different sample gives a quite different tree: high variance. Bagging turns that weakness into strength. Draw many bootstrap samples (200 points picked at random with replacement), grow a tree on each, and let them vote. Their individual quirks point in different directions and cancel; what they agree on is the real pattern. The disagreement map shows where the answer is genuinely uncertain: along the boundary and in the noisy overlap.</p>
   <div class="eq">$$\hat p(\mathbf x) = \frac1T\sum_{t=1}^T \hat p_t(\mathbf x), \qquad \operatorname{Var}(\text{average}) = \rho\,\sigma^2 + \frac{1 - \rho}{T}\sigma^2$$</div>
   <ol class="steps">
@@ -20,7 +20,7 @@
 
 <section data-case="boosting">
   <h3>Boosting: adding weak learners one by one</h3>
-  <div class="look"><h4>What you are looking at</h4>AdaBoost after M rounds. Each round adds one decision stump, a single straight cut (the newest in red). Point size shows its weight for the next round. Top right: accuracy on training and unseen points by round. Bottom right: each stump's say α. Below: each stump's weighted error.</div>
+  <div class="look"><h4>What you are looking at</h4>Left: the newest cut (red line) and what it says. The size of a ball shows how much that point counts now: it grows whenever a cut gets it wrong. Right: the opinion of all the cuts so far, each with its own voice. Below: the share of right answers against the number of cuts.</div>
   <p>Boosting builds a strong model from very weak ones, one at a time, each focusing on what the others get wrong. Start with all points equally weighted; fit the best stump; give it a say α that grows with its accuracy; then increase the weights of the points it misclassified and lower the rest. The next stump, fitted to the new weights, concentrates on the hard points. The final model is the weighted vote of all the stumps.</p>
   <div class="eq">$$\varepsilon_m = \sum_i w_i [h_m(\mathbf x_i) \ne y_i], \qquad \alpha_m = \tfrac12\ln\frac{1 - \varepsilon_m}{\varepsilon_m}, \qquad w_i \leftarrow w_i\, e^{-\alpha_m y_i h_m(\mathbf x_i)}, \qquad F(\mathbf x) = \operatorname{sign}\sum_m \alpha_m h_m(\mathbf x)$$</div>
   <ol class="steps">

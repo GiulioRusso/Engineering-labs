@@ -1,36 +1,37 @@
-// Generalization: polynomial fits on noisy samples — capacity, the bias–variance fan, ridge, early stopping,
-// k-fold cross-validation — and why accuracy lies on imbalanced classes.
-import { createChart } from '../../lib/viz/chart.js';
+// Learning the curve and not the accidents: a bendable line through noisy points, forty learners with forty draws, a
+// penalty (or a timely stop) that keeps the line calm, a test made from the known points; and why "92 % right" can be useless.
+import { createKit, KITCAMS, clamp, fmt, samples, smooth } from '../../lib/viz/kit.js';
+import { createCircuit } from '../../lib/viz/circuit.js';
+import { createPlate } from '../../lib/viz/plate.js';
+import { createColumns } from '../../physics/scene.js';
+import { createKnob } from '../../lib/viz/knob.js';
 import { truth, sample, TEST, fit, predict, mse, biasVariance, gdPath, cvError, confusion } from './model.js';
+import { crowd, keep } from '../scene.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? (Math.abs(v) < 1e-12 ? '0' : String(Number(v.toPrecision(d)))) : '—');
-const TOP = [-4.4, 0.55, 8.8, 2.0], BOT = [-4.4, -2.35, 8.8, 2.0];
-const lin = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
-const XS = lin(-1, 1, 300), DS = Array.from({ length: 16 }, (_, i) => i), FOLD = ['--c-B', '--c-I', '--c-v', '--c-E', '--c-F', '--c-north', '--c-ref', '--accent', '--c-x', '--c-y'];
-const lg = (v) => Math.log10(Math.max(v, 1e-6));
+const D = 12, XS = samples(-1, 1, 160), DS = samples(0, 15, 16), D13 = DS.slice(0, 13), BOX = [[-1, 1], [-2.2, 2.2]], lg = (v) => Math.log10(Math.max(v, 1e-6)), Y = (w) => XS.map((x) => predict(w, x));
 
 export default {
-  id: 'generalization', title: 'Generalization', size: 4.4, ortho: true, plain: true, cam: 'top', duration: 10, loop: false,
-  defaults: { d: 3, n: 20, noise: 0.3, lam: -3, k: 5, th: 1, sep: 2 },
+  id: 'generalization', title: 'Generalization', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: D,
+  defaults: { d: 3, n: 20, noise: 0.3, lam: -3, k: 5, th: 1, sep: 2, how: 'penalty' },
   cases: [
-    { id: 'capacity', label: 'Capacity', set: {}, examples: [
+    { id: 'capacity', label: 'Capacity', idea: 'A stiff line misses the shape. A very bendable one passes through every point, accidents included, and is wrong everywhere else. The best is in between.', plots: ['a'], set: {}, examples: [
       { id: 'under', label: 'Degree 1: underfits', controls: ['d'], set: { d: 1 } },
       { id: 'over', label: 'Degree 12: memorises the noise', controls: ['d'], set: { d: 12 } },
       { id: 'more', label: 'Degree 12 with 60 points', controls: ['n'], set: { d: 12, n: 60 } },
     ] },
-    { id: 'biasvar', label: 'Bias and variance', set: {}, examples: [
+    { id: 'biasvar', label: 'Bias and variance', idea: 'Forty learners, each with its own thirty points. Stiff ones all agree and are all wrong; bendable ones are right on average, but each one alone is wild.', plots: ['a'], set: {}, examples: [
       { id: 'rigid', label: 'Degree 1: all wrong the same way', controls: ['d'], set: { d: 1 } },
       { id: 'wild', label: 'Degree 10: right on average, each one wild', controls: ['d'], set: { d: 10 } },
     ] },
-    { id: 'ridge', label: 'Ridge regularization', set: { d: 12 }, examples: [
+    { id: 'ridge', label: 'Ridge regularization', idea: 'Keep the bendable line, but make bending cost something. It then follows the shape and leaves the accidents alone.', plots: ['a'], set: { d: 12 }, examples: [
       { id: 'none', label: 'λ ≈ 0: wiggles', controls: ['lam'], set: { lam: -6 } },
       { id: 'strong', label: 'λ = 10: too stiff', controls: ['lam'], set: { lam: 1 } },
+      { id: 'early', label: 'Stop the training early instead', controls: ['how'], set: { how: 'early' } },
     ] },
-    { id: 'early', label: 'Early stopping', set: { d: 12 }, examples: [] },
-    { id: 'cv', label: 'Cross-validation', set: {}, examples: [
+    { id: 'cv', label: 'Cross-validation', idea: 'No new points to test on? Hide a few of your own, learn from the rest, and test on the hidden ones. Then hide the next few.', plots: ['a'], set: {}, examples: [
       { id: 'loo', label: 'k = 10', controls: ['k'], set: { k: 10 } },
     ] },
-    { id: 'imbalance', label: 'Accuracy lies', set: {}, examples: [
+    { id: 'imbalance', label: 'Accuracy lies', idea: 'Only 80 people in 1000 are ill. Tell everyone they are healthy and you are right 92 times in 100, and you have helped nobody.', plots: ['a'], set: {}, examples: [
       { id: 'never', label: 'Always say “negative”', controls: ['th'], set: { th: 6 } },
       { id: 'low', label: 'Low threshold: catch them all', controls: ['th'], set: { th: 0.5 } },
     ] },
@@ -38,85 +39,49 @@ export default {
   controls: [
     { title: 'Model', show: (s) => ['capacity', 'biasvar', 'cv'].includes(s.case), items: [{ id: 'd', label: 'Polynomial degree', unit: '', min: 0, max: 15, step: 1 }] },
     { title: 'Data', show: (s) => s.case === 'capacity', items: [{ id: 'n', label: 'Training points', unit: '', min: 8, max: 80, step: 1 }, { id: 'noise', label: 'Noise σ', unit: '', min: 0, max: 0.8, step: 0.01 }] },
-    { title: 'Ridge', show: (s) => s.case === 'ridge', items: [{ id: 'lam', label: 'log₁₀ λ', unit: '', min: -7, max: 2, step: 0.05 }] },
+    { title: 'Ridge', show: (s) => s.case === 'ridge', items: [{ id: 'how', label: 'Kept calm by', type: 'segmented', options: [['penalty', 'A penalty'], ['early', 'Stopping early']] }, { id: 'lam', show: (s) => s.how !== 'early', label: 'log₁₀ λ', unit: '', min: -7, max: 2, step: 0.05 }] },
     { title: 'Folds', show: (s) => s.case === 'cv', items: [{ id: 'k', label: 'Folds k', unit: '', min: 2, max: 10, step: 1 }] },
     { title: 'Classifier', show: (s) => s.case === 'imbalance', items: [{ id: 'th', label: 'Decision threshold', unit: '', min: -2, max: 6, step: 0.01 }, { id: 'sep', label: 'Class separation', unit: 'σ', min: 0.5, max: 4, step: 0.05 }] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: [{ id: 'a', title: '', xLabel: '', xUnit: '', yUnit: '' }, { id: 'b', title: '', xLabel: '', xUnit: '', yUnit: '' }],
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, time, hud, plots, stage } = ctx;
-    stage.controls.enableRotate = false;
-    const top = createChart(ctx, { box: TOP }), bot = createChart(ctx, { box: BOT });
-    let BV = null, GD = null;
-    const scene = (P, w, cap) => {
-      top.range([-1, 1], [-2.2, 2.2]); top.titles('x', cap);
-      top.dots('test', TEST.slice(0, 150).map((p) => p[0]), TEST.slice(0, 150).map((p) => p[1]), { color: '--c-ref', size: 3 }); top.line('true', XS, XS.map(truth), { color: '--ink-dim', dashed: true, width: 1.2 });
-      if (w) top.line('fit', XS, XS.map((x) => predict(w, x)), { color: '--c-B', width: 3 }); else top.hide('fit');
-      top.dots('train', P.map((p) => p[0]), P.map((p) => p[1]), { color: '--c-E', size: 8 });
-    };
-    const clear = () => { top.clear(); bot.clear(); };
-    return {
-      changed() { clear(); ctx.setClock(state.case === 'early' ? 10 : 0); if (state.case === 'early') { const P = sample(20); GD = gdPath(P, 12, { steps: 6000, every: 60, lr: 0.03 }); GD.tr = GD.map((w) => mse(w, P)); GD.te = GD.map((w) => mse(w, TEST)); } },
-      update() {
-        const c = state.case;
-        if (c === 'capacity') {
-          const P = sample(state.n, { noise: state.noise }), w = fit(P, state.d), tr = DS.map((d) => mse(fit(P, d), P)), te = DS.map((d) => mse(fit(P, d), TEST));
-          scene(P, w, 'y: training points (yellow), test points (grey), the true curve (dashed), the fit (blue)');
-          bot.range([0, 15], [-3, 1]); bot.titles('polynomial degree', 'log₁₀ mean squared error: training (yellow), test (blue)');
-          bot.line('tr', DS, tr.map(lg), { color: '--c-E' }); bot.line('te', DS, te.map(lg), { color: '--c-B' }); bot.dots('q', [state.d, state.d], [lg(tr[state.d]), lg(te[state.d])], { color: '--accent', size: 11 });
-          const best = te.indexOf(Math.min(...te));
-          hud.set('a', `degree ${state.d}: training error ${fmt(tr[state.d])}, test error ${fmt(te[state.d])}`, state.d === best ? 'good' : '');
-          hud.set('b', 'training error can only fall as the degree grows: a bigger model contains every smaller one'); hud.set('c', `test error is lowest at degree ${best}: past it the model fits the noise, not the curve`);
-          plots.aux.draw({ xlim: [0, 15], cursor: state.d, series: [{ x: DS, y: DS.map((d) => lg(te[d]) - lg(tr[d])), color: '--c-north', label: 'log₁₀ (test ÷ train) vs degree: the generalization gap' }] });
-        } else if (c === 'biasvar') {
-          if (!BV || BV.d !== state.d) BV = { d: state.d, ...biasVariance(state.d) };
-          top.range([-0.9, 0.9], [-2.2, 2.2]); top.titles('x', `y: 40 fits on 40 fresh datasets (grey), their average (blue), the truth (dashed)`);
-          BV.preds.forEach((p, i) => top.line(`f${i}`, BV.xs, p, { color: '--c-ref', width: 0.8 })); top.line('mean', BV.xs, BV.mean, { color: '--c-B', width: 3 }); top.line('true', BV.xs, BV.xs.map(truth), { color: '--ink-dim', dashed: true, width: 1.4 });
-          const all = Array.from({ length: 13 }, (_, d) => biasVariance(d, { runs: 25 })), dd = all.map((_, d) => d);
-          bot.range([0, 12], [-4, 1]); bot.titles('polynomial degree', 'log₁₀ error: bias² (orange), variance (green), total (blue)');
-          bot.line('b', dd, all.map((a) => lg(a.bias2)), { color: '--c-I' }); bot.line('v', dd, all.map((a) => lg(a.variance)), { color: '--c-v' }); bot.line('t', dd, all.map((a) => lg(a.bias2 + a.variance + a.noise2)), { color: '--c-B' }); bot.dots('q', [Math.min(12, state.d)], [lg(BV.bias2 + BV.variance + BV.noise2)], { color: '--accent', size: 11 });
-          hud.set('a', `bias² ${fmt(BV.bias2)} + variance ${fmt(BV.variance)} + noise σ² ${fmt(BV.noise2)} = expected test error ${fmt(BV.bias2 + BV.variance + BV.noise2)}`);
-          hud.set('b', 'bias: how far the AVERAGE fit is from the truth · variance: how much single fits scatter around that average'); hud.set('c', 'simple models: high bias, low variance; flexible models: the opposite; the noise floor never goes away');
-          plots.aux.draw({ xlim: [-0.9, 0.9], series: [{ x: BV.xs, y: BV.xs.map((_, i) => BV.preds.reduce((s, p) => s + (p[i] - BV.mean[i]) ** 2, 0) / BV.preds.length), color: '--c-v', label: 'variance of the fits vs x: largest at the edges' }] });
-        } else if (c === 'ridge') {
-          const P = sample(20), lam = 10 ** state.lam, w = fit(P, 12, lam), ls = lin(-7, 2, 60);
-          scene(P, w, `y: degree-12 fit with λ = ${fmt(lam)}`);
-          bot.range([-7, 2], [-3, 1]); bot.titles('log₁₀ λ', 'log₁₀ mean squared error: training (yellow), test (blue)');
-          bot.line('tr', ls, ls.map((l) => lg(mse(fit(P, 12, 10 ** l), P))), { color: '--c-E' }); bot.line('te', ls, ls.map((l) => lg(mse(fit(P, 12, 10 ** l), TEST))), { color: '--c-B' }); bot.dots('q', [state.lam, state.lam], [lg(mse(w, P)), lg(mse(w, TEST))], { color: '--accent', size: 11 });
-          hud.set('a', `test error ${fmt(mse(w, TEST))} · |w| = ${fmt(Math.hypot(...w))}`); hud.set('b', 'ŵ = argmin ‖Aw − y‖² + λ‖w‖²: keep the degree high, make large coefficients expensive');
-          hud.set('c', state.lam < -4 ? 'λ tiny: the wiggles come back' : state.lam > 0 ? 'λ large: everything is shrunk toward zero — underfitting' : 'moderate λ: smooth and close to the truth');
-          plots.aux.draw({ xlim: [0, 12], series: [{ x: DS.slice(0, 13), y: w.map((v) => Math.abs(v)), color: '--c-F', label: '|coefficient| vs Legendre index' }] });
-        } else if (c === 'early') {
-          const P = sample(20), it = (i) => i * 60, k = Math.min(GD.length - 1, Math.floor(Math.min(1, time.t / 9.5) * (GD.length - 1))), tr = GD.tr, te = GD.te, best = te.indexOf(Math.min(...te));
-          scene(P, GD[k], `y: degree-12 fit by gradient descent from w = 0, iteration ${it(k)}`);
-          bot.range([0, it(GD.length - 1)], [-2.5, 0.5]); bot.titles('iteration', 'log₁₀ mean squared error: training (yellow), test (blue)');
-          bot.line('tr', GD.map((_, i) => it(i)).slice(0, k + 1), tr.map(lg).slice(0, k + 1), { color: '--c-E' }); bot.line('te', GD.map((_, i) => it(i)).slice(0, k + 1), te.map(lg).slice(0, k + 1), { color: '--c-B' });
-          if (k >= best) bot.line('best', [it(best), it(best)], [-2.5, 0.5], { color: '--c-v', dashed: true, width: 1.2 }); else bot.hide('best');
-          hud.set('a', `iteration ${it(k)}: training ${fmt(tr[k])}, test ${fmt(te[k])}`); hud.set('b', 'gradient descent fits the broad shape first and the wiggles last: stopping early keeps the coefficients small, like ridge');
-          hud.set('c', k >= best ? `best test error at iteration ${it(best)} (green): stop there` : 'watch the test error…', k >= best ? 'good' : '');
-          plots.aux.draw({ xlim: [0, it(GD.length - 1)], cursor: it(k), series: [{ x: GD.map((_, i) => it(i)), y: GD.map((w) => Math.hypot(...w)), color: '--c-F', label: '|w| vs iteration: the coefficients grow as training goes on' }] });
-        } else if (c === 'cv') {
-          const P = sample(30), k = state.k, w = fit(P, state.d), cv = DS.slice(0, 13).map((d) => cvError(P, d, k)), te = DS.slice(0, 13).map((d) => mse(fit(P, d), TEST)), best = cv.indexOf(Math.min(...cv));
-          top.range([-1, 1], [-2.2, 2.2]); top.titles('x', `y: 30 training points coloured by fold (${k} folds), degree-${state.d} fit`); top.line('true', XS, XS.map(truth), { color: '--ink-dim', dashed: true, width: 1.2 }); top.line('fit', XS, XS.map((x) => predict(w, x)), { color: '--c-B', width: 3 });
-          for (let f = 0; f < 10; f++) { const Q = P.filter((_, i) => i % k === f); top.dots(`f${f}`, f < k ? Q.map((p) => p[0]) : [], f < k ? Q.map((p) => p[1]) : [], { color: FOLD[f], size: 9 }); } top.dots('test', [], [], {}); top.dots('train', [], [], {});
-          bot.range([0, 12], [-2.5, 1]); bot.titles('polynomial degree', 'log₁₀ error: cross-validation (green) vs the real test error (blue)');
-          bot.line('cv', DS.slice(0, 13), cv.map(lg), { color: '--c-v' }); bot.line('te', DS.slice(0, 13), te.map(lg), { color: '--c-B' }); bot.dots('b', [best], [lg(cv[best])], { color: '--accent', size: 12 });
-          hud.set('a', `${k}-fold CV picks degree ${best}; the test set (never used) agrees: best at ${te.indexOf(Math.min(...te))}`, 'good');
-          hud.set('b', 'each fold is held out once: fit on the others, score on it, average the scores'); hud.set('c', 'choosing with the test set would make it a training set: CV uses training data only');
-          plots.aux.draw({ xlim: [2, 10], cursor: k, series: [{ x: lin(2, 10, 9), y: lin(2, 10, 9).map((kk) => cvError(P, state.d, kk)), color: '--c-v', label: `CV error of degree ${state.d} vs number of folds` }] });
-        } else {
-          const C = confusion(state.th, { sep: state.sep }), ss = lin(-4, 7, 300), g = (x, m) => Math.exp(-((x - m) ** 2) / 2) / Math.sqrt(2 * Math.PI);
-          top.range([-4, 7], [0, 380]); top.titles('classifier score', 'number of people per unit score: healthy (blue, 920), ill (orange, 80)');
-          top.line('n', ss, ss.map((x) => 920 * g(x, 0)), { color: '--c-B' }); top.line('p', ss, ss.map((x) => 80 * g(x, state.sep)), { color: '--c-I', width: 3 }); top.line('th', [state.th, state.th], [0, 380], { color: '--accent', dashed: true, width: 1.4 });
-          bot.range([0.4, 4.6], [0, 1000]); bot.titles('true pos · false neg · false pos · true neg', 'people (out of 1000)'); bot.stems('c', [1, 2, 3, 4], [C.TP, C.FN, C.FP, C.TN], { color: '--c-E', width: 20 });
-          hud.set('a', `accuracy ${fmt(C.acc * 100)}% · precision ${fmt(C.prec * 100)}% · recall ${fmt(C.rec * 100)}%`, C.rec < 0.5 ? 'bad' : 'good');
-          hud.set('b', 'precision: of those flagged, how many are ill · recall: of the ill, how many were found'); hud.set('c', C.rec < 0.05 ? 'saying “healthy” to everyone scores 92% accuracy and finds nobody' : 'lowering the threshold finds more ill people but flags more healthy ones');
-          const ts = lin(-2, 6, 120); plots.aux.draw({ xlim: [-2, 6], cursor: state.th, series: [{ x: ts, y: ts.map((t) => confusion(t, { sep: state.sep }).acc), color: '--c-ref', label: 'accuracy' }, { x: ts, y: ts.map((t) => confusion(t, { sep: state.sep }).prec), color: '--c-v', label: 'precision' }, { x: ts, y: ts.map((t) => confusion(t, { sep: state.sep }).rec), color: '--c-I', label: 'recall vs threshold' }] });
-        }
+    const { state, hud, plots } = ctx, k = createKit(ctx, { floor: -2.7 }), C = k.cases(), once = keep(); let knob = null, X = null;
+    C.on('capacity biasvar ridge cv', (g) => ({ c: createCircuit(k, { parent: g, tubes: 9000, balls: 900 }), p: createPlate(k, { parent: g, id: 'pg' }), cols: createColumns(k, { parent: g }) }));
+    C.on('imbalance', (g) => { knob = createKnob(g, '--accent', 0.17); return { c: createCircuit(k, { parent: g, balls: 1300 }), cols: createColumns(k, { parent: g, id: 'ci' }) }; });
+    ctx.handles.add({ object: knob.group, axes: 'x', hint: 'Drag the threshold', get: () => knob.get(), set: ([x]) => { state.th = clamp(X.inv(x), -2, 6); ctx.requestUpdate(); ctx.panelSync(); } });
+    const stage = (S) => { S.p.set(-1.6, 0, 7.6, 4.9, ...BOX); S.p.paint('', null); S.c.begin(); return S.c; }, real = (S) => S.p.line(S.c, XS, XS.map(truth), '--c-v', 0.022, 0.2);
+    const miss = (S, w, P) => { for (const [x, y] of P) S.p.line(S.c, [x, x], [y, predict(w, x)], '--c-north', 0.018, 0.1); }, errs = (S, a, b, names = ['known points', 'new points']) => S.cols.set(3.4, -2, 3.6, Math.max(0.6, Math.min(3, Math.max(a, b))), [[names[0], Math.min(a, 3), '--c-E'], [names[1], Math.min(b, 3), '--c-north']], '', 1.6);
+    const draw = {
+      capacity(S) {
+        const P = sample(state.n, { noise: state.noise }), w = fit(P, state.d), { tr, te } = once(`c${state.n},${state.noise}`, () => { const W = DS.map((d) => fit(P, d)); return { tr: W.map((v) => mse(v, P)), te: W.map((v) => mse(v, TEST)) }; }), best = te.indexOf(Math.min(...te)), c = stage(S); S.p.dots(c, TEST.slice(0, 150), '--c-ref', 0.035, 0.2); real(S); miss(S, w, P); S.p.line(c, XS, Y(w), '--c-B', 0.05); S.p.dots(c, P, '--c-E', 0.1, -0.05); c.end(); errs(S, tr[state.d], te[state.d]);
+        plots.a.draw({ xlim: [0, 15], ylim: [-3, 1], cursor: state.d, series: [{ x: DS, y: te.map(lg), color: '--c-north', label: 'log₁₀ of the error vs bendiness (degree): new points' }, { x: DS, y: tr.map(lg), color: '--c-E', label: 'known points' }] }); hud.set('a', `Degree ${state.d}: error ${fmt(tr[state.d])} on the known points, ${fmt(te[state.d])} on new ones`, te[state.d] < 1.15 * te[best] ? 'good' : 'bad'); hud.set('b', `Green is the true curve, blue the learnt one. More bend always lowers the error on the known points; on new points it is lowest at degree ${best}. Error = mean squared miss.`);
       },
-      theme() { top.theme(); bot.theme(); },
+      biasvar(S, t) {
+        const B = once(`b${state.d}`, () => biasVariance(state.d)), all = once('all', () => D13.map((d) => biasVariance(d, { runs: 25 }))), c = stage(S), n = B.preds.length, f = clamp(t / (D - 3)) * n, m = Math.max(1, Math.min(n, Math.ceil(f))), pick = (a) => a.filter((_, i) => i % 2 === 0), xs = pick(B.xs); for (let i = 0; i < m; i++) S.p.line(c, xs, pick(B.preds[i]), i === m - 1 && f < n ? '--accent' : '--c-ref', i === m - 1 && f < n ? 0.035 : 0.012, i === m - 1 ? 0 : 0.2); if (f < n) S.p.dots(c, sample(30, { seed: 99 + m }), '--c-E', 0.06, -0.1); const mean = xs.map((_, j) => { let s = 0; for (let i = 0; i < m; i++) s += B.preds[i][2 * j]; return s / m; }); S.p.line(c, xs, mean, '--c-B', 0.055, -0.05); real(S); c.end();
+        S.cols.set(3.2, -2, 3.6, Math.max(0.3, Math.min(3, B.bias2), Math.min(3, B.variance)), [['bias²', Math.min(3, B.bias2), '--c-B'], ['variance', Math.min(3, B.variance), '--c-ref'], ['noise', B.noise2, '--c-E']], '', 1.25); plots.a.draw({ xlim: [0, 12], ylim: [-4, 1], cursor: Math.min(12, state.d), series: [{ x: D13, y: all.map((a) => lg(a.bias2)), color: '--c-B', label: 'log₁₀ of the error vs bendiness (degree): average off (bias²)' }, { x: D13, y: all.map((a) => lg(a.variance)), color: '--c-ref', label: 'they differ (variance)' }, { x: D13, y: all.map((a) => lg(a.bias2 + a.variance + a.noise2)), color: '--c-north', label: 'total' }] });
+        hud.set('a', `Off on average ${fmt(B.bias2)} + differing ${fmt(B.variance)} + noise ${fmt(B.noise2)} = expected error ${fmt(B.bias2 + B.variance + B.noise2)}`, B.bias2 + B.variance < 0.1 ? 'good' : 'bad'); hud.set('b', 'Blue is the average of all the learners, green the true curve. Bias is the distance between the two; variance is how far the single grey lines stray from blue.');
+      },
+      ridge(S, t) {
+        const P = sample(20), early = state.how === 'early', c = stage(S); let w, cur, lam = 10 ** state.lam;
+        if (early) { const G = once('gd', () => { const g = gdPath(P, 12, { steps: 6000, every: 60, lr: 0.03 }); return { g, tr: g.map((v) => mse(v, P)), te: g.map((v) => mse(v, TEST)) }; }), n = G.g.length, i = Math.min(n - 1, Math.floor(clamp(t / (D - 1.5)) * n)), best = G.te.indexOf(Math.min(...G.te)), x = G.g.map((_, j) => 60 * j); w = G.g[i]; cur = [G.tr[i], G.te[i]]; plots.a.draw({ xlim: [0, x.at(-1)], ylim: [-2.5, 0.5], cursor: 60 * i, series: [{ x, y: G.te.map(lg), color: '--c-north', label: 'log₁₀ of the error vs training steps: new points' }, { x, y: G.tr.map(lg), color: '--c-E', label: 'known points' }], markers: [{ x: 60 * best, y: lg(G.te[best]), color: '--c-v', r: 5 }] });
+          hud.set('a', `Step ${60 * i}: error on new points ${fmt(cur[1])}${i > best ? `; it was lowest, ${fmt(G.te[best])}, at step ${60 * best}` : ''}`, Math.abs(i - best) < 8 ? 'good' : ''); hud.set('b', 'Training starts from a flat line and learns the broad shape first, the wiggles last. Stopping at the green dot is as good as a penalty.'); } else { const L = once('l', () => { const x = samples(-7, 2, 60), W = x.map((l) => fit(P, 12, 10 ** l)); return { x, tr: W.map((v) => lg(mse(v, P))), te: W.map((v) => lg(mse(v, TEST))) }; }); w = fit(P, 12, lam); cur = [mse(w, P), mse(w, TEST)]; plots.a.draw({ xlim: [-7, 2], ylim: [-3, 1], cursor: state.lam, series: [{ x: L.x, y: L.te, color: '--c-north', label: 'log₁₀ of the error vs log₁₀ of the price λ: new points' }, { x: L.x, y: L.tr, color: '--c-E', label: 'known points' }] });
+          hud.set('a', `λ = ${fmt(lam)}: ${state.lam < -4 ? 'bending is almost free, and the wiggles are back' : state.lam > 0 ? 'bending is so dear that the line goes flat' : 'calm, and close to the true curve'} (error on new points ${fmt(cur[1])})`, cur[1] < 0.2 ? 'good' : 'bad'); hud.set('b', `Smallest value of: squared misses + λ·|w|². Same 20 points and degree 12 as before. Size of the coefficients: |w| = ${fmt(Math.hypot(...w))}.`); }
+        real(S); miss(S, w, P); S.p.line(c, XS, Y(w), '--c-B', 0.05); S.p.dots(c, P, '--c-E', 0.1, -0.05); c.end(); errs(S, ...cur);
+      },
+      cv(S, t) {
+        const P = sample(30), K = Math.round(state.k), f = Math.floor(t / D * K) % K, inn = P.filter((_, i) => i % K !== f), out = P.filter((_, i) => i % K === f), w = fit(inn, state.d), c = stage(S), E = once(`e${state.d},${K}`, () => samples(0, K - 1, K).map((q) => mse(fit(P.filter((_, i) => i % K !== q), state.d), P.filter((_, i) => i % K === q)))); S.p.line(c, XS, Y(w), '--c-B', 0.05); S.p.dots(c, inn, '--c-E', 0.1, -0.05); miss(S, w, out); for (const p of out) { if (S.p.inside(p[0], p[1])) c.halo([S.p.X(p[0]), 0.2, S.p.Z(p[1])], 0.35, '--c-north'); } S.p.dots(c, out, '--c-north', 0.12, -0.05);
+        const x0 = 2.8, w0 = 3 / K, top = Math.max(0.4, Math.min(2, Math.max(...E))); E.forEach((e, i) => { if (i <= f) { const h = 2.8 * Math.min(1, e / top); c.block([x0 + w0 * (i + 0.5), 0, -1.9 + h / 2], w0 * 0.8, 0.4, h, i === f ? '--c-north' : '--c-ref'); } }); const mean = E.reduce((a, b) => a + b, 0) / K; c.tube([x0, -0.3, -1.9 + 2.8 * Math.min(1, mean / top)], [x0 + 3, -0.3, -1.9 + 2.8 * Math.min(1, mean / top)], 0.025, '--c-v'); c.text(`average ${fmt(mean)}`, x0 + 1.5, 1.3, '--c-v').text(`error on hidden part 1 … ${K}`, x0 + 1.5, -2.2).end(); S.cols.show(false);
+        const V = once(`cv${K}`, () => ({ cv: D13.map((d) => cvError(P, d, K)), te: D13.map((d) => mse(fit(P, d), TEST)) })), best = V.cv.indexOf(Math.min(...V.cv)); plots.a.draw({ xlim: [0, 12], ylim: [-2.5, 1], cursor: Math.min(12, state.d), series: [{ x: D13, y: V.cv.map(lg), color: '--c-v', label: 'log₁₀ of the error vs bendiness (degree): from hidden points' }, { x: D13, y: V.te.map(lg), color: '--c-north', label: 'really new points' }] });
+        hud.set('a', `The hidden points choose degree ${best}; really new points would choose ${V.te.indexOf(Math.min(...V.te))}`, 'good'); hud.set('b', `${P.length} points in ${K} parts. Red ones are hidden now: the line has not seen them. Every part is hidden once, and the average of the ${K} errors is the verdict.`);
+      },
+      imbalance(S) {
+        const { th, sep } = state, M = confusion(th, { sep }), c = S.c, x0 = -5.8, x1 = 2.4, r = [-4, 7]; c.begin(); const F = crowd(c, { x0, x1, z: -0.7, range: r, neg: 920, pos: 80, sep, t: th }); X = { inv: (x) => r[0] + (x - x0) / (x1 - x0) * (r[1] - r[0]) }; knob.set([F(th), -0.2, 2.2]); const n = Math.round; c.text('920 healthy', x0, 1.9, '--c-B', 0).text('80 ill', x0, -1.6, '--c-E', 0).text(`${n(M.FP)} false alarms`, x1, 0.9, '--c-north', 1).text(`${n(M.TP)} found`, x1, -1.9, '--c-v', 1).text(`${n(M.FN)} missed`, F(th) - 0.2, -2.05, '--c-E', 1).text('test score →', x1, -2.6, '', 1).text('called ill →', F(th) + 0.15, 2.55, '--accent', 0).end();
+        S.cols.set(3.3, -2, 3.8, 100, [['all right', 100 * M.acc, '--c-ref'], ['ill found', 100 * M.rec, '--c-v'], ['alarms true', 100 * M.prec, '--c-B']], '%', 1.25); const x = samples(-2, 6, 120), V = x.map((v) => confusion(v, { sep })); plots.a.draw({ xlim: [-2, 6], ylim: [0, 105], cursor: th, series: [{ x, y: V.map((v) => 100 * v.acc), color: '--c-ref', label: 'share (%) vs threshold: all answers right (accuracy)' }, { x, y: V.map((v) => 100 * v.rec), color: '--c-v', label: 'ill people found (recall)' }, { x, y: V.map((v) => 100 * v.prec), color: '--c-B', label: 'alarms that are true (precision)' }] });
+        hud.set('a', M.rec < 0.05 ? `${fmt(100 * M.acc)} % of the answers are right, and almost no ill person is found` : `${n(M.TP)} of 80 ill people found, with ${n(M.FP)} false alarms`, M.rec < 0.5 ? 'bad' : 'good'); hud.set('b', `Accuracy = (${n(M.TP)} + ${n(M.TN)})/1000 = ${fmt(100 * M.acc)} %. Recall = ${n(M.TP)}/80 = ${fmt(100 * M.rec)} %. Precision = ${n(M.TP)}/(${n(M.TP)} + ${n(M.FP)}) = ${fmt(100 * M.prec)} %. Drag the threshold.`);
+      },
     };
+    return C.run(draw, { capacity: 0, biasvar: D, ridge: D, cv: D, imbalance: 0 }, { ambient: ['cv'] });
   },
 };

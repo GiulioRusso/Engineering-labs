@@ -1,6 +1,6 @@
 <section data-case="margin">
   <h3>The maximum-margin classifier</h3>
-  <div class="look"><h4>What you are looking at</h4>Two classes of points, the SVM's decision line (orange), and the edges of its "street" (dashed), where y·f(x) = 1. Red rings mark the support vectors. Top right: street width against C. Bottom right: each point's dual weight α. Below: y·f(x) for every point, sorted.</div>
+  <div class="look"><h4>What you are looking at</h4>Two crowds of points, the border (green) and the two kerbs of the street (thin lines). The blue bar across is the width of the street. The large glowing balls are the support vectors: the points that hold the street in place. Below: the width against C, the price of a point inside the street.</div>
   <p>Many lines separate the two clouds. The SVM picks the one with the widest empty street between them, the line that stays as far as possible from both classes, because a decision that is not close to any training point is less likely to flip on new data. Remarkably, the answer depends only on the few points that touch the edges of the street: the support vectors. All the other points could be moved or deleted without changing anything.</p>
   <div class="eq">$$\min_{\mathbf w, b}\ \tfrac12\|\mathbf w\|^2 + C\sum_i \max\big(0,\, 1 - y_i(\mathbf w\cdot\mathbf x_i + b)\big), \qquad \text{width} = \frac{2}{\|\mathbf w\|}, \qquad \mathbf w = \sum_i \alpha_i y_i\mathbf x_i$$</div>
   <ol class="steps">
@@ -20,7 +20,7 @@
 
 <section data-case="kernel">
   <h3>The kernel trick</h3>
-  <div class="look"><h4>What you are looking at</h4>One class in a disc, the other in a ring around it: no straight line can split them. The colours show the SVM's score f(x) with an RBF kernel; red rings are the support vectors. Top right: how similarity falls with distance for the current γ. Bottom right: accuracy on training and unseen points for every γ.</div>
+  <div class="look"><h4>What you are looking at</h4>Every point is lifted to its score f(x). A flat pane at height zero cuts the picture: what is above it is called yellow, what is below it blue. Seen from straight above, the cut is a ring. The larger balls are the support vectors, whose bumps make the hill. Turn the scene with the mouse. Below: the share of right answers against γ.</div>
   <p>The SVM only ever uses the data through dot products between pairs of points. Replace each dot product by a kernel K(x, z), a similarity score, and the SVM behaves as if the points had been mapped into a much richer space where a flat boundary is enough, without ever computing that space. With the RBF kernel, similarity is 1 for identical points and falls off with distance; the decision function becomes a weighted sum of bumps centred on the support vectors.</p>
   <div class="eq">$$K(\mathbf x, \mathbf z) = e^{-\gamma\|\mathbf x - \mathbf z\|^2}, \qquad f(\mathbf x) = \sum_i \alpha_i y_i K(\mathbf x_i, \mathbf x) + b$$</div>
   <ol class="steps">
@@ -31,7 +31,7 @@
   <div class="worked"><h4>Worked example</h4>120 points, C = 10: γ = 0.01 gets only 73 % (too smooth, nearly linear); γ = 0.3, 100 % on unseen points with 14 support vectors; γ = 100, 100 % on training but 87 % on unseen points, with 116 of 120 points as support vectors.</div>
   <div class="pitfall"><h4>Common mistake</h4>Picking γ by training accuracy: large γ always reaches 100 % there. Choose it on held-out data, as the bottom-right chart does.</div>
   <div class="predict"><h4>Predict first</h4><p>Two classes on concentric circles. A linear SVM in (x, y) cannot separate them. Adding the feature x² + y²…</p><ul class="choices"><li>does not help</li><li data-correct>makes them linearly separable</li><li>requires a neural network</li><li>reduces accuracy</li></ul><div class="answer">In (x, y, r²) the inner class sits low and the outer high, so a flat plane separates them; mapped back it is a circle. The kernel trick does this without computing the features explicitly.</div></div>
-  <div class="try"><h4>Try it</h4>Sweep γ from 0.01 to 100 and watch the boundary go from a blurry ellipse to a ring to islands.</div>
+  <div class="try"><h4>Try it</h4>Sweep γ from 0.01 to 100: the sheet goes from almost flat, to a smooth hill, to a needle on every single point.</div>
 </section>
 <section data-case="kernel" data-example="smooth"><h3>γ = 0.01</h3><p>Every point is similar to every other: the bumps are so wide that the boundary can barely bend. 73 % right, and almost every point is a support vector.</p></section>
 <section data-case="kernel" data-example="best"><h3>γ = 0.3</h3><p>A clean ring boundary from just 14 support vectors, 100 % on unseen points. A small number of support vectors is a good sign of a simple model.</p></section>
