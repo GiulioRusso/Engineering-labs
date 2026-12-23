@@ -1,0 +1,38 @@
+<section data-case="lobing">
+  <h3>Two beams for one direction</h3>
+  <div class="look"><h4>What you are looking at</h4>Two beams side by side, blue and purple, one on each side of the antenna axis (dashed). The two boxes show how strong the echo is in each. The aircraft swerves left and right and the antenna turns after it. The left chart shows both beams and their comparison against the direction of the target; the right one follows the aircraft and the antenna in time.</div>
+  <p>Close your eyes and let somebody clap. You know the side because one ear hears it louder. With one ear only you would know how loud it is, not where. A radar with one beam has the same problem: a target a little to the left and one a little to the right give the same echo.</p>
+  <p>Two beams that overlap in the middle solve it. Equal echoes: straight ahead. Louder on the left: turn left. The comparison is divided by the sum, so that distance and size of the target drop out and only the angle is left:</p>
+  <div class="eq">$$\frac{\Delta}{\Sigma} = \frac{B - A}{B + A}\quad\begin{cases} = 0 & \text{on the axis} \\ > 0 & \text{towards } B \\ < 0 & \text{towards } A \end{cases}$$</div>
+  <div class="worked"><h4>Worked example</h4>The left beam hears 75, the right one 60: \((75 - 60)/(75 + 60) = 0.11\), a little to the left. An aircraft twice as far would give sixteen times less in both, and again 0.11.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Putting the beams almost on top of each other: they hear nearly the same everywhere and noise decides. Too far apart is wrong too: the target sits on the edge of both, where the echo is weak.</div>
+  <div class="predict"><h4>Predict first</h4><p>The aircraft doubles its distance without changing direction. The comparison Δ/Σ…</p><ul class="choices"><li>halves</li><li>becomes 16 times smaller</li><li data-correct>does not change</li></ul><div class="answer">Both echoes get weaker by the same factor, and the ratio keeps only the direction.</div></div>
+  <div class="try"><h4>Try it</h4>Tick <i>Use a single beam</i>: a red ghost shows the other place the aircraft could be. Then slow down the antenna and watch it fall behind.</div>
+</section>
+<section data-case="lobing" data-example="one"><h3>One beam</h3><p>The echo is weaker than the maximum, so the target is off the axis. But on which side? Both the aircraft and the ghost fit the measurement.</p></section>
+<section data-case="lobing" data-example="tight"><h3>Beams almost together</h3><p>0.5° on each side of the axis with beams 4° wide: the comparison hardly changes with the angle, and small errors are hard to see.</p></section>
+<section data-case="lobing" data-example="agile"><h3>A hard swerve</h3><p>The aircraft swings by 3.6°. The antenna corrects ten times a second and stays a little behind at every turn.</p></section>
+<section data-case="lobing" data-example="lazy"><h3>A lazy antenna</h3><p>It corrects only a small part of the error each time and lags far behind. If the target leaves both beams, it is lost.</p></section>
+
+<section data-case="sequential">
+  <h3>One beam that jumps</h3>
+  <div class="look"><h4>What you are looking at</h4>Now there is one beam, and it jumps from left to right. The radar compares the echo of this look with that of the look before. The echo of a real aircraft flickers as it turns, and the boxes flicker with it.</div>
+  <p>One receiver is cheaper than two, so early radars moved a single beam: left, right, left, right (<b>sequential lobing</b>), or round in a small circle (<b>conical scan</b>). It works if nothing else changes between two looks. But an aircraft has many shiny parts and its echo can double in a fraction of a second. The radar cannot tell "stronger because it is on the left" from "stronger because it just flashed".</p>
+  <div class="worked"><h4>Worked example</h4>Target straight ahead: both looks should give 50. The echo flashes to 80 during the left look: \((80 - 50)/(80 + 50) = 0.23\). The radar reads about 0.6° to the left of a target that is on the axis.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Blaming noise. A stronger transmitter does not help here: the echo is strong, it just changes between two looks.</div>
+  <div class="try"><h4>Try it</h4>Bring the flicker to 0: the green line of the measurement lies on the aircraft. Raise it and watch the line get ragged.</div>
+</section>
+<section data-case="sequential" data-example="steady"><h3>A steady echo</h3><p>Without flicker, beams in turn are nearly as good as two at once.</p></section>
+<section data-case="sequential" data-example="cone"><h3>Conical scan</h3><p>The beam circles around the axis, so it measures left–right and up–down with one receiver. If the target is off the axis the echo rises and falls once per circle: how much says how far, when says which way. A flickering echo disturbs it in the same way.</p></section>
+
+<section data-case="monopulse">
+  <h3>Both at once: monopulse</h3>
+  <div class="look"><h4>What you are looking at</h4>The same flickering aircraft. Now two beams listen together. The boxes jump up and down as before, but always both by the same factor.</div>
+  <p>One pulse, two beams, one comparison: hence the name. A flash makes both echoes stronger in the same instant and drops out of the ratio, exactly like the distance.</p>
+  <div class="eq">$$\frac{gB - gA}{gB + gA} = \frac{B - A}{B + A}$$</div>
+  <div class="worked"><h4>Worked example</h4>Target straight ahead, flash from 50 to 80: both beams hear 80. \((80 - 80)/(80 + 80) = 0\): straight ahead, as it should be.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Thinking monopulse means a narrower beam. The beams are the same; what changes is that they are compared at the same instant.</div>
+  <div class="predict"><h4>Predict first</h4><p>The echo flickers wildly. Which radar still points well?</p><ul class="choices"><li>The one whose beam jumps</li><li data-correct>The one with two beams at once</li><li>Neither</li></ul><div class="answer">The flicker multiplies both beams by the same number, and the number cancels. Its price is a second receiver that must match the first.</div></div>
+  <div class="try"><h4>Try it</h4>Put the flicker at its maximum here and then in <i>One after the other</i>, and compare the typical error above the scene.</div>
+</section>
+<section data-case="monopulse" data-example="wild"><h3>A wild echo</h3><p>The echo changes by a factor of several from look to look, and the measured direction does not move.</p></section>

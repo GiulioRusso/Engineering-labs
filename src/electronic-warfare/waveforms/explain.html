@@ -8,10 +8,10 @@
   <tr><td>to split two targets far away</td><td>LFM chirp</td><td>bandwidth without a short pulse</td></tr>
   <tr><td>fine range, simple hardware</td><td>phase code</td><td>just flip a sign</td></tr>
   <tr><td>a small target beside a big one</td><td>chirp + weighting</td><td>its sidelobes can be lowered</td></tr></table>
-  <div class="look"><h4>How to read the four panels</h4>Top left: the pulse itself in time. Top right: its spectrum (how much bandwidth it occupies). Bottom left: the echo as received, buried in noise. Bottom right: the same echo after the <b>matched filter</b> (pulse compression), in dB, centred on the target. The dashed curve is the noise-free compressed pulse.</div>
+  <div class="look"><h4>What you are looking at</h4>Four rows, from back to front. The echo slides from right to left over a copy of the pulse that was sent. Below them their product, point by point: green where echo and copy agree, red where they cancel. In front, the sum of all of it: the <b>output of the matched filter</b>. The charts show a real case with noise: what is received and what comes out, in dB.</div>
   <h4>What the matched filter does</h4>
   <p>The receiver slides a copy of the transmitted pulse along the received signal and multiplies-and-adds at every position (a correlation). Where the copy lines up with the echo, everything adds in phase and a peak appears; elsewhere the noise adds randomly. The peak is as tall as the whole pulse's energy and as narrow as \(1/B\).</p>
-  <div class="try"><h4>Try it</h4>Lengthen the plain pulse: more energy, but a fatter triangle. Switch to the chirp and widen its bandwidth: the same long pulse now compresses to a sharp spike.</div>
+  <div class="try"><h4>Try it</h4>Let it run once and watch the green row at the moment the two pulses line up. Then change the waveform with the tabs and compare the shape of the output.</div>
 </section>
 <section data-case="plain">
   <h3>The plain pulse</h3>
@@ -21,14 +21,14 @@
   <p>Its matched-filter output is a triangle \(2\tau\) wide with <b>no sidelobes at all</b>: the one thing the plain pulse does better than anything else.</p>
   <div class="worked"><h4>Worked example</h4>τ = 10 µs: B ≈ 100 kHz, so \(\Delta R = c/2B = 1.5\) km. Two aircraft 500 m apart are one blob. To split them you would need τ < 3.3 µs — and a third of the energy.</div>
   <div class="pitfall"><h4>Common mistake</h4>Believing "longer pulse = better radar". Longer gives more energy (detection) but worse range resolution. "Better" depends on the question.</div>
-  <div class="try"><h4>Try it</h4>Drag τ and watch the two right-hand panels move together: long pulse → narrow spectrum and fat triangle; short pulse → wide spectrum and sharp triangle.</div>
+  <div class="try"><h4>Try it</h4>Change τ and tick <i>Show the spectrum</i>: a long pulse has a narrow spectrum and a wide triangle, a short one the opposite.</div>
 </section>
 <section data-case="plain" data-example="short"><h3>Short pulse</h3><p>1 µs: the spectrum widens to about 1 MHz and the triangle shrinks to 150 m. Fine range, but ten times less energy than 10 µs.</p></section>
 <section data-case="plain" data-example="long"><h3>Long pulse</h3><p>20 µs: 50 kHz of bandwidth, a 3 km resolution cell. Plenty of energy for a distant small target, useless for separating close ones.</p></section>
-<section data-case="plain" data-example="noisy"><h3>Compression gain</h3><p>At −5 dB the echo is invisible in the raw signal (bottom left), yet the matched filter adds up the whole pulse coherently while the noise adds randomly: the peak stands out. For a plain pulse the gain is \(B\tau \approx 1\) per sample bandwidth — the real benefit comes from integrating over the pulse.</p></section>
+<section data-case="plain" data-example="noisy"><h3>Compression gain</h3><p>At −5 dB the echo is invisible in the raw signal (left chart), yet the matched filter adds up the whole pulse coherently while the noise adds randomly: the peak stands out. For a plain pulse the gain is \(B\tau \approx 1\) per sample bandwidth — the real benefit comes from integrating over the pulse.</p></section>
 <section data-case="chirp">
   <h3>The LFM chirp: bandwidth without a short pulse</h3>
-  <p>Sweep the frequency linearly across the pulse (top left: I and Q rotate faster and faster). Now duration and bandwidth are independent knobs:</p>
+  <p>Sweep the frequency linearly across the pulse (in the scene the colour is the frequency, from blue to red). Now duration and bandwidth are independent knobs:</p>
   <div class="eq">$$s(t) = e^{\,j\pi\frac{B}{\tau}t^2}, \qquad f_\text{inst}(t) = \frac{B}{\tau}\,t, \qquad -\tfrac{\tau}{2} \le t \le \tfrac{\tau}{2}$$</div>
   <p>The matched filter squeezes the whole long pulse into a spike about \(0.886/B\) wide: range resolution from \(B\), energy from \(\tau\). The squeeze factor — the <span class="key">compression ratio</span> — is the time–bandwidth product \(B\tau\), and it is also the SNR gain.</p>
   <div class="worked"><h4>Worked example</h4>τ = 20 µs, B = 10 MHz: \(B\tau = 200\) → 23 dB of compression gain. Resolution \(c/2B = 15\) m, against 3 km for a plain 20 µs pulse.</div>
@@ -36,7 +36,7 @@
   <p>Unweighted, the sidelobes are at −13.3 dB — the same number as a uniformly lit antenna, because it is the same Fourier transform of a rectangle. Weighting the filter (Hamming) brings them to about −42 dB, at the price of a main lobe about 1.5 times wider and a dB or so of SNR.</p>
   <div class="pitfall"><h4>Common mistake</h4>Thinking the chirp's long pulse ruins resolution. Resolution is set by the bandwidth, not the duration — after compression.</div>
   <div class="predict"><h4>Predict first</h4><p>A 10 µs pulse is swept over 10 MHz and compressed. Its range resolution is about…</p><ul class="choices"><li>1.5 km (like an uncoded 10 µs pulse)</li><li data-correct>15 m</li><li>150 m</li><li>1.5 m</li></ul><div class="answer">After matched filtering the width is ≈ 1/B = 0.1 µs, so ΔR = c/(2B) = 15 m, while the long pulse keeps its energy. Compression ratio B·τ = 100.</div></div>
-  <div class="try"><h4>Try it</h4>Double B and watch the spike halve. Switch Hamming on and compare the sidelobes in the bottom-right panel.</div>
+  <div class="try"><h4>Try it</h4>Watch the red bars: one step away from the match the product is half green and half red, and adds up to nothing. Raise B: the spike gets thinner.</div>
 </section>
 <section data-case="chirp" data-example="wide"><h3>More bandwidth</h3><p>20 MHz → 7.5 m resolution with the same 20 µs pulse; compression ratio 400 (26 dB).</p></section>
 <section data-case="chirp" data-example="hamming"><h3>Weighting</h3><p>Hamming tapers the filter's reference copy: the −13 dB sidelobes drop to about −42 dB and the main lobe widens. This is the same trade as tapering an antenna array.</p></section>
@@ -48,40 +48,40 @@
   <p>The bandwidth is set by the chip, so a 13-chip code compresses 13:1. Barker codes are special: every autocorrelation sidelobe has height exactly \(1/N\). Barker-13, the longest one that exists, gives \(1/13 = -22.3\) dB.</p>
   <div class="worked"><h4>Worked example</h4>τ = 13 µs, 13 chips of 1 µs: B ≈ 1 MHz → 150 m resolution, like a 1 µs plain pulse but with 13 times its energy.</div>
   <div class="pitfall"><h4>Common mistake</h4>Trying to weight the sidelobes away as with a chirp. They come from the code itself, not from a rectangular envelope: no biphase code beats −22.3 dB at any length.</div>
-  <div class="try"><h4>Try it</h4>Count the sidelobes in the compressed output: they are all the same height. Then see <i>Drone beside a tanker</i> for when that floor matters.</div>
+  <div class="try"><h4>Try it</h4>Count green and red chips while the echo slides: away from the match they always balance to 0 or 1. Then see <i>Drone beside a tanker</i> for when that small remainder matters.</div>
 </section>
 <section data-case="barker" data-example="short"><h3>Shorter chips</h3><p>0.25 µs chips: four times the bandwidth, four times finer range. The sidelobe floor is still −22.3 dB.</p></section>
 <section data-case="barker" data-example="noisy"><h3>Noisy echo</h3><p>The code compresses by 13 (11 dB): the peak emerges from −5 dB of noise.</p></section>
 <section data-case="formation">
   <h3>Where the plain pulse wins: two aircraft by speed</h3>
-  <div class="look"><h4>What you are looking at</h4>Two aircraft 30 m apart — far less than a 1 µs pulse can resolve (150 m), so the range profile (bottom left) is one blob. Right: the Doppler spectrum from a burst of pulses.</div>
+  <div class="look"><h4>What you are looking at</h4>Two aircraft side by side, at the same distance: no pulse, however short, can split them. But they fly at slightly different speeds, so their two echoes drift in and out of step and the total gets stronger and weaker. The blue curve on the ground is that strength. The green strip is how long the radar looks.</div>
   <p>They are separated by <b>motion</b>. Across a coherent burst of N pulses the echo phase advances by \(2\pi f_d\,\text{PRI}\) each pulse; the burst is a spectrum analyser of length \(T = N/\text{PRF}\):</p>
   <div class="eq">$$f_d = \frac{2v}{\lambda}, \qquad \Delta v = \frac{\lambda}{2T}$$</div>
   <div class="worked"><h4>Worked example</h4>λ = 3 cm, T = 5 ms: \(\Delta v = 0.03/0.01 = 3\) m/s. Aircraft 5 m/s apart: two lines. 1 m/s apart: one line — you need T = 15 ms or more.</div>
   <div class="pitfall"><h4>Common mistake</h4>Expecting more bandwidth or power to separate them. Only a longer look does. And a long look in one direction is time not spent searching elsewhere.</div>
-  <div class="try"><h4>Try it</h4>Lower the speed difference between the two aircraft: the two Doppler lines merge. Lengthen the burst and they split again: resolution is 1/T.</div>
+  <div class="try"><h4>Try it</h4>Lower the speed difference: the beat gets slower and no longer fits in the green strip. Make the look longer and it fits again.</div>
 </section>
 <section data-case="formation" data-example="merge"><h3>One line</h3><p>1 m/s apart with 3 m/s resolution: the two Doppler lines fuse.</p></section>
 <section data-case="formation" data-example="longer"><h3>Look longer</h3><p>25 ms → 0.6 m/s resolution: the lines split. Nothing about the targets changed, only how long you looked.</p></section>
 <section data-case="refuel">
   <h3>Where the chirp wins: fighter and tanker</h3>
-  <div class="look"><h4>What you are looking at</h4>Two range profiles from the <b>same 20 µs pulse</b> with the same energy. Bottom left: unmodulated — a 3 km cell, one target. Right: chirped over B — two peaks at the true positions (yellow).</div>
+  <div class="look"><h4>What you are looking at</h4>A fighter 30 m in front of its tanker. On the ground, on the same scale, what the receiver gives for the <b>same 20 µs pulse</b> with the same energy: grey without modulation, one blob 3 km long; blue with the chirp, one spike under each aircraft.</div>
   <p>At 80 km you need a long pulse to detect anything, and a short one to split 30 m. The chirp is the only waveform here that gives both.</p>
   <h4>The catch: range–Doppler coupling</h4>
   <p>Inside a chirp, time and frequency are the same variable. A Doppler shift therefore looks exactly like a small delay, and a moving target is reported at the wrong range:</p>
   <div class="eq">$$\Delta R_\text{coupling} = -\frac{c\,f_d\,\tau}{2B}$$</div>
   <div class="worked"><h4>Worked example</h4>300 m/s closing at X-band: \(f_d = 20\) kHz. With τ = 20 µs, B = 10 MHz: \(\Delta R = -3\times10^8 \cdot 2\times10^4 \cdot 2\times10^{-5}/(2\cdot10^7) = -6\) m. It is a bias, not noise: it does not average away.</div>
-  <div class="try"><h4>Try it</h4>Reduce the bandwidth until the two peaks merge (around \(c/2B\) ≈ separation). Then add closing speed and watch both peaks slide off the yellow markers together.</div>
+  <div class="try"><h4>Try it</h4>Lower the bandwidth until the two spikes melt. Then add closing speed: both slide away from the dashed lines together.</div>
 </section>
 <section data-case="refuel" data-example="narrow"><h3>Less bandwidth</h3><p>3 MHz → 50 m resolution: 30 m is no longer enough, the peaks fuse.</p></section>
 <section data-case="refuel" data-example="coupling"><h3>Coupling error</h3><p>Both peaks read 6 m closer than they are. Radars that care correct it with a separate Doppler measurement or alternate up- and down-sweeps, whose errors cancel.</p></section>
 <section data-case="masking">
   <h3>Where the phase code fails: a drone beside a tanker</h3>
-  <div class="look"><h4>What you are looking at</h4>The compressed output in dB: a big peak (tanker), its sidelobes, and the drone's true position and level (orange). The red dashed line is the waveform's sidelobe floor.</div>
+  <div class="look"><h4>What you are looking at</h4>A tanker and a small drone behind it. On the ground, right below them, the output of the receiver in dB. The tall peak is the tanker and the small ones around it are its sidelobes, not aircraft. The red glass shows how high they reach.</div>
   <p>Both waveforms have the resolution. The question is whether the small echo survives the big one's sidelobes. A target weaker than the floor lands <b>underneath</b> them and vanishes — and more SNR does not help, because the sidelobes grow with the tanker, not with the noise.</p>
   <div class="worked"><h4>Worked example</h4>Barker-13 floor: −22.3 dB. Drone at −25 dB: hidden. At −18 dB: visible. Unweighted chirp: −13 dB, worse. Hamming chirp: −42 dB — the drone at −25 dB reappears.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking the chirp is "better" than Barker. Unweighted it is worse; what it has is a <b>knob</b> (weighting) that the phase code does not.</div>
-  <div class="try"><h4>Try it</h4>Drag the drone's level across the red line and watch it disappear and return. Then switch the waveform with the same geometry.</div>
+  <div class="try"><h4>Try it</h4>Drag the level of the drone across the red glass: it disappears and comes back. Then change the waveform and leave the aircraft where they are.</div>
 </section>
 <section data-case="masking" data-example="visible"><h3>Above the floor</h3><p>−18 dB is above Barker's −22.3 dB sidelobes: a separate peak.</p></section>
 <section data-case="masking" data-example="chirp"><h3>Unweighted chirp</h3><p>−13.3 dB sidelobes: even more of the neighbourhood is masked.</p></section>

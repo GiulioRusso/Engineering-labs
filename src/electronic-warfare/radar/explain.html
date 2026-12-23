@@ -1,6 +1,6 @@
 <section data-case="budget">
   <h3>The radar equation as a budget</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: a waterfall of decibels. Each bar is one factor of the radar equation, green when it adds, red when it takes away. Then the received echo S (blue), the receiver noise N (grey) and their difference, the SNR. Right: the SNR against range, with the 13 dB line a radar typically needs to declare a target.</div>
+  <div class="look"><h4>What you are looking at</h4>The orange square is the front of the pulse. It grows as it travels, so the same power covers more and more area and gets fainter. The aircraft catches only the small yellow tile; what it reflects spreads again on the way home, in blue. The left chart is what is left compared with the noise; the right one is the same calculation in decibels, one bar per factor.</div>
   <p>Why decibels? The radar equation is a product of many factors, some huge (a 100 kW transmitter) and some tiny (\(1/R^4\) at 40 km is \(10^{-18}\)). In dB a product becomes a sum, and you can read the whole equation like a bank statement:</p>
   <div class="eq">$$S = \frac{P_t\,G^2\,\lambda^2\,\sigma}{(4\pi)^3 R^4} \quad\Longrightarrow\quad S_\text{dB} = P_t + 2G + 10\log\lambda^2 + 10\log\sigma - 10\log(4\pi)^3 - 40\log R$$</div>
   <ol class="steps">
@@ -12,7 +12,7 @@
   <div class="worked"><h4>Worked example</h4>100 kW = +50 dBW. Gain 35 dBi twice: +70. λ = 3 cm: λ² = −30.5. σ = 1 m²: 0. (4π)³: −33. R = 40 km: −184. Sum: S ≈ −128 dBW. Noise in 1 MHz with F = 3 dB: −204 + 60 + 3 = −141 dBW. SNR ≈ 13 dB: just detectable.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Forgetting that gain counts twice (transmit and receive). Using 20 log for powers (it is 10 log; 20 log is for amplitudes — that is why \(R^4\) becomes 40 log R). Thinking more power is the cheap way to more range: 16× the power buys only 2× the range.</div>
   <div class="predict"><h4>Predict first</h4><p>Radar equation: you double the range to a target. The echo power falls to…</p><ul class="choices"><li>1/2</li><li>1/4</li><li data-correct>1/16</li><li>1/8</li></ul><div class="answer">P_r ∝ 1/R⁴: 1/R² on the way out, 1/R² again on the way back. Twice the range, 16 times (12 dB) weaker; to keep the same SNR you would need 16 times the transmitted power.</div></div>
-  <div class="try"><h4>Try it</h4>Double the range and watch only the R⁴ bar move, by 12 dB. Switch to "Link": the R⁴ and σ bars are replaced by R² — the one-way path a warning receiver listens on.</div>
+  <div class="try"><h4>Try it</h4>Double the distance: the square is four times as large at the aircraft and the echo sixteen times weaker. In <i>More radar settings</i> choose "One way" to see what a warning receiver hears.</div>
 </section>
 <section data-case="budget" data-example="double"><h3>Twice as far</h3><p>\(40\log 2 = 12\) dB: the SNR drops from 13 to 1 dB and the target disappears into the noise. Every other bar stays the same.</p></section>
 <section data-case="budget" data-example="link"><h3>One-way</h3><p>A receiver that only listens (an RWR) pays the spreading loss once: \(20\log R\). Doubling the range costs only 6 dB. This is why a warning receiver hears a radar long before the radar can see it.</p></section>
@@ -21,7 +21,7 @@
 
 <section data-case="detect">
   <h3>Detection in noise</h3>
-  <div class="look"><h4>What you are looking at</h4>Top: an A-scope — the receiver output along range, re-drawn for every pulse. Grass is noise; the spike is the target; the dashed red line is the detection threshold. Bottom: the probability of detecting the target against range, with the current range marked.</div>
+  <div class="look"><h4>What you are looking at</h4>The radar cuts the distance into cells of 2 km and draws one bar for each: how strong the signal from there was. Most bars are only noise. The red glass is the threshold: a bar that pushes through it is declared a target, green if it really is the aircraft, red if it is a false alarm. A new look comes twice a second.</div>
   <p>Noise never stops. Its amplitude is random (Rayleigh-distributed), so any threshold will sometimes be crossed by noise alone: a <span class="key">false alarm</span>. We choose the threshold from how many false alarms we accept:</p>
   <div class="eq">$$P_{fa} = e^{-T^2/2} \quad\Longrightarrow\quad T = \sqrt{-2\ln P_{fa}}$$</div>
   <p>Then the target is detected only if signal plus noise crosses that line. With a strong signal it almost always does; near the noise it is a coin toss.</p>
@@ -33,16 +33,16 @@
   <div class="worked"><h4>Worked example</h4>For \(P_{fa} = 10^{-6}\) and \(P_d = 90\%\) you need about 13 dB. At 12 dB Pd is already far lower: the curve is steep, so a radar goes from "always sees it" to "never sees it" within a few kilometres.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking detection is yes/no at a fixed range. It is a probability; the "detection range" quoted for a radar is where Pd reaches a chosen value (often 50% or 90%) for a stated RCS and Pfa.</div>
   <div class="predict"><h4>Predict first</h4><p>You lower the detection threshold. What happens?</p><ul class="choices"><li>More detections and fewer false alarms</li><li data-correct>More detections, but more false alarms</li><li>Fewer of both</li><li>Nothing changes</li></ul><div class="answer">The threshold sits on two overlapping distributions, noise alone and target plus noise. Lowering it captures more of the target distribution (higher P_d) and more of the noise tail (higher P_fa). Only more SNR improves both.</div></div>
-  <div class="try"><h4>Try it</h4>Slide the range out until the spike sinks into the grass. Then integrate more pulses and watch it come back.</div>
+  <div class="try"><h4>Try it</h4>Lower the threshold until red bars appear everywhere, then raise it until the green one disappears too. The right place is in between, and it gets hard to find when the aircraft is far.</div>
 </section>
 <section data-case="detect" data-example="far"><h3>Twice as far</h3><p>The echo has to go out and come back: power falls as \(1/R^4\), 12 dB per doubling. Pd collapses.</p></section>
 <section data-case="detect" data-example="integrate"><h3>Integration</h3><p>Adding 16 pulses coherently multiplies the signal by 16 in amplitude but the noise only by 4 (random phases add as \(\sqrt{n}\)): the SNR grows by 16, +12 dB — exactly what doubling the range cost.</p></section>
-<section data-case="detect" data-example="pfa"><h3>A lower threshold</h3><p>\(P_{fa} = 10^{-2}\): the threshold drops to 3 × the noise. More detections, but one range cell in a hundred lights up on noise alone — count the false alarms in the readout.</p></section>
+<section data-case="detect" data-example="pfa"><h3>A high threshold</h3><p>Five times the noise: one bar in 270 000 is a false alarm. At 40 km the aircraft still passes, but a weaker one would be missed.</p></section>
 <section data-case="detect" data-example="stealth"><h3>A small target</h3><p>0.01 m² is 20 dB below 1 m². Since range goes as the fourth root, detection range shrinks by \(10^{20/40} \approx 3.2\) times. That is the whole point of stealth.</p></section>
 
 <section data-case="mti">
   <h3>Moving-target indication</h3>
-  <div class="look"><h4>What you are looking at</h4>Top: how much the canceller passes, against target speed. It is zero at 0 m/s (where the ground is) and again at every <span class="key">blind speed</span>. The orange dot is our target. Bottom: the range profile before (grey: clutter everywhere, target lost in it) and after the canceller (blue: clutter gone, the target stands out — if its speed is not blind).</div>
+  <div class="look"><h4>What you are looking at</h4>Pulse after pulse, trees, houses and aircraft send back their echoes. The blue curve is the new echo, the purple one the last. Subtract them and you get the green curve in front: everything that did not change is gone. The bump of the aircraft goes up and down because its echo returns with a different phase each time.</div>
   <p>The ground does not move: its echo is the same from pulse to pulse. A moving target's echo shifts its phase by \(2\pi f_d T\) between pulses. So subtract consecutive pulses:</p>
   <div class="eq">$$y_n = x_n - x_{n-1}, \qquad |H(f_d)| = \left|2\sin\frac{\pi f_d}{\text{PRF}}\right|$$</div>
   <ol class="steps">
@@ -54,23 +54,8 @@
   <div class="worked"><h4>Worked example</h4>λ = 3 cm, PRF = 1 kHz: first blind speed 15 m/s. A target at 15 m/s moves exactly half a wavelength (one full round-trip phase turn) between pulses — it looks frozen. At 7.5 m/s it is a half turn: maximum response.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking a faster target is always easier. At 30, 45, 60 m/s it is blind again. Cascading cancellers (three-pulse, four-pulse) widens the clutter notch but does not remove blind speeds — only changing the PRF does.</div>
   <div class="predict"><h4>Predict first</h4><p>A two-pulse MTI canceller subtracts consecutive echoes. A target whose Doppler equals the PRF appears…</p><ul class="choices"><li>strongest</li><li data-correct>cancelled, like clutter (blind speed)</li><li>twice</li><li>at the wrong range</li></ul><div class="answer">The phase advances 2π f_D T between pulses; at f_D = PRF it is a whole turn and the two echoes are identical, so the subtraction removes them. Blind speeds sit at multiples of λ·PRF/2; staggered PRFs move them.</div></div>
-  <div class="try"><h4>Try it</h4>Slide the target speed to a blind speed and watch it vanish from the blue profile. Then change the PRF: the notches move, the target reappears. Radars stagger their PRF for exactly this reason.</div>
+  <div class="try"><h4>Try it</h4>Slide the speed slowly from 0 to 60 m/s. The green bump grows, vanishes at every blind speed and grows again. Then change the pulse rate: the blind speeds move.</div>
 </section>
-<section data-case="mti" data-example="two"><h3>Two-pulse canceller</h3><p>The simplest filter: one subtraction. Its notch at zero is narrow, so slowly-moving clutter (trees in the wind, sea) leaks through. Compare with three pulses: \((1 - z^{-1})^2\), deeper and wider notch.</p></section>
-<section data-case="mti" data-example="blind"><h3>A blind speed</h3><p>15 m/s at 1 kHz: the target moves λ/2 between pulses, its echo comes back with the same phase every time, and the canceller removes it with the clutter.</p></section>
-<section data-case="mti" data-example="prf"><h3>Change the PRF</h3><p>At 1.4 kHz the first blind speed moves to 21 m/s: the target at 15 m/s is in the passband again. Alternating PRFs from burst to burst fills the holes.</p></section>
-
-<section data-case="ppi">
-  <h3>The PPI scope</h3>
-  <div class="look"><h4>What you are looking at</h4>A plan-position indicator: the radar is at the centre, north is up, rings every 25 km. The bright line is the beam sweeping round; each echo is painted where it is and fades slowly (phosphor persistence). Near the centre: ground clutter. Each blip is as wide as the beam at that range.</div>
-  <p>The angle on the screen is where the antenna was pointing; the distance from the centre is the echo delay. A blip is not a point: it spreads across the beam width, which grows with range:</p>
-  <div class="eq">$$\theta_{3\,\text{dB}} \approx 0.886\,\frac{\lambda}{D}, \qquad \text{cross-range size} = R\,\theta$$</div>
-  <div class="worked"><h4>Worked example</h4>A 2 m antenna at 3 cm: θ ≈ 0.76°. At 60 km that is 800 m across: two aircraft 1 km apart at that range appear as two blips. With a 0.5 m antenna the beam is 3°, 3.2 km across: they merge into one.</div>
-  <div class="pitfall"><h4>Common mistake</h4>Assuming angular resolution is as good as range resolution. Range resolution is set by bandwidth and is the same everywhere (metres); cross-range resolution gets worse linearly with range.</div>
-  <div class="try"><h4>Try it</h4>Shrink the antenna and watch the pair of aircraft at the top right merge. Slow the rotation: the blips fade before they are refreshed.</div>
-</section>
-<section data-case="ppi" data-example="jet"><h3>A fast jet</h3><p>Between two sweeps (5 s) a jet at 300 m/s moves 1.5 km: the tracker must predict where to look for it next.</p></section>
-<section data-case="ppi" data-example="rain"><h3>Rain</h3><p>Raindrops reflect too: a large patch of weak echoes that can hide targets. Doppler processing and circular polarization help remove it.</p></section>
-<section data-case="ppi" data-example="small"><h3>A small antenna</h3><p>0.5 m: four times wider beam, four times wider blips. The two aircraft near 60 km become one blob — angular resolution is bought with aperture.</p></section>
-<section data-case="ppi" data-example="slow"><h3>Slow scan</h3><p>At 4 rpm each target is seen every 15 s: more pulses per look (longer dwell, better detection), but slow updates.</p></section>
-
+<section data-case="mti" data-example="two"><h3>Three pulses</h3><p>One subtraction leaves a little of whatever moves slowly, such as trees in the wind or the sea. Subtracting twice, \((1 - z^{-1})^2\), makes the hole around zero deeper and wider.</p></section>
+<section data-case="mti" data-example="blind"><h3>A blind speed</h3><p>30 m/s at 1 kHz: the aircraft moves 3 cm between two pulses, exactly one wavelength, so the path changes by two whole waves. Its echo looks identical every time and cancels with the houses.</p></section>
+<section data-case="mti" data-example="prf"><h3>Change the pulse rate</h3><p>At 1.3 kHz the blind speeds are 19.5, 39, 58.5 m/s: 30 m/s is far from all of them and the aircraft is back. Radars change their pulse rate all the time for this reason.</p></section>

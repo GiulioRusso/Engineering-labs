@@ -26,6 +26,8 @@ export function createJet(parent, color = '--c-E') {
     add(new THREE.CylinderGeometry(0.075, 0.09, 0.1, 24, 1, true).rotateZ(Math.PI / 2), dark).position.x = -0.94; add(new THREE.CircleGeometry(0.07, 24).rotateY(-Math.PI / 2), hot).position.x = -0.95;
     body.rotation.order = 'ZYX';
   }, [skin, dark, hot]);
+  // lit by a wave: 0–1
+  api.glow = (u) => { skin.emissive.copy(skin.color).multiplyScalar(0.9 * u); };
   // heading (rad from +x, counter-clockwise) and bank (rad)
   api.set = (x, y, z, { heading = 0, bank = 0, size = 0.6 } = {}) => { api.group.position.set(x, y, z); api.body.rotation.set(bank, 0, heading); api.group.scale.setScalar(size); api.group.visible = true; };
   return api;

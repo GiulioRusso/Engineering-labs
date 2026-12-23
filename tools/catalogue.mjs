@@ -201,7 +201,7 @@ function areasHtml(catalog, cards, counts) {
 }
 
 // built(labsRoot)(subject, topic): does src/<subject>/<from or id>/lab.js exist (see build.mjs)
-export const built = (labsRoot) => (subject, t) => { if (t.trace) return true; const f = t.from || t.id; return existsSync(join(labsRoot, 'src', ...(f.includes('/') ? f.split('/') : [subject, f]), 'lab.js')); };
+export const built = (labsRoot) => (subject, t) => { if (t.trace) return true; const f = (t.parts?.[0] || t).from || t.id; return existsSync(join(labsRoot, 'src', ...(f.includes('/') ? f.split('/') : [subject, f]), 'lab.js')); };
 
 export function counts(catalog, labsRoot) {
   const isBuilt = built(labsRoot);

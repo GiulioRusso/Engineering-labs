@@ -33,7 +33,7 @@ export const PRESETS = (d) => ({
   top: { pos: [0, -0.002 * d, 2.6 * d] }, iso: { pos: [1.5 * d, -1.7 * d, d] },
 });
 
-export function mountLab(def, root, { url = {}, onUrl = () => {} } = {}) {
+export function mountLab(def, root, { url = {}, onUrl = () => {}, go } = {}) {
   const plotsDef = def.plots || [];
   root.innerHTML = `<div class="lab${plotsDef.length ? '' : ' no-dock'}">
     <main class="viewport"><div class="stage" role="application" aria-label="${def.title}: interactive 3D scene"></div>
@@ -116,7 +116,10 @@ export function mountLab(def, root, { url = {}, onUrl = () => {} } = {}) {
   function bar() { playbar?.set({ playing: time.playing, t: time.t, D: time.live ? 0 : time.D, scrubbable: time.scrubbable && !time.live, speed: time.speed }); }
 
   // A case starts from its own basic state; an example adds its preset on top.
+  // (a case of another lab of the same topic is opened by the page)
+  const tabs = def.tabs || def.cases;
   function load(caseId, exId, extra = {}) {
+    if (go && !def.cases.some((c) => c.id === caseId) && tabs.some((c) => c.id === caseId)) return go(caseId, exId);
     const c = caseOf(caseId), e = exOf(c, exId);
     for (const k of Object.keys(state)) delete state[k];
     Object.assign(state, structuredClone(def.defaults), structuredClone(c.set || {}), structuredClone(e?.set || {}), extra, { case: c.id, example: e?.id || '' });
@@ -143,7 +146,7 @@ export function mountLab(def, root, { url = {}, onUrl = () => {} } = {}) {
 
   impl = def.setup(ctx);
   let explain = null;
-  panel = createPanel(el.panel, { cases: def.cases, onPick: (c, e) => load(c, e), controls: def.controls, display: def.display }, state, onChange);
+  panel = createPanel(el.panel, { cases: tabs, onPick: (c, e) => load(c, e), controls: def.controls, display: def.display }, state, onChange);
   playbar = createPlaybar(el.playbar, {
     onPlay: () => setPlaying(!time.playing),
     onRestart: () => { time.t = 0; impl.changed?.('restart'); ctx.requestUpdate(); },
@@ -196,7 +199,7 @@ export function mountLab(def, root, { url = {}, onUrl = () => {} } = {}) {
       else if (e.key.length === 1 && '1234'.includes(e.key)) stage.preset(['front', 'side', 'top', 'iso'][Number(e.key) - 1]);
     },
     // test hooks (smoke, capture)
-    get scenarios() { return def.cases.flatMap((c) => [c.id, ...(c.examples || []).map((e) => `${c.id}/${e.id}`)]); },
+    get scenarios() { return tabs.flatMap((c) => [c.id, ...(c.examples || []).map((e) => `${c.id}/${e.id}`)]); },
     load: (id) => load(...id.split('/')), setPlaying, stage, state, get timings() { return ctx.timings; }, gif: def.gif,
     dispose() { impl.dispose?.(); stage.dispose(); root.innerHTML = ''; },
   };

@@ -23,12 +23,12 @@ export function angleMode(ctx, kit) {
   };
   // the measurements, one per PERIOD, with the tracking loop (if on) moving the boresight after each
   function advance(t) {
-    const k = `${state.case}|${state.sq}|${state.bwD}|${state.snrD}|${state.fluct}|${state.weave}|${state.wper}|${state.loop}|${state.gainD}`;
+    const k = `${state.mode}|${state.sq}|${state.bwD}|${state.snrD}|${state.fluct}|${state.weave}|${state.wper}|${state.loop}|${state.gainD}`;
     if (k !== key || (hist.length && t < hist[hist.length - 1].t - 1e-9)) { hist = []; key = k; }
-    const dt = PERIOD[state.case];
+    const dt = PERIOD[state.mode];
     while (hist.length * dt <= t + 1e-12) {
       const tk = hist.length * dt, T = truth(tk), b = hist.length ? hist[hist.length - 1].b1 : { x: 0, y: 0 }, x = T.x - b.x, y = T.y - b.y;
-      const m = measureAngle(state.case, x, y, { sq: state.sq, bw: state.bwD, snr: snr1(T.L.R, WORLD[0].rcs, state.snrD) * NP, fluct: state.fluct, seed: 7919 * hist.length + 13 });
+      const m = measureAngle(state.mode, x, y, { sq: state.sq, bw: state.bwD, snr: snr1(T.L.R, WORLD[0].rcs, state.snrD) * NP, fluct: state.fluct, seed: 7919 * hist.length + 13 });
       const b1 = state.loop ? { x: b.x + state.gainD * m.x, y: b.y + state.gainD * m.y } : b;
       hist.push({ t: tk, off: { x, y }, m, b, b1 });
     }
@@ -36,8 +36,8 @@ export function angleMode(ctx, kit) {
   return {
     changed() {
       hist = []; key = ''; ctx.setClock(D);
-      const mono = state.case === 'monopulse';
-      ctx.legend.set({ swatches: [{ color: COL.beam, label: mono ? 'Σ beam' : state.case === 'conscan' ? 'beam, circling the boresight' : 'lobe in use' }, ...(mono ? [{ color: '--c-y', label: 'the four horns (Δ = their differences)' }] : []), { color: '--ink', label: 'boresight', dashed: true }, { color: '--accent', label: 'measured direction' }, { color: COL.target, label: 'F1, jinking' }, { color: COL.tx, label: 'pulses' }, { color: COL.echo, label: 'echoes' }] });
+      const mono = state.mode === 'monopulse';
+      ctx.legend.set({ swatches: [{ color: COL.beam, label: mono ? 'Σ beam' : state.mode === 'conscan' ? 'beam, circling the boresight' : 'lobe in use' }, ...(mono ? [{ color: '--c-y', label: 'the four horns (Δ = their differences)' }] : []), { color: '--ink', label: 'boresight', dashed: true }, { color: '--accent', label: 'measured direction' }, { color: COL.target, label: 'F1, jinking' }, { color: COL.tx, label: 'pulses' }, { color: COL.echo, label: 'echoes' }] });
     },
     update() {
       const t = time.t, a = at(SHIP, t), T = truth(t), sq = state.sq, bw = state.bwD; advance(t);
@@ -45,7 +45,7 @@ export function angleMode(ctx, kit) {
       const dirOf = (x, y) => ({ az: N.az + x / ce, el: N.el + y }), bo = dirOf(b.x, b.y), far = (d, R) => [a[0] + R * Math.cos(d.el) * Math.sin(d.az), a[1] + R * Math.cos(d.el) * Math.cos(d.az), a[2] + R * Math.sin(d.el)];
       kit.place(t); kit.tg[0].set(T.p, Math.atan2(WORLD[0].v[0], WORLD[0].v[1]), { dropLine: state.drop }); kit.ship.antenna(bo.az);
       // the beams
-      const kind = state.case, lit = Math.floor(t / 0.4) % 4, phi = Math.PI * t;   // display rates: a lobe every 0.4 s, half a turn per second
+      const kind = state.mode, lit = Math.floor(t / 0.4) % 4, phi = Math.PI * t;   // display rates: a lobe every 0.4 s, half a turn per second
       if (state.beam) {
         if (kind === 'seqlobe') { const [u, w] = LOBES[lit], d = dirOf(b.x + u * sq, b.y + w * sq); kit.beam.set(a, d.az, d.el, bw, bw, RB); }
         else if (kind === 'conscan') { const d = dirOf(b.x + sq * Math.cos(phi), b.y + sq * Math.sin(phi)); kit.beam.set(a, d.az, d.el, bw, bw, RB); }

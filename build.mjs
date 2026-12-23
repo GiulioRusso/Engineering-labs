@@ -13,10 +13,12 @@ const root = dirname(fileURLToPath(import.meta.url));
 const only = process.argv[2];
 // catalog.json is the map: subject → topics. A topic is built from src/<subject>/<from or id>/lab.js
 // (`from` may name another subject: "maths/vector-fields"); `cases` keeps only some of that lab's cases,
-// so one lab can serve several topics.
+// so one lab can serve several topics; `labels` renames them. A topic can also join several labs: `parts` is a
+// list of { from, cases, labels }, shown as one row of cases.
 const catalog = JSON.parse(readFileSync(join(root, 'catalog.json'), 'utf8'));
 const srcOf = (subject, t) => { const f = t.from || t.id; return join(root, 'src', ...(f.includes('/') ? f.split('/') : [subject, f])); };
-const hasLab = (subject, t) => t.trace || existsSync(join(srcOf(subject, t), 'lab.js'));
+const partsOf = (t) => t.parts || [t];
+const hasLab = (subject, t) => t.trace || partsOf(t).every((p) => existsSync(join(srcOf(subject, p), 'lab.js')));
 
 // Trace subjects ("trace": "<dir in tracer/>"): every algorithm or circuit recorded by the C++ tracer
 // is one topic, listed by that visualizer's web/catalog.js, chapters becoming groups.
@@ -111,14 +113,14 @@ async function buildSubject(S) {
   const topics = (S.topics || []).filter((t) => hasLab(S.subject, t));
   if (!topics.length) return;
   const t0 = performance.now();
-  const dirs = [...new Set(topics.map((t) => srcOf(S.subject, t)))];
+  const dirs = [...new Set(topics.flatMap((t) => partsOf(t).map((p) => srcOf(S.subject, p))))];
   const entry = [
     "import '../lib/lab.css';",
     "import { startTopic } from '../lib/ui/topic.js';",
     ...dirs.map((d, i) => `import L${i} from ${JSON.stringify(join(d, 'lab.js'))};`),
-    'const sub = (L, t) => { const cases = t.cases ? L.cases.filter((c) => t.cases.includes(c.id)) : L.cases;',
+    'const sub = (L, t) => { const cases = (t.cases ? L.cases.filter((c) => t.cases.includes(c.id)) : L.cases).map((c) => (t.labels?.[c.id] ? { ...c, label: t.labels[c.id] } : c));',
     "  return { ...L, ...t, cases, gif: L.gif && cases.some((c) => c.id === L.gif.scenario.split('/')[0]) ? L.gif : undefined }; };",
-    `startTopic({ name: ${JSON.stringify(S.name)}, moved: ${JSON.stringify(S.moved || {})}, labs: [${topics.map((t) => `sub(L${dirs.indexOf(srcOf(S.subject, t))}, ${JSON.stringify({ id: t.id, title: t.title, group: t.group, cases: t.cases })})`).join(', ')}] });`,
+    `startTopic({ name: ${JSON.stringify(S.name)}, moved: ${JSON.stringify(S.moved || {})}, labs: [${topics.map((t) => { const one = (p) => `sub(L${dirs.indexOf(srcOf(S.subject, p))}, ${JSON.stringify({ id: t.id, title: t.title, group: t.group, cases: p.cases, labels: p.labels })})`; return t.parts ? `{ id: ${JSON.stringify(t.id)}, title: ${JSON.stringify(t.title)}, group: ${JSON.stringify(t.group)}, parts: [${t.parts.map(one).join(', ')}] }` : one(t); }).join(', ')}] });`,
   ].join('\n');
   const res = await build({
     stdin: { contents: entry, resolveDir: join(root, 'src', S.subject), sourcefile: `${S.subject}-entry.js`, loader: 'js' },
@@ -128,8 +130,8 @@ async function buildSubject(S) {
   const js = res.outputFiles.find((f) => f.path.endsWith('.js')).text.replace(/<\/script/gi, '<\\/script');
   const css = res.outputFiles.find((f) => f.path.endsWith('.css'))?.text || '';
   const templates = topics.map((t) => {
-    const f = join(srcOf(S.subject, t), 'explain.html');
-    return `<template id="explain-${t.id}">${existsSync(f) ? renderMath(checkPredict(readFileSync(f, 'utf8'), f)) : ''}</template>`;
+    const text = (p) => { const f = join(srcOf(S.subject, p), 'explain.html'); return existsSync(f) ? renderMath(checkPredict(readFileSync(f, 'utf8'), f)) : ''; };
+    return `<template id="explain-${t.id}">${t.parts ? t.parts.map((p) => `<div data-part="${p.cases.join(' ')}">${text(p)}</div>`).join('') : text(t)}</template>`;
   }).join('\n');
   const html = readFileSync(join(root, 'src', 'lib', 'topic.html'), 'utf8')
     .replace(/<!-- source-only -->[\s\S]*?<!-- \/source-only -->\n?/, '')

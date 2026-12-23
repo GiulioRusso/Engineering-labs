@@ -18,11 +18,11 @@ export function scanMode(ctx, kit) {
   const { state, time, hud, plots } = ctx;
   return {
     changed() {
-      ctx.setClock(state.case === 'raster' ? 120 : 160);
+      ctx.setClock(state.mode === 'raster' ? 120 : 160);
       ctx.legend.set({ swatches: [{ color: COL.beam, label: 'beam (−3 dB)' }, { color: COL.tx, label: 'transmitted pulses' }, { color: COL.echo, label: 'echoes' }, { color: COL.target, label: 'targets' }, { color: COL.own, label: 'own ship, CAP fighter' }, { color: COL.vel, label: 'velocity' }, { color: '--ink', label: 'line of sight', dashed: true }] });
     },
     update() {
-      const t = time.t, sc = scenario(state), { scan, bwAz, bwEl, prf } = sc, a = at(sc.radar, t), p = pointing(scan, t), air = state.case !== 'raster';
+      const t = time.t, sc = scenario(state), { scan, bwAz, bwEl, prf } = sc, a = at(sc.radar, t), p = pointing(scan, t), air = state.mode !== 'raster';
       kit.place(t);
       kit.ship.antenna(air ? p.az : t * 0.6);
       // beam, pulses in flight (stroboscope) and the echoes of the targets inside the beam

@@ -704,202 +704,213 @@
    "velocity-mode/pd": "?lab=velocity-mode&case=raid&wf=pd",
    "velocity-mode/cw/hot": "?lab=velocity-mode&case=measure",
    "velocity-mode/cw/cold": "?lab=velocity-mode&case=measure&ex=away",
-   "velocity-mode/pd/beamPd": "?lab=velocity-mode&case=raid&ex=beam&wf=pd"
+   "velocity-mode/pd/beamPd": "?lab=velocity-mode&case=raid&ex=beam&wf=pd",
+   "range-resolution": "?lab=plain-pulse&case=resolution",
+   "pulse-train": "?lab=pulse-echo&case=train",
+   "pulses-in-flight": "?lab=pulse-echo&case=measure",
+   "ppi": "?lab=scan-modes&case=circular",
+   "doppler-effect": "?lab=velocity-mode&case=measure",
+   "doppler-effect/wavefronts/away": "?lab=velocity-mode&case=measure&ex=away",
+   "doppler-effect/wavefronts/still": "?lab=velocity-mode&case=measure&ex=side",
+   "doppler-effect/wavefronts/fast": "?lab=velocity-mode&case=measure",
+   "pulse-doppler": "?lab=rd-map&case=dashboard",
+   "ranging-mode": "?lab=pulse-echo&case=ranging",
+   "lobing": "?lab=angle-modes&case=lobing",
+   "search": "?lab=scan-modes&case=raster",
+   "search/nodding/gaps": "?lab=scan-modes&case=raster&ex=gaps",
+   "search/nodding/more": "?lab=scan-modes&case=raster&ex=more",
+   "drfm-arch": "?lab=rgpo&case=drfm",
+   "pulse-edges": "?lab=tx-fingerprint&case=edges",
+   "pulse-plateau": "?lab=tx-fingerprint&case=plateau",
+   "pulse-phase": "?lab=tx-fingerprint&case=phase",
+   "pulse-iq": "?lab=rx-effects&case=iq",
+   "cause-effect": "?lab=sei-intro&case=map",
+   "vgpo": "?lab=rgpo&case=vgpo",
+   "false-targets": "?lab=rgpo&case=false",
+   "scan-modes/circular/skimmer": "?lab=scan-modes&case=scanraid&ex=skimmer",
+   "scan-modes/circular/fast": "?lab=scan-modes&case=scanraid&ex=fast",
+   "scan-modes/circular/lowprf": "?lab=scan-modes&case=scanraid&ex=lowprf",
+   "scan-modes/sector/blind": "?lab=scan-modes&case=scanraid&ex=blind",
+   "scan-modes/sector/missile": "?lab=scan-modes&case=scanraid&ex=missile",
+   "scan-modes/raster/onebar": "?lab=scan-modes&case=scanraid&ex=onebar",
+   "scan-modes/raster/six": "?lab=scan-modes&case=scanraid&ex=six",
+   "scan-modes/raster/lookdown": "?lab=scan-modes&case=scanraid&ex=lookdown",
+   "angle-modes/seqlobe": "?lab=angle-modes&case=angleraid",
+   "angle-modes/conscan": "?lab=angle-modes&case=angleraid&ex=conscan",
+   "angle-modes/conscan/scint": "?lab=angle-modes&case=angleraid&ex=cscint",
+   "angle-modes/conscan/loop": "?lab=angle-modes&case=angleraid&ex=cloop",
+   "angle-modes/monopulse/scint": "?lab=angle-modes&case=angleraid&ex=mscint",
+   "angle-modes/monopulse/escape": "?lab=angle-modes&case=angleraid&ex=escape",
+   "angle-modes/monopulse/lowsnr": "?lab=angle-modes&case=angleraid&ex=lowsnr",
+   "angle-modes/monopulse/loop": "?lab=angle-modes&case=angleraid&ex=mloop"
   },
   "topics": [
    {
     "id": "pulse-echo",
-    "title": "Pulse echo and range",
-    "what": "Watch a pulse fly out and back while the receiver records it; delay, duty cycle, the blind zone.",
-    "from": "pulses",
-    "cases": [
-     "echo"
-    ],
-    "group": "1 · Pulses and range"
-   },
-   {
-    "id": "range-resolution",
-    "title": "Range resolution",
-    "what": "Two aircraft, two echoes: when they overlap the radar sees one target.",
-    "from": "pulses",
-    "cases": [
-     "resolution"
-    ],
-    "group": "1 · Pulses and range"
-   },
-   {
-    "id": "pulse-train",
-    "title": "Pulse trains and RTI",
-    "what": "A moving target draws a tilted track on the range–time intensity map.",
-    "from": "pulses",
-    "cases": [
-     "train"
-    ],
-    "group": "1 · Pulses and range"
-   },
-   {
-    "id": "pulses-in-flight",
-    "title": "Pulses in flight",
-    "what": "Raise the PRF until several pulses are airborne and a distant target is reported close.",
-    "from": "pulses",
-    "cases": [
-     "measure"
-    ],
-    "group": "1 · Pulses and range"
+    "title": "Measuring range",
+    "what": "A pulse runs to the aircraft and back beside a stopwatch; then a train of pulses, pulses sent too soon, and a whole raid.",
+    "group": "1 · Finding a target",
+    "parts": [
+     {
+      "from": "pulses",
+      "cases": [
+       "echo",
+       "train",
+       "measure"
+      ]
+     },
+     {
+      "from": "modes",
+      "cases": [
+       "ranging"
+      ]
+     }
+    ]
    },
    {
     "id": "radar-equation",
     "title": "The radar equation",
-    "what": "The range equation as a dB budget: every factor, the noise floor, SNR against range.",
+    "what": "Watch the power spread out and back: twice as far, sixteen times less echo. The same as a dB budget.",
     "from": "radar",
     "cases": [
      "budget"
     ],
-    "group": "2 · Radar basics"
+    "group": "1 · Finding a target"
    },
    {
     "id": "detection",
     "title": "Detection in noise",
-    "what": "Radar equation, threshold, false alarms and probability of detection on an A-scope.",
+    "what": "Echo and noise as bars, the threshold as a sheet of glass you raise: false alarms on one side, missed aircraft on the other.",
     "from": "radar",
     "cases": [
      "detect"
     ],
-    "group": "2 · Radar basics"
+    "group": "1 · Finding a target"
    },
    {
-    "id": "ppi",
-    "title": "The PPI scope",
-    "what": "A rotating beam paints aircraft, ground clutter and rain on a plan display.",
+    "id": "scan-modes",
+    "title": "Scanning the sky",
+    "what": "A turning beam and the round screen it paints, a sector, a beam that climbs bar by bar, and the whole raid.",
+    "group": "1 · Finding a target",
+    "parts": [
+     {
+      "from": "scan",
+      "cases": [
+       "circular",
+       "sector",
+       "raster"
+      ]
+     },
+     {
+      "from": "modes",
+      "cases": [
+       "scanraid"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "velocity-mode",
+    "title": "Measuring speed",
+    "what": "One radar, one aircraft: the echo comes back squeezed, and its beat with the transmitted wave is the speed. Then the ground and the notch, folding, blind speeds, and a whole raid.",
+    "from": "velocity",
+    "group": "2 · Speed"
+   },
+   {
+    "id": "mti",
+    "title": "Moving-target indication",
+    "what": "Take one echo from the next: trees and houses cancel, the aircraft stays, except at blind speeds.",
     "from": "radar",
     "cases": [
-     "ppi"
+     "mti"
     ],
-    "group": "2 · Radar basics"
+    "group": "2 · Speed"
+   },
+   {
+    "id": "rd-map",
+    "title": "Range and speed together",
+    "what": "Pulse after pulse fills a table; reading it one way gives range, the other way speed. Then a map with three aircraft.",
+    "group": "2 · Speed",
+    "from": "doppler",
+    "cases": [
+     "dashboard",
+     "rdmap"
+    ]
+   },
+   {
+    "id": "ambiguity",
+    "title": "The PRF dilemma",
+    "what": "One aircraft and one slider: more pulses per second fold its range, fewer fold its speed.",
+    "from": "doppler",
+    "cases": [
+     "ambiguity"
+    ],
+    "group": "2 · Speed"
+   },
+   {
+    "id": "angle-modes",
+    "title": "Measuring angle",
+    "what": "One beam cannot tell left from right, two can: one after the other, both at once, and in a whole raid.",
+    "group": "3 · Direction",
+    "parts": [
+     {
+      "from": "angle",
+      "cases": [
+       "lobing",
+       "sequential",
+       "monopulse"
+      ]
+     },
+     {
+      "from": "modes",
+      "cases": [
+       "angleraid"
+      ]
+     }
+    ]
    },
    {
     "id": "plain-pulse",
-    "title": "The plain pulse",
-    "what": "Pulse, spectrum, echo and matched filter; then two aircraft in formation split by Doppler.",
-    "from": "waveforms",
-    "cases": [
-     "plain",
-     "formation"
-    ],
-    "group": "3 · Waveforms"
+    "title": "Pulse length and resolution",
+    "what": "Two aircraft split by a shorter pulse; the plain pulse slid over its copy; two aircraft split by speed.",
+    "group": "4 · Waveforms",
+    "parts": [
+     {
+      "from": "pulses",
+      "cases": [
+       "resolution"
+      ]
+     },
+     {
+      "from": "waveforms",
+      "cases": [
+       "plain",
+       "formation"
+      ]
+     }
+    ]
    },
    {
     "id": "chirp",
-    "title": "The LFM chirp",
-    "what": "Bandwidth without a short pulse; compression, weighting, and range–Doppler coupling on a fighter and tanker.",
+    "title": "The chirp",
+    "what": "A long pulse coloured by frequency comes out short and tall; a fighter and its tanker told apart.",
     "from": "waveforms",
     "cases": [
      "chirp",
      "refuel"
     ],
-    "group": "3 · Waveforms"
+    "group": "4 · Waveforms"
    },
    {
     "id": "phase-codes",
     "title": "Phase codes",
-    "what": "Barker-13: compression with a sign switch, and the sidelobe floor that hides a small target.",
+    "what": "Thirteen chips slide over their copy and agree all at once; the small echoes left over hide a drone.",
     "from": "waveforms",
     "cases": [
      "barker",
      "masking"
     ],
-    "group": "3 · Waveforms"
-   },
-   {
-    "id": "doppler-effect",
-    "title": "The Doppler effect",
-    "what": "Wavefronts squeeze off an approaching target; transmitted and received waves side by side.",
-    "from": "doppler",
-    "cases": [
-     "wavefronts"
-    ],
-    "group": "4 · Doppler"
-   },
-   {
-    "id": "pulse-doppler",
-    "title": "Pulse-Doppler: range and velocity",
-    "what": "Range profile and Doppler spectrum from a burst of pulses; resolution and velocity wrap.",
-    "from": "doppler",
-    "cases": [
-     "dashboard"
-    ],
-    "group": "4 · Doppler"
-   },
-   {
-    "id": "rd-map",
-    "title": "The range–Doppler map",
-    "what": "Place three targets and see the radar image, with folding in both range and velocity.",
-    "from": "doppler",
-    "cases": [
-     "rdmap"
-    ],
-    "group": "4 · Doppler"
-   },
-   {
-    "id": "ambiguity",
-    "title": "The PRF dilemma",
-    "what": "Reported against true range and velocity: raise the PRF and one folds, lower it and the other does.",
-    "from": "doppler",
-    "cases": [
-     "ambiguity"
-    ],
-    "group": "4 · Doppler"
-   },
-   {
-    "id": "mti",
-    "title": "Moving-target indication",
-    "what": "Pulse cancellers remove the ground and reveal blind speeds.",
-    "from": "radar",
-    "cases": [
-     "mti"
-    ],
-    "group": "4 · Doppler"
-   },
-   {
-    "id": "scan-modes",
-    "title": "Search: scan patterns",
-    "what": "A frigate's turning radar, a sector on the threat axis, a fighter's elevation bars: dwell, hits, revisit and Pd, in 3D.",
-    "from": "modes",
-    "cases": [
-     "circular",
-     "sector",
-     "raster"
-    ],
-    "group": "5 · Radar modes"
-   },
-   {
-    "id": "ranging-mode",
-    "title": "Range measurement",
-    "what": "A fire-control radar times the echo of a fighter pair in trail: range cells, gates, eclipse and folding, in 3D.",
-    "from": "modes",
-    "cases": [
-     "ranging"
-    ],
-    "group": "5 · Radar modes"
-   },
-   {
-    "id": "velocity-mode",
-    "title": "Velocity measurement",
-    "what": "One radar, one aircraft: the echo comes back squeezed, and its beat with the transmitted wave is the speed. Then the ground and the notch, folding, blind speeds, and a whole raid.",
-    "from": "velocity",
-    "group": "5 · Radar modes"
-   },
-   {
-    "id": "angle-modes",
-    "title": "Angle measurement",
-    "what": "A jinking fighter seen by sequential lobing, conical scan and monopulse: Σ and Δ beams in 3D, why a fluctuating echo spoils two of them.",
-    "from": "modes",
-    "cases": [
-     "seqlobe",
-     "conscan",
-     "monopulse"
-    ],
-    "group": "5 · Radar modes"
+    "group": "4 · Waveforms"
    },
    {
     "id": "beamforming",
@@ -909,17 +920,7 @@
     "cases": [
      "array"
     ],
-    "group": "6 · Antennas and beams"
-   },
-   {
-    "id": "fdtd",
-    "title": "Maxwell on a grid",
-    "what": "Solve E and H step by step (FDTD): walls, slits, standing waves, the Courant limit.",
-    "from": "beams",
-    "cases": [
-     "fdtd"
-    ],
-    "group": "6 · Antennas and beams"
+    "group": "5 · Antennas"
    },
    {
     "id": "pointing",
@@ -929,27 +930,17 @@
     "cases": [
      "pointing"
     ],
-    "group": "6 · Antennas and beams"
+    "group": "5 · Antennas"
    },
    {
-    "id": "lobing",
-    "title": "Lobing and angle tracking",
-    "what": "Two squinted beams, the Δ/Σ error signal and a loop that follows a weaving target.",
+    "id": "fdtd",
+    "title": "Maxwell on a grid",
+    "what": "Solve E and H step by step (FDTD): walls, slits, standing waves, the Courant limit.",
     "from": "beams",
     "cases": [
-     "lobing"
+     "fdtd"
     ],
-    "group": "6 · Antennas and beams"
-   },
-   {
-    "id": "search",
-    "title": "Searching a volume",
-    "what": "A pencil beam nodding through elevation bars: coverage, gaps and frame time.",
-    "from": "beams",
-    "cases": [
-     "nodding"
-    ],
-    "group": "6 · Antennas and beams"
+    "group": "5 · Antennas"
    },
    {
     "id": "engagement",
@@ -959,7 +950,7 @@
     "cases": [
      "engage"
     ],
-    "group": "7 · Airborne radar"
+    "group": "6 · Radar in the air"
    },
    {
     "id": "ground-clutter",
@@ -969,7 +960,7 @@
     "cases": [
      "clutter"
     ],
-    "group": "7 · Airborne radar"
+    "group": "6 · Radar in the air"
    },
    {
     "id": "pulsed-radar-arch",
@@ -979,47 +970,7 @@
      "pulsed"
     ],
     "from": "systems",
-    "group": "8 · System architectures"
-   },
-   {
-    "id": "coherent-radar-arch",
-    "title": "Coherent pulse-Doppler radar",
-    "what": "One reference clock, COHO and STALO, chirp generator, TWT, IQ receiver, pulse compression, Doppler FFT, CFAR and tracker.",
-    "cases": [
-     "coherent"
-    ],
-    "from": "systems",
-    "group": "8 · System architectures"
-   },
-   {
-    "id": "aesa-arch",
-    "title": "AESA and T/R modules",
-    "what": "Inside a transmit/receive module, and how phase shifters line the elements up to form a beam.",
-    "cases": [
-     "aesa"
-    ],
-    "from": "systems",
-    "group": "8 · System architectures"
-   },
-   {
-    "id": "esm-arch",
-    "title": "ESM receiver",
-    "what": "Intercepting radars: frequency, angle of arrival, pulse descriptor words, deinterleaving and identification.",
-    "cases": [
-     "esm"
-    ],
-    "from": "systems",
-    "group": "8 · System architectures"
-   },
-   {
-    "id": "drfm-arch",
-    "title": "DRFM jammer",
-    "what": "Sample the radar pulse, store it, play it back delayed and Doppler-shifted: false targets and range-gate pull-off.",
-    "cases": [
-     "drfm"
-    ],
-    "from": "systems",
-    "group": "8 · System architectures"
+    "group": "7 · Inside the radar"
    },
    {
     "id": "receivers",
@@ -1031,7 +982,7 @@
      "digitalif",
      "homodyne"
     ],
-    "group": "9 · Receivers"
+    "group": "7 · Inside the radar"
    },
    {
     "id": "iq-receiver",
@@ -1041,57 +992,37 @@
     "cases": [
      "iqdemod"
     ],
-    "group": "9 · Receivers"
+    "group": "7 · Inside the radar"
    },
    {
-    "id": "pulse-edges",
-    "title": "The pulse edges",
-    "what": "Switch, Tx and Rx filters in series: who sets the rise and fall, and the 0.35/B rule.",
-    "from": "anatomy",
+    "id": "coherent-radar-arch",
+    "title": "Coherent pulse-Doppler radar",
+    "what": "One reference clock, COHO and STALO, chirp generator, TWT, IQ receiver, pulse compression, Doppler FFT, CFAR and tracker.",
     "cases": [
-     "edges"
+     "coherent"
     ],
-    "group": "10 · Pulse anatomy"
+    "from": "systems",
+    "group": "7 · Inside the radar"
    },
    {
-    "id": "pulse-plateau",
-    "title": "The pulse plateau",
-    "what": "Droop from the storage bank, supply ripple, PA compression and ADC grain on the top.",
-    "from": "anatomy",
+    "id": "aesa-arch",
+    "title": "AESA and T/R modules",
+    "what": "Inside a transmit/receive module, and how phase shifters line the elements up to form a beam.",
     "cases": [
-     "plateau"
+     "aesa"
     ],
-    "group": "10 · Pulse anatomy"
+    "from": "systems",
+    "group": "7 · Inside the radar"
    },
    {
-    "id": "pulse-phase",
-    "title": "The pulse phase",
-    "what": "Offsets, AM/PM kicks on the edges, phase-noise wander: what each block adds to the phase.",
-    "from": "anatomy",
+    "id": "esm-arch",
+    "title": "Hearing a radar: ESM",
+    "what": "Intercepting radars: frequency, angle of arrival, pulse descriptor words, deinterleaving and identification.",
     "cases": [
-     "phase"
+     "esm"
     ],
-    "group": "10 · Pulse anatomy"
-   },
-   {
-    "id": "pulse-iq",
-    "title": "The IQ plane",
-    "what": "IQ mismatch as an ellipse and an image, and why a plain pulse hides the transmitter's.",
-    "from": "anatomy",
-    "cases": [
-     "iq"
-    ],
-    "group": "10 · Pulse anatomy"
-   },
-   {
-    "id": "cause-effect",
-    "title": "Cause and effect map",
-    "what": "Every knob of every block against every pulse feature, with sweeps and rules of thumb.",
-    "from": "anatomy",
-    "cases": [
-     "map"
-    ],
-    "group": "10 · Pulse anatomy"
+    "from": "systems",
+    "group": "8 · Electronic attack"
    },
    {
     "id": "jamming",
@@ -1101,7 +1032,7 @@
     "cases": [
      "burn"
     ],
-    "group": "11 · Electronic attack"
+    "group": "8 · Electronic attack"
    },
    {
     "id": "noise-jamming",
@@ -1111,37 +1042,29 @@
     "cases": [
      "noise"
     ],
-    "group": "11 · Electronic attack"
+    "group": "8 · Electronic attack"
    },
    {
     "id": "rgpo",
-    "title": "Range-gate pull-off",
-    "what": "A repeater captures the range gate and walks it off the target; leading-edge tracking as the answer.",
-    "from": "jamming",
-    "cases": [
-     "rgpo"
-    ],
-    "group": "11 · Electronic attack"
-   },
-   {
-    "id": "vgpo",
-    "title": "Velocity-gate pull-off",
-    "what": "The same trick in Doppler, defeated by checking Doppler against the range rate.",
-    "from": "jamming",
-    "cases": [
-     "vgpo"
-    ],
-    "group": "11 · Electronic attack"
-   },
-   {
-    "id": "false-targets",
-    "title": "False targets and processing gain",
-    "what": "Noise jamming sinks under integration; coherent DRFM copies rise with the echo.",
-    "from": "jamming",
-    "cases": [
-     "false"
-    ],
-    "group": "11 · Electronic attack"
+    "title": "Deception jamming",
+    "what": "A false echo steals the range gate, then the speed gate; a screen full of false aircraft; and how the copies are made.",
+    "group": "8 · Electronic attack",
+    "parts": [
+     {
+      "from": "jamming",
+      "cases": [
+       "rgpo",
+       "vgpo",
+       "false"
+      ]
+     },
+     {
+      "from": "systems",
+      "cases": [
+       "drfm"
+      ]
+     }
+    ]
    },
    {
     "id": "sidelobe-canceller",
@@ -1151,43 +1074,75 @@
     "cases": [
      "eccm"
     ],
-    "group": "11 · Electronic attack"
+    "group": "8 · Electronic attack"
    },
    {
     "id": "sei-intro",
-    "title": "What is an emitter fingerprint",
-    "what": "Two radars of the same model send the same pulse; the hardware makes them differ.",
-    "from": "fingerprint",
-    "cases": [
-     "intro"
-    ],
-    "group": "12 · Emitter fingerprinting"
+    "title": "Same type, different radar",
+    "what": "Two radars of the same type send \"equal\" pulses; overlaid, they differ. Which part leaves which mark.",
+    "group": "9 · Advanced: emitter fingerprinting",
+    "parts": [
+     {
+      "from": "fingerprint",
+      "cases": [
+       "intro"
+      ]
+     },
+     {
+      "from": "anatomy",
+      "cases": [
+       "map"
+      ]
+     }
+    ]
    },
    {
     "id": "tx-fingerprint",
-    "title": "Transmitter imperfections",
-    "what": "Modulator edges, droop and ripple, oscillator offset and phase noise, amplifier AM/AM and AM/PM, output filter.",
-    "from": "fingerprint",
-    "cases": [
-     "modulator",
-     "oscillator",
-     "amplifier",
-     "txfilter"
-    ],
-    "group": "12 · Emitter fingerprinting"
+    "title": "Marks of the transmitter",
+    "what": "One part of the transmitter at a time, and the mark it leaves on edges, plateau and phase.",
+    "group": "9 · Advanced: emitter fingerprinting",
+    "parts": [
+     {
+      "from": "fingerprint",
+      "cases": [
+       "modulator",
+       "oscillator",
+       "amplifier",
+       "txfilter"
+      ]
+     },
+     {
+      "from": "anatomy",
+      "cases": [
+       "edges",
+       "plateau",
+       "phase"
+      ]
+     }
+    ]
    },
    {
     "id": "rx-effects",
-    "title": "What the receiver adds",
-    "what": "LO offset, bandwidth, IQ imbalance, DC, ADC bits, clock jitter, sampling phase.",
-    "from": "fingerprint",
-    "cases": [
-     "lo",
-     "rxbw",
-     "iqimb",
-     "adc"
-    ],
-    "group": "12 · Emitter fingerprinting"
+    "title": "Marks of the receiver",
+    "what": "The receiver leaves marks too, and they must not be blamed on the radar.",
+    "group": "9 · Advanced: emitter fingerprinting",
+    "parts": [
+     {
+      "from": "fingerprint",
+      "cases": [
+       "lo",
+       "rxbw",
+       "iqimb",
+       "adc"
+      ]
+     },
+     {
+      "from": "anatomy",
+      "cases": [
+       "iq"
+      ]
+     }
+    ]
    },
    {
     "id": "channel-drift",
@@ -1198,7 +1153,7 @@
      "channel",
      "drift"
     ],
-    "group": "12 · Emitter fingerprinting"
+    "group": "9 · Advanced: emitter fingerprinting"
    },
    {
     "id": "fingerprint-workbench",
@@ -1208,7 +1163,7 @@
     "cases": [
      "workbench"
     ],
-    "group": "12 · Emitter fingerprinting"
+    "group": "9 · Advanced: emitter fingerprinting"
    }
   ]
  },

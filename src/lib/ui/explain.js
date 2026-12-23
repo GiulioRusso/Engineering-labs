@@ -46,6 +46,7 @@ export function initExplain(drawer, onHighlight) {
     close: () => set(false),
     show(caseId, exId) {
       current = null;
+      for (const el of drawer.querySelectorAll('[data-part]')) el.hidden = !el.dataset.part.split(' ').includes(caseId);
       for (const el of drawer.querySelectorAll('[data-case]')) {
         const ex = el.dataset.example, on = el.dataset.case.split(' ').includes(caseId) && (exId ? ex === exId : !ex);
         el.hidden = !on;

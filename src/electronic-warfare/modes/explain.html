@@ -1,11 +1,11 @@
-<section data-case="circular sector raster ranging seqlobe conscan monopulse">
+<section data-case="scanraid ranging angleraid">
   <h3>The engagement</h3>
   <p>Every radar mode in this group is played on the same scene. A <b>frigate</b> sits at the centre with an S-band air-search radar 25 m above the sea. From the north comes a raid: two <b>strike fighters</b> (F1, F2) at about 6 km altitude, a <b>low-level attacker</b> (F3) at 200 m and an <b>anti-ship missile</b> (ASM) skimming the sea at 10 m. A <b>maritime patrol aircraft</b> (MPA) crosses to the east, and a friendly <b>fighter on combat air patrol</b> (CAP) flies north towards the raid with its own X-band radar. The symbols are not to scale (a fighter would be a speck); positions, heights, angles and speeds are.</p>
   <p>Colours are the same in every mode: <span style="color:var(--c-F)">beam</span>, <span style="color:var(--c-I)">transmitted pulses</span>, <span style="color:var(--c-B)">echoes</span>, <span style="color:var(--c-E)">targets</span>, <span style="color:var(--c-v)">velocity</span>, grey for own platforms. Drag to orbit, pinch or scroll to zoom, ⟲ resets the view, keys 1–4 pick a camera. <b>Follow</b> chooses the target that is ringed in 3D and on the scope and used by the other plots.</p>
   <p><b>The waves are a stroboscope.</b> A pulse crosses 100 km in a third of a millisecond, while the antenna turns over seconds. The pulses and echoes are drawn where real ones would be at some instant, c/PRF apart and cτ thick, but their phase advances a few thousand times slower than the clock (the factor is in the read-out). The beam, the platforms and the plots all run on the same clock; nothing else is slowed.</p>
 </section>
 
-<section data-case="circular">
+<section data-case="scanraid">
   <h3>Search: the turning antenna</h3>
   <div class="look"><h4>What you are looking at</h4>3D: the frigate's antenna turns, sweeping its beam (a tall, thin <i>fan</i>: narrow in azimuth, wide in elevation) around the horizon. Orange caps are pulses flying out inside the beam; when one passes a target, a blue cap starts back. Dashed: the line of sight to the followed target, with its azimuth (from north) and elevation arcs. Plots, left to right: the <b>PPI</b>, the plots the radar reports, fading over three turns (yellow dashes: the horizon for a 10 m sea-skimmer); the <b>pulses of the last dwell</b> on the followed target, one stem per pulse; and <b>Pd per look against rotation rate</b>, with the revisit time (dashed) on the right axis.</div>
   <p>A search radar must look everywhere, but its beam is only a degree or two wide. So it turns. Each target is lit for a short <span class="key">dwell</span>, the time the beam takes to sweep across it, and receives a handful of pulses. Then it waits a full turn, the <span class="key">revisit time</span>, before it is looked at again.</p>
@@ -22,12 +22,12 @@
   <div class="pitfall"><h4>Common mistakes</h4>Thinking that a faster scan always detects sooner. Each look is weaker, so the first detection can come later. And the integration here is ideal (coherent); a simple search radar adds the echoes after the detector, which gains less (about \(n^{0.8}\) instead of \(n\)).</div>
   <div class="try"><h4>Try it</h4>Follow F1 and move the rotation: watch the cursor slide along the Pd curve while the revisit rises the other way. Then follow the missile, and wait for it to cross the dashed horizon circle on the PPI.</div>
 </section>
-<section data-case="circular" data-example="slow"><h3>Slow turn</h3><p>5 rpm: 50 pulses per dwell, so F1 is detected on almost every look even at 90 km. But the revisit is 12 s: a 290 m/s missile covers 3.5 km between two looks.</p></section>
-<section data-case="circular" data-example="fast"><h3>Fast turn</h3><p>30 rpm: 2 s revisit, good for a fast threat, but only 8 pulses per dwell. Far out, the strike fighters flicker on and off the PPI: a single look is a coin toss.</p></section>
-<section data-case="circular" data-example="skimmer"><h3>The sea-skimmer</h3><p>The missile flies at 10 m. The Earth's curve hides it until \(d \approx 4.12(\sqrt{25}+\sqrt{10})\) km ≈ 34 km (4/3 Earth model). Before that the beam sweeps over it and nothing comes back; after it, the small RCS (0.1 m²) still needs a few looks. At 290 m/s, 34 km is under two minutes of warning. That is why ships put radars high on masts, and rely on airborne radars as well.</p></section>
-<section data-case="circular" data-example="lowprf"><h3>Lower PRF</h3><p>300 Hz: only 5 pulses per dwell, so the SNR per look drops by 5 dB. In 3D, the pulses are 500 km apart: you rarely see one in the view. A lower PRF buys unambiguous range (see <a href="?lab=pulses-in-flight">Pulses in flight</a>), paid for in hits per dwell.</p></section>
+<section data-case="scanraid" data-example="slow"><h3>Slow turn</h3><p>5 rpm: 50 pulses per dwell, so F1 is detected on almost every look even at 90 km. But the revisit is 12 s: a 290 m/s missile covers 3.5 km between two looks.</p></section>
+<section data-case="scanraid" data-example="fast"><h3>Fast turn</h3><p>30 rpm: 2 s revisit, good for a fast threat, but only 8 pulses per dwell. Far out, the strike fighters flicker on and off the PPI: a single look is a coin toss.</p></section>
+<section data-case="scanraid" data-example="skimmer"><h3>The sea-skimmer</h3><p>The missile flies at 10 m. The Earth's curve hides it until \(d \approx 4.12(\sqrt{25}+\sqrt{10})\) km ≈ 34 km (4/3 Earth model). Before that the beam sweeps over it and nothing comes back; after it, the small RCS (0.1 m²) still needs a few looks. At 290 m/s, 34 km is under two minutes of warning. That is why ships put radars high on masts, and rely on airborne radars as well.</p></section>
+<section data-case="scanraid" data-example="lowprf"><h3>Lower PRF</h3><p>300 Hz: only 5 pulses per dwell, so the SNR per look drops by 5 dB. In 3D, the pulses are 500 km apart: you rarely see one in the view. A lower PRF buys unambiguous range (see <a href="?lab=pulses-in-flight">Pulses in flight</a>), paid for in hits per dwell.</p></section>
 
-<section data-case="sector">
+<section data-case="scanraid" data-example="sector">
   <h3>Sector scan: staring at the threat axis</h3>
   <div class="look"><h4>What you are looking at</h4>The same frigate radar, now sweeping back and forth across a sector (its edges are dashed in 3D and on the PPI) centred on the raid's bearing. The plots are the same as for the circular scan; the revisit on the right axis is one sweep.</div>
   <p>When the threat axis is known, there is no need to look behind. Sweeping only a sector of width \(2\Delta\) gives a target in it a look every sweep:</p>
@@ -38,11 +38,11 @@
   <div class="pitfall"><h4>Common mistake</h4>Forgetting what is behind. The patrol aircraft to the east, or a second raid, does not exist for a sector-scanning radar. Real ships interleave sectors with full turns, or use a second radar.</div>
   <div class="try"><h4>Try it</h4>Follow the MPA and watch the read-out: never looked at. Then widen the sector to ±90° and see the revisit grow.</div>
 </section>
-<section data-case="sector" data-example="narrow"><h3>Narrow sector</h3><p>±15° at 60°/s: a sweep every 0.5 s. F1 and F2 get eight times as many looks as with a full turn; the missile, further west, is outside.</p></section>
-<section data-case="sector" data-example="blind"><h3>Out of the sector</h3><p>The patrol aircraft at about 100° is outside the −50° to +10° sector: no look, no plot, no track. The dwell and Pd are fine; the beam simply never gets there.</p></section>
-<section data-case="sector" data-example="missile"><h3>A sector on the missile</h3><p>A ±10° sector at −35°: a look every third of a second. Once the missile clears the horizon, its first detections come quickly, because the looks are frequent, not because each one is stronger.</p></section>
+<section data-case="scanraid" data-example="narrow"><h3>Narrow sector</h3><p>±15° at 60°/s: a sweep every 0.5 s. F1 and F2 get eight times as many looks as with a full turn; the missile, further west, is outside.</p></section>
+<section data-case="scanraid" data-example="blind"><h3>Out of the sector</h3><p>The patrol aircraft at about 100° is outside the −50° to +10° sector: no look, no plot, no track. The dwell and Pd are fine; the beam simply never gets there.</p></section>
+<section data-case="scanraid" data-example="missile"><h3>A sector on the missile</h3><p>A ±10° sector at −35°: a look every third of a second. Once the missile clears the horizon, its first detections come quickly, because the looks are frequent, not because each one is stronger.</p></section>
 
-<section data-case="raster">
+<section data-case="scanraid" data-example="raster">
   <h3>Raster scan: an airborne radar's bars</h3>
   <div class="look"><h4>What you are looking at</h4>The CAP fighter's X-band radar: a pencil beam a few degrees wide sweeps ±60° in azimuth, steps up one bar in elevation, sweeps back, and so on. In 3D the dashed lines show the bars stacked along the beam's azimuth. Plots: a <b>B-scope</b> (range against azimuth off the nose, the fighter pilot's display); the pulses of the last dwell; and the bars <b>seen side-on</b>, altitude against range, with the targets as dots.</div>
   <p>A pencil beam is narrow in both angles, so one sweep covers only a thin slice of sky. Stacking \(N_b\) bars covers more elevation but each bar takes a sweep:</p>
@@ -52,9 +52,9 @@
   <div class="pitfall"><h4>Common mistakes</h4>Thinking more bars is free: six bars is a 12 s frame, and a closing target moves 6 km between looks. And looking down is not free either: the beam then hits the ground, whose clutter can be far stronger than the target (see <a href="?lab=ground-clutter">Ground clutter</a>); pulse-Doppler processing is what separates them.</div>
   <div class="try"><h4>Try it</h4>Follow F3 and watch the side-on plot: the dot sits under the lowest bar. Lower the lowest bar until it is covered, and count how much the frame time grows if you add bars instead.</div>
 </section>
-<section data-case="raster" data-example="onebar"><h3>One bar</h3><p>One bar at 0°: a 2 s frame, but only 3.5° of sky. At 80 km the bar is 5 km tall; the strike fighters, slightly below, sit at its edge, and the low flyer is far below it.</p></section>
-<section data-case="raster" data-example="six"><h3>Six bars</h3><p>Six bars cover 18° of elevation, but the frame time is 12 s. Revisit, not coverage, now limits how well a manoeuvring target can be followed.</p></section>
-<section data-case="raster" data-example="lookdown"><h3>Look down</h3><p>With the lowest bar at −8°, the attacker at 200 m enters the coverage. In real life the same bar is full of sea clutter; pulse-Doppler separates the attacker by its closing speed.</p></section>
+<section data-case="scanraid" data-example="onebar"><h3>One bar</h3><p>One bar at 0°: a 2 s frame, but only 3.5° of sky. At 80 km the bar is 5 km tall; the strike fighters, slightly below, sit at its edge, and the low flyer is far below it.</p></section>
+<section data-case="scanraid" data-example="six"><h3>Six bars</h3><p>Six bars cover 18° of elevation, but the frame time is 12 s. Revisit, not coverage, now limits how well a manoeuvring target can be followed.</p></section>
+<section data-case="scanraid" data-example="lookdown"><h3>Look down</h3><p>With the lowest bar at −8°, the attacker at 200 m enters the coverage. In real life the same bar is full of sea clutter; pulse-Doppler separates the attacker by its closing speed.</p></section>
 
 <section data-case="ranging">
   <h3>Pulsed ranging: timing the echo</h3>
@@ -77,13 +77,13 @@
 <section data-case="ranging" data-example="long"><h3>A long pulse</h3><p>10 µs: 1.5 km cells. Ten times the energy per pulse, so even a weaker radar holds F1 well above the noise, but the pair is one block, and the eclipse grows: nothing within 1.5 km of a pulse can be seen.</p></section>
 <section data-case="ranging" data-example="folded"><h3>Folded</h3><p>12 kHz: \(R_u = 12.5\) km. F1's echo arrives 7 PRIs after its pulse left, so the radar reports \(98.1 - 7 \times 12.5 = 10.7\) km. The dashed line in the right plot jumps each time F1 crosses a ring. Fire-control radars that need this high PRF (for Doppler) fire several PRFs in turn and solve for the true range (see <a href="?lab=ambiguity">The PRF dilemma</a>).</p></section>
 
-<section data-case="seqlobe conscan monopulse">
+<section data-case="angleraid">
   <h3>Angle: the peak of a beam is flat</h3>
   <p>A beam is strongest on its axis and falls off slowly around it: a target 0.2° off a 2.5° beam loses only 0.2 dB. Pointing a single beam at the strongest echo gives the angle to a fraction of a beam width at best. Every angle-tracking method instead compares <b>two beams squinted either side</b> of the boresight: their difference changes sign exactly on the axis, and steeply.</p>
   <div class="eq">$$\frac{\Delta}{\Sigma} = \frac{B - A}{B + A} = \tanh\!\left(\frac{4\ln 2\; s\,\theta}{\theta_3^{2}}\right) \approx k\,\theta, \qquad k = \frac{4 \ln 2\, s}{\theta_3^{2}}$$</div>
   <p>with \(s\) the squint, \(\theta_3\) the beam width and θ the angle off boresight (Gaussian beams). Dividing by Σ makes the ratio independent of the echo's strength, <i>provided A and B are measured on the same echo</i>. That proviso separates the three methods. Throughout, F1 jinks: it weaves across the line of sight and in height to shake off the tracker. The antenna either stays on the track predicted by the search radar (loop open), or is steered by the measurements (loop closed; the loop itself is the subject of the next topic).</p>
 </section>
-<section data-case="seqlobe">
+<section data-case="angleraid">
   <h3>Sequential lobing</h3>
   <div class="look"><h4>What you are looking at</h4>3D: one beam, squinted in turn left, right, down and up of the boresight (dashed). The bold blue line is the direction the radar measures; F1 is ringed. Plots: <b>Δ/Σ against off-boresight angle</b> (the two lobes dashed and solid, the dots the last 40 measurements, the ring the latest); <b>F1's true off-boresight azimuth against time</b> (line) and what the radar measured (dots); and the <b>angle plane</b> seen along the boresight, with the four lobe positions (the one in use bold), F1 (yellow) and the measurement (ring).</div>
   <ol class="steps"><li>Dwell on lobe A (squinted left), then on lobe B (squinted right): \(N_p\) pulses each.</li><li>\(\Delta/\Sigma = (B - A)/(B + A)\) gives the azimuth error; the up/down pair gives the elevation error.</li><li>Four dwells make one measurement.</li></ol>
@@ -91,10 +91,10 @@
   <div class="pitfall"><h4>Common mistake</h4>Treating the dwells as simultaneous. A and B come from echoes 4 ms apart; if the target's echo fluctuates in between (an aircraft's RCS changes with every small change of aspect), the ratio reads the fluctuation as angle. A jammer can do the same deliberately, by modulating its power in step with the lobe switching.</div>
   <div class="try"><h4>Try it</h4>Raise the echo fluctuation: the dots scatter, although nothing about F1's position changed. Then try the same in Monopulse.</div>
 </section>
-<section data-case="seqlobe" data-example="scint"><h3>Fluctuating echo</h3><p>Fluctuation 0.8: each dwell sees a different echo strength. The dots spread over a large part of the beam width; the rms error grows from a few hundredths to tenths of a degree, hundreds of metres at the target.</p></section>
-<section data-case="seqlobe" data-example="wide"><h3>Wider squint</h3><p>1.2° squint: the slope doubles, so the same noise gives half the angle error. But on boresight each lobe is now 1.6 dB down, and the linear zone is narrower: a target that strays far saturates the ratio.</p></section>
-<section data-case="seqlobe" data-example="loop"><h3>Loop closed</h3><p>After each measurement the antenna moves by gain × error. The off-boresight angle shrinks to a small lag behind the jink. The same lag, and what happens when the target leaves the beam, are the subject of <a href="?lab=lobing">Lobing and angle tracking</a> (2D) and of single-target track.</p></section>
-<section data-case="conscan">
+<section data-case="angleraid" data-example="scint"><h3>Fluctuating echo</h3><p>Fluctuation 0.8: each dwell sees a different echo strength. The dots spread over a large part of the beam width; the rms error grows from a few hundredths to tenths of a degree, hundreds of metres at the target.</p></section>
+<section data-case="angleraid" data-example="wide"><h3>Wider squint</h3><p>1.2° squint: the slope doubles, so the same noise gives half the angle error. But on boresight each lobe is now 1.6 dB down, and the linear zone is narrower: a target that strays far saturates the ratio.</p></section>
+<section data-case="angleraid" data-example="loop"><h3>Loop closed</h3><p>After each measurement the antenna moves by gain × error. The off-boresight angle shrinks to a small lag behind the jink. The same lag, and what happens when the target leaves the beam, are the subject of <a href="?lab=lobing">Lobing and angle tracking</a> (2D) and of single-target track.</p></section>
+<section data-case="angleraid" data-example="conscan">
   <h3>Conical scan</h3>
   <div class="look"><h4>What you are looking at</h4>The beam's axis circles the boresight (dotted circle at F1's range), drawn at half a turn per second; really it turns at 40 Hz. In the angle plane the beam's footprint circles too. The other plots are as for lobing.</div>
   <p>A target on boresight is always at the same distance from the circling beam axis: a steady echo. Off boresight, the echo rises when the beam swings towards it and falls when it swings away: the echo is <b>modulated at the scan rate</b>, with a depth proportional to the offset and a phase that gives its direction. Multiplying by cos φ and sin φ of the scan angle and averaging (synchronous detection) gives the azimuth and elevation errors.</p>
@@ -103,9 +103,9 @@
   <div class="pitfall"><h4>Common mistake</h4>Same as lobing, worse: the modulation is spread over a whole turn, so any change of echo strength at frequencies near the scan rate looks like an angle. Inverse-gain jamming exploits it: knowing the scan rate, a jammer on the target imposes the opposite modulation and drives the antenna away.</div>
   <div class="try"><h4>Try it</h4>Watch the beam footprint circle in the angle plane while F1 sits off centre: the side nearest F1 is where the echo peaks. Then add fluctuation.</div>
 </section>
-<section data-case="conscan" data-example="scint"><h3>Fluctuating echo</h3><p>The fluctuation changes four times per turn, so the modulation the detector sees is partly the target's own: the measured angle wanders.</p></section>
-<section data-case="conscan" data-example="loop"><h3>Loop closed</h3><p>The antenna follows the measured error: F1 stays near the centre of the circle, and the echo modulation, the error signal itself, stays small.</p></section>
-<section data-case="monopulse">
+<section data-case="angleraid" data-example="cscint"><h3>Fluctuating echo</h3><p>The fluctuation changes four times per turn, so the modulation the detector sees is partly the target's own: the measured angle wanders.</p></section>
+<section data-case="angleraid" data-example="cloop"><h3>Loop closed</h3><p>The antenna follows the measured error: F1 stays near the centre of the circle, and the echo modulation, the error signal itself, stays small.</p></section>
+<section data-case="angleraid" data-example="monopulse">
   <h3>Monopulse</h3>
   <div class="look"><h4>What you are looking at</h4>3D: four horns, four squinted beams (light green) received at the same time, and the Σ beam (purple) they add up to. In the first plot, Σ (purple), Δ (dashed) and their ratio Δ/Σ (blue). The angle plane shows the four horn footprints and the Σ beam.</div>
   <p>Monopulse forms the sum and the differences of four horns on <b>every pulse</b>:</p>
@@ -116,7 +116,7 @@
   <div class="predict"><h4>Predict first</h4><p>Why is monopulse angle tracking hard to fool with amplitude fluctuations of the target?</p><ul class="choices"><li>It uses more power</li><li data-correct>It forms sum and difference beams from the same pulse, so fluctuations cancel in the ratio</li><li>It scans faster</li><li>It uses Doppler</li></ul><div class="answer">Δ/Σ is measured simultaneously on one pulse; a fluctuation scales both equally. Sequential lobing and conical scan compare different pulses, so pulse-to-pulse fluctuations look like angle errors.</div></div>
   <div class="try"><h4>Try it</h4>Set the fluctuation to its maximum: the dots stay on the curve. Then lower the SNR and watch thermal noise, not fluctuation, spread them.</div>
 </section>
-<section data-case="monopulse" data-example="scint"><h3>Fluctuation cancels</h3><p>Fluctuation 0.8, as in the lobing example, but the rms error stays at its thermal-noise level, because Σ and Δ change together.</p></section>
-<section data-case="monopulse" data-example="escape"><h3>Out of the linear zone</h3><p>±4 km at 98 km is ±2.3°, close to the beam width. Δ/Σ saturates near ±1, and the measured angle stops following: the dots flatten at the ends of the curve. With the loop closed, this is how a hard manoeuvre breaks lock.</p></section>
-<section data-case="monopulse" data-example="lowsnr"><h3>Weak echo</h3><p>−12 dB per pulse: the measurement is limited by thermal noise. Integrating more pulses, or waiting until the target is closer, brings the error back down.</p></section>
-<section data-case="monopulse" data-example="loop"><h3>Loop closed, fluctuating echo</h3><p>The antenna follows F1's jink smoothly in spite of the fluctuation: compare with the lobing loop under the same conditions.</p></section>
+<section data-case="angleraid" data-example="mscint"><h3>Fluctuation cancels</h3><p>Fluctuation 0.8, as in the lobing example, but the rms error stays at its thermal-noise level, because Σ and Δ change together.</p></section>
+<section data-case="angleraid" data-example="escape"><h3>Out of the linear zone</h3><p>±4 km at 98 km is ±2.3°, close to the beam width. Δ/Σ saturates near ±1, and the measured angle stops following: the dots flatten at the ends of the curve. With the loop closed, this is how a hard manoeuvre breaks lock.</p></section>
+<section data-case="angleraid" data-example="lowsnr"><h3>Weak echo</h3><p>−12 dB per pulse: the measurement is limited by thermal noise. Integrating more pulses, or waiting until the target is closer, brings the error back down.</p></section>
+<section data-case="angleraid" data-example="mloop"><h3>Loop closed, fluctuating echo</h3><p>The antenna follows F1's jink smoothly in spite of the fluctuation: compare with the lobing loop under the same conditions.</p></section>

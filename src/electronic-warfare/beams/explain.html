@@ -42,27 +42,3 @@
 <section data-case="pointing" data-example="miss"><h3>Aimed off</h3><p>4° pointing error with a 4° beam: −12 dB at the moment the aircraft should have been on boresight.</p></section>
 <section data-case="pointing" data-example="far"><h3>Twice as far</h3><p>One-way link: −6 dB per doubling of range (for a radar echo it would be −12 dB).</p></section>
 
-<section data-case="lobing">
-  <h3>Lobing: two beams for one angle</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: two beams A and B squinted either side of the antenna axis (dashed), and the target (orange). Right top: A, B and the error signal Δ/Σ against target angle. Right bottom: the target weaving and where the antenna points as the loop follows it.</div>
-  <p>One beam cannot tell where the target is inside it: at the peak its slope is zero, so a small offset barely changes the power. Two squinted beams overlap in the middle; a target slightly to one side gives a stronger echo in that beam. The <b>ratio</b> does not depend on range, size or aspect — only on angle:</p>
-  <div class="eq">$$\frac{\Delta}{\Sigma} = \frac{B - A}{B + A} \quad\begin{cases} = 0 & \text{on axis} \\ > 0 & \text{towards B} \\ < 0 & \text{towards A} \end{cases}$$</div>
-  <p>A control loop turns the antenna by (gain × error) each step, driving the error to zero: the antenna follows the target.</p>
-  <div class="pitfall"><h4>Common mistake</h4>Squinting too little: the error curve gets shallow and noise dominates. Too much: the overlap dip in the middle loses sensitivity.</div>
-  <div class="try"><h4>Try it</h4>Lower the loop gain and watch the antenna lag behind the weaving target; raise it and it follows closely.</div>
-</section>
-<section data-case="lobing" data-example="tight"><h3>Small squint</h3><p>0.5° squint on a 4° beam: the Δ/Σ slope is gentle; small errors are hard to see.</p></section>
-<section data-case="lobing" data-example="agile"><h3>Agile target</h3><p>A 5° weave: the loop must turn the antenna quickly; with a modest gain it stays a little behind at the turns.</p></section>
-<section data-case="lobing" data-example="lazy"><h3>Low loop gain</h3><p>The antenna lags far behind; with a weave faster than the loop, the target can leave the beam. Sequential lobing (switching A and B in time) is also what an inverse-gain jammer exploits; monopulse forms both at once from one pulse.</p></section>
-
-<section data-case="nodding">
-  <h3>Searching a volume with a pencil beam</h3>
-  <div class="look"><h4>What you are looking at</h4>A vertical cut through the sky: the radar at the origin, the elevation bars (wedges) it paints one after the other, the current one highlighted. Aircraft turn green when the beam is on them. Right: when each aircraft was hit.</div>
-  <p>A narrow beam sees only a small cone at a time. To search, the antenna scans in azimuth while stepping (nodding) in elevation, painting one bar per scan. The frame time is the number of beam positions times the time spent in each.</p>
-  <div class="eq">$$N_\text{beams} \approx \frac{\Omega}{\theta_{az}\,\theta_{el}}, \qquad T_\text{frame} = N_\text{beams}\,\frac{n_p}{\text{PRF}}, \qquad h_\text{bar}(R) \approx R\,\theta_{el}$$</div>
-  <div class="worked"><h4>Worked example</h4>A 4° bar is 349 m tall at 5 km but 3.5 km tall at 50 km. Coverage is dense close in and full of holes far out, between and above the bars.</div>
-  <div class="pitfall"><h4>Common mistake</h4>Assuming every aircraft in range is seen. An aircraft flying in a gap, or above the top bar, is simply not detected however large its echo.</div>
-  <div class="try"><h4>Try it</h4>Narrow the bars: gaps open far out. Add bars to fill them: the frame time grows and every aircraft is revisited less often.</div>
-</section>
-<section data-case="nodding" data-example="gaps"><h3>Gaps</h3><p>Four 2° bars cover only up to 8.5° elevation: the high aircraft close in is above the top bar.</p></section>
-<section data-case="nodding" data-example="more"><h3>More bars</h3><p>Eight bars cover the sky but the frame takes twice as long: each aircraft is hit half as often.</p></section>

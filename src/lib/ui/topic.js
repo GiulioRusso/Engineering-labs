@@ -42,15 +42,20 @@ export function startTopic({ name, labs: all, moved = {} }) {
 
   function open(id, url = {}) {
     const def = all.find((l) => l.id === id) || all[0];
-    cur?.dispose();
     curId = def.id;
     document.title = `${def.title} · ${name}`;
     for (const a of document.querySelectorAll('.side a')) a.setAttribute('aria-current', String(a.dataset.lab === def.id));
     $('.cur').textContent = def.title;
-    cur = mountLab(def, mount, { url, onUrl });
-    btn('explain').setAttribute('aria-expanded', 'false');
-    cur.theme();
-    window.__lab = cur;
+    // a topic made of several labs mounts the one that holds the case; all their cases share one row of tabs
+    const parts = def.parts || [def], tabs = parts.flatMap((p) => p.cases);
+    (function part(u) {
+      const p = parts.find((x) => x.cases.some((c) => c.id === u.params?.case)) || parts[0], reading = mount.querySelector('.explain.open');
+      cur?.dispose();
+      cur = mountLab(def.parts ? { ...p, tabs } : def, mount, { url: u, onUrl, go: (c, ex) => part({ params: { case: c, ex } }) });
+      cur.theme(); if (reading) cur.toggleExplain();
+      btn('explain').setAttribute('aria-expanded', String(!!reading));
+      window.__lab = cur;
+    })(url);
   }
 
   const narrow = () => matchMedia('(max-width: 1100px)').matches;
