@@ -1,0 +1,62 @@
+<section data-case="wire">
+  <h3>Wires: the doughnut</h3>
+  <div class="look"><h4>What you are looking at</h4>Left: the antenna. In the middle: its radiation pattern, a surface whose distance from the centre says how strong the wave is in that direction (in dB, from −30 at the centre to 0 at the rim). Yellow means strong. Below: the two cuts through the surface that engineers draw, and the same cuts as a normal graph. Drag the orange receiver round the antenna.</div>
+  <p>Look at the wire from the side: you see the current in its full length, and the wave is strong. Look along the wire: you see only its end, and nothing arrives. Walk round it: nothing changes. That is the doughnut.</p>
+  <p>A pattern does not show how far the wave goes. It compares directions at the same distance. The cut that contains the electric field is called the E-plane, the other one the H-plane: for a standing wire they are the standing and the flat cut.</p>
+  <div class="eq">$$F(\theta) = \frac{\cos\!\left(\frac{\pi L}{\lambda}\cos\theta\right) - \cos\frac{\pi L}{\lambda}}{\sin\theta}, \qquad D = \frac{4\pi\,F_{\max}^2}{\int F^2\,d\Omega}, \qquad G_{\mathrm{dBi}} = 10\log_{10} D$$</div>
+  <div class="worked"><h4>Worked example</h4>Half-wave dipole: D = 1.64, so 10 log₁₀ 1.64 = 2.15 dBi. With 1 W it is as strong to the side as an all-round antenna with 1.64 W. Half-power width: 78°.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Thinking that gain adds power. The antenna only moves it: what is stronger to the side is missing along the wire.</div>
+  <div class="predict"><h4>Predict first</h4><p>You hold a dipole so that its end points at the receiver. The signal…</p><ul class="choices"><li>is strongest</li><li>is half as strong</li><li data-correct>disappears</li></ul><div class="answer">The receiver is in the hole of the doughnut. In a real room some signal still arrives by reflections.</div></div>
+  <div class="try"><h4>Try it</h4>Make the dipole longer: up to 1.25 λ the doughnut gets flatter and stronger, then new beams grow above and below and the side one disappears.</div>
+</section>
+<section data-case="wire" data-example="long"><h3>1.25 λ: the strongest to the side</h3><p>3.28 times (5.2 dBi) and only 33° wide, but with small lobes above and below.</p></section>
+<section data-case="wire" data-example="two"><h3>2 λ: the side is empty</h3><p>The two halves of the wire now cancel to the side. The strongest directions are 33° above and below it.</p></section>
+<section data-case="wire" data-example="mono"><h3>A quarter wave on the ground</h3><p>The metal works like a mirror and shows the missing half of the dipole. All the power goes above ground, so the gain doubles: 3.28 times, 5.2 dBi. (A real ground is not perfect.)</p></section>
+<section data-case="wire" data-example="loop"><h3>A small loop</h3><p>The pattern is \(\sin\theta\), 1.5 times (1.76 dBi) and 90° wide: like a very short wire, with the electric and magnetic fields swapped.</p></section>
+<section data-case="rod">
+  <h3>Yagi and helix: a row that pushes forward</h3>
+  <div class="look"><h4>What you are looking at</h4>A Yagi is one connected rod (red) with a reflector behind it and directors in front. A helix is a wire wound like a spring, one wavelength per turn. Both beams leave along the row.</div>
+  <p>Each rod answers a little later than the one before it, by about the time the wave needs to get there. So forwards all waves arrive together and add up; backwards they arrive out of step and cancel.</p>
+  <p>The electric field of the Yagi stays parallel to its rods. That of the helix turns round while it travels (circular polarisation), so it does not matter how the receiver is rotated: useful for satellites. The currents in the Yagi rods are chosen by hand here, close to real ones.</p>
+  <div class="eq">$$\text{Yagi: } E(\phi) = \sum_n a_n\, e^{\,j(k x_n\cos\phi + \delta_n)}, \qquad \text{helix: width} \approx \frac{52^\circ}{(C/\lambda)\sqrt{N S/\lambda}}$$</div>
+  <div class="worked"><h4>Worked example</h4>Helix with N = 10 turns, C = λ, S = λ/4: 52° / √2.5 = 33°. The scene, computed from the full pattern, gives 36°.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Pointing a Yagi with the long side towards the station. It fires along the boom, towards the shorter rods.</div>
+  <div class="predict"><h4>Predict first</h4><p>You add directors to a Yagi, from 4 to 10. The gain…</p><ul class="choices"><li>stays the same</li><li data-correct>about doubles</li><li>grows ten times</li></ul><div class="answer">From 10 to 22 times: the beam gets narrower in both cuts. Each new rod helps less than the last.</div></div>
+  <div class="try"><h4>Try it</h4>Move the number of directors and watch both cuts. The flat one is wider: the rods themselves already help in the standing one.</div>
+</section>
+<section data-case="rod" data-example="alone"><h3>Only the reflector</h3><p>3.5 times (5.5 dBi). The beam is 169° wide sideways.</p></section>
+<section data-case="rod" data-example="ten"><h3>A long Yagi</h3><p>22 times (13.5 dBi), 39° by 43°. Typical of a TV antenna on a roof.</p></section>
+<section data-case="rod" data-example="helix"><h3>The helix</h3><p>28 times (14.4 dBi). The two cuts are the same: the beam is round.</p></section>
+<section data-case="rod" data-example="short"><h3>A short helix</h3><p>12 times (11 dBi), 53° wide.</p></section>
+<section data-case="mouth">
+  <h3>Patch and horn: a wave through an opening</h3>
+  <div class="look"><h4>What you are looking at</h4>A patch is a metal plate over a larger one, as in every phone and GPS receiver. A horn is a metal pipe that opens slowly. The wave leaves through the edges of the patch, or through the mouth of the horn.</div>
+  <p>Take the opening as many small sources side by side. Straight ahead they all agree. To the side, those on one end are farther away than those on the other: they get out of step and cancel. The larger the opening, the sooner this happens, and the narrower the beam.</p>
+  <p>It works separately for width and height. So a flat wide mouth makes a beam that is narrow sideways and tall up and down: the fan of a search radar.</p>
+  <div class="eq">$$\text{width} \approx 51^\circ\,\frac{\lambda}{b}\;(\text{even}), \quad 68^\circ\,\frac{\lambda}{a}\;(\text{cosine}), \qquad D = 0.81\cdot\frac{4\pi\,ab}{\lambda^2}$$</div>
+  <div class="worked"><h4>Worked example</h4>Horn of 3 × 2.2 λ: 0.81 · 4π · 6.6 = 67 times. The scene gives 70 (18.5 dBi), with a beam of 23° in both directions.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Expecting a wide beam from a wide antenna. It is the opposite, for light, sound and radio.</div>
+  <div class="predict"><h4>Predict first</h4><p>A horn has a mouth 6 λ wide and 1 λ tall. Its beam is…</p><ul class="choices"><li>wide sideways, narrow up and down</li><li data-correct>narrow sideways, tall up and down</li><li>round</li></ul><div class="answer">Wide opening, narrow beam: 11° sideways and 49° up and down.</div></div>
+  <div class="try"><h4>Try it</h4>Make the two sides of the horn different, then swap them: the beam turns by 90°.</div>
+</section>
+<section data-case="mouth" data-example="horn"><h3>A horn</h3><p>18.5 dBi. The sides of the mouth were chosen to make the beam round, although the mouth is not square.</p></section>
+<section data-case="mouth" data-example="fan"><h3>A standing fan</h3><p>11° by 49°: it finds the direction of an aircraft well, whatever its height.</p></section>
+<section data-case="mouth" data-example="tall"><h3>A lying fan</h3><p>The same horn turned: now it measures the height.</p></section>
+<section data-case="mouth" data-example="wide"><h3>A wider patch</h3><p>Twice as wide: the beam gets narrower sideways and stays the same up and down.</p></section>
+<section data-case="big">
+  <h3>Dish and panel: the pencil beam</h3>
+  <div class="look"><h4>What you are looking at</h4>The dish turns the wave of a small antenna (red) into one flat wave as wide as the dish. The panel does the same with many small antennas that all send together.</div>
+  <p>The gain only depends on how many square wavelengths the opening covers. That is why satellites and radars use short waves: the same dish becomes larger in wavelengths.</p>
+  <p>Around the main beam there are rings of weak side beams. They come from the sharp edge of the opening. If the field fades towards the rim, they get weaker, but the main beam gets wider. In radar they matter: a strong echo or a jammer in a side beam looks as if it were in front.</p>
+  <p>The panel can point its beam without moving: each antenna sends a little later than its neighbour. The pattern behind the antenna is not modelled here.</p>
+  <div class="eq">$$D = \left(\frac{\pi d}{\lambda}\right)^2, \qquad \text{width} \approx 59^\circ\,\frac{\lambda}{d}, \qquad \text{side beams } -17.6\ \mathrm{dB}$$</div>
+  <div class="worked"><h4>Worked example</h4>d = 8 λ: (8π)² = 632 times, 28 dBi; width 59°/8 = 7.4°. The scene gives 643 and 7.3°. At 10 GHz this dish is 24 cm wide.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Forgetting the wavelength. A dish of 1 m is excellent at 10 GHz (33 λ) and useless at 100 MHz (a third of a λ).</div>
+  <div class="predict"><h4>Predict first</h4><p>You double the diameter of the dish. The gain grows by…</p><ul class="choices"><li>3 dB</li><li data-correct>6 dB</li><li>10 dB</li></ul><div class="answer">Four times the area, four times the gain: 10 log₁₀ 4 = 6 dB. The beam gets half as wide.</div></div>
+  <div class="try"><h4>Try it</h4>Set the field at the rim to 0 and compare the side beams in the graph. Then switch to the panel and steer it: the beam gets wider as it leaves the front.</div>
+</section>
+<section data-case="big" data-example="small"><h3>4 λ</h3><p>164 times (22 dBi), 15° wide: easy to point.</p></section>
+<section data-case="big" data-example="large"><h3>16 λ</h3><p>About 34 dBi and 3.6° wide: strong, but it must be pointed exactly.</p></section>
+<section data-case="big" data-example="taper"><h3>A dark rim</h3><p>Side beams at −24.8 dB instead of −17.7. The price: 26.8 dBi instead of 28.1, and a beam of 9° instead of 7°.</p></section>
+<section data-case="big" data-example="panel"><h3>64 small antennas</h3><p>About π · 64 = 201 times (23 dBi), 13° wide. A square opening has stronger side beams, at −13 dB.</p></section>
+<section data-case="big" data-example="steer"><h3>Steered by 40°</h3><p>Seen from there the panel looks narrower, by cos 40°. So the beam is wider, 16° instead of 13°, and the gain drops by 1 dB.</p></section>

@@ -161,9 +161,10 @@ export function createKit(ctx, { floor: FLOOR = -1.6, center = [0, 0.5], radius 
     cases() {
       const sets = [], axes = [], axis = (i) => (axes[i] ??= api.axis());
       return { axis, on(ids, make) { const g = api.group(); sets.push({ ids: ids.split(' '), g, o: make(g) }); }, run(draw, seconds = {}, { ambient = [], reset, redo = '' } = {}) {
-        const { state, time } = ctx;
-        return { changed(id) { if (id !== '*') { if (redo.split(' ').includes(id)) { time.t = 0; reset?.(); } return; } api.clear(); axes.forEach((a) => a?.show(false)); for (const q of sets) q.g.visible = q.ids.includes(state.case); shades.forEach((q) => q(0, 0, 0)); reset?.(); ctx.setClock(seconds[state.case] || 0, { ambient: ambient.includes(state.case) }); },
-          update() { const q = sets.find((v) => v.ids.includes(state.case)); draw[state.case](q ? q.o : {}, time.t, state.case); }, theme() { api.theme(); } };
+        // seconds of a case: a number, or a rule (state) => number for a case that moves only sometimes; 0 hides the play bar
+        const { state, time } = ctx; let D; const clock = (now) => { const q = seconds[state.case] || 0, d = typeof q === 'function' ? q(state) : q; if (now || (d !== D && !ctx.handles?.dragging)) { D = d; ctx.setClock(d, { ambient: ambient.includes(state.case) }); } };
+        return { changed(id) { if (id !== '*') { if (redo.split(' ').includes(id)) { time.t = 0; reset?.(); } return; } api.clear(); axes.forEach((a) => a?.show(false)); for (const q of sets) q.g.visible = q.ids.includes(state.case); shades.forEach((q) => q(0, 0, 0)); reset?.(); clock(true); },
+          update() { clock(); const q = sets.find((v) => v.ids.includes(state.case)); draw[state.case](q ? q.o : {}, time.t, state.case); }, theme() { api.theme(); } };
       } };
     },
     theme() { for (const p of parts) p.theme(); },

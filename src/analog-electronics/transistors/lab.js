@@ -130,7 +130,7 @@ export default {
         const e = m.iout / m.iref; hud.set('a', `Copy / original = ${fmt(m.iout * 1e3)} / ${fmt(m.iref * 1e3)} = ${fmt(e)}`, Math.abs(e - 1) < 0.07 ? 'good' : 'bad'); hud.set('b', `What spoils it: ${state.dv ? `a mismatch of ${fmt(state.dv)} mV gives ×${fmt(Math.exp(state.dv * 1e-3 / VT))}; ` : ''}the base currents take 2/β = ${fmt(200 / state.beta)} %; the output voltage adds about 2 % per volt.`);
       },
     };
-    const run = C.run(draw, Object.fromEntries(['bjt', 'mosfet', 'surface', 'gm', 'bias', 'small', 'mirror'].map((c) => [c, D])), { ambient: ['bjt', 'mosfet', 'surface', 'bias', 'mirror', 'gm', 'small'] }), ch = run.changed, th = run.theme;
+    const run = C.run(draw, Object.fromEntries(['bjt', 'mosfet', 'surface', 'gm', 'bias', 'small', 'mirror'].map((c) => [c, D]).concat([['surface', 0], ['mosfet', (s) => (mosId(s.vgs, s.vds, { vth: s.vth }) > 0 ? D : 0)]])), { ambient: ['bjt', 'mosfet', 'surface', 'bias', 'mirror', 'gm', 'small'] }), ch = run.changed, th = run.theme;
     run.changed = (id) => { surf.mesh.visible = state.case === 'surface'; ch(id); }; run.theme = () => { sk = ''; th(); }; return run;
   },
 };

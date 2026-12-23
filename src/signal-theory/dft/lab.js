@@ -93,7 +93,7 @@ export default {
       },
     };
     return {
-      changed(id) { if (id !== '*') return; k.clear(); axes.forEach((a) => a.show(false)); for (const [c, S] of Object.entries(sets)) S.g.visible = c === state.case; ctx.setClock(DUR[state.case]); },
+      changed(id) { ctx.setClock(state.case === 'correlate' && !state.auto ? 0 : DUR[state.case]); if (id !== '*') return; k.clear(); axes.forEach((a) => a.show(false)); for (const [c, S] of Object.entries(sets)) S.g.visible = c === state.case; },
       update() { draw[state.case](sets[state.case], time.t); },
       theme() { k.theme(); },
     };

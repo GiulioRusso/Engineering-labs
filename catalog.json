@@ -682,12 +682,74 @@
     "group": "5 · Digital control"
    },
    {
+    "id": "discrete-time-response",
+    "title": "Time response, discrete time",
+    "what": "First and second order counted in ticks: what the pole a, the radius r and the angle θ do.",
+    "from": "discrete",
+    "cases": [
+     "first",
+     "second"
+    ],
+    "group": "5 · Digital control"
+   },
+   {
+    "id": "discrete-stability",
+    "title": "Stability, discrete time",
+    "what": "Inside the unit circle it settles, outside it grows; and the triangle that tells without finding the poles.",
+    "from": "discrete",
+    "cases": [
+     "poles",
+     "jury"
+    ],
+    "group": "5 · Digital control"
+   },
+   {
     "id": "digital-controller",
     "title": "A controller in a computer",
     "what": "The same PD loop computed every T seconds: the hold adds delay, and too slow a sample rate destabilises it.",
     "from": "digital",
     "cases": [
      "discrete"
+    ],
+    "group": "5 · Digital control"
+   },
+   {
+    "id": "discrete-steady-state",
+    "title": "Steady-state error, discrete time",
+    "what": "The error a gain leaves is the same as without a clock, but now the gain has a limit.",
+    "from": "discrete",
+    "cases": [
+     "error"
+    ],
+    "group": "5 · Digital control"
+   },
+   {
+    "id": "discrete-root-locus",
+    "title": "Root locus in the z-plane",
+    "what": "The poles must stay inside the circle: with a clock every loop has a largest gain.",
+    "from": "discrete",
+    "cases": [
+     "locus"
+    ],
+    "group": "5 · Digital control"
+   },
+   {
+    "id": "discrete-frequency-response",
+    "title": "Frequency response, discrete time",
+    "what": "A walk round the unit circle: after half a turn everything repeats backwards.",
+    "from": "discrete",
+    "cases": [
+     "freq"
+    ],
+    "group": "5 · Digital control"
+   },
+   {
+    "id": "deadbeat",
+    "title": "Deadbeat control",
+    "what": "Both poles at the centre: there after two ticks, and perfectly still. The price is force.",
+    "from": "discrete",
+    "cases": [
+     "deadbeat"
     ],
     "group": "5 · Digital control"
    }
@@ -919,6 +981,13 @@
      "masking"
     ],
     "group": "4 · Waveforms"
+   },
+   {
+    "id": "antenna-patterns",
+    "title": "Radiation patterns of antennas",
+    "what": "Dipole, Yagi, helix, patch, horn, dish and panel: the shape of the beam in 3D and its two cuts.",
+    "from": "antennas",
+    "group": "5 · Antennas"
    },
    {
     "id": "beamforming",

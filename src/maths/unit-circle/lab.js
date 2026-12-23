@@ -82,14 +82,14 @@ export default {
     ctx.handles.add({
       object: knob.group, axes: 'yz', hint: 'Drag the point around the circle',
       get: () => knob.get(),
-      set: ([, y, z]) => { state.theta = ((Math.atan2(z, y) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); time.t = 0; state.omega = 0; ctx.requestUpdate(); ctx.panelSync(); },
+      set: ([, y, z]) => { state.theta = ((Math.atan2(z, y) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); time.t = 0; state.omega = 0; ctx.setClock(0); ctx.requestUpdate(); ctx.panelSync(); },
     });
     const thetaNow = () => state.theta + state.omega * time.t;
     const fmtA = (th) => (state.units === 'deg' ? `${(th * 180 / Math.PI).toFixed(1)}°` : `${th.toFixed(3)} rad`);
     const n4 = (v) => (Number.isFinite(v) && Math.abs(v) < 1e6 ? v.toFixed(4) : '±∞');
 
     return {
-      changed() { ctx.setDuration(state.omega ? 2 * Math.PI * TURNS / state.omega : 0); },
+      changed() { ctx.setClock(state.omega ? 2 * Math.PI * TURNS / state.omega : 0); },
       update() {
         const th = thetaNow(), thw = th % (2 * Math.PI * TURNS), { s, c, t, quadrant } = trig(th);
         const [hx] = point(thw);

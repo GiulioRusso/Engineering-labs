@@ -92,6 +92,6 @@ export default {
         hud.set('a', `Best line at ${fmt(Q.angle / DEG)}°: one number per point keeps ${fmt(100 * Q.l1 / tot)} % of the spread`, Q.l1 / tot > 0.9 ? 'good' : ''); hud.set('b', `Kept + lost is always the same, ${fmt(tot)}: the line with the widest shadows is also the one closest to the points. The two directions are the eigenvectors of the covariance matrix.`);
       },
     };
-    return C.run(draw, { knn: D, tree: D, kmeans: D, pca: D }, { ambient: ['knn'] });
+    return C.run(draw, { knn: D, tree: (s) => (Math.round(s.depth) > 1 ? D : 0), kmeans: D, pca: D }, { ambient: ['knn'] });
   },
 };

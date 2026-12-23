@@ -47,6 +47,6 @@ export default {
         plots.a.draw({ xlim: [1, MMAX], ylim: [75, 100], cursor: m, series: [{ x: Ms, y: cv.map((q) => q[1]), color: '--c-I', label: 'right answers (%) vs cuts: new points' }, { x: Ms, y: cv.map((q) => q[0]), color: '--c-ref', label: 'known points' }] }); hud.set('a', `${m} cut${m > 1 ? 's' : ''}: ${fmt(cv[m - 1][1])} % of new points right, ${fmt(cv[m - 1][0])} % of the known ones`, cv[m - 1][1] > 86 ? 'good' : ''); hud.set('b', `Large balls on the left are the points that were often wrong: they count more for this cut. Its weighted error is ε = ${fmt(now.eps)}, so its voice is α = ½·ln((1 − ε)/ε) = ${fmt(now.alpha)}.`);
       },
     };
-    return C.run(draw, { forest: D, boosting: D }, { ambient: ['forest'] });
+    return C.run(draw, { forest: (s) => (Math.round(s.T) > 1 ? D : 0), boosting: (s) => (Math.round(s.M) > 1 ? D : 0) });
   },
 };

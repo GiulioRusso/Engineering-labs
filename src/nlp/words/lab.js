@@ -66,6 +66,6 @@ export default {
         hud.set('a', `${c} + (${b} − ${a}) lands next to “${best.w}”`, 'good'); hud.set('b', `[${SPACE[c].join(', ')}] + [${SPACE[b].map((q, i) => fmt(q - SPACE[a][i], 2)).join(', ')}] = [${v.map((q) => fmt(q, 2)).join(', ')}], and ${best.w} = [${SPACE[best.w].join(', ')}]. Hand-placed points; trained models show the same effect, less neatly.`);
       },
     };
-    return C.run(draw, { pieces: 10, merges: 8, space: 9, direction: 8 });
+    return C.run(draw, { pieces: 10, merges: (s) => { const n = Math.round(s.n); return SENTENCE.some((w) => encode(w, M.slice(0, n)).length !== encode(w, M.slice(0, n + 1)).length) ? 8 : 0; }, space: 9, direction: 8 });
   },
 };

@@ -83,12 +83,14 @@ export default {
     ctx.handles.add({ object: kb.group, axes: 'xyz', hint: 'Drag the tip of b', get: () => kb.get(), set: ([x, y, z]) => { state.bx = cl(x, 2); state.by = cl(y, 2); state.bz = cl(z, 2); ctx.requestUpdate(); ctx.panelSync(); } });
     mk.forEach((k, i) => ctx.handles.add({ object: k.group, axes: 'xy', hint: `Drag mass ${i + 1}`, get: () => k.get(), set: ([x, y]) => { state[`x${i + 1}`] = cl(x, 2.2); state[`y${i + 1}`] = cl(y, 1.8); ctx.requestUpdate(); ctx.panelSync(); } }));
     ctx.handles.add({ object: probe.group, axes: 'xy', hint: 'Drag the probe', get: () => probe.get(), set: ([x, y]) => {
-      if (state.kind === 'gravity') { state.px = cl(x, 2.2); state.py = cl(y, 1.8); } else { state.qx = cl(x, 2); state.qy = cl(y, 1.7); time.t = 0; }
+      if (state.kind === 'gravity') { state.px = cl(x, 2.2); state.py = cl(y, 1.8); } else { state.qx = cl(x, 2); state.qy = cl(y, 1.7); time.t = 0; clock(); }
       ctx.requestUpdate(); ctx.panelSync(); } });
+    // the wheel turns only where there is curl
+    const clock = () => ctx.setClock(state.kind !== 'divcurl' ? 0 : state.case !== 'curl' ? 4 : Math.abs(FIELDS[state.field].curl(state.qx, state.qy)) > 1e-6 ? 12 : 0);
     const deg = (r) => `${(r * 180 / Math.PI).toFixed(1)}°`;
 
     return {
-      changed() { ctx.setClock(state.kind === 'divcurl' ? (state.case === 'curl' ? 12 : 4) : 0); },
+      changed: clock,
       update() {
         const kind = state.kind, show = (objs, on) => objs.forEach((o) => { (o.group || o.object || o).visible = on; });
         const isDot = state.case === 'dot', isCurl = state.case === 'curl'; show([va, vb, ka, kb], kind === 'products'); show([vc, para], kind === 'products' && !isDot); show([proj, projSeg], kind === 'products' && isDot); paddle.visible = kind === 'divcurl' && isCurl;

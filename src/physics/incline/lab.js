@@ -52,6 +52,7 @@ export default {
         const s = slide(S, t); hud.set('a', s.sticks ? 'Nothing moves: friction makes up the difference' : `Both ${s.a > 0 ? 'move, the block up and the weight down' : 'move, the block down and the weight up'}, gaining ${fmt(Math.abs(s.a))} m/s every second`, 'good'); hud.set('b', s.sticks ? `The weight pulls ${fmt(state.M * G)} N, the slope ${fmt(s.W * Math.sin(state.th))} N: friction gives the missing ${fmt(Math.abs(s.f))} N (limit ${fmt(s.fmax)} N).` : `What drives them: ${fmt(state.M * G)} − ${fmt(s.W * Math.sin(state.th))} − friction ${fmt(Math.abs(s.f))} N, shared by ${fmt(state.m + state.M)} kg. The rope pulls ${fmt(s.T)} N, ${s.a > 0 ? 'less' : 'more'} than the weight it holds, because the weight is accelerating.`);
       },
     };
-    return C.run(draw, { incline: D + 0.8, pulley: D + 0.8 });
+    const dur = (s) => (solve({ m: s.m, M: s.case === 'pulley' ? s.M : 0, th: s.th, mus: s.mus, muk: s.muk }).sticks ? 0 : D + 0.8);
+    return C.run(draw, { incline: dur, pulley: dur });
   },
 };

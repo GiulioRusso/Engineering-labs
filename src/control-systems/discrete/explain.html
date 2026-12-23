@@ -1,0 +1,117 @@
+<section data-case="first">
+  <h3>First order, one step per tick</h3>
+  <div class="look"><h4>What you are looking at</h4>A cart is corrected once per tick of a clock: the lamp flashes, the cart moves, then it waits. The orange balls show where it stood at the last ticks. On the right is the z-plane with its unit circle and the pole a.</div>
+  <p>In continuous time a first-order system follows a smooth exponential. In discrete time there is no "in between": the rule only says how to get from one tick to the next. What is left of the distance is multiplied by the same number a at each tick.</p>
+  <p>The number a is the pole. In continuous time a real pole can only creep. Here a negative a is possible too: the cart jumps past the flag and comes back.</p>
+  <div class="eq">$$y[n+1] = a\,y[n] + (1-a)K \;\Rightarrow\; y[n] = K\,(1 - a^n), \qquad G(z) = \frac{1-a}{z-a}, \qquad a = e^{-T/\tau}$$</div>
+  <div class="worked"><h4>Worked example</h4>a = 0.6, K = 1 m. After 1, 2, 3 ticks: 0.4, 0.64, 0.784 m. Within 2 % after ln 0.02 / ln 0.6 = 7.7, so 8 ticks.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Thinking a = 0.9 is fast because it is large. A large a keeps most of the distance: it is slow. Fast poles are near the centre.</div>
+  <div class="predict"><h4>Predict first</h4><p>The distance to the flag is multiplied by a = −0.5 at each tick. The cart…</p><ul class="choices"><li>creeps to the flag</li><li data-correct>passes the flag, comes back, and settles</li><li>runs away</li></ul><div class="answer">The distances are 1, −0.5, 0.25, −0.125…: the sign changes at every tick and the size halves.</div></div>
+  <div class="try"><h4>Try it</h4>Drag the ball along the axis: near the centre it is quick, near 1 slow, left of the centre it changes side, past −1 or 1 it runs away.</div>
+</section>
+<section data-case="first" data-example="quick"><h3>A small pole</h3><p>80 % of the distance is covered at each tick: 0.8, 0.96, 0.992 m.</p></section>
+<section data-case="first" data-example="zero"><h3>A pole at the centre</h3><p>Everything is covered in one tick. An exponential in continuous time never arrives; this does.</p></section>
+<section data-case="first" data-example="neg"><h3>A negative pole</h3><p>The cart corrects too much, by 160 % of the distance, so it lands on the other side. The error \(1, -0.6, 0.36, \dots\) still shrinks.</p></section>
+<section data-case="first" data-example="wild"><h3>Past −1</h3><p>\(|a| > 1\): each correction is worse than the error it corrects. Unstable, although the system is only of first order.</p></section>
+<section data-case="second">
+  <h3>Second order: a swing counted in ticks</h3>
+  <div class="look"><h4>What you are looking at</h4>The cart is pushed towards the flag and swings around it. Orange balls: its place at the ticks. On the right its two poles; the arrow has length r and angle θ.</div>
+  <p>In continuous time you read a pair of poles as "how far left" and "how high". Here you read them as a radius and an angle: r is how much of the swing is left after each tick, θ is how far the swing turns in one tick.</p>
+  <p>The grey curve is the smooth motion behind the ticks. The computer only knows the orange points.</p>
+  <div class="eq">$$z = r e^{\pm j\theta}, \quad r = e^{-\zeta\omega_n T}, \; \theta = \omega_d T, \qquad M_p = r^{\pi/\theta}, \qquad n_{2\%} \approx \frac{\ln 0.02}{\ln r}$$</div>
+  <div class="worked"><h4>Worked example</h4>r = 0.8, θ = 45°: one swing takes 360/45 = 8 ticks. The peak comes after half a swing, 4 ticks: it goes 0.8⁴ = 0.41, or 41 % too far. Within 2 % after about 17.5 ticks.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Reading the picture as an s-plane. A pole on the left of the z-plane is not "more stable": it means a quick up and down. Only the distance from the centre counts.</div>
+  <div class="predict"><h4>Predict first</h4><p>You keep r and double θ. The swing…</p><ul class="choices"><li>dies out twice as fast</li><li data-correct>takes half as many ticks and overshoots more</li><li>becomes unstable</li></ul><div class="answer">The decay per tick stays the same, but the peak comes after fewer ticks, so less has died out by then: r^(π/θ) is larger.</div></div>
+  <div class="try"><h4>Try it</h4>Drag the pole along a circle around the centre: the decay stays, the number of ticks per swing changes. Then drag it towards the centre.</div>
+</section>
+<section data-case="second" data-example="half"><h3>A small radius</h3><p>Half of the swing is gone at each tick: 0.5⁴ = 6 % too far, settled in 6 ticks.</p></section>
+<section data-case="second" data-example="long"><h3>Close to the circle</h3><p>Only 5 % is lost per tick: about 76 ticks to settle.</p></section>
+<section data-case="second" data-example="four"><h3>A quarter turn per tick</h3><p>The pole is on the imaginary axis: four ticks make one swing. In the s-plane the imaginary axis is the edge of stability; here it is nothing special.</p></section>
+<section data-case="poles">
+  <h3>Stability: inside the circle</h3>
+  <div class="look"><h4>What you are looking at</h4>A hammer hits the cart once and nobody touches it again. On the right are its poles: drag the ball to move them.</div>
+  <p>Each pole contributes a term zⁿ. Multiply a number by itself again and again: if its size is less than 1 it vanishes, if it is more than 1 it explodes. So the edge of stability is the circle of radius 1.</p>
+  <p>This is the same rule as in continuous time, seen through \(z = e^{sT}\): the left half plane becomes the inside of the circle, the vertical axis becomes the circle itself.</p>
+  <div class="eq">$$\text{stable} \iff |z_i| \lt 1 \text{ for every pole}, \qquad z = e^{sT}: \; \operatorname{Re} s \lt 0 \Leftrightarrow |z| \lt 1$$</div>
+  <div class="worked"><h4>Worked example</h4>Poles at 0.6 ± 0.55j: size √(0.36 + 0.3025) = 0.81. After 10 ticks 0.81¹⁰ = 0.13 of the swing is left: stable.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Using the left-half-plane rule on a z-plane. A pole at z = −1.2 has a negative real part and is unstable; a pole at z = 0.5 has a positive one and is stable.</div>
+  <div class="predict"><h4>Predict first</h4><p>Which of these poles is unstable in discrete time?</p><ul class="choices"><li>z = 0.9</li><li>z = −0.5</li><li data-correct>z = −1.1</li><li>z = 0.3 + 0.4j</li></ul><div class="answer">Only the distance from the centre matters: 0.9, 0.5, 1.1 and 0.5. The third is outside the circle.</div></div>
+  <div class="try"><h4>Try it</h4>Drag the ball across the circle at several angles: right of the centre it runs away without a swing, at the top it swings, on the left it changes side at each tick.</div>
+</section>
+<section data-case="poles" data-example="edge"><h3>On the circle</h3><p>\(0.8 \pm 0.6j\): size \(\sqrt{0.64 + 0.36} = 1\). The swing neither grows nor dies out.</p></section>
+<section data-case="poles" data-example="out"><h3>Outside</h3><p>\(0.8 \pm 0.7j\): size 1.06. Each tick adds 6 %: twice as large after 12 ticks.</p></section>
+<section data-case="poles" data-example="left"><h3>Negative real pole</h3><p>It changes side at every tick and shrinks by 20 %. There is no such thing in continuous time.</p></section>
+<section data-case="poles" data-example="centre"><h3>At the centre</h3><p>After one tick nothing is left of the blow. In the s-plane this pole would be infinitely far to the left.</p></section>
+<section data-case="poles" data-example="slow"><h3>A slow third pole</h3><p>0.95 loses only 5 % per tick: when the swing is gone, this term is still there. The pole nearest the circle decides.</p></section>
+<section data-case="jury">
+  <h3>Stability without finding the poles</h3>
+  <div class="look"><h4>What you are looking at</h4>Left: every second-order system is one point (a₁, a₂). Drag it. Right: the poles that belong to it. Below: what the system does when it is left alone.</div>
+  <p>In continuous time, a second-order polynomial is stable when all its coefficients are positive. In discrete time that test is wrong. The right one is Jury's test: three simple conditions, which draw a triangle.</p>
+  <p>Each edge is a different way to become unstable. Over the top a pair of poles crosses the circle: a growing swing. Over the left edge a pole passes z = 1: it runs away. Over the right edge a pole passes z = −1: up and down, larger every time.</p>
+  <div class="eq">$$z^2 + a_1 z + a_2 \text{ stable} \iff 1 + a_1 + a_2 \gt 0, \quad 1 - a_1 + a_2 \gt 0, \quad a_2 \lt 1$$</div>
+  <div class="worked"><h4>Worked example</h4>z² − z + 0.5: 1 − 1 + 0.5 = 0.5, 1 + 1 + 0.5 = 2.5, and 0.5 is less than 1. Stable. Check: the poles are 0.5 ± 0.5j, size 0.71.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Seeing the minus sign of a₁ and saying "unstable", as with Routh in continuous time. Here a negative a₁ is normal: it puts the poles on the right side of the circle.</div>
+  <div class="predict"><h4>Predict first</h4><p>z² − 1.6z + 0.55 is…</p><ul class="choices"><li>stable</li><li data-correct>unstable: a pole is past z = 1</li><li>unstable: a growing swing</li></ul><div class="answer">1 − 1.6 + 0.55 = −0.05, not positive: one real pole is just past 1 (at 1.10), so it runs away without a swing.</div></div>
+  <div class="try"><h4>Try it</h4>Move the point over each edge and watch which way the poles leave the circle.</div>
+</section>
+<section data-case="jury" data-example="top"><h3>Over the top</h3><p>\(a_2\) is the product of the poles. At 1.06 their size is \(\sqrt{1.06} = 1.03\): the swing grows.</p></section>
+<section data-case="jury" data-example="leftside"><h3>Over the left edge</h3><p>A real pole at 1.10: each value is 10 % larger than the last.</p></section>
+<section data-case="jury" data-example="rightside"><h3>Over the right edge</h3><p>A real pole at −1.10: the same growth, but with a new sign at every tick.</p></section>
+<section data-case="error">
+  <h3>The error that is left, and the limit of the gain</h3>
+  <div class="look"><h4>What you are looking at</h4>The computer looks at the cart at each flash, decides a push proportional to the error, and holds it until the next flash. A spring pulls the cart back. The orange points of the chart are what the computer saw.</div>
+  <p>The error left at the end does not depend on the clock: once the cart stands still, looking at it all the time or once per tick makes no difference. So the formulas of the continuous case still hold.</p>
+  <p>The gain is another story. Without a clock this first-order loop is stable at every gain. With a clock the push is held too long: with much gain the cart passes the mark before the computer looks again, and each correction is larger than the last.</p>
+  <div class="eq">$$e_\infty = \frac{1}{1+K}, \qquad z = a - K(1-a), \; a = e^{-T} \;\Rightarrow\; K \lt \frac{1+a}{1-a}; \qquad \text{free cart: } K \lt \frac{2}{T}$$</div>
+  <div class="worked"><h4>Worked example</h4>T = 0.5 s: a = e^(−0.5) = 0.607, so K must stay below 1.607 / 0.393 = 4.08. The smallest error a simple gain can reach is 1 / 5.08 = 20 %.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Copying a high gain from a continuous design into a computer. Check the limit for your T first.</div>
+  <div class="predict"><h4>Predict first</h4><p>The loop runs wild at K = 4.5. Which change makes it stable without touching K?</p><ul class="choices"><li>slower ticks</li><li data-correct>quicker ticks</li><li>a stiffer mark</li></ul><div class="answer">The limit is (1 + a)/(1 − a). Quicker ticks bring a nearer to 1 and the limit goes up: with T = 0.2 s it is 10.</div></div>
+  <div class="try"><h4>Try it</h4>Raise K slowly and watch the push change sign at every flash. Then make the ticks quicker.</div>
+</section>
+<section data-case="error" data-example="edge"><h3>Close to the limit</h3><p>z = 0.607 − 4 · 0.393 = −0.97: it changes side at each tick and loses only 3 %. It does settle, after a very long time.</p></section>
+<section data-case="error" data-example="over"><h3>Past the limit</h3><p>z = −1.16: each error is 16 % larger than the one before.</p></section>
+<section data-case="error" data-example="fast"><h3>Quicker ticks</h3><p>a = e^(−0.2) = 0.819 and the limit is 10: the same gain works again, and the error is 1/5.5 = 18 %.</p></section>
+<section data-case="error" data-example="free"><h3>No spring</h3><p>The cart keeps its place without a push, so no error is needed. Each tick keeps \(1 - KT = 0.25\) of it.</p></section>
+<section data-case="error" data-example="follow"><h3>A moving mark</h3><p>To move at 0.5 m/s the motor needs an error of 0.5/K = 0.33 m: always the same lag, exact at the ticks.</p></section>
+<section data-case="locus">
+  <h3>Root locus in the z-plane</h3>
+  <div class="look"><h4>What you are looking at</h4>A cart with a motor, 1/(s(s + 1)), steered once per tick. Right: the poles of the loop in the z-plane; the yellow lines are the paths they follow when the gain goes up. The grey crosses are the poles without gain, the green ring is the zero.</div>
+  <p>The drawing rules are the same as in the s-plane. What changes is the border: the paths must stay inside the circle.</p>
+  <p>In continuous time this loop has two poles that go straight up: it swings more and more, but it is never unstable. The hold adds a zero on the left, outside or near the circle, and that zero pulls the paths out.</p>
+  <div class="eq">$$G(z) = K\,\frac{(T - 1 + a)z + (1 - a - Ta)}{(z-1)(z-a)}, \quad a = e^{-T}, \qquad K_{\max} = \frac{1-a}{1-a-Ta}$$</div>
+  <div class="worked"><h4>Worked example</h4>T = 0.5 s: a = 0.607, 1 − a = 0.393, and 1 − a − Ta = 0.090. So K is at most 0.393 / 0.090 = 4.36.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Taking "two poles, never unstable" from the s-plane. With a clock every loop has a largest gain.</div>
+  <div class="predict"><h4>Predict first</h4><p>You halve the time between ticks. The largest gain…</p><ul class="choices"><li>stays the same</li><li>goes down</li><li data-correct>about doubles</li></ul><div class="answer">For small T the limit is about 2/T: with T = 0.5 s it is 4.36, with 0.25 s it is 8.4.</div></div>
+  <div class="try"><h4>Try it</h4>Set K = 6 and shorten T: the paths change, the poles come back inside the circle and the cart settles.</div>
+</section>
+<section data-case="locus" data-example="edge"><h3>On the circle</h3><p>The product of the poles is 1: the swing never ends.</p></section>
+<section data-case="locus" data-example="wild"><h3>Out of the circle</h3><p>The computer pushes for a place the cart has already left, and adds energy at every swing.</p></section>
+<section data-case="locus" data-example="quick"><h3>Quicker ticks</h3><p>With T = 0.2 s the limit is about 10.4, so K = 6 is safe.</p></section>
+<section data-case="freq">
+  <h3>Frequency response: a walk round the circle</h3>
+  <div class="look"><h4>What you are looking at</h4>Left: a sine goes into a small program that smooths it; the balls are the numbers at the ticks. Right: the same sine is an orange point walking round the unit circle. The red line is its distance to the pole.</div>
+  <p>In continuous time you read the response going up the vertical axis, for ever. Here you go round a circle: after half a turn you have seen everything, and then it comes back mirrored.</p>
+  <p>The program keeps a share a of its old answer and adds 1 − a of the new value. Its strength is (1 − a) divided by the distance from the walking point to the pole.</p>
+  <div class="eq">$$y[n] = a\,y[n-1] + (1-a)\,x[n], \qquad H(z) = \frac{(1-a)z}{z-a}, \qquad |H(e^{j\omega T})| = \frac{1-a}{|e^{j\omega T} - a|}$$</div>
+  <div class="worked"><h4>Worked example</h4>a = 0.8. Slow sine (0°): distance 0.2, strength 0.2/0.2 = 1. Fastest sine (180°): distance 1.8, strength 0.2/1.8 = 0.11, or −19 dB.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Drawing the Bode plot of a digital system past half the tick rate. The grey half is only a mirror image of the first.</div>
+  <div class="predict"><h4>Predict first</h4><p>A sine turns by 330° per tick. The computer sees…</p><ul class="choices"><li>a very fast sine</li><li data-correct>a sine of 30° per tick</li><li>a constant</li></ul><div class="answer">330° forwards is the same as 30° backwards. At the ticks the two cannot be told apart: this is aliasing.</div></div>
+  <div class="try"><h4>Try it</h4>Walk the angle from 0 to 360° and watch the red line: shortest at 0°, longest at 180°. Then move the pole to 0: the line is always 1 and nothing is filtered.</div>
+</section>
+<section data-case="freq" data-example="slow"><h3>A slow sine</h3><p>5° per tick: the point is close to the pole, and the strength is 0.93.</p></section>
+<section data-case="freq" data-example="nyq"><h3>The fastest sine</h3><p>Two ticks per swing: the numbers go up, down, up. The smoother nearly removes it.</p></section>
+<section data-case="freq" data-example="alias"><h3>Faster than that</h3><p>The balls are the same as those of a 30° sine, and so is the strength.</p></section>
+<section data-case="freq" data-example="heavy"><h3>A pole near the circle</h3><p>a = 0.95 passes only the very slow part: at 30° per tick the strength is 0.10.</p></section>
+<section data-case="deadbeat">
+  <h3>Deadbeat: there in two ticks</h3>
+  <div class="look"><h4>What you are looking at</h4>A trolley of 1 kg on ice. The computer measures its place and speed at each tick and holds the push in between. With both poles at the centre of the circle it pushes once, brakes once, and stands still at the flag.</div>
+  <p>In continuous time you can place the poles far to the left, but the error only shrinks, it never becomes exactly zero. In discrete time a pole at z = 0 means: nothing is left. With two poles there, everything is gone after two ticks.</p>
+  <p>The price is force. The trolley must cover the same distance in less time, so quicker ticks need much stronger pushes.</p>
+  <div class="eq">$$u = -k_1(x - 1) - k_2 v, \qquad k_1 = \frac{(1-p)^2}{T^2}, \quad k_2 = \frac{1 + (1-p)^2/2 - p^2}{T}, \qquad p = 0: \; k_1 = \frac{1}{T^2}, \; k_2 = \frac{3}{2T}$$</div>
+  <div class="worked"><h4>Worked example</h4>T = 0.5 s, 1 m away: first push 1/0.25 = 4 N for 0.5 s gives 2 m/s and 0.5 m. Then −4 N for 0.5 s: speed 0, place 0.5 + 1 − 0.5 = 1 m.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Making T very small to arrive "at once": with T = 0.05 s the push is 400 N. Real motors saturate long before.</div>
+  <div class="predict"><h4>Predict first</h4><p>You halve T in a deadbeat controller. The largest push is…</p><ul class="choices"><li>the same</li><li>twice as large</li><li data-correct>four times as large</li></ul><div class="answer">It is 1/T² per kilogram and metre: half the time for each half of the trip needs four times the acceleration.</div></div>
+  <div class="try"><h4>Try it</h4>Move the poles from 0 to 0.9: the push drops quickly and the arrival gets slower. Real designs stay in between.</div>
+</section>
+<section data-case="deadbeat" data-example="quick"><h3>Ticks twice as quick</h3><p>There after 0.5 s instead of 1 s, with 16 N instead of 4 N.</p></section>
+<section data-case="deadbeat" data-example="soft"><h3>Poles at 0.6</h3><p>The first push is (0.4)²/0.25 = 0.64 N. Gentle, but it needs many ticks.</p></section>

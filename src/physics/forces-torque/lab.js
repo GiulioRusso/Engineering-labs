@@ -74,6 +74,6 @@ export default {
         hud.set('a', sinks ? 'Heavier than the water it can push aside: it sinks' : `It floats with ${fmt(100 * d / s)} % under water`, sinks ? 'bad' : 'good'); hud.set('b', `Share under water = ${fmt(state.rb)}/${fmt(state.rf)}. Block of side ${fmt(100 * s)} cm: mass ${fmt(state.rb * s ** 3)} kg. ${landed ? 'On the bottom the floor carries the rest of the weight.' : `Pressure under the block: ${fmt(pressure(z, state.rf) / 1000, 4)} kPa, against 101.3 kPa on top: that difference is the push.`}`);
       },
     };
-    return C.run(draw, { sum: 6, torque: 5, buoyancy: 8 });
+    return C.run(draw, { sum: () => (back || Math.hypot(...resultant(Fs())) > 0.05 ? 6 : 0), torque: (s) => (Math.abs(torque(s.r, s.F, s.alpha)) > 1e-6 ? 5 : 0), buoyancy: 8 });
   },
 };

@@ -53,7 +53,7 @@ export default {
   hud: [{ id: 'm1', label: 'A =' }, { id: 'm2', label: '   ' }, { id: 'm3', label: '   ' }, { id: 'det', label: '' }, { id: 'ev', label: '' }],
 
   setup(ctx) {
-    const { scene, state, time, hud, stage, label } = ctx;
+    const { scene, state, time, hud, stage, label } = ctx, clock = () => ctx.setClock(state.morph && cols(state).some((c, j) => c.some((x, i) => x !== (i === j ? 1 : 0))) ? 6 : 0);   // the identity moves nothing
     stage.grid.position.z = -0.6;
     const ghost = createCurve(stage, { max: 12, width: 1.4, color: '--c-ref', dashed: true });
     ghost.segments(EDGES.flatMap(([a, b]) => [...CORNERS[a], ...CORNERS[b]]));
@@ -69,14 +69,15 @@ export default {
     knobs.forEach((k, j) => ctx.handles.add({
       object: k.group, axes: 'xyz', hint: `Drag column ${j + 1}`,
       get: () => k.get(),
-      set: (p) => { for (let i = 0; i < 3; i++) state[`a${i + 1}${j + 1}`] = Number(cl(p[i]).toFixed(3)); time.t = time.D / 2; ctx.requestUpdate(); ctx.panelSync(); },
+      set: (p) => { for (let i = 0; i < 3; i++) state[`a${i + 1}${j + 1}`] = Number(cl(p[i]).toFixed(3)); clock(); time.t = time.D / 2; ctx.requestUpdate(); ctx.panelSync(); },
     }));
     const m3 = (v) => v.toFixed(2).padStart(6);
 
     return {
+      changed: clock,
       update() {
         const C = cols(state);
-        const u = state.morph ? 0.5 - 0.5 * Math.cos(2 * Math.PI * time.t / time.D) : 1; // 0 → 1 → 0 over the loop
+        const u = state.morph && time.D ? 0.5 - 0.5 * Math.cos(2 * Math.PI * time.t / time.D) : 1; // 0 → 1 → 0 over the loop
         const Cu = C.map((c, j) => c.map((x, i) => (1 - u) * (i === j ? 1 : 0) + u * x));
         const P = CORNERS.map((p) => apply(Cu, p));
         ghost.object.visible = state.ghost;

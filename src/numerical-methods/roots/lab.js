@@ -63,6 +63,6 @@ export default {
         hud.set('a', `Step ${n}: x = ${fmt(xs[n], 9)}, wanted √2 = 1.41421356`, Math.abs(gp) < 1 ? 'good' : 'bad'); hud.set('b', `The slope of g at the crossing is 1 − 2√2·λ = ${fmt(gp)}. ${Math.abs(gp) < 0.01 ? 'Almost flat: the digits double at every step.' : Math.abs(gp) < 1 ? `Each step leaves ${fmt(100 * Math.abs(gp), 2)} % of the error${gp < 0 ? ', and jumps to the other side' : ''}.` : 'Steeper than the diagonal: every step makes the error larger.'}`);
       },
     };
-    return C.run(draw, DUR);
+    return C.run(draw, { ...DUR, bisect: (s) => { const f = FUNCS[s.fn].f; return s.a !== s.b && f(s.a) * f(s.b) <= 0 ? DUR.bisect : 0; } });
   },
 };

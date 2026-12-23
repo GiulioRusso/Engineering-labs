@@ -58,6 +58,6 @@ export default {
         const r = samples(-0.99, 0.99, 100); plots.a.draw({ xlim: [-1, 1], cursor: rho, series: [{ x: r, y: r.map((v) => sumSd(v, sy)), color: '--c-v', label: 'spread of X + Y vs correlation ρ' }] }); hud.set('a', `Everybody: Y is 0 ± ${fmt(sy)}. In the slice at X = ${fmt(x0)} (${cut.length} dots): Y is ${fmt(G.m)} ± ${fmt(G.s)}`, Math.abs(rho) > 0.5 ? 'good' : ''); hud.set('b', `${Math.abs(rho) < 0.02 ? 'The slice looks like everybody: X says nothing about Y.' : `The correlation ρ = ${fmt(rho)} moves the slice and makes it narrower, by √(1 − ρ²).`} Var(X + Y) = 1 + ${fmt(sy * sy)} ${rho < 0 ? '−' : '+'} 2·${fmt(Math.abs(rho * sy))} = ${fmt(s * s)}${rho < -0.02 ? ': opposite movements cancel out' : ''}.`);
       },
     };
-    return C.run(draw, { normal: 12, joint: 0 });
+    return C.run(draw, { normal: 0, joint: 0 });
   },
 };

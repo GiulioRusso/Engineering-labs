@@ -61,7 +61,7 @@ Everything under `src/` is source; it is not opened directly.
 ├── tracer/
 │   ├── algorithms/               # cpp/ (instrumented C++), traces/ (recorded, committed), views/ (renderers,
 │   └── electronics/              #   catalog.js), tools/check_traces.cjs, build.sh (compile, record, check)
-├── tools/                        # test.mjs, smoke.mjs (+ smoke.sh), drag.mjs, capture.mjs, catalogue.mjs
+├── tools/                        # test.mjs, smoke.mjs (+ smoke.sh), drag.mjs, still.mjs, capture.mjs, catalogue.mjs
 ├── web/                          # BUILT, COMMITTED: <subject>.html, media/
 ├── docs/                         # this guide, TOPICS.md (generated)
 └── legacy/                       # archive: notebooks, old visualizers
@@ -119,7 +119,7 @@ setup(ctx) {
   const k = createKit(ctx, { floor: -2.7 }), C = k.cases();
   C.on('fall roll', (g) => ({ c: createCircuit(k, { parent: g }) }));   // objects of these cases; a case is in one set only
   return C.run({ fall(S, t) { S.c.begin(); S.c.ball([0, 0, 2 - t], 0.2, '--c-B'); S.c.end(); }, roll(S, t) { … } },
-               { fall: 8, roll: 0 });                                    // seconds of each loop; 0 = still
+               { fall: (s) => (s.m > 0 ? 8 : 0), roll: 0 });             // seconds of each loop, or a rule; 0 = still, no play bar
 }
 ```
 
@@ -131,6 +131,10 @@ setup(ctx) {
   `lib/viz/wavefield.js` the travelling waves.
 - `lib/viz/knob.js` with `ctx.handles.add` makes something draggable. `set` must not depend on a position that the
   drag itself changes (a puck moved by the force you are pulling), or the object flickers: freeze it in `onStart`.
+- No play bar without motion: a case that moves only sometimes (a switch that is off, forces in balance) gives its seconds
+  as a rule `(state) => seconds`. Without `C.run`, call `ctx.setClock(moving ? D : 0)` in `changed()`.
+- A plot becomes a polar diagram with `draw({ polar: 30, series: [{ x: degrees, y: dB }] })` (30 dB from the rim to the
+  centre). `dock: 270` in the definition opens the plots taller.
 - A case that prepares something first (trains a network, plans its steps) does it in `reset`, and names in `redo` the
   controls that start it again: `C.run(draw, seconds, { reset, redo: 'L act' })`.
 
@@ -258,9 +262,12 @@ share one small network engine, `src/deep-learning/net/model.js` (dense layers, 
   point; manoeuvres: bi-elliptic crossovers 11.94 and 15.58, Clohessy–Wiltshire drift 6πΔv/n, two-burn
   rendezvous, Earth–Mars v∞ and Δv; emitter fingerprinting: RC edge 10–90 % = RC ln 9, first-order rise 0.35/B,
   droop e^(−PW/τd), a CFO leaves |z| exact and detrends away, Wiener variance 2πβt, Saleh AM/AM–AM/PM, measured
-  IRR = closed form, 6.02 N + 1.76 dB and the jitter limit, plateau SNR as asked.
+  IRR = closed form, 6.02 N + 1.76 dB and the jitter limit, plateau SNR as asked; antenna patterns: dipole 2.15 dBi and
+  78°, dish (πD/λ)² with sidelobes at −17.6 dB; discrete time: Jury's triangle vs the poles, critical gains vs simulation.
 - `npm run drag [subject] [k/n] [examples]`: drags every handle and moves every slider, with the animation running. Fails when the
   view moves during a drag, an object jumps under a still pointer, or the page throws an error.
+- `npm run still [subject] [k/n]`: moves the clock of every case and example. Fails when a play bar is on screen and nothing in
+  the scene changes.
 - `npm run smoke`: loads every subject page from `file://` in headless Chrome and runs every case and
   every example. Fails on a console error, a network request, a WebGL context loss, a blank scene, or a
   case or example without its explanation; checks that the catalogue links every topic. `node tools/smoke.mjs <subject> k/n`

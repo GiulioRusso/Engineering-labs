@@ -75,7 +75,7 @@ export default {
       },
     };
     return {
-      changed(id) { if (id !== '*') return; const c = state.case; k.clear(); axes.forEach((a) => a.show(false)); sets.slide.g.visible = c === 'steps' || c === 'pairs'; sets.discrete.g.visible = c === 'discrete'; sets.theorem.g.visible = c === 'theorem'; ctx.setClock(c === 'theorem' ? 0 : D); },
+      changed(id) { ctx.setClock(state.case === 'theorem' || !state.auto ? 0 : D); if (id !== '*') return; const c = state.case; k.clear(); axes.forEach((a) => a.show(false)); sets.slide.g.visible = c === 'steps' || c === 'pairs'; sets.discrete.g.visible = c === 'discrete'; sets.theorem.g.visible = c === 'theorem'; },
       update() { draw[state.case](time.t); },
       theme() { k.theme(); },
     };

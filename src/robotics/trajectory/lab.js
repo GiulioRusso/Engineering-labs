@@ -46,6 +46,6 @@ export default {
       const spill = W.big > SPILL, deg = fmt(W.big / DEG); if (!ok) { hud.set('a', `${fmt(vc)} °/s is ${vc <= av ? `too slow: even without speeding up and braking it covers only ${fmt(vc * tf)}° in ${fmt(tf)} s` : 'too fast: there is no time left to reach it and brake'}`, 'bad'); hud.set('b', `The cruise speed must be more than Δq/t = ${fmt(av)} °/s, and at most twice that, ${fmt(2 * av)} °/s.`); return; }
       const pk = Math.max(...Q.map((q) => Math.abs(q.v))), pa = Math.max(...Q.map((q) => Math.abs(q.a))), tc = tf - Math.abs(d) / vc; hud.set('a', `The water tips by up to ${deg}°; it reaches the rim at 20°: ${spill ? 'it spills' : 'it stays in'}`, spill ? 'bad' : 'good'); hud.set('b', law === 'trap' ? `Speed up for t = ${fmt(tf)} − ${fmt(Math.abs(d))}/${fmt(vc)} = ${fmt(tc)} s at ${fmt(vc / tc)} °/s², cruise at ${fmt(vc)} °/s, brake the same way. The push changes at once, and the water swings to twice its new slope. Shown ${fmt(D / T, 2)} times slower.` : `${law === 'cubic' ? 'q = Δq·(3s² − 2s³), with s = t/t_f: the push starts at its full' : 'q = Δq·(10s³ − 15s⁴ + 6s⁵): the push starts from zero and never jumps. It reaches'} ${fmt(pa)} °/s²; top speed ${fmt(pk)} °/s. Shown ${fmt(D / T, 2)} times slower.`);
     };
-    return C.run({ trap: run, poly: run }, { trap: D, poly: D });
+    return C.run({ trap: run, poly: run }, { trap: (s) => (s.qi !== s.qf && trapezoidal(s.qi, s.qf, s.vc, s.tf, 0).ok ? D : 0), poly: (s) => (s.qi !== s.qf ? D : 0) });
   },
 };

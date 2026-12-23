@@ -60,6 +60,7 @@ export function createPlot(container, opts) {
     const ink = cssVar('--ink'), dim = cssVar('--ink-dim'), line = cssVar('--line');
     const two = d.series.some((s) => s.axis === 1);
     ctx.clearRect(0, 0, w, h);
+    if (d.polar) return polar(d, { ink, dim, line });
     if (!d.series.some((s) => s.x.length) && !d.markers?.length) return; // nothing to plot in this case
     // x axis name: d.xlabel, or taken from a series label written as 'what (unit) vs x name (unit): note'
     let xName = d.xlabel; const legend = d.series.map((s) => { const l = s.label || '', k = l.indexOf(' vs '); if (k < 0) return l; const rest = l.slice(k + 4), c = rest.indexOf(': '); xName ??= c < 0 ? rest : rest.slice(0, c); return l.slice(0, k) + (c < 0 ? '' : ` — ${rest.slice(c + 2)}`); });
@@ -170,6 +171,20 @@ export function createPlot(container, opts) {
         rows.forEach(([c, t], i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(bx + 10, by + 26 + 15 * i, 3.4, 0, 2 * Math.PI); ctx.fill(); ctx.fillStyle = ink; ctx.fillText(t, bx + 19, by + 20 + 15 * i); });
       }
     }
+  }
+  // polar: { polar: dB from the centre to the rim, series: [{ x: degrees, y: dB }], markers, ticks: names at 0, 90, 180, 270° }
+  // 0° points right, angles grow anticlockwise, as in the scene
+  function polar(d, { ink, dim, line }) {
+    const R = Math.max(10, Math.min(w / 2 - 34, (h - 24 - 34) / 2)), cx = w / 2, cy = 24 + 16 + R, at = (a, v) => { const r = R * Math.max(0, 1 + v / d.polar), q = a * Math.PI / 180; return [cx + r * Math.cos(q), cy - r * Math.sin(q)]; };
+    ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.setLineDash([]); ctx.beginPath();
+    for (let v = 0; v > -d.polar; v -= 10) { const r = R * (1 + v / d.polar); ctx.moveTo(cx + r, cy); ctx.arc(cx, cy, r, 0, 2 * Math.PI); }
+    for (let a = 0; a < 180; a += 30) { ctx.moveTo(...at(a, 0)); ctx.lineTo(...at(a + 180, 0)); } ctx.stroke();
+    for (const s of d.series) { ctx.strokeStyle = ctx.fillStyle = cssVar(s.color); ctx.lineWidth = 2; ctx.beginPath(); s.x.forEach((a, i) => ctx.lineTo(...at(a, s.y[i]))); ctx.closePath(); ctx.globalAlpha = 0.16; ctx.fill(); ctx.globalAlpha = 1; ctx.stroke(); }
+    ctx.font = MONO; ctx.fillStyle = dim; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; for (let v = 0; v > -d.polar; v -= 10) if (R / d.polar * 10 > 17) ctx.fillText(num(v), ...at(75, v - 1.5));
+    const n = d.ticks || ['0°', '90°', '180°', '270°']; ctx.fillText(n[0], cx + R + 5, cy); ctx.textAlign = 'right'; ctx.fillText(n[2], cx - R - 5, cy); ctx.textAlign = 'center'; ctx.fillText(n[1], cx, cy - R - 8); ctx.fillText(n[3], cx, cy + R + 9);
+    for (const mk of d.markers || []) { ctx.fillStyle = cssVar(mk.color); ctx.beginPath(); ctx.arc(...at(mk.x, mk.y), mk.r || 4, 0, 2 * Math.PI); ctx.fill(); }
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = FONT; let x = 6;
+    for (const s of d.series) if (s.label) { ctx.fillStyle = cssVar(s.color); ctx.fillRect(x, 9, 16, 2.4); ctx.fillStyle = ink; ctx.fillText(s.label, x + 21, 4); x += ctx.measureText(s.label).width + 35; }
   }
   return { draw, redraw: () => last && draw(last) };
 }

@@ -28,7 +28,7 @@ export default {
     const { state, time, hud } = ctx, k = createKit(ctx, { floor: -1.9 }), sig = k.trace({ color: '--c-B', max: 700, width: 3, opacity: 0.1, y: 0 }), part = k.trace({ color: '--c-v', max: 200, width: 0, opacity: 0.6, y: -0.02 }), box = k.box({ color: '--c-I', opacity: 0.22 }), ax = [k.axis(), k.axis()], ball = k.ball({ r: 0.11, color: '--c-v' }), out = k.trace({ color: '--c-v', max: 700, width: 3, opacity: 0.12, y: 0 }), line = k.curve({ max: 2, width: 1.4, dashed: true, color: '--c-v' });
     const cart = k.group(), body = k.block({ size: [1.1, 0.6, 0.42], color: '--c-B', parent: cart }), wheels = [-0.35, 0.35].map((x) => { const d = k.disc({ r: 0.16, h: 0.66, color: '--c-south', parent: cart }); d.set(x, 0, -0.24); const m = k.block({ size: [0.05, 0.68, 0.24], color: '--c-ref', parent: cart }); m.set(x, 0, -0.24); return m; }), hand = k.vector('--c-I', 0.07), vel = k.vector('--c-v', 0.045), now = k.curve({ max: 1, width: 1.6, color: '--ink' });
     return {
-      changed() { k.clear(); const q = state.case === 'squeeze'; cart.visible = q; hand.group.visible = vel.group.visible = false; now.segments([]); line.segments([]); part.show(false); out.show(false); ball.show(false); ax[1].show(false); if (q) hud.show('b', true); ctx.setClock(D); },
+      changed() { k.clear(); const q = state.case === 'squeeze'; cart.visible = q; hand.group.visible = vel.group.visible = false; now.segments([]); line.segments([]); part.show(false); out.show(false); ball.show(false); ax[1].show(false); if (q) hud.show('b', true); ctx.setClock(state.case === 'pick' && !state.slide ? 0 : D); },
       update() {
         const s = state, t = time.t;
         if (s.case === 'squeeze') {

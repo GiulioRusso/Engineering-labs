@@ -82,6 +82,6 @@ export default {
         hud.set('a', M.rec < 0.05 ? `${fmt(100 * M.acc)} % of the answers are right, and almost no ill person is found` : `${n(M.TP)} of 80 ill people found, with ${n(M.FP)} false alarms`, M.rec < 0.5 ? 'bad' : 'good'); hud.set('b', `Accuracy = (${n(M.TP)} + ${n(M.TN)})/1000 = ${fmt(100 * M.acc)} %. Recall = ${n(M.TP)}/80 = ${fmt(100 * M.rec)} %. Precision = ${n(M.TP)}/(${n(M.TP)} + ${n(M.FP)}) = ${fmt(100 * M.prec)} %. Drag the threshold.`);
       },
     };
-    return C.run(draw, { capacity: 0, biasvar: D, ridge: D, cv: D, imbalance: 0 }, { ambient: ['cv'] });
+    return C.run(draw, { capacity: 0, biasvar: D, ridge: (s) => (s.how === 'early' ? D : 0), cv: D, imbalance: 0 }, { ambient: ['cv'] });
   },
 };

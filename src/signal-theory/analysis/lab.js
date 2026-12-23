@@ -100,6 +100,6 @@ export default {
         ax(0).set(-5.1, 2.3, 0, Z, [0, 1, 2, 3].map((q) => [px(q), String(q)]), 't (s)'); k.say('g', 'flat', px(R.q[n]), 0, pz(R.s[n]) + 0.5, R.flat[n] ? GOOD : ''); if (!R.flat[n]) k.say('g', ''); k.say('w', 'how often each height', X + 1.2, 0, pz(1.35) + 0.15, GOOD); hud.set('a', `levels found: ${pk.map((p) => fmt(p, 2)).join(', ') || 'none'} (true ones: 0.2, 0.6, 1)`, pk.length === 3 ? 'good' : 'bad'); hud.set('b', 'the slope says where it is flat, the piles say at what height'); plots.d.draw({ xlim: [0, 3], ylim: [-5, 5], cursor: R.q[n], series: [{ x: R.q, y: R.d, color: TWO, label: 'slope (1/s) vs t (s)' }, { x: [0, 3], y: [state.thr, state.thr], color: BAD, dash: [5, 4], label: 'flat between these' }, { x: [0, 3], y: [-state.thr, -state.thr], color: BAD, dash: [5, 4] }] });
       },
     };
-    return C.run(draw, { bins: 12, window: 12, shift: 12, resample: 12, iq: 14, crlb: 12, plateau: 12 });
+    return C.run(draw, { bins: 12, window: (s) => (s.win === 'rect' ? 0 : 12), shift: 12, resample: 12, iq: 14, crlb: 12, plateau: 12 });
   },
 };

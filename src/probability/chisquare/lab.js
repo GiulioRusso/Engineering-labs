@@ -54,6 +54,6 @@ export default {
         hud.set('a', `χ² = ${fmt(I.x2)} (limit ${fmt(cr)}), ${pEq(I.p)}: ${I.p < 0.05 ? 'the outcome depends on the treatment' : 'luck can explain the difference'}`, I.p < 0.05 ? 'good' : ''); hud.set('b', `Expected = row total · column total / ${n}. The strength of the link (Cramér's V, 0 to 1) is ${fmt(I.V, 2)}: ${I.V < 0.1 ? 'hardly any' : I.V < 0.3 ? 'modest' : 'strong'}.${I.p < 0.05 && I.V < 0.1 ? ' With thousands of patients even an unimportant difference passes the test.' : ''}`);
       },
     };
-    return C.run(draw, { gof: D, independence: 0 });
+    return C.run(draw, { gof: (s) => (s.data === 'die' ? D : 0), independence: 0 });
   },
 };

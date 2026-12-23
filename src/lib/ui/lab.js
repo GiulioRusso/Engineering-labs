@@ -46,7 +46,7 @@ export function mountLab(def, root, { url = {}, onUrl = () => {}, go } = {}) {
 
   // plots dock: drag its top edge to make the plots taller (remembered for every topic)
   const shell = root.closest('.topic') || document.documentElement, setH = (h) => shell.style.setProperty('--dock-h', `${h}px`);
-  if (store.get('labs-dock-h')) setH(Number(store.get('labs-dock-h')));
+  if (store.get('labs-dock-h')) setH(Number(store.get('labs-dock-h'))); else if (def.dock) shell.style.setProperty('--dock-h', `min(${def.dock}px, 38vh)`); else shell.style.removeProperty('--dock-h');
   let h0 = 0; const maxH = () => root.getBoundingClientRect().height - 160;
   onDrag(q('.dock-grip'), {
     start: () => { h0 = q('.dock').getBoundingClientRect().height; },

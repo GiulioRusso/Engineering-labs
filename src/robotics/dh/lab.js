@@ -45,6 +45,7 @@ export default {
     const tags = Array.from({ length: 8 }, (_, i) => { const l = ctx.label(`${i}`, 'tick'); scene.add(l); return l; });
     const between = (m, a, b) => { tmp.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const L = tmp.length(); m.visible = L > 1e-4; if (!m.visible) return; m.position.set(...a); m.quaternion.setFromUnitVectors(up, tmp.normalize()); m.scale.set(1, L, 1); };
     return {
+      changed() { ctx.setClock(state.sweep && state.k >= 1 ? D : 0); },
       update() {
         const R = ROBOTS[state.robot], n = R.rows.length, k = Math.min(Math.round(state.k), n);
         const q = Array.from({ length: n }, (_, i) => state[`q${i + 1}`] * DEG);

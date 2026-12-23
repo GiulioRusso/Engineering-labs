@@ -248,7 +248,13 @@ Each subject is one file, `web/<subject>.html`. Generated from `catalog.json` by
 | [Pole placement](web/control-systems.html?lab=pole-placement) | Feed back the whole state and put the closed-loop poles anywhere, at a price in force. | done |
 | [Observers and the Kalman filter](web/control-systems.html?lab=observers) | Estimating the velocity you cannot measure from a noisy position: observer speed against noise. | done |
 | [Sampling and the z-plane](web/control-systems.html?lab=z-plane) | z = e^{sT}: where sampling sends the poles, and when the samples stop telling the truth. | done |
+| [Time response, discrete time](web/control-systems.html?lab=discrete-time-response) | First and second order counted in ticks: what the pole a, the radius r and the angle θ do. | done |
+| [Stability, discrete time](web/control-systems.html?lab=discrete-stability) | Inside the unit circle it settles, outside it grows; and the triangle that tells without finding the poles. | done |
 | [A controller in a computer](web/control-systems.html?lab=digital-controller) | The same PD loop computed every T seconds: the hold adds delay, and too slow a sample rate destabilises it. | done |
+| [Steady-state error, discrete time](web/control-systems.html?lab=discrete-steady-state) | The error a gain leaves is the same as without a clock, but now the gain has a limit. | done |
+| [Root locus in the z-plane](web/control-systems.html?lab=discrete-root-locus) | The poles must stay inside the circle: with a clock every loop has a largest gain. | done |
+| [Frequency response, discrete time](web/control-systems.html?lab=discrete-frequency-response) | A walk round the unit circle: after half a turn everything repeats backwards. | done |
+| [Deadbeat control](web/control-systems.html?lab=deadbeat) | Both poles at the centre: there after two ticks, and perfectly still. The price is force. | done |
 
 ## Digital electronics
 
@@ -303,6 +309,7 @@ Each subject is one file, `web/<subject>.html`. Generated from `catalog.json` by
 | [Pulse length and resolution](web/electronic-warfare.html?lab=plain-pulse) | Two aircraft split by a shorter pulse; the plain pulse slid over its copy; two aircraft split by speed. | done |
 | [The chirp](web/electronic-warfare.html?lab=chirp) | A long pulse coloured by frequency comes out short and tall; a fighter and its tanker told apart. | done |
 | [Phase codes](web/electronic-warfare.html?lab=phase-codes) | Thirteen chips slide over their copy and agree all at once; the small echoes left over hide a drone. | done |
+| [Radiation patterns of antennas](web/electronic-warfare.html?lab=antenna-patterns) | Dipole, Yagi, helix, patch, horn, dish and panel: the shape of the beam in 3D and its two cuts. | done |
 | [Phased-array beamforming](web/electronic-warfare.html?lab=beamforming) | The instantaneous near field beside the far-field pattern: steering, taper, grating lobes. | done |
 | [Pointing a beam](web/electronic-warfare.html?lab=pointing) | A narrow beam is stronger but easier to miss: an aircraft flies through it and the link closes and opens. | done |
 | [Maxwell on a grid](web/electronic-warfare.html?lab=fdtd) | Solve E and H step by step (FDTD): walls, slits, standing waves, the Courant limit. | done |
