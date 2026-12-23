@@ -243,7 +243,7 @@ Each subject is one file, `web/<subject>.html`. Generated from `catalog.json` by
 | [PID control](web/control-systems.html?lab=pid) | A motor holds a rod upright: tune Kp, Ki, Kd, then push it, load it and add sensor noise. | done |
 | [Bode diagram](web/control-systems.html?lab=bode) | Magnitude and phase against frequency; corners, slopes and asymptotes. | done |
 | [Nyquist and stability margins](web/control-systems.html?lab=nyquist) | The frequency response as a curve around −1: gain and phase margins. | done |
-| [Lead and lag compensation](web/control-systems.html?lab=lead-lag) | Add a lead or lag network to the loop: the margins and the step response move. | done |
+| [Corrective networks: lead, lag, lead–lag](web/control-systems.html?lab=lead-lag) | The RC circuits that correct a loop, each with its zero and pole, and a loop with a poor margin before and after. | done |
 | [State space and eigenvalues](web/control-systems.html?lab=state-space) | Position and velocity as one state: the phase plane, its arrow field, and the eigenvalues of A as the poles. | done |
 | [Pole placement](web/control-systems.html?lab=pole-placement) | Feed back the whole state and put the closed-loop poles anywhere, at a price in force. | done |
 | [Observers and the Kalman filter](web/control-systems.html?lab=observers) | Estimating the velocity you cannot measure from a noisy position: observer speed against noise. | done |

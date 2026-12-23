@@ -1,6 +1,6 @@
 <section data-case="error">
   <h3>Steady-state error</h3>
-  <div class="look"><h4>What you are looking at</h4>A unity-feedback loop following a step, ramp or parabola input: reference (dashed) and output, with the remaining error.</div>
+  <div class="look"><h4>What you are looking at</h4>A cart must stand at the green mark. Its motor pushes in proportion to the error (violet arrow = K · error). In type 0 a spring pulls it back to the wall. Type 1 is a free cart. Type 2 also adds up the past error. When the mark moves, the picture rides along with it and the posts pass by.</div>
   <p>Feedback works by acting on the error. A plain proportional controller needs some error to keep pushing, so it never quite gets there. Every integrator in the loop (the "type") removes one level of error: type 1 follows a step perfectly, type 2 a ramp.</p>
   <div class="eq">$$e_\text{ss} = \lim_{s\to 0}\frac{s\,R(s)}{1 + G(s)}, \qquad \text{step: } \frac{1}{1 + K_p}, \quad \text{ramp: } \frac{1}{K_v}, \quad \text{parabola: } \frac{1}{K_a}$$</div>
   <ol class="steps">
@@ -11,7 +11,7 @@
   <div class="worked"><h4>Worked example</h4>Type 0 with K = 5: 1/6 = 17 % error. K = 20: 4.8 %. Add an integrator: 0 %.</div>
   <div class="pitfall"><h4>Common mistake</h4>Raising the gain to kill the error: it also pushes the loop toward instability (see the root locus).</div>
   <div class="predict"><h4>Predict first</h4><p>A type-0 plant with DC gain 1 under a proportional controller K = 9, unity feedback. Steady-state error to a unit step?</p><ul class="choices"><li>0</li><li data-correct>10 %</li><li>1/9</li><li>90 %</li></ul><div class="answer">e_ss = 1/(1 + K·G(0)) = 1/10. Raising K shrinks it but never to zero; an integrator in the loop (type 1) removes it.</div></div>
-  <div class="try"><h4>Try it</h4>With a type 0 plant and a step, raise K: the error shrinks but never reaches zero. Switch to type 1 and it vanishes; switch the input to a ramp and a finite lag comes back.</div>
+  <div class="try"><h4>Try it</h4>With the spring, raise K: the red gap shrinks but never closes. Take the spring away and it closes. Then let the mark move: a small gap comes back.</div>
 </section>
 <section data-case="error" data-example="gain"><h3>More gain</h3><p>A type 0 loop always leaves an error: some error is needed to keep pushing. With \(K = 20\) it shrinks to \(1/21\), about 5 %.</p></section>
 <section data-case="error" data-example="t1"><h3>An integrator</h3><p>A type 1 loop integrates the error: as long as any error is left, the push keeps growing. It only stops when \(e = 0\).</p></section>
@@ -20,13 +20,13 @@
 <section data-case="error" data-example="para2"><h3>Type 2, parabola</h3><p>Two integrators follow a steadily accelerating target with a constant error \(1/K_a\), here \(2/K\).</p></section>
 <section data-case="locus">
   <h3>The root locus</h3>
-  <div class="look"><h4>What you are looking at</h4>The path the closed-loop poles follow as the gain K grows from 0; the current poles are marked and the step response shown.</div>
+  <div class="look"><h4>What you are looking at</h4>The cart must go to the mark, and back after 12 s. On the panel: yellow, the paths of the poles as K grows; blue ×, where they are now; grey ×, where they start.</div>
   <p>Closing the loop moves the poles. At K = 0 they sit on the open-loop poles; as K grows they move along fixed branches toward the zeros or off to infinity. When a branch crosses the imaginary axis the loop becomes unstable. The locus shows at a glance which gains give a good response.</p>
   <div class="eq">$$1 + K\,G(s) = 0, \qquad \angle G(s) = 180^\circ\,(2k + 1)$$</div>
   <div class="worked"><h4>Worked example</h4>G = 1/(s(s + 1)(s + 3)): the closed-loop polynomial is s³ + 4s² + 3s + K. The poles from 0 and −1 meet at s = −0.45 when K = 0.63, then leave the real axis (oscillation). Routh: the loop is stable while 4·3 > K, so they cross the jω axis at K = 12, at ω = √3 = 1.73 rad/s. Above 12: unstable.</div>
   <div class="pitfall"><h4>Common mistake</h4>Assuming more gain is always more stable: for three or more poles it eventually destabilises the loop.</div>
   <div class="predict"><h4>Predict first</h4><p>On a root locus, where do the branches start (K → 0) and end (K → ∞)?</p><ul class="choices"><li>Start at zeros, end at poles</li><li data-correct>Start at the open-loop poles, end at the open-loop zeros or at infinity</li><li>Start and end on the real axis</li><li>Start at the origin</li></ul><div class="answer">The closed-loop poles solve D(s) + K N(s) = 0: for K → 0 they are the roots of D (the open-loop poles), for K → ∞ the roots of N (the zeros), with the excess going to infinity along asymptotes.</div></div>
-  <div class="try"><h4>Try it</h4>Sweep K from 0.01 to 100 and follow the closed-loop poles along the locus: they meet, split off the real axis, and cross into the right half-plane.</div>
+  <div class="try"><h4>Try it</h4>Raise K slowly. The two poles near the axis meet, part, and walk into the red strip; the cart gets quicker, then swings, then runs from stop to stop.</div>
 </section>
 <section data-case="locus" data-example="meet"><h3>The poles meet</h3><p>At \(K \approx 0.63\) the two slow real poles meet at \(s \approx -0.45\) (breakaway) and split into a complex pair: from here on the response overshoots.</p></section>
 <section data-case="locus" data-example="under"><h3>Oscillatory</h3><p>The pair moves up and towards the axis: less damping, more overshoot, but a faster rise.</p></section>

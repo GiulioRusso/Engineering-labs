@@ -10,7 +10,8 @@ Working file for the branch `viz-overhaul`. It is deleted when the work is finis
 | Review of every subject (this file) | approved |
 | 1 Electronic warfare | done, except the scenes of group 8 (`jamming`, `noise-jamming`, `rgpo`, `sidelobe-canceller`): regrouped, drawing not reworked |
 | 2 Signal theory | done |
-| 3 Control systems · 4 Maths · 5 Modern physics · 6 Structural mechanics · 7 Flight and space · 8 NLP · 9 the others | not started |
+| 3 Control systems | done |
+| 4 Maths · 5 Modern physics · 6 Structural mechanics · 7 Flight and space · 8 NLP · 9 the others | not started |
 
 To continue in a new session: read this file and `docs/GUIDE.md`, take the first subject that is not done, finish it with the checks below, then update the table.
 

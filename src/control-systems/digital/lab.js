@@ -1,85 +1,48 @@
-// Digital control: the z-plane (z = e^{sT}: where sampling sends the poles, with the spiral each pole
-// traces as T grows), the sampled step response against the continuous one, and a PD controller run by
-// a computer every T seconds against the same controller in continuous time.
-import { createChart } from '../../lib/viz/chart.js';
-import { s2z, poles2, stepCont, stepSampled, pdLoop, overshoot } from './model.js';
+// Digital control: a computer that looks at a swinging block only at the ticks of a clock, the point that jumps once per
+// tick in the z-plane, and a cart steered by commands that change only at each tick.
+import { createKit, KITCAMS, clamp, fmt, mod } from '../../lib/viz/kit.js';
+import { createCart, createFlag, createPlane, createDamper } from '../scene.js';
+import { s2z, poles2, pdLoop, overshoot } from './model.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? (Math.abs(v) < 1e-9 ? '0' : String(Number(v.toPrecision(d)))) : '—');
-const SQ = [-4.6, -2.35, 4.6, 4.6], TR = [1.0, 0.55, 3.5, 1.9], BR = [1.0, -2.35, 3.5, 1.9];
-const lin = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1 || 1));
-const TS = [0, 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7];
+const OUT = '--c-B', TICK = '--c-I', REF = '--c-v', FORCE = '--c-F', DIM = '--c-ref', BAD = '--c-north', TZ = 12, TC = 16;
 
 export default {
-  id: 'digital', title: 'Digital control', size: 4.4, ortho: true, plain: true, cam: 'top', duration: 0, loop: false,
-  defaults: { wn: 2, zeta: 0.3, T: 0.3, Kp: 4, Kd: 1, Tc: 0.2 },
+  id: 'digital', title: 'Digital control', size: 6, plain: true, cam: 'front', cameras: KITCAMS, duration: 12,
+  defaults: { wn: 2, zeta: 0.1, T: 0.4, Kp: 4, Kd: 1, Tc: 0.2 },
   cases: [
-    { id: 'zplane', label: 'The z-plane', set: {}, examples: [
-      { id: 'fast', label: 'Fast sampling: poles near z = 1', controls: ['T'], set: { T: 0.05 } },
-      { id: 'nyquist', label: 'T = π/ωd: the pole reaches −1', controls: ['T'], set: { T: Math.PI / (2 * Math.sqrt(1 - 0.09)) } },
-      { id: 'unstable', label: 'ζ < 0: outside the circle', controls: ['zeta'], set: { zeta: -0.1 } },
+    { id: 'zplane', label: 'The z-plane', idea: 'A computer sees the block only at the ticks. From one tick to the next the swing turns by a fixed angle and shrinks by a fixed factor: that is one multiplication by z.', plots: ['s'], examples: [
+      { id: 'fast', label: 'Quick ticks: z close to 1', controls: ['T'], set: { T: 0.1 } }, { id: 'nyquist', label: 'Two ticks per swing: z on the left', controls: ['T'], set: { T: Math.PI / (2 * Math.sqrt(1 - 0.01)) } }, { id: 'unstable', label: 'ζ < 0: out of the circle', controls: ['zeta'], set: { zeta: -0.06 } },
     ] },
-    { id: 'discrete', label: 'A controller in a computer', set: {}, examples: [
-      { id: 'quick', label: 'T = 0.02 s: like continuous', controls: ['Tc'], set: { Tc: 0.02 } },
-      { id: 'slow', label: 'T = 0.4 s: more overshoot', controls: ['Tc'], set: { Tc: 0.4 } },
-      { id: 'tooslow', label: 'T = 0.8 s: unstable', controls: ['Tc'], set: { Tc: 0.8 } },
+    { id: 'discrete', label: 'A controller in a computer', idea: 'The computer looks at the cart, decides a push, and holds it until the next tick. If the ticks are slow, it pushes for a situation that is already gone.', plots: ['y', 'u'], examples: [
+      { id: 'quick', label: 'T = 0.02 s: as if continuous', controls: ['Tc'], set: { Tc: 0.02 } }, { id: 'slow', label: 'T = 0.4 s: goes much too far', controls: ['Tc'], set: { Tc: 0.4 } }, { id: 'tooslow', label: 'T = 0.8 s: out of control', controls: ['Tc'], set: { Tc: 0.8 } },
     ] },
   ],
   controls: [
-    { title: 'System ωn² / (s² + 2ζωn s + ωn²)', show: (s) => s.case === 'zplane', items: [
-      { id: 'wn', label: 'Natural frequency ωn', unit: 'rad/s', min: 0.5, max: 6, step: 0.05 }, { id: 'zeta', label: 'Damping ratio ζ', unit: '', min: -0.3, max: 1.5, step: 0.01 },
-      { id: 'T', label: 'Sample time T', unit: 's', min: 0.01, max: 3, log: true },
-    ] },
-    { title: 'Motor 1/(s(s + 1)), PD controller', show: (s) => s.case === 'discrete', items: [
-      { id: 'Kp', label: 'Kp', unit: '', min: 0.5, max: 20, step: 0.1 }, { id: 'Kd', label: 'Kd', unit: 's', min: 0, max: 5, step: 0.05 },
-      { id: 'Tc', label: 'Sample time T', unit: 's', min: 0.005, max: 1, log: true },
-    ] },
+    { title: 'Clock and block', show: (s) => s.case === 'zplane', items: [{ id: 'T', label: 'Time between ticks T', unit: 's', min: 0.05, max: 3, log: true }, { id: 'zeta', label: 'Damping ratio ζ', unit: '', min: -0.1, max: 1.5, step: 0.01 }, { id: 'wn', label: 'Natural frequency ωn', unit: 'rad/s', min: 0.5, max: 6, step: 0.05 }] },
+    { title: 'Computer', show: (s) => s.case === 'discrete', items: [{ id: 'Tc', label: 'Time between ticks T', unit: 's', min: 0.005, max: 1, log: true }] },
+    { title: 'Controller gains', fold: true, show: (s) => s.case === 'discrete', items: [{ id: 'Kp', label: 'Kp', unit: '', min: 0.5, max: 20, step: 0.1 }, { id: 'Kd', label: 'Kd', unit: 's', min: 0, max: 5, step: 0.05 }] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: ['s', 'y', 'u'].map((id) => ({ id, title: '', xLabel: '', xUnit: '', yUnit: '' })),
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, hud, plots, stage } = ctx;
-    stage.controls.enableRotate = false;
-    const sq = createChart(ctx, { box: SQ }), tr = createChart(ctx, { box: TR }), br = createChart(ctx, { box: BR }), all = [sq, tr, br];
-    let OV = { key: '' };
+    const { state, hud, plots } = ctx, Z = -2.3, k = createKit(ctx, { floor: Z }), C = k.cases(), memo = {}, once = (id, key, f) => (memo[id]?.key === key ? memo[id].v : (memo[id] = { key, v: f() }).v);
+    C.on('zplane', (g) => ({ base: k.block({ parent: g, size: [2.4, 1.3, 0.2], color: '--c-south', metal: 0.4 }), m: k.block({ parent: g, size: [1.5, 1, 0.7], color: OUT, metal: 0.25 }), s: k.spring({ parent: g, turns: 8, r: 0.22, color: '--ink' }), d: createDamper(k, { parent: g }), tr: k.curve({ parent: g, max: 400, width: 1.8, color: DIM }), pin: k.pins({ parent: g, n: 50, color: TICK, r: 0.08 }), pl: createPlane(k, { parent: g, half: false, disc: true, id: 'z' }), arm: k.vector(TICK, 0.045, g), old: Array.from({ length: 40 }, () => k.ball({ parent: g, r: 0.06, color: TICK, shadow: 0 })), lamp: k.ball({ parent: g, r: 0.2, color: TICK, shadow: 0 }), one: k.curve({ parent: g, max: 2, width: 3, color: BAD }), spi: k.curve({ parent: g, max: 200, width: 1.4, color: BAD, dashed: true }) }));
+    C.on('discrete', (g) => ({ rail: Array.from({ length: 4 }, () => k.rod({ parent: g, r: 0.035, color: DIM, metal: 0.6 })), a: createCart(k, { parent: g }), b: createCart(k, { parent: g, color: DIM }), f: [0, 1].map(() => createFlag(k, { parent: g })), stop: Array.from({ length: 4 }, () => k.block({ parent: g, size: [0.2, 1.1, 0.7], color: '--c-south' })), F: k.vector(FORCE, 0.075, g), Fb: k.vector(FORCE, 0.05, g), pc: k.block({ parent: g, size: [1.5, 0.12, 1], color: '--c-south', metal: 0.4 }), scr: k.block({ parent: g, size: [1.3, 0.02, 0.8], color: TICK }), ped: k.block({ parent: g, size: [0.2, 0.2, 0.5], color: DIM }), see: k.curve({ parent: g, max: 1, width: 1.8, color: TICK, dashed: true }) }));
 
-    function zplane() {
-      const P = poles2(state.wn, state.zeta), Z = P.map((p) => s2z(p, state.T)), ar = SQ[2] / SQ[3];
-      sq.range([-1.5 * ar, 1.5 * ar], [-1.5, 1.5]); sq.titles('Re z', 'Im z: the z-plane; unit circle = the jω axis, spirals = the pole as T grows');
-      const a = lin(0, 2 * Math.PI, 181); sq.line('uc', a.map(Math.cos), a.map(Math.sin), { color: '--ink', width: 1.6 });
-      P.forEach((p, i) => { const Tn = lin(0, 3, 300).map((t) => s2z(p, t)); sq.line(`sp${i}`, Tn.map((z) => z[0]), Tn.map((z) => z[1]), { color: '--ink-dim', width: 1, dashed: true }); });
-      sq.dots('z', Z.map((z) => z[0]), Z.map((z) => z[1]), { color: '--c-north', size: 13 }); sq.dots('one', [1], [0], { color: '--c-v', size: 7 });
-      const R = Math.max(3, state.wn * 1.3); tr.range([-R * 1.6, R * 0.6], [-R, R]); tr.titles('Re s', 'Im s: the s-plane poles'); tr.line('ax', [0, 0], [-R, R], { color: '--ink-dim', width: 1 });
-      tr.dots('s', P.map((p) => p[0]), P.map((p) => p[1]), { color: '--c-north', size: 12 }); const wN = Math.PI / state.T; tr.line('ny1', [-R * 1.6, R * 0.6], [wN, wN], { color: '--c-I', width: 1, dashed: true }); tr.line('ny2', [-R * 1.6, R * 0.6], [-wN, -wN], { color: '--c-I', width: 1, dashed: true });
-      const Tend = 8, C = stepCont(state.wn, state.zeta, Tend), S = stepSampled(state.wn, state.zeta, state.T, Tend), top = Math.max(1.6, ...C.y.filter(Number.isFinite).map(Math.abs)) * 1.1;
-      br.range([0, Tend], [-Math.min(top, 4), Math.min(top, 4)]); br.titles('time (s)', 'step response: continuous (grey), samples every T (stems)');
-      br.line('c', C.t, C.y, { color: '--ink-dim', width: 1.6, max: 5000 }); br.stems('s', S.t, S.y, { color: '--c-B', width: 3 }); br.dots('sd', S.t, S.y, { color: '--c-B', size: 6 });
-      const Ts = lin(0.01, 3, 200); plots.aux.draw({ xlim: [0.01, 3], cursor: state.T, series: [{ x: Ts, y: Ts.map((t) => Math.hypot(...s2z(P[0], t))), color: '--c-north', label: '|z| of the pole' }, { x: Ts, y: Ts.map((t) => Math.abs(Math.atan2(...s2z(P[0], t).slice().reverse()))), color: '--c-I', label: 'angle of the pole (rad), = ωd T until it wraps at π' }], xlabel: 'sample time T (s)' });
-      const r = Math.hypot(...Z[0]), ang = Math.abs(Math.atan2(Z[0][1], Z[0][0]));
-      hud.set('a', `s = ${fmt(P[0][0])} ± ${fmt(Math.abs(P[0][1]))}j → z = e^(sT): |z| = e^(σT) = ${fmt(r)}, angle ωd T = ${fmt(ang)} rad`);
-      hud.set('b', r < 1 ? 'inside the unit circle: the samples decay, the sampled system is stable' : r === 1 ? 'on the circle: the samples neither grow nor decay' : 'outside the circle: the samples grow', r < 1 ? 'good' : 'bad');
-      hud.set('c', `${(Math.abs(P[0][1]) * state.T) > Math.PI ? 'ωd T > π: the samples can no longer show the oscillation (aliasing): sample at least twice per period' : `${fmt(2 * Math.PI / (Math.abs(P[0][1]) * state.T || 1e-9), 2)} samples per oscillation period`}`);
-    }
-
-    function discrete() {
-      const key = `${state.Kp},${state.Kd}`; if (OV.key !== key) OV = { key, o: TS.map((t) => overshoot(pdLoop(state.Kp, state.Kd, t).y)) };
-      const C = pdLoop(state.Kp, state.Kd, 0), D = pdLoop(state.Kp, state.Kd, state.Tc), top = Math.min(4, Math.max(1.6, ...D.y.map(Math.abs)) * 1.1);
-      sq.range([0, 10], [-top * 0.3, top]); sq.titles('time (s)', 'motor angle: continuous PD (grey), PD computed every T (blue)');
-      sq.line('c', C.t, C.y, { color: '--ink-dim', width: 2, max: 12000 }); sq.line('d', D.t, D.y, { color: '--c-B', width: 2.2, max: 12000 }); sq.line('r', [0, 10], [1, 1], { color: '--c-ref', width: 1, dashed: true });
-      const um = Math.min(30, Math.max(...D.u.map(Math.abs), ...C.u.map(Math.abs)) * 1.1); tr.range([0, 4], [-um, um]); tr.titles('time (s)', 'control u: continuous (grey), held between samples (orange)');
-      tr.line('c', C.t, C.u, { color: '--ink-dim', width: 1.6, max: 12000 }); tr.line('d', D.t, D.u, { color: '--c-I', width: 1.8, max: 12000 });
-      br.range([0, 0.7], [0, 2]); br.titles('sample time T (s)', 'overshoot: how it grows with T'); br.line('o', TS, OV.o.map((v) => Math.min(2, v)), { color: '--c-B' }); br.dots('cur', [Math.min(0.7, state.Tc)], [Math.min(2, overshoot(D.y))], { color: '--accent', size: 10 });
-      const wc = Math.sqrt(state.Kp), lag = wc * state.Tc / 2 * 180 / Math.PI;
-      plots.aux.draw({ xlim: [0, 10], series: [{ x: D.t, y: D.y.map((v) => 1 - v), color: '--c-B', label: 'error r − θ, digital' }, { x: C.t, y: C.y.map((v) => 1 - v), color: '--ink-dim', label: 'continuous' }], xlabel: 'time (s)' });
-      hud.set('a', `overshoot: continuous ${fmt(100 * overshoot(C.y), 2)} %, every ${fmt(state.Tc)} s ${fmt(100 * overshoot(D.y), 2)} %`, overshoot(D.y) > 1 ? 'bad' : '');
-      hud.set('b', `the hold delays the control by about T/2 on average: near the crossover ω ≈ ${fmt(wc)} rad/s that is ${fmt(lag, 2)}° of phase margin lost`);
-      hud.set('c', 'rule of thumb: sample 10–30 times faster than the closed-loop bandwidth, and the digital loop behaves like the continuous one');
-    }
-
-    return {
-      changed() { all.forEach((k) => k.show(true)); ctx.setClock(0); },
-      update() { all.forEach((k) => k.clear()); (state.case === 'zplane' ? zplane : discrete)(); },
-      theme() { all.forEach((k) => k.theme()); },
+    const draw = {
+      zplane(S, t) {
+        const { wn, zeta, T } = state, P = poles2(wn, zeta)[0], z = s2z(P, T), r = Math.hypot(...z), wd = P[1], x = -4.9, z0 = 0.25, y = (v) => Math.exp(P[0] * v) * Math.cos(wd * v), cap = (v) => clamp(v, -1.5, 1.5), n = Math.floor(t / T + 1e-9), flash = Math.exp(-(t - n * T) / Math.min(0.15, T / 3)), h = z0 + 0.95 * cap(y(t)); S.base.set(x, 0, Z + 0.1); S.m.set(x, 0, h); S.s.between([x - 0.4, 0, Z + 0.2], [x - 0.4, 0, h - 0.35]); S.d.set([x + 0.4, 0, Z + 0.2], [x + 0.4, 0, h - 0.35]); S.lamp.set(x, 0, 2.5).glow(0.15 + 1.2 * flash); k.say('tick', `tick ${n}`, x + 0.65, 0, 2.5, TICK);
+        const xs = x + 1.6, W = 4.2, view = 6, X = (v) => xs + (t - v) / view * W, a = Math.max(0, t - view), m = 240; S.tr.set(Array.from({ length: m }, (_, i) => { const v = a + (t - a) * i / (m - 1); return [X(v), 0, z0 + 0.95 * cap(y(v))]; }).flat()); let c = 0; for (let i = Math.ceil(a / T - 1e-9); i <= n && c < 50; i++) S.pin.set(c++, X(i * T), z0, z0 + 0.95 * cap(y(i * T))); S.pin.done(c); k.say('tr', 'what the computer sees: one ball per tick', xs + 2.1, 0, -1.45, TICK);
+        S.pl.place({ x: 4.6, z: 0.3, u: 1.45, re: [-1.35, 1.35], im: [-1.35, 1.35] }, { step: 0.5, title: ['Re', 'Im'] }); const pt = (j) => { const R = Math.exp(P[0] * j * T), q = wd * T * j; return [R * Math.cos(q), R * Math.sin(q)]; }, p = pt(n), o = S.pl.at(0, 0, 0.05), L = Math.hypot(...p); S.arm.set(o, L > 0.01 ? [p[0] / L, 0, p[1] / L] : [1, 0, 0], L < 1.35 ? 1.45 * L : 0); S.old.forEach((b, i) => { const q = pt(i); b.show(i <= n && S.pl.inside(q)); if (i <= n && S.pl.inside(q)) b.set(...S.pl.at(...q, 0.06)).fade(0.35 + 0.65 * (i / Math.max(1, n))); }); { const s = 0.13, [cx, cy, cz] = S.pl.at(...z, 0.08); S.one.segments(S.pl.inside(z) ? [cx - s, cy, cz - s, cx + s, cy, cz + s, cx - s, cy, cz + s, cx + s, cy, cz - s] : []); } S.spi.set(Array.from({ length: 160 }, (_, i) => s2z(P, 3 * i / 159)).filter(S.pl.inside).flatMap((q) => S.pl.at(...q, 0.02))); k.say('z', 'z', ...S.pl.at(z[0] + 0.16, z[1] + 0.12, 0.08), BAD); k.say('c', 'the state after n ticks: zⁿ', 4.6, 0, -2.0);
+        const per = 2 * Math.PI / (Math.abs(wd) * T || 1e-9); hud.set('a', `z = e^(sT): turns ${fmt(Math.abs(wd) * T * 180 / Math.PI)}° and multiplies the size by ${fmt(r)} at each tick`); hud.set('b', Math.abs(wd) * T > Math.PI + 1e-6 ? 'less than two ticks per swing: the balls show a slower swing that does not exist' : r < 1 ? `inside the circle: it dies out ✓ (${per > 1e3 ? 'no swing' : `${fmt(per, 2)} ticks per swing`})` : 'outside the circle: it grows', Math.abs(wd) * T > Math.PI + 1e-6 || r > 1 ? 'bad' : 'good'); const q = Array.from({ length: 400 }, (_, i) => TZ * i / 399), k2 = Array.from({ length: Math.floor(TZ / T) + 1 }, (_, i) => i * T); plots.s.draw({ xlim: [0, TZ], cursor: t, series: [{ x: q, y: q.map(y), color: DIM, label: 'the block vs time (s)' }, { x: k2, y: k2.map(y), color: TICK, dash: [3, 3], label: 'the ticks, joined' }], markers: k2.length < 80 ? k2.map((v) => ({ x: v, y: y(v), color: TICK, r: 3 })) : [] });
+      },
+      discrete(S, t) {
+        const { Kp, Kd, Tc } = state, half = TC / 2, D = once('d', `${Kp},${Kd},${Tc}`, () => pdLoop(Kp, Kd, Tc, half)), O = once('o', `${Kp},${Kd}`, () => pdLoop(Kp, Kd, 0, half)), over = overshoot(D.y), wild = D.y.length < half * 1000 - 1 || over > 1.2, i = Math.round((t % half) * 1000), at = (a) => a[Math.min(i, a.length - 1)], up = t < half || wild, pos = (R) => (up ? at(R.y) : R.y.at(-1) - at(R.y)), F = (R) => (up ? at(R.u) : -at(R.u)), U = 3.6, x0 = -2.6, ya = -0.7, yb = 1.3; [[S.a, D, ya, 0], [S.b, O, yb, 2]].forEach(([c, R, y, j]) => { c.set(clamp(x0 + U * pos(R), -5.2, 5.2), y, Z); S.rail[j].between([-6.3, y - 0.4, Z + 0.02], [6.3, y - 0.4, Z + 0.02]); S.rail[j + 1].between([-6.3, y + 0.4, Z + 0.02], [6.3, y + 0.4, Z + 0.02]); S.stop[j].set(-6.3, y, Z + 0.35); S.stop[j + 1].set(6.3, y, Z + 0.35); S.f[j / 2].set(x0 + U * (up ? 1 : 0), y + 0.6, Z); });
+        const arrow = (V, R, y) => { const f = F(R), L = Math.min(2.4, 0.95 * Math.sqrt(Math.abs(f))); V.set([clamp(x0 + U * pos(R), -5.2, 5.2) + 0.78 * Math.sign(f || 1), y - 0.3, Z + 0.45], [Math.sign(f) || 1, 0, 0], L); return L; }; const L = arrow(S.F, D, ya); arrow(S.Fb, O, yb); const s = mod(t % half, Tc), flash = Tc < 0.05 ? 0.6 : Math.exp(-s / Math.min(0.12, Tc / 3)); S.ped.set(0, 2.6, 0.55); S.pc.set(0, 2.6, 1.3); S.scr.set(0, 2.52, 1.3).glow(0.1 + 0.9 * flash); const xa = clamp(x0 + U * pos(D), -5.2, 5.2); S.see.object.visible = flash > 0.35; S.see.segments([0, 2.5, 0.9, xa, ya, Z + 1.05]); k.say('pc', 'computer: looks and decides at each flash', 0, 2.6, 2.15, TICK); k.say('a', 'steered by the computer', -5.2, ya, Z + 1.3, OUT); k.say('b', 'steered without a break', -5.0, yb, Z + 1.7); k.say('f', L > 0.3 ? 'push, held until the next tick' : '', xa + 0.6, ya - 0.3, Z - 0.05, FORCE);
+        const wc = Math.sqrt(Kp); hud.set('a', wild ? 'it reacts too late and pushes the wrong way: out of control' : `it goes ${fmt(100 * over, 2)} % too far, instead of ${fmt(100 * overshoot(O.y), 2)} %`, wild ? 'bad' : over < overshoot(O.y) + 0.05 ? 'good' : ''); hud.set('b', `the push is on average T/2 = ${fmt(Tc / 2)} s old: about ${fmt(wc * Tc / 2 * 180 / Math.PI, 2)}° of phase margin lost`); const pick = (R, f) => { const o = { x: [], y: [] }; for (let j = 0; j < R.t.length; j += 10) { o.x.push(R.t[j]); o.y.push(clamp(R[f][j], -40, 40)); } return o; }; plots.y.draw({ xlim: [0, half], ylim: wild ? [-3, 5] : [0, 1.9], cursor: up ? t % half : null, series: [{ ...pick(O, 'y'), color: DIM, label: 'without a break' }, { ...pick(D, 'y'), color: OUT, label: 'by the computer vs time (s)' }, { x: [0, half], y: [1, 1], color: REF, dash: [4, 3] }] }); plots.u.draw({ xlim: [0, 4], cursor: up && t % half < 4 ? t % half : null, series: [{ ...pick(O, 'u'), color: DIM }, { ...pick(D, 'u'), color: FORCE, label: 'push vs time (s)' }] });
+      },
     };
+    return C.run(draw, { zplane: TZ, discrete: TC });
   },
 };

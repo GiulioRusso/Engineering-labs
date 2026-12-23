@@ -1,163 +1,86 @@
-// Frequency response: the Nyquist plot of L(jω) (2D, from above); the docked plots are the Bode diagram and
-// the closed-loop step response. The 3D view lifts the curve by log ω and adds Bode walls.
-import * as THREE from 'three';
-import { createCurve } from '../../lib/viz/curve.js';
-import { thin } from '../../lib/ui/schema.js';
-import { polymul, evalTF, bode, margins, closedLoop, step, stepInfo, roots, cabs } from '../tf.js';
+// Frequency response: shake one end and watch the other (Bode); a signal that goes round the loop and comes back larger
+// or smaller (Nyquist); the RC networks that correct a loop; and the correction itself, seen on a cart.
+import { createKit, KITCAMS, clamp, fmt } from '../../lib/viz/kit.js';
+import { createCart, createFlag, createPlane } from '../scene.js';
+import { evalTF, bode, margins, closedLoop, step, stepInfo, roots, cabs } from '../tf.js';
+import { network, bump, loop, NYQ } from './model.js';
 
-const W0 = 1e-2, W1 = 1e2, ZK = 0.75; // frequency range (rad/s), height per decade
-const fmt = (v, d = 3) => (Number.isFinite(v) ? String(Number(v.toPrecision(d))) : '∞');
-const squash = (r) => (r <= 2 ? r : 2 + Math.log(r - 1)); // the floor plot is true up to |L| = 2, logarithmic beyond (same slope at the join: no kink)
-
-// L(s) = K · C(s) · G(s), every factor in Bode form (1 + s/ω)
-export function loop(s, withComp = true) {
-  let num = [s.K], den = [1];
-  if (s.int) den = polymul(den, [1, 0]);
-  den = polymul(den, [1 / s.w1, 1]);
-  if (s.pole2) den = polymul(den, [1 / s.w2, 1]);
-  if (s.zero) num = polymul(num, [1 / s.wz, 1]);
-  if (withComp && s.comp !== 'none') { num = polymul(num, [1 / s.cz, 1]); den = polymul(den, [1 / s.cp, 1]); }
-  return { num, den };
-}
-const NYQ = { int: true, w1: 1, pole2: true, w2: 2, zero: false };
+const TAU = 2 * Math.PI, deg = 180 / Math.PI, IN = '--c-E', OUT = '--c-B', PH = '--c-I', REF = '--c-v', BAD = '--c-north', DIM = '--c-ref', DT = 5e-3, TD = 24, W0 = 1e-2, W1 = 1e2;
+const squash = (r) => (r <= 2 ? r : 2 + Math.log(r - 1)), arg = (g) => Math.atan2(g[1], g[0]) * deg;
+const ticksW = 'log₁₀ of the frequency (rad/s)', F = [{ id: 'w', label: 'Frequency ω', unit: 'rad/s', min: W0, max: W1, log: true }];
+const NET = { R1: 100, R2: 25, C1: 10, C2: 100 };
 
 export default {
-  id: 'frequency', title: 'Frequency response', size: 2.4, timeless: true, plain: true, camOf: (s) => (s.view3d ? 'iso' : 'top'),
-  cameras: { front: { pos: [0, -9, 1.4], target: [0, 0, 1.2] }, side: { pos: [9, 0, 1.4], target: [0, 0, 1.2] }, top: { pos: [0, -0.01, 9.5], target: [0, 0, 0] }, iso: { pos: [5.2, -6.2, 5], target: [-0.3, 0, 1] } },
-  defaults: { kind: 'bode', K: 1, int: false, w1: 1, pole2: false, w2: 10, zero: false, wz: 5, comp: 'none', cz: 0.8, cp: 8, w: 1, mirror: true, view3d: false },
+  id: 'frequency', title: 'Frequency response', size: 6, plain: true, cam: 'front', cameras: KITCAMS, duration: 12,
+  defaults: { K: 1, int: false, w1: 1, pole2: false, w2: 10, zero: false, wz: 5, comp: 'none', cz: 1, cp: 20, lz: 0.05, lp: 0.005, w: 1, ...NET },
   cases: [
-    { id: 'bode', label: 'Bode', set: {}, examples: [
-      { id: 'pole2', label: 'Second pole: −40 dB/decade', controls: ['pole2', 'w2'], set: { pole2: true } },
-      { id: 'int', label: 'Integrator: −20 dB/dec everywhere', set: { int: true } },
-      { id: 'zero', label: 'A zero lifts the slope', controls: ['zero', 'wz'], set: { pole2: true, zero: true } },
-      { id: 'gain', label: 'Gain shifts magnitude, not phase', set: { K: 10 } },
+    { id: 'bode', label: 'Bode', idea: 'Shake the bottom slowly and the top follows. Shake it fast and the top hardly moves, and moves late. The Bode plot is the list of all these answers.', plots: ['mag', 'ph'], examples: [
+      { id: 'pole2', label: 'A second pole: falls twice as fast', controls: ['w', 'w2'], set: { pole2: true, w: 10 } }, { id: 'int', label: 'An integrator: falls everywhere', controls: ['w'], set: { int: true, w1: 50 } }, { id: 'zero', label: 'A zero bends it up again', controls: ['w', 'wz'], set: { pole2: true, zero: true } }, { id: 'gain', label: 'Gain: larger, not later', controls: ['w', 'K'], set: { K: 10 } },
     ] },
-    { id: 'nyquist', label: 'Nyquist', set: { kind: 'nyquist', ...NYQ }, examples: [
-      { id: 'small', label: 'Small gain: big margins', set: { K: 0.3 } },
-      { id: 'more', label: 'More gain: margins shrink', set: { K: 2 } },
-      { id: 'edge', label: 'K = 3: through −1', set: { K: 3 } },
-      { id: 'over', label: 'K = 5: encircles −1, unstable', set: { K: 5 } },
+    { id: 'nyquist', label: 'Nyquist', set: { ...NYQ }, idea: 'A signal goes round the loop and comes back. If it comes back upside down and as large as it left, the loop swings for ever by itself.', plots: ['y'], examples: [
+      { id: 'small', label: 'K = 0.3: far from −1, calm', controls: ['K'], set: { K: 0.3 } }, { id: 'more', label: 'K = 2: near −1, it rings', controls: ['K'], set: { K: 2 } }, { id: 'edge', label: 'K = 3: through −1', controls: ['K'], set: { K: 3 } }, { id: 'over', label: 'K = 5: round −1, unstable', controls: ['K'], set: { K: 5 } },
     ] },
-    { id: 'lead', label: 'Compensation', set: { kind: 'lead', ...NYQ, K: 2.5, comp: 'lead' }, examples: [
-      { id: 'none', label: 'No compensator: PM 5°', set: { comp: 'none' } },
-      { id: 'lag', label: 'Lag: 10× the gain, same margins', set: { comp: 'lag', K: 10, cz: 0.05, cp: 0.005 } },
-      { id: 'wide', label: 'A wider lead', set: { cz: 0.5, cp: 20 } },
+    { id: 'lead', label: 'Lead network', set: { w: 2.24 }, idea: 'The capacitor lets quick changes jump past R₁. The output reacts to where the input is going, so its wave comes early.', plots: ['cm', 'cp2'], examples: [
+      { id: 'strong', label: 'Smaller R₂: more lead, less signal', controls: ['R2', 'w'], set: { R2: 5, w: 4.6 } }, { id: 'slow', label: 'Far below the zero: no effect', controls: ['w'], set: { w: 0.1 } },
+    ] },
+    { id: 'lag', label: 'Lag network', set: { R1: 90, R2: 10, w: 0.316 }, idea: 'The capacitor swallows the quick changes and lets the slow ones pass whole. The output is cut down at high frequency, and in between it comes late.', plots: ['cm', 'cp2'], examples: [
+      { id: 'high', label: 'Far above the zero: ten times smaller, not late', controls: ['w'], set: { w: 20 } }, { id: 'mild', label: 'Larger R₂: a milder cut', controls: ['R2', 'w'], set: { R2: 60, w: 0.12 } },
+    ] },
+    { id: 'leadlag', label: 'Lead–lag network', set: { R1: 100, R2: 10, C1: 10, C2: 1000, w: 3.3 }, idea: 'One circuit, two jobs: late at low frequency, early at high frequency, and whole at both ends.', plots: ['cm', 'cp2'], examples: [
+      { id: 'low', label: 'In the lag part: the output is late', controls: ['w'], set: { w: 0.03 } }, { id: 'mid', label: 'In the middle: neither early nor late', controls: ['w'], set: { w: 0.316 } },
+    ] },
+    { id: 'design', label: 'Correct a loop', cam: 'above', set: { ...NYQ, K: 2.5, comp: 'lead' }, idea: 'Two equal carts must stop at the mark. The grey one has only gain and swings for long; the blue one has the network too.', plots: ['b', 's'], examples: [
+      { id: 'none', label: 'No network: 5° of margin', controls: ['K'], set: { comp: 'none' } }, { id: 'lag', label: 'Lag: ten times the gain, still stable', controls: ['K', 'lz', 'lp'], set: { comp: 'lag', K: 10 } }, { id: 'wide', label: 'Lead with an earlier zero', controls: ['cz', 'cp'], set: { cz: 0.5, cp: 20 } }, { id: 'both', label: 'Both: accurate and quick', controls: ['K', 'cz', 'lz'], set: { comp: 'both', K: 20 } },
     ] },
   ],
   controls: [
-    { title: 'Loop L(s)', items: [
-      { id: 'K', label: 'Gain K', unit: '', min: 0.05, max: 50, log: true },
-      { id: 'int', label: 'Integrator 1/s', type: 'check' },
-      { id: 'w1', label: 'Pole at', unit: 'rad/s', min: 0.05, max: 50, log: true },
-      { id: 'pole2', label: 'Second pole', type: 'check' },
-      { id: 'w2', label: 'Second pole at', unit: 'rad/s', min: 0.05, max: 50, log: true, show: (s) => s.pole2 },
-      { id: 'zero', label: 'Zero', type: 'check' },
-      { id: 'wz', label: 'Zero at', unit: 'rad/s', min: 0.05, max: 50, log: true, show: (s) => s.zero },
-    ] },
-    { title: 'Compensator C(s) = (1 + s/z) / (1 + s/p)', show: (s) => s.kind === 'lead', items: [
-      { id: 'comp', label: 'Type', type: 'segmented', options: [['none', 'None'], ['lead', 'Lead'], ['lag', 'Lag']] },
-      { id: 'cz', label: 'Zero z', unit: 'rad/s', min: 0.002, max: 50, log: true, show: (s) => s.comp !== 'none' },
-      { id: 'cp', label: 'Pole p', unit: 'rad/s', min: 0.002, max: 50, log: true, show: (s) => s.comp !== 'none' },
-    ] },
-    { title: 'Probe', items: [{ id: 'w', label: 'Frequency ω', unit: 'rad/s', min: W0, max: W1, log: true }] },
+    { title: 'Shaking', show: (s) => s.case === 'bode', items: F },
+    { title: 'Input', show: (s) => ['lead', 'lag', 'leadlag'].includes(s.case), items: F },
+    { title: 'Loop', show: (s) => ['nyquist', 'design'].includes(s.case), items: [{ id: 'K', label: 'Gain K', unit: '', min: 0.1, max: 50, log: true }, { id: 'comp', label: 'Network', type: 'segmented', options: [['none', 'None'], ['lead', 'Lead'], ['lag', 'Lag'], ['both', 'Both']], show: (s) => s.case === 'design' }, { id: 'cz', label: 'Lead: zero', unit: 'rad/s', min: 0.1, max: 20, log: true, show: (s) => s.case === 'design' && ['lead', 'both'].includes(s.comp) }, { id: 'cp', label: 'Lead: pole', unit: 'rad/s', min: 0.5, max: 100, log: true, show: (s) => s.case === 'design' && ['lead', 'both'].includes(s.comp) }, { id: 'lz', label: 'Lag: zero', unit: 'rad/s', min: 0.005, max: 2, log: true, show: (s) => s.case === 'design' && ['lag', 'both'].includes(s.comp) }, { id: 'lp', label: 'Lag: pole', unit: 'rad/s', min: 0.0005, max: 0.5, log: true, show: (s) => s.case === 'design' && ['lag', 'both'].includes(s.comp) }] },
+    { title: 'Circuit', show: (s) => ['lead', 'lag', 'leadlag'].includes(s.case), items: [{ id: 'R1', label: 'R₁', unit: 'kΩ', min: 5, max: 500, log: true }, { id: 'R2', label: 'R₂', unit: 'kΩ', min: 1, max: 200, log: true }, { id: 'C1', label: 'C₁', unit: 'µF', min: 1, max: 100, log: true, show: (s) => s.case !== 'lag' }, { id: 'C2', label: 'C₂', unit: 'µF', min: 10, max: 2000, log: true, show: (s) => s.case !== 'lead' }] },
+    { title: 'What is between bottom and top', fold: true, show: (s) => ['bode', 'nyquist'].includes(s.case), items: [{ id: 'K', label: 'Gain K', unit: '', min: 0.05, max: 50, log: true, show: (s) => s.case === 'bode' }, { id: 'int', label: 'Integrator 1/s', type: 'check' }, { id: 'w1', label: 'Pole at', unit: 'rad/s', min: 0.05, max: 50, log: true }, { id: 'pole2', label: 'Second pole', type: 'check' }, { id: 'w2', label: 'Second pole at', unit: 'rad/s', min: 0.05, max: 50, log: true, show: (s) => s.pole2 }, { id: 'zero', label: 'Zero', type: 'check' }, { id: 'wz', label: 'Zero at', unit: 'rad/s', min: 0.05, max: 50, log: true, show: (s) => s.zero }] },
   ],
-  display: [{ title: 'Show', items: [{ id: 'mirror', label: 'Negative frequencies (mirror)', type: 'check', color: '--c-ref' },
-    { id: 'view3d', label: '3D view: lift by log ω', type: 'check', hint: 'Adds the 3D curve and the Bode walls; drag to orbit' }] }],
-  plots: [
-    { id: 'bode', title: 'Bode', xLabel: 'log₁₀ ω', xUnit: '', yUnit: 'dB', y2Unit: '°' },
-    { id: 'step', title: 'Closed-loop step', xLabel: 't', xUnit: 's', yUnit: '' },
-  ],
-  hud: [{ id: 'L', label: '|L(jω)|, ∠L' }, { id: 'gm', label: 'gain margin' }, { id: 'pm', label: 'phase margin' }, 'sep', { id: 'chk', label: 'closed loop' }],
+  plots: ['mag', 'ph', 'y', 'cm', 'cp2', 'b', 's'].map((id) => ({ id, title: '', xLabel: '', xUnit: '', yUnit: '' })),
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { scene, state, hud, plots, stage } = ctx;
-    const helix = createCurve(stage, { max: 500, width: 3, color: '--c-B' }), ghost = createCurve(stage, { max: 500, width: 1.6, color: '--c-ref', dashed: true });
-    const nyq = createCurve(stage, { max: 500, width: 2.2, color: '--c-E' }), mir = createCurve(stage, { max: 500, width: 1.4, color: '--c-E', dashed: true });
-    const unit = createCurve(stage, { max: 129, width: 1, color: '--ink-dim', dashed: true }), axes = createCurve(stage, { max: 3, width: 1.2, color: '--ink-dim' });
-    const drop = createCurve(stage, { max: 1, width: 1, color: '--c-ref', dashed: true }), margin = createCurve(stage, { max: 40, width: 3, color: '--c-I' });
-    // Bode walls: magnitude on the back wall (y = WY), phase on the side wall (x = WX), both against log ω
-    const WY = 3.2, WX = 2.8, wallMag = createCurve(stage, { max: 500, width: 2.4, color: '--c-B' }), wallPh = createCurve(stage, { max: 500, width: 2.4, color: '--c-E' });
-    const wallGrid = createCurve(stage, { max: 20, width: 1, color: '--line' });
-    wallGrid.segments([-4, WY, 0, 2.4, WY, 0, -4, WY, ZK * 4, 2.4, WY, ZK * 4, 0, WY, 0, 0, WY, ZK * 4, WX, -3, 0, WX, 3, 0, WX, -3, ZK * 4, WX, 3, ZK * 4, WX, 0, 0, WX, 0, ZK * 4]);
-    const only3d = [wallMag, wallPh, wallGrid].map((c) => c.object);
-    for (const [t, p] of [['|L| dB → (0 dB)', [0, WY, ZK * 4 + 0.25]], ['∠L (−180° ←)', [WX, 0, ZK * 4 + 0.25]]]) { const l = ctx.label(t, 'tick'); l.position.set(...p); scene.add(l); only3d.push(l); }
-    const c = []; for (let i = 0; i <= 128; i++) { const a = 2 * Math.PI * i / 128; c.push(Math.cos(a), Math.sin(a), 0); } unit.set(c);
-    axes.segments([-4.2, 0, 0, 2.6, 0, 0, 0, -3, 0, 0, 3, 0]);
-    const zaxis = createCurve(stage, { max: 1, width: 1.2, color: '--ink-dim' }); zaxis.segments([0, 0, 0, 0, 0, ZK * 4]); only3d.push(zaxis.object, helix.object, drop.object);
-    const minus1 = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), new THREE.MeshBasicMaterial()); minus1.position.set(-1, 0, 0.01); scene.add(minus1);
-    const ml = ctx.label('−1'); ml.position.set(-1, -0.25, 0); scene.add(ml);
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 12), new THREE.MeshBasicMaterial()), sdot = dot.clone(); scene.add(dot, sdot); sdot.material = new THREE.MeshBasicMaterial();
-    for (const [t, z] of [['ω = 0.01', 0], ['0.1', 1], ['1', 2], ['10', 3], ['100', 4]]) { const l = ctx.label(t, 'tick'); l.position.set(0.2, 0, ZK * z); scene.add(l); only3d.push(l); }
-    const nyqLabels = [];
-    const rings = createCurve(stage, { max: 500, width: 1, color: '--line' }), ringSeg = []; // |L| rings and 30° rays: the scale of the plane, also where it is logarithmic
-    for (const R of [0.5, 1.5, 2, 5, 10, 20]) for (let k = 0; k < 64; k++) for (const q of [k, k + 1]) ringSeg.push(squash(R) * Math.cos(q * Math.PI / 32), squash(R) * Math.sin(q * Math.PI / 32), -0.004);
-    for (let k = 0; k < 12; k++) for (const R of [0.5, 20]) ringSeg.push(squash(R) * Math.cos(k * Math.PI / 6), squash(R) * Math.sin(k * Math.PI / 6), -0.004);
-    rings.segments(ringSeg); rings.object.userData.noFit = true;
-    for (const R of [5, 10]) { const l = ctx.label(`|L| = ${R}`, 'tick'); l.position.set(squash(R) * Math.cos(0.4), squash(R) * Math.sin(0.4), 0); l.userData.noFit = true; scene.add(l); nyqLabels.push(l); }
-    for (const [t, p] of [['Re', [2.8, 0, 0]], ['Im', [0, 3.2, 0]], ['−2', [-2, -0.18, 0]], ['1', [1, -0.18, 0]], ['2', [2, -0.18, 0]], ['j', [0.15, 1, 0]], ['−j', [0.2, -1, 0]]]) { const l = ctx.label(t, 'tick'); l.position.set(...p); scene.add(l); nyqLabels.push(l); }
-    only3d.push(dot);
-    // Bode diagram drawn in the scene (Bode case, 2D): magnitude above, phase below, x = log ω
-    const BX = (lw) => 1.4 * lw, MY = (db) => 0.25 + 2.3 * (Math.max(-80, Math.min(40, db)) + 80) / 120, PY = (ph) => -2.75 + 2.3 * (Math.max(-270, Math.min(0, ph)) + 270) / 270;
-    const bMag = createCurve(stage, { max: 500, width: 3, color: '--c-B' }), bPh = createCurve(stage, { max: 500, width: 3, color: '--c-E' });
-    const bAs = createCurve(stage, { max: 500, width: 1.6, color: '--c-ref', dashed: true }), bGrid = createCurve(stage, { max: 60, width: 1, color: '--line' }), bZero = createCurve(stage, { max: 2, width: 1.2, color: '--ink-dim' });
-    const bodeObjs = [bMag, bPh, bAs, bGrid, bZero].map((c) => c.object), gg = [];
-    for (let k = -2; k <= 2; k++) { gg.push(BX(k), MY(-80), 0, BX(k), MY(40), 0, BX(k), PY(-270), 0, BX(k), PY(0), 0); const l = ctx.label(`${10 ** k}`, 'tick'); l.position.set(BX(k), PY(-270) - 0.18, 0); scene.add(l); bodeObjs.push(l); }
-    for (const db of [-80, -40, 0, 40]) { gg.push(BX(-2), MY(db), 0, BX(2), MY(db), 0); const l = ctx.label(`${db} dB`, 'tick'); l.position.set(BX(-2) - 0.4, MY(db), 0); scene.add(l); bodeObjs.push(l); }
-    for (const ph of [-270, -180, -90, 0]) { gg.push(BX(-2), PY(ph), 0, BX(2), PY(ph), 0); const l = ctx.label(`${ph}°`, 'tick'); l.position.set(BX(-2) - 0.4, PY(ph), 0); scene.add(l); bodeObjs.push(l); }
-    bGrid.segments(gg); bZero.segments([BX(-2), MY(0), 0.001, BX(2), MY(0), 0.001]);
-    for (const [t, y] of [['|L(jω)|', MY(40) + 0.2], ['∠L(jω)', PY(0) + 0.2]]) { const l = ctx.label(t, 'tick'); l.position.set(0, y, 0); scene.add(l); bodeObjs.push(l); }
-    const bDot = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), new THREE.MeshBasicMaterial()), pDot = bDot.clone(); pDot.material = new THREE.MeshBasicMaterial(); scene.add(bDot, pDot); bodeObjs.push(bDot, pDot);
-    const nyqObjs = [nyq, mir, unit, axes, margin, rings].map((c) => c.object).concat([minus1, ml, sdot]);
-    const asym = (w) => { let d = 20 * Math.log10(state.K) - (state.int ? 20 * Math.log10(w) : 0); for (const [on, c, sg] of [[true, state.w1, -1], [state.pole2, state.w2, -1], [state.zero, state.wz, 1]]) if (on) d += sg * Math.max(0, 20 * Math.log10(w / c)); return d; };
-    const sch = ctx.schema({ title: 'a sine through the loop gain', items: [{ id: 'u', kind: 'node', c: 0 }, { id: 'L', kind: 'box', t: 'L(jω)', c: 1, label: '' }, { id: 'y', kind: 'node', c: 2 }], wires: [['u', 'L'], ['L', 'y']], tiles: [{ id: 'u', wire: 0, cap: 'sin ωt' }, { id: 'y', wire: 1, cap: '|L| sin(ωt + ∠L)' }] });
-    const map = (g) => { const r = cabs(g), q = squash(r) / (r || 1); return [g[0] * q, g[1] * q]; };
-    const curve = (B) => B.w.map((w, i) => [...map([B.re[i], B.im[i]]), ZK * (Math.log10(w) + 2)]);
+    const { state, hud, plots } = ctx, Z = -2.2, k = createKit(ctx, { floor: Z }), C = k.cases(), memo = {}, once = (id, key, f) => (memo[id]?.key === key ? memo[id].v : (memo[id] = { key, v: f() }).v), lkey = () => JSON.stringify([state.K, state.int, state.w1, state.pole2, state.w2, state.zero, state.wz, state.comp, state.cz, state.cp, state.lz, state.lp]);
+    const waves = (g) => ({ wi: k.trace({ parent: g, color: IN, max: 400, opacity: 0.16 }), wo: k.trace({ parent: g, color: OUT, max: 400, opacity: 0.2, width: 3 }), lag: k.curve({ parent: g, max: 6, width: 2.6, color: PH }), bi: k.ball({ parent: g, r: 0.14, color: IN, shadow: 0 }), bo: k.ball({ parent: g, r: 0.14, color: OUT, shadow: 0 }) });
+    const VIS = 0.35; // turns per second on screen, whatever the true frequency
+    // the two waves on one strip of paper: newest on the left. A: size on screen of the larger one
+    const strip = (S, t, g, { x0, x1, zc, A }) => { const m = Math.max(1, cabs(g)), a = A / m, b = A * cabs(g) / m, ph = Math.atan2(g[1], g[0]), n = 260, xs = Array.from({ length: n }, (_, i) => x0 + (x1 - x0) * i / (n - 1)), T = 2.6, p = (x) => TAU * VIS * t - TAU * (x - x0) / T; S.wi.set(xs, xs.map((x) => a * Math.sin(p(x))), 0.12, zc); S.wo.set(xs, xs.map((x) => b * Math.sin(p(x) + ph)), 0, zc); const c0 = x0 + 0.5 + (((VIS * t - 0.25) * T - 0.5) % T + T) % T, c1 = c0 + ph / TAU * T, h = zc + A + 0.22; S.lag.segments(Math.abs(c1 - c0) > 0.05 ? [c0, -0.05, h, c1, -0.05, h, c0, -0.05, h - 0.1, c0, -0.05, h + 0.1, c1, -0.05, h - 0.1, c1, -0.05, h + 0.1] : []); k.say('lag', Math.abs(c1 - c0) > 0.05 ? (ph < 0 ? `late by ${fmt(-ph * deg, 2)}°` : `early by ${fmt(ph * deg, 2)}°`) : 'in step', (c0 + c1) / 2, -0.05, h + 0.25, PH); return { a: a * Math.sin(TAU * VIS * t), b: b * Math.sin(TAU * VIS * t + ph) }; };
+    C.on('bode', (g) => ({ ...waves(g), rail: [0, 1].map(() => k.rod({ parent: g, r: 0.035, color: DIM, metal: 0.6 })), pi: k.block({ parent: g, size: [1.7, 1.1, 0.22], color: IN, metal: 0.3 }), po: k.block({ parent: g, size: [1.3, 0.9, 0.5], color: OUT, metal: 0.3 }), s: k.spring({ parent: g, turns: 9, r: 0.25, color: '--ink' }), li: k.curve({ parent: g, max: 4, width: 1.4, color: '--ink-dim', dashed: true }) }));
+    C.on('nyquist', (g) => ({ pl: createPlane(k, { parent: g, half: false, disc: true }), c: k.curve({ parent: g, max: 500, width: 3, color: IN }), mir: k.curve({ parent: g, max: 500, width: 1.4, color: IN, dashed: true }), one: k.ball({ parent: g, r: 0.12, color: BAD, shadow: 0 }), dot: k.ball({ parent: g, r: 0.12, color: OUT, shadow: 0 }), arm: k.curve({ parent: g, max: 1, width: 2, color: OUT }), pm: k.curve({ parent: g, max: 40, width: 4, color: PH }), bars: k.bars({ parent: g, n: 9, depth: 0.5 }) }));
+    // circuits: wires, resistors and capacitors on a standing board, the current as moving balls
+    C.on('lead lag leadlag', (g) => ({ ...waves(g), wire: k.curve({ parent: g, max: 60, width: 3, color: '--c-south' }), R: [0, 1].map(() => k.block({ parent: g, size: [0.95, 0.3, 0.34], color: PH })), cap: [0, 1].map(() => [0, 1].map(() => k.block({ parent: g, size: [0.09, 0.5, 0.62], color: OUT, metal: 0.4 }))), term: Array.from({ length: 4 }, () => k.ball({ parent: g, r: 0.09, color: '--c-south', shadow: 0 })) }));
+    C.on('design', (g) => ({ rail: Array.from({ length: 4 }, () => k.rod({ parent: g, r: 0.035, color: DIM, metal: 0.6 })), a: createCart(k, { parent: g, color: DIM }), b: createCart(k, { parent: g }), fa: createFlag(k, { parent: g }), fb: createFlag(k, { parent: g }), stop: Array.from({ length: 4 }, () => k.block({ parent: g, size: [0.2, 1.2, 0.7], color: '--c-south' })) }));
 
-    return {
-      changed(id) {
-        const bodeScene = state.kind === 'bode' && !state.view3d;
-        for (const o of bodeObjs) o.visible = bodeScene; for (const o of nyqObjs) o.visible = !bodeScene; nyqLabels.forEach((l) => { l.visible = !bodeScene; });
-        for (const o of only3d) o.visible = state.view3d; ctx.stage.setOrtho(!state.view3d); ctx.stage.controls.enableRotate = state.view3d; if (id === 'view3d') ctx.stage.preset(state.view3d ? 'iso' : 'top'); },
-      update() {
-        const L = loop(state), B = bode(L, W0, W1, 400), m = margins(L), P = roots(closedLoop(L).den), stable = P.every((p) => p[0] < -1e-9);
-        const pts = curve(B);
-        helix.set(pts.flat());
-        wallMag.set(B.w.flatMap((w, i) => [Math.max(-4, Math.min(2.4, B.mag[i] / 20)), WY, ZK * (Math.log10(w) + 2)]));
-        wallPh.set(B.w.flatMap((w, i) => [WX, Math.max(-3, Math.min(3, (B.ph[i] + 90) / 60)), ZK * (Math.log10(w) + 2)])); nyq.set(pts.flatMap(([x, y]) => [x, y, 0.004])); mir.set(pts.flatMap(([x, y]) => [x, -y, 0.003])); mir.object.visible = state.mirror && !(state.kind === 'bode' && !state.view3d);
-        const show0 = state.kind === 'lead' && state.comp !== 'none';
-        ghost.object.visible = show0; let B0 = null;
-        if (show0) { B0 = bode(loop(state, false), W0, W1, 400); ghost.set(curve(B0).flatMap(([x, y, z]) => [x, y, state.view3d ? z : 0.002])); }
-        const g = evalTF(L, [0, state.w]), [px, py] = map(g), pz = ZK * (Math.log10(state.w) + 2);
-        { const A = cabs(g), ph = Math.atan2(g[1], g[0]), k = Array.from({ length: 120 }, (_, i) => 6 * Math.PI * i / 119), m = Math.max(1, A); sch.update({ text: { L: `L(j·${fmt(state.w)})`, 'L:label': `× ${fmt(A)}, ${fmt(ph * 180 / Math.PI)}°` }, tiles: { u: [{ y: k.map((x) => Math.sin(x)), color: '--c-ref', norm: m }], y: [{ y: k.map((x) => A * Math.sin(x + ph)), color: '--c-B', norm: m }] } }); }
-        dot.position.set(px, py, pz); sdot.position.set(px, py, 0.01); drop.segments([px, py, pz, px, py, 0]);
-        // phase margin arc on the unit circle, gain margin segment on the real axis
-        const seg = [];
-        if (m.wgc) { const a0 = Math.PI, a1 = Math.PI + m.pm * Math.PI / 180; for (let i = 0; i < 16; i++) { const u = a0 + (a1 - a0) * i / 16, v = a0 + (a1 - a0) * (i + 1) / 16; seg.push(Math.cos(u), Math.sin(u), 0.006, Math.cos(v), Math.sin(v), 0.006); } }
-        if (m.wpc) { const x = -(10 ** (-m.gm / 20)); seg.push(x, 0, 0.006, -1, 0, 0.006); }
-        margin.segments(seg);
-        if (state.kind === 'bode' && !state.view3d) {
-          const lw = B.w.map(Math.log10);
-          bMag.set(lw.flatMap((x, i) => [BX(x), MY(B.mag[i]), 0.002])); bPh.set(lw.flatMap((x, i) => [BX(x), PY(B.ph[i]), 0.002]));
-          bAs.set(lw.flatMap((x) => [BX(x), MY(asym(10 ** x)), 0.001]));
-          const gl = Math.log10(state.w), j = Math.max(0, Math.min(399, Math.round((gl + 2) / 4 * 399))); bDot.position.set(BX(gl), MY(B.mag[j]), 0.01); pDot.position.set(BX(gl), PY(B.ph[j]), 0.01);
-        }
-        hud.set('L', `${fmt(cabs(g))} (${fmt(20 * Math.log10(cabs(g)))} dB), ${fmt(Math.atan2(g[1], g[0]) * 180 / Math.PI)}° at ω = ${fmt(state.w)}`);
-        hud.set('gm', m.wpc ? `${fmt(m.gm)} dB at ω = ${fmt(m.wpc)}` : '∞ (phase never reaches −180°)');
-        hud.set('pm', m.wgc ? `${fmt(m.pm)}° at ω = ${fmt(m.wgc)}` : '∞ (|L| < 1 everywhere)');
-        const edge = m.wgc && Math.abs(m.pm) < 0.01; hud.set('chk', edge ? 'on the edge: oscillates for ever' : stable ? 'stable ✓' : 'unstable ✗', stable && !edge ? 'good' : 'bad');
-        const lw = B.w.map(Math.log10), series = [{ x: lw, y: B.mag, color: '--c-B', label: '|L|' }, { x: lw, y: B.ph, color: '--c-E', axis: 1, label: '∠L' }];
-        if (B0) series.push({ x: lw, y: B0.mag, color: '--c-ref', dash: [4, 3], label: 'without C' }, { x: lw, y: B0.ph, color: '--c-ref', dash: [2, 3], axis: 1 });
-        series.push({ x: [lw[0], lw[lw.length - 1]], y: [0, 0], color: '--ink-dim', dash: [2, 4] });
-        plots.bode.draw({ xlim: [-2, 2], cursor: Math.log10(state.w), series });
-        const T = 20, s1 = step(closedLoop(L), T, 5e-3), ss = [{ x: Array.from(s1.t), y: Array.from(s1.y).map((v) => Math.max(-5, Math.min(5, v))), color: '--c-B', label: stable ? `overshoot ${fmt(stepInfo(s1, 1).overshoot)} %` : edge ? 'steady oscillation' : 'unstable' }];
-        if (show0) { const s0 = step(closedLoop(loop(state, false)), T, 5e-3); ss.push({ x: Array.from(s0.t), y: Array.from(s0.y).map((v) => Math.max(-5, Math.min(5, v))), color: '--c-ref', dash: [4, 3], label: 'without C' }); }
-        plots.step.draw({ xlim: [0, T], series: ss });
+    const circuit = (kind) => (S, t) => {
+      const v = { R1: state.R1 * 1e3, R2: state.R2 * 1e3, C1: state.C1 * 1e-6, C2: state.C2 * 1e-6 }, N = network(kind, v), g = evalTF(N, [0, state.w]), hasC1 = kind !== 'lag', hasC2 = kind !== 'lead', z1 = 1.35, z0 = -1.35, xa = -6, xb = -1.2, xm = -3.9, xo = -2.1, w = [], W = (...p) => { for (let i = 0; i + 3 < p.length; i += 2) w.push(p[i], 0, p[i + 1], p[i + 2], 0, p[i + 3]); }; S.R[0].mesh.scale.set(1, 1, 1); S.R[0].mesh.rotation.y = 0; S.R[0].set(xm, 0, z1); W(xa, z1, xm - 0.47, z1); W(xm + 0.47, z1, xb, z1); W(xa, z0, xb, z0);
+      S.cap[0].forEach((c, i) => { c.show(hasC1); if (hasC1) { c.mesh.rotation.y = 0; c.set(xm + (i ? 0.1 : -0.1), 0, z1 + 0.95); } }); if (hasC1) { W(xm - 0.9, z1, xm - 0.9, z1 + 0.95, xm - 0.14, z1 + 0.95); W(xm + 0.14, z1 + 0.95, xm + 0.9, z1 + 0.95, xm + 0.9, z1); } const zr = hasC2 ? 0.45 : 0; S.R[1].mesh.rotation.y = Math.PI / 2; S.R[1].set(xo, 0, zr); W(xo, z1, xo, zr + 0.47); if (hasC2) { S.cap[1].forEach((c, i) => { c.mesh.rotation.y = Math.PI / 2; c.set(xo, 0, -0.65 + (i ? 0.1 : -0.1)); }); W(xo, zr - 0.47, xo, -0.51); W(xo, -0.79, xo, z0); } else { S.cap[1].forEach((c) => c.show(false)); W(xo, zr - 0.47, xo, z0); } S.wire.segments(w); [[xa, z1], [xa, z0], [xb, z1], [xb, z0]].forEach(([x, z], i) => S.term[i].set(x, 0, z));
+      const q = strip(S, t, g, { x0: 0.6, x1: 6.2, zc: 0.1, A: 1.15 }); S.bi.set(xa, -0.12, z1).glow(0.5 + 0.5 * q.a); S.bo.set(xb, -0.12, z1).glow(clamp(0.5 + 0.5 * q.b / (Math.max(0.1, cabs(g))))); S.bi.mesh.scale.setScalar(1 + 0.6 * q.a); S.bo.mesh.scale.setScalar(1 + 0.6 * q.b);
+      k.say('R1', `R₁ ${fmt(state.R1)} kΩ`, xm, 0, z1 - 0.38, PH); k.say('R2', `R₂ ${fmt(state.R2)} kΩ`, xo + 0.75, 0, zr, PH); k.say('C1', hasC1 ? `C₁ ${fmt(state.C1)} µF` : '', xm, 0, z1 + 1.45, OUT); k.say('C2', hasC2 ? `C₂ ${fmt(state.C2)} µF` : '', xo + 0.85, 0, -0.65, OUT); k.say('i', 'in', xa, 0, z1 + 0.4, IN); k.say('o', 'out', xb, 0, z1 + 0.4, OUT); k.say('n', 'time runs to the left; slow motion', 3.4, 0, -1.55); const b1 = kind === 'lag' ? bump(N.z[0], N.p[0]) : bump(N.z.at(-1), N.p.at(-1));
+      hud.set('a', `the output is ${fmt(cabs(g), 2)} times the input and comes ${arg(g) > 0.5 ? `${fmt(arg(g), 2)}° early` : arg(g) < -0.5 ? `${fmt(-arg(g), 2)}° late` : 'in step'}`); hud.set('b', kind === 'leadlag' ? `lag: pole ${fmt(N.p[0], 2)}, zero ${fmt(N.z[0], 2)}; lead: zero ${fmt(N.z[1], 2)}, pole ${fmt(N.p[1], 2)} rad/s` : `zero ${fmt(N.z[0])}, pole ${fmt(N.p[0])} rad/s: at most ${fmt(Math.abs(b1.phi))}° ${kind === 'lead' ? 'early' : 'late'}, at ${fmt(b1.w)} rad/s`); const B = once(`c${kind}`, Object.values(v).join(), () => bode(N, 1e-3, 1e2, 300)), lx = B.w.map(Math.log10), c = Math.log10(state.w), mk = (f) => [...N.z.map((q2) => ({ x: Math.log10(q2), y: f(q2), color: REF, r: 5 })), ...N.p.map((q2) => ({ x: Math.log10(q2), y: f(q2), color: BAD, r: 5 }))], dB = (q2) => 20 * Math.log10(cabs(evalTF(N, [0, q2]))); plots.cm.draw({ xlim: [-3, 2], cursor: c, series: [{ x: lx, y: B.mag, color: OUT, label: `size (dB) vs ${ticksW}` }], markers: mk(dB) }); plots.cp2.draw({ xlim: [-3, 2], ylim: [-90, 90], cursor: c, series: [{ x: lx, y: B.ph, color: PH, label: 'phase (°), green dot: zero, red dot: pole' }], markers: mk((q2) => arg(evalTF(N, [0, q2]))) });
+    };
+
+    const draw = {
+      bode(S, t) {
+        const L = loop(state, false), g = evalTF(L, [0, state.w]), x = -4.2, zi = -1.5, zo = 0.75, q = strip(S, t, g, { x0: -1.9, x1: 6, zc: 0.1, A: 1.0 }); const a = q.a * 0.62, b = q.b * 0.62; S.pi.set(x, 0, zi + a); S.po.set(x, 0, zo + b); S.s.between([x, 0, zi + a + 0.11], [x, 0, zo + b - 0.25]); S.rail.forEach((r, i) => r.between([x + (i ? 1 : -1), 0.2, Z], [x + (i ? 1 : -1), 0.2, 2.1])); S.bi.set(-1.9, 0, 0.1 + q.a); S.bo.set(-1.9, -0.05, 0.1 + q.b); S.li.segments([x + 0.85, 0, zi + a, -2.05, 0, 0.1 + q.a, x + 0.65, 0, zo + b, -2.05, 0, 0.1 + q.b]); k.say('i', 'shaken', x - 1.45, 0, zi + a, IN); k.say('o', 'follows', x - 1.35, 0, zo + b, OUT); k.say('n', cabs(g) > 1.01 ? `drawn ${fmt(cabs(g), 2)} times smaller to fit; slow motion` : 'slow motion: the true frequency is on the charts', 2.2, 0, -1.55);
+        hud.set('a', `at ${fmt(state.w)} rad/s the top moves ${fmt(cabs(g), 2)} times as much as the bottom (${fmt(20 * Math.log10(cabs(g)), 2)} dB)`); hud.set('b', `and ${fmt(Math.abs(once('ba', `${lkey()}${state.w}`, () => bode(L, 1e-3, state.w, 300).ph.at(-1))), 2)}° late`); const B = once('b', lkey(), () => bode(L, W0, W1, 300)), lx = B.w.map(Math.log10), lw = Math.log10(state.w), asym = (w) => { let d = 20 * Math.log10(state.K) - (state.int ? 20 * Math.log10(w) : 0); for (const [on, c, sg] of [[true, state.w1, -1], [state.pole2, state.w2, -1], [state.zero, state.wz, 1]]) if (on) d += sg * Math.max(0, 20 * Math.log10(w / c)); return d; }; plots.mag.draw({ xlim: [-2, 2], ylim: [-80, 40], cursor: lw, series: [{ x: lx, y: B.mag, color: OUT, label: `size of the answer (dB) vs ${ticksW}` }, { x: lx, y: B.w.map(asym), color: DIM, dash: [4, 3], label: 'straight-line sketch' }] }); plots.ph.draw({ xlim: [-2, 2], ylim: [-270, 10], cursor: lw, series: [{ x: lx, y: B.ph, color: PH, label: 'phase (°)' }] });
       },
-      theme() {
-        for (const k of [rings, helix, ghost, nyq, mir, unit, axes, zaxis, drop, margin, wallMag, wallPh, wallGrid, bMag, bPh, bAs, bGrid, bZero]) k.theme();
-        bDot.material.color.set(ctx.cssVar('--c-B')); pDot.material.color.set(ctx.cssVar('--c-E'));
-        minus1.material.color.set(ctx.cssVar('--c-north')); dot.material.color.set(ctx.cssVar('--accent')); sdot.material.color.set(ctx.cssVar('--accent'));
+      nyquist(S, t) {
+        const L = loop(state, false), R = once('n', lkey(), () => { const cl = closedLoop(L); return { B: bode(L, W0, W1, 400), m: margins(L), P: roots(cl.den), s: step(cl, 30, DT) }; }), { B, m, P } = R, stable = P.every((p) => p[0] < -1e-6), edge = Math.abs(m.pm) < 0.5, map = (g) => { const r = cabs(g), q = squash(r) / (r || 1); return [g[0] * q, g[1] * q]; }; S.pl.place({ x: -2.6, z: 0.35, u: 0.86, re: [-3.7, 2], im: [-2.6, 2.6] }, { title: ['Re', 'Im'] }); const pts = B.w.map((_, i) => map([B.re[i], B.im[i]])), seg = (sg) => { const o = []; for (let i = 1; i < pts.length; i++) { const a = [pts[i - 1][0], sg * pts[i - 1][1]], b = [pts[i][0], sg * pts[i][1]]; if (S.pl.inside(a) && S.pl.inside(b)) o.push(...S.pl.at(...a, 0.03), ...S.pl.at(...b, 0.03)); } return o; }; S.c.segments(seg(1)); S.mir.segments(seg(-1)); S.one.set(...S.pl.at(-1, 0, 0.05)).glow(edge || !stable ? 0.8 : 0.3); k.say('one', '−1', ...S.pl.at(-1, 0.3, 0.05), BAD);
+        const i0 = pts.findIndex((p) => S.pl.inside(p)), u = (t / 12) % 1, j = clamp(Math.round(i0 + (330 - i0) * u), i0, 399), p = pts[j]; S.dot.set(...S.pl.at(...p, 0.06)).glow(0.6); S.arm.set([...S.pl.at(0, 0, 0.03), ...S.pl.at(...p, 0.05)]); k.say('w', `ω = ${fmt(B.w[j], 2)}`, ...S.pl.at(p[0] + 0.25, p[1] - 0.32, 0.06), OUT); if (m.wgc) S.pm.set(Array.from({ length: 30 }, (_, i) => { const a = Math.PI + m.pm / deg * i / 29; return S.pl.at(Math.cos(a), Math.sin(a), 0.04); }).flat()); else S.pm.set([]); k.say('pm', m.wgc && Math.abs(m.pm) > 8 ? 'phase margin' : '', ...S.pl.at(-1.35, -0.62 * Math.sign(m.pm || 1), 0.05), PH);
+        const q = m.wpc ? 10 ** (-m.gm / 20) : 0, n = Math.min(8, Math.floor((t % 6) / 0.6) + 1); let top = false; for (let i = 0; i < 8; i++) { const h = Math.min(3.1, 1.0 * q ** i); if (1.0 * q ** i > 3.1 && i < n) top = true; S.bars.set(i, 1.9 + i * 0.55, 0.2, 0.36, i < n ? Math.max(0.02, h) : 0.003, ctx.cssVar(i % 2 ? PH : OUT), Z + 0.35); } S.bars.done(8); k.say('r', 'the swing after each trip round the loop', 3.8, 0, Z); k.say('q', m.wpc ? `× ${fmt(q, 2)} each time` : 'never comes back upside down', 3.8, 0, 1.75 + 0.35, q > 0.999 ? BAD : REF); k.say('t', top ? 'off the picture' : '', 5.6, 0, 1.6, BAD);
+        hud.set('a', m.wpc ? `at ${fmt(m.wpc)} rad/s it comes back upside down and ${fmt(q, 2)} times as large (gain margin ${fmt(m.gm, 2)} dB)` : 'the phase never reaches −180°'); hud.set('b', edge ? 'exactly 1: it swings for ever' : stable ? `smaller each time: it settles ✓ (phase margin ${fmt(m.pm, 2)}°)` : 'larger each time: unstable', stable && !edge ? 'good' : 'bad'); const T = Array.from({ length: 400 }, (_, i) => 20 * i / 399); plots.y.draw({ xlim: [0, 20], ylim: stable || edge ? [0, 2.1] : [-3, 5], series: [{ x: T, y: T.map((v) => clamp(R.s.y[Math.round(v / DT)] ?? 0, -20, 20)), color: OUT, label: 'closed loop after a step vs time (s)' }, { x: [0, 20], y: [1, 1], color: REF, dash: [4, 3], label: 'wanted' }] });
+      },
+      lead: circuit('lead'), lag: circuit('lag'), leadlag: circuit('leadlag'),
+      design(S, t) {
+        const R = once('d', lkey(), () => { const A = loop(state, false), D = loop(state), f = (L) => ({ B: bode(L, 1e-3, W1, 300), m: margins(L, 1e-4), s: step(closedLoop(L), TD, DT).y, i: stepInfo(step(closedLoop(L), 60, 0.01), 1), ok: roots(closedLoop(L).den).every((p) => p[0] < -1e-6) }); return { a: f(A), b: f(D) }; }), half = TD / 2, at = (r, v) => clamp(r.s[clamp(Math.round(v / DT), 0, r.s.length - 1)] ?? 0, -50, 50), pos = (r) => (r.ok ? (t < half ? at(r, t) : at(r, t) - at(r, t - half)) : at(r, t % half)), U = 3.6, x0 = -2.3, back = (r) => (t < half || !r.ok ? 1 : 0); [[S.a, S.fa, R.a, 1.15, 0], [S.b, S.fb, R.b, -1.0, 2]].forEach(([c, f, r, y, i]) => { c.set(clamp(x0 + U * pos(r), -5.2, 5.2), y, Z); f.set(x0 + U * back(r), y + 0.75, Z); S.rail[i].between([-6.3, y - 0.4, Z + 0.02], [6.3, y - 0.4, Z + 0.02]); S.rail[i + 1].between([-6.3, y + 0.4, Z + 0.02], [6.3, y + 0.4, Z + 0.02]); S.stop[i].set(-6.3, y, Z + 0.35); S.stop[i + 1].set(6.3, y, Z + 0.35); });
+        const none = state.comp === 'none', txt = (r) => (r.ok ? `${fmt(r.i.overshoot, 2)} % too far, still after ${r.i.settling > 55 ? 'a very long time' : `${fmt(r.i.settling, 2)} s`}` : 'unstable'); k.say('a', 'gain only', -5.2, 1.15, Z + 1.75); k.say('b', none ? 'no network yet' : 'with the network', -5.2, -1.0, Z + 1.35, OUT); hud.set('a', `gain only: phase margin ${fmt(R.a.m.pm, 2)}°, ${txt(R.a)}`, R.a.m.pm > 30 ? '' : 'bad'); hud.set('b', none ? 'choose a network on the right' : `with the network: ${fmt(R.b.m.pm, 2)}°, ${txt(R.b)}`, R.b.m.pm > 25 ? 'good' : 'bad'); const lx = R.a.B.w.map(Math.log10); plots.b.draw({ xlim: [-3, 2], series: [{ x: lx, y: R.b.B.mag, color: OUT, label: `loop (dB) vs ${ticksW}` }, { x: lx, y: R.b.B.ph, color: PH, axis: 1, label: 'phase (°, right)' }, { x: lx, y: R.a.B.mag, color: DIM, dash: [4, 3], label: 'gain only' }, { x: lx, y: R.a.B.ph, color: DIM, dash: [2, 3], axis: 1 }, { x: [-3, 2], y: [0, 0], color: '--ink-dim', dash: [2, 4] }] }); const T = Array.from({ length: 300 }, (_, i) => half * i / 299), bad = !R.a.ok || !R.b.ok; plots.s.draw({ xlim: [0, half], ylim: bad ? [-2, 4] : [0, 2], cursor: t < half || bad ? t % half : null, series: [{ x: T, y: T.map((v) => at(R.a, v)), color: DIM, dash: [4, 3], label: 'grey cart' }, { x: T, y: T.map((v) => at(R.b, v)), color: OUT, label: 'blue cart vs time (s)' }, { x: [0, half], y: [1, 1], color: REF, dash: [4, 3], label: 'mark' }] });
       },
     };
+    // the shaking keeps whole turns over the loop: 0.35 turns a second for 20 s
+    return C.run(draw, { bode: 20, nyquist: 12, lead: 20, lag: 20, leadlag: 20, design: TD });
   },
 };

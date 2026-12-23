@@ -1,107 +1,67 @@
-// Time response from the poles: drag a pole over the 3D |G(s)| surface; the step response follows.
+// Time response: a tank that fills (first order), a block on a spring and a dashpot that is pushed (second order), and
+// the same block struck once while its poles are moved over the surface |G(s)|.
+import * as THREE from 'three';
+import { createKit, KITCAMS, clamp, fmt } from '../../lib/viz/kit.js';
 import { createKnob } from '../../lib/viz/knob.js';
-import { thin } from '../../lib/ui/schema.js';
-import { createSPlane, SX, SY, height, VIEW3D, camOf } from '../splane.js';
+import { createPlane, createDamper, cpx as cx } from '../scene.js';
 import { fromRoots, roots, step, simulate, stepInfo, evalTF, cabs } from '../tf.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? String(Number(v.toPrecision(d))) : '—');
-const cpx = ([x, y]) => (Math.abs(y) < 1e-9 ? fmt(x) : `${fmt(x)} ${y < 0 ? '−' : '+'} ${fmt(Math.abs(y))}j`);
-
-// the transfer function of each case, normalised to DC gain K when the system has one
-function system(s) {
-  if (s.kind === 'first') return { num: [s.K], den: [s.tau, 1] };
-  if (s.kind === 'second') return { num: [s.K * s.wn * s.wn], den: [1, 2 * s.zeta * s.wn, s.wn * s.wn] };
-  const ps = [[s.ps, s.pw], [s.ps, -s.pw]]; if (s.p3on) ps.push([s.p3, 0]);
-  const den = fromRoots(ps), c = den[den.length - 1];
-  return { num: [s.K * (Math.abs(c) > 1e-9 ? c : 1)], den };
-}
+const cpx = cx(fmt), OUT = '--c-B', POLE = '--c-I', REF = '--c-ref', FORCE = '--c-F', DT = 5e-3, L1 = 24, L2 = 20, L3 = 12;
 
 export default {
-  id: 'response', title: 'Time response', size: 3.4, timeless: true, plain: true, camOf,
-  cameras: { front: { pos: [-1.7, -8, 2.2], target: [-1.7, 0, 0.6] }, side: { pos: [5, 0, 2.5], target: [-1.7, 0, 0.6] }, top: { pos: [-1.7, -0.01, 9], target: [-1.7, 0, 0] }, iso: { pos: [2.6, -6.4, 5], target: [-1.7, 0, 0.4] } },
-  defaults: { kind: 'first', K: 1, tau: 1, zeta: 0.3, wn: 2, ps: -0.5, pw: 2, p3on: false, p3: -4, view3d: false },
+  id: 'response', title: 'Time response', size: 6, plain: true, cam: 'front', cameras: { ...KITCAMS, tent: { pos: [3, -14, 7], target: [0, 0, 0] } }, duration: 12,
+  defaults: { K: 1, tau: 1, zeta: 0.3, wn: 2, ps: -0.5, pw: 2, p3on: false, p3: -4 },
   cases: [
-    { id: 'first', label: 'First order', set: {}, examples: [
-      { id: 'fast', label: 'Small τ: fast', set: { tau: 0.3 } },
-      { id: 'slow', label: 'Large τ: slow', set: { tau: 3 } },
-      { id: 'gain', label: 'Gain K = 2', set: { K: 2 } },
+    { id: 'first', label: 'First order', idea: 'The fuller the tank, the faster it leaks. So it fills quickly at first, then slower and slower, until as much runs out as runs in.', plots: ['y'], examples: [
+      { id: 'fast', label: 'Small τ: fast', controls: ['tau'], set: { tau: 0.3 } }, { id: 'slow', label: 'Large τ: slow', controls: ['tau'], set: { tau: 3 } }, { id: 'gain', label: 'Twice the water: twice the level, same time', controls: ['K'], set: { K: 2 } },
     ] },
-    { id: 'second', label: 'Second order', set: { kind: 'second' }, examples: [
-      { id: 'z0', label: 'ζ = 0: never settles', set: { zeta: 0 } },
-      { id: 'z07', label: 'ζ = 0.7: about 5 % overshoot', set: { zeta: 0.7 } },
-      { id: 'z1', label: 'ζ = 1: critical', set: { zeta: 1 } },
-      { id: 'z2', label: 'ζ = 2: overdamped', set: { zeta: 2 } },
-      { id: 'wn', label: 'Double ωₙ: same shape, faster', set: { wn: 4 } },
+    { id: 'second', label: 'Second order', idea: 'Push a block on a spring and it goes too far, comes back, and swings around the new place. The damper decides for how long.', plots: ['y'], examples: [
+      { id: 'z0', label: 'ζ = 0: never settles', controls: ['zeta'], set: { zeta: 0 } }, { id: 'z07', label: 'ζ = 0.7: about 5 % too far', controls: ['zeta'], set: { zeta: 0.7 } }, { id: 'z1', label: 'ζ = 1: just no swing', controls: ['zeta'], set: { zeta: 1 } }, { id: 'z2', label: 'ζ = 2: it creeps', controls: ['zeta'], set: { zeta: 2 } }, { id: 'wn', label: 'Twice ωₙ: same shape, twice as fast', controls: ['wn'], set: { wn: 4 } },
     ] },
-    { id: 'poles', label: 'Poles', set: { kind: 'poles' }, examples: [
-      { id: 'axis', label: 'On the jω axis: oscillates forever', set: { ps: 0 } },
-      { id: 'rhp', label: 'Right half plane: unstable', set: { ps: 0.3 } },
-      { id: 'real', label: 'Two real poles: no oscillation', set: { ps: -1, pw: 0 } },
-      { id: 'far', label: 'A far pole hardly matters', set: { p3on: true, p3: -4 } },
-      { id: 'near', label: 'A near pole dominates', set: { p3on: true, p3: -0.2 } },
+    { id: 'poles', label: 'Poles', cam: 'tent', idea: 'Hit the block once and let it go. Where the poles stand tells you how it moves: left it dies out, right it grows, far from the axis it swings fast.', plots: ['y'], examples: [
+      { id: 'axis', label: 'On the axis: swings for ever', controls: ['ps', 'pw'], set: { ps: 0 } }, { id: 'rhp', label: 'On the right: it grows', controls: ['ps', 'pw'], set: { ps: 0.3 } }, { id: 'real', label: 'No imaginary part: no swing', controls: ['ps', 'pw'], set: { ps: -1, pw: 0 } }, { id: 'far', label: 'A third pole far away: hardly matters', controls: ['p3on', 'p3'], set: { p3on: true, p3: -4 } }, { id: 'near', label: 'A third pole near the axis: it decides', controls: ['p3on', 'p3'], set: { p3on: true, p3: -0.2 } },
     ] },
   ],
   controls: [
-    { title: 'System', items: [
-      { type: 'readout', label: 'G(s)', value: (s) => (s.kind === 'first' ? 'K / (τs + 1)' : s.kind === 'second' ? 'K ωₙ² / (s² + 2ζωₙ s + ωₙ²)' : 'poles you place') },
-      { id: 'K', label: 'Gain K', unit: '', min: 0.1, max: 5, step: 0.05 },
-      { id: 'tau', label: 'Time constant τ', unit: 's', min: 0.1, max: 5, log: true, show: (s) => s.kind === 'first' },
-      { id: 'zeta', label: 'Damping ratio ζ', unit: '', min: 0, max: 2.5, step: 0.01, show: (s) => s.kind === 'second' },
-      { id: 'wn', label: 'Natural frequency ωₙ', unit: 'rad/s', min: 0.3, max: 3.4, step: 0.01, show: (s) => s.kind === 'second' },
-      { id: 'ps', label: 'Pole pair: real part σ', unit: '1/s', min: -4.5, max: 1, step: 0.01, show: (s) => s.kind === 'poles' },
-      { id: 'pw', label: 'Pole pair: imaginary part ω', unit: 'rad/s', min: 0, max: 3.4, step: 0.01, show: (s) => s.kind === 'poles' },
-      { id: 'p3on', label: 'Third pole (real)', type: 'check', show: (s) => s.kind === 'poles' },
-      { id: 'p3', label: 'Third pole at', unit: '1/s', min: -4.5, max: -0.05, step: 0.01, show: (s) => s.kind === 'poles' && s.p3on },
-    ] },
+    { title: 'Tank', show: (s) => s.case === 'first', items: [{ id: 'tau', label: 'Time constant τ', unit: 's', min: 0.1, max: 3, log: true }, { id: 'K', label: 'Final level K', unit: 'm', min: 0.2, max: 2, step: 0.05 }] },
+    { title: 'Block, spring and damper', show: (s) => s.case === 'second', items: [{ id: 'zeta', label: 'Damping ratio ζ', unit: '', min: 0, max: 2.5, step: 0.01 }, { id: 'wn', label: 'Natural frequency ωₙ', unit: 'rad/s', min: 0.5, max: 5, step: 0.01 }] },
+    { title: 'Poles', show: (s) => s.case === 'poles', items: [{ id: 'ps', label: 'Pair: real part σ', unit: '1/s', min: -4.5, max: 1, step: 0.01 }, { id: 'pw', label: 'Pair: imaginary part ω', unit: 'rad/s', min: 0, max: 3.4, step: 0.01 }, { id: 'p3on', label: 'Third pole (real)', type: 'check' }, { id: 'p3', label: 'Third pole at', unit: '1/s', min: -4.5, max: -0.05, step: 0.01, show: (s) => s.p3on }] },
   ],
-  display: [{ title: 'Show', items: [VIEW3D] }],
   plots: [{ id: 'y', title: '', xLabel: 't', xUnit: 's', yUnit: '' }],
-  hud: [{ id: 'p', label: 'poles' }, { id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }, 'sep', { id: 'chk', label: '' }],
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { scene, state, hud, plots, handles } = ctx;
-    const sp = createSPlane(ctx), knob = createKnob(scene, '--accent', 0.11);
-    const sch = ctx.schema({ title: 'input → system → output', items: [{ id: 'u', kind: 'node', c: 0 }, { id: 'G', kind: 'box', t: 'G(s)', c: 1, label: '' }, { id: 'y', kind: 'node', c: 2 }], wires: [['u', 'G'], ['G', 'y']], tiles: [{ id: 'u', wire: 0, cap: 'input' }, { id: 'y', wire: 1, cap: 'output y(t)' }] });
-    const knobPos = () => (state.kind === 'first' ? [-1 / state.tau, 0] : state.kind === 'second' ? [-state.zeta * state.wn, state.wn * Math.sqrt(Math.max(0, 1 - state.zeta ** 2))] : [state.ps, state.pw]);
-    handles.add({ object: knob.group, axes: 'xy', hint: 'Drag the pole', get: () => knob.get(), set: ([x, y]) => {
-      x = Math.max(SX[0] + 0.1, Math.min(SX[1] - 0.1, x)); y = Math.max(0, Math.min(SY[1] - 0.1, y));
-      if (state.kind === 'first') state.tau = Math.min(5, Math.max(0.1, -1 / Math.min(-0.2, x)));
-      else if (state.kind === 'second') { const r = Math.hypot(x, y); const xx = Math.min(-0.01, x); state.wn = Math.max(0.3, Math.min(3.4, Math.hypot(xx, y))); state.zeta = Math.min(1, Math.max(0, -xx / Math.max(1e-6, r))); }
-      else { state.ps = x; state.pw = y; }
-      ctx.requestUpdate(); ctx.panelSync();
-    } });
+    const { state, hud, plots, handles } = ctx, Z = -2.3, k = createKit(ctx, { floor: Z }), C = k.cases(), memo = {}, once = (id, key, f) => (memo[id]?.key === key ? memo[id].v : (memo[id] = { key, v: f() }).v);
+    const bench = (g) => ({ base: k.block({ parent: g, size: [2.6, 1.4, 0.2], color: '--c-south', metal: 0.4 }), m: k.block({ parent: g, size: [1.7, 1.1, 0.75], color: OUT, metal: 0.25 }), s: k.spring({ parent: g, turns: 8, r: 0.24, color: '--ink' }), d: createDamper(k, { parent: g }), rail: [0, 1].map(() => k.rod({ parent: g, r: 0.03, color: REF, metal: 0.5 })), mark: k.curve({ parent: g, max: 2, width: 2.4, color: '--c-v', dashed: true }), F: k.vector(FORCE, 0.06, g) });
+    const block = (S, x, z) => { S.base.set(x, 0, Z + 0.1); S.m.set(x, 0, z); S.s.between([x - 0.45, 0, Z + 0.2], [x - 0.45, 0, z - 0.375]); S.d.set([x + 0.45, 0, Z + 0.2], [x + 0.45, 0, z - 0.375]); S.rail.forEach((r, i) => { const q = x + (i ? 1 : -1) * 0.98; r.between([q, 0, Z + 0.2], [q, 0, 2.4]); }); };
+    C.on('first', (g) => ({ glass: k.solid(new THREE.CylinderGeometry(1.5, 1.5, 1, 56, 1, true).rotateX(Math.PI / 2), { parent: g, color: REF }), water: k.solid(new THREE.CylinderGeometry(1.46, 1.46, 1, 56).rotateX(Math.PI / 2), { parent: g, color: OUT }), foot: k.disc({ parent: g, r: 1.6, h: 0.14, color: '--c-south', metal: 0.4 }), pipe: [0, 1].map(() => k.rod({ parent: g, r: 0.16, color: '--c-south', metal: 0.6 })), tap: k.rod({ parent: g, r: 0.09, color: REF }), wheel: k.wheel({ parent: g }), inn: k.rod({ parent: g, r: 0.1, color: OUT, metal: 0 }), out: Array.from({ length: 26 }, () => k.ball({ parent: g, r: 0.07, color: OUT, shadow: 0 })), lim: k.curve({ parent: g, max: 70, width: 2.2, color: '--c-v', dashed: true }), m63: k.curve({ parent: g, max: 70, width: 2.2, color: '--c-E', dashed: true }), pl: createPlane(k, { parent: g }) }));
+    C.on('second', (g) => ({ ...bench(g), pl: createPlane(k, { parent: g }), arc: k.curve({ parent: g, max: 60, width: 1.4, color: '--c-E', dashed: true }) }));
+    C.on('poles', (g) => ({ ...bench(g), tent: k.sheet({ parent: g, nu: 70, nv: 70, color: '--c-E' }), bad: k.box({ parent: g, color: '--c-north', opacity: 0.12 }), ax: k.curve({ parent: g, max: 4, width: 1.8, color: '--ink-dim' }), X: Array.from({ length: 3 }, () => k.rod({ parent: g, r: 0.03, color: POLE })), knob: k.keep(createKnob(g, '--accent', 0.16)), hammer: k.ball({ parent: g, r: 0.26, color: '--c-south', shadow: 0 }), h2: k.rod({ parent: g, r: 0.06, color: REF }) }));
+    // the s-plane of the last case lies on the ground: σ from −5 to 1.5, ω from −3.5 to 3.5
+    const U = 0.98, OX = 3.1, sp = (a, b, z = Z + 0.03) => [OX + U * a, 0.1 + 0.8 * b, z];
+    const height = (G, a, b) => 0.95 * (clamp(Math.log10(cabs(evalTF(G, [a, b])) + 1e-9), -1.2, 1.5) + 1.2);
+    let sync = () => {};
+    const hk = { object: null }; sync = (S) => { if (hk.object) return; hk.object = S.knob.group; handles.add({ object: S.knob.group, axes: 'xy', hint: 'Drag the pole', get: () => S.knob.get(), set: ([x, y]) => { state.ps = clamp((x - OX) / U, -4.5, 1); state.pw = clamp(Math.abs((y - 0.1) / 0.8), 0, 3.4); ctx.requestUpdate(); ctx.panelSync(); } }); };
 
-    return {
-      changed(id) { sp.view(state.view3d); if (id === 'view3d') ctx.stage.preset(camOf(state)); },
-      update() {
-        const G = system(state), P = roots(G.den), slow = Math.min(...P.map((p) => Math.abs(p[0]) || 1e9));
-        sp.setTF(G); sp.marks(P);
-        const [kx, ky] = knobPos(); knob.set([kx, ky, state.view3d ? height(cabs(evalTF(G, [kx, ky + 1e-3]))) + 0.12 : 0.05]);
-        const unstable = P.some((p) => p[0] > 1e-9), marginal = !unstable && P.some((p) => Math.abs(p[0]) < 1e-9);
-        const grow = Math.max(...P.map((p) => p[0])), T = unstable ? Math.min(15, Math.max(3, 3 / grow)) : marginal ? 15 : Math.min(30, Math.max(3, 6 / slow)), imp = state.kind === 'poles';
-        const r = imp ? simulate({ num: [...G.num, 0], den: G.den }, () => 1, T, 4e-3) : step(G, T, 4e-3);
-        const t = Array.from(r.t), y = Array.from(r.y).map((v) => Math.max(-1e3, Math.min(1e3, v)));
-        sch.update({ text: { G: state.kind === 'first' ? 'K / (τs + 1)' : state.kind === 'second' ? 'K ωₙ² / (s² + 2ζωₙs + ωₙ²)' : 'poles you place', 'G:label': P.map(cpx).join(', ') }, tiles: { u: [{ y: imp ? t.map((_, i) => (i < 4 ? 1 : 0)) : t.map(() => 1), color: '--c-ref', stems: imp }].map((o) => (imp ? { ...o, y: thin(o.y, 60) } : { ...o, y: [0, ...thin(o.y, 59)] })), y: [{ y: thin(y), color: '--c-B' }] }, lit: ['G'] });
-        const series = [{ x: t, y, color: '--c-B', label: imp ? 'impulse response' : 'step response' }];
-        if (!imp) series.push({ x: [0, T], y: [state.K, state.K], color: '--c-ref', dash: [4, 3], label: 'final value K' });
-        hud.set('p', P.map(cpx).join(', '));
-        if (state.kind === 'first') {
-          hud.set('a', `τ = ${fmt(state.tau)} s, pole at −1/τ = ${fmt(-1 / state.tau)}`); hud.set('b', `y(τ) = ${fmt(r.y[Math.round(state.tau / 4e-3)] / state.K)} K (1 − 1/e = 0.632)`);
-          hud.set('c', `2 % settling ≈ 4τ = ${fmt(4 * state.tau)} s`); hud.set('chk', `measured ${fmt(stepInfo(r, state.K).settling)} s`, 'good');
-          series.push({ x: [state.tau, state.tau], y: [0, state.K * 0.632], color: '--c-E', dash: [2, 3], label: 't = τ' });
-        } else if (state.kind === 'second') {
-          const z = state.zeta, info = stepInfo(r, state.K), os = z < 1 ? 100 * Math.exp(-Math.PI * z / Math.sqrt(1 - z * z)) : 0;
-          hud.set('a', `ζ = ${fmt(z)}, ωₙ = ${fmt(state.wn)} rad/s`); hud.set('b', `overshoot ${fmt(info.overshoot)} % (formula ${fmt(os)} %)`);
-          hud.set('c', z > 0 ? `settling ${fmt(info.settling)} s (≈ 4/ζωₙ = ${fmt(4 / (z * state.wn))} s)` : 'never settles');
-          hud.set('chk', Math.abs(info.overshoot - os) < 0.5 ? 'overshoot matches e^(−πζ/√(1−ζ²)) ✓' : '', 'good');
-        } else {
-          hud.set('a', unstable ? 'a pole in the right half plane: unstable' : marginal ? 'poles on the jω axis: marginally stable' : 'all poles in the left half plane: stable');
-          hud.set('b', state.pw > 0 ? `oscillates at ω = ${fmt(state.pw)} rad/s` : 'no oscillation'); hud.set('c', `envelope e^(σt), σ = ${fmt(state.ps)}`);
-          hud.set('chk', unstable ? 'grows ✗' : marginal ? 'neither grows nor decays' : 'decays ✓', unstable ? 'bad' : 'good');
-        }
-        plots.y.draw({ xlim: [0, T], series });
+    const draw = {
+      first(S, t) {
+        const { K, tau } = state, half = L1 / 2, on = t < half, y = on ? K * (1 - Math.exp(-t / tau)) : K * (1 - Math.exp(-half / tau)) * Math.exp(-(t - half) / tau), x = -3.4, u = 1.7, z0 = Z + 0.2, H = 2.15 * u, ring = (z) => Array.from({ length: 65 }, (_, i) => [x + 1.52 * Math.cos(i * Math.PI / 32), 1.52 * Math.sin(i * Math.PI / 32), z]).flat();
+        S.foot.mesh.rotation.x = Math.PI / 2; S.foot.set(x, 0, Z + 0.1); S.glass.mesh.scale.z = H; S.glass.fade(0.16).set(x, 0, z0 + H / 2); S.water.mesh.scale.z = Math.max(0.002, y * u); S.water.fade(0.72).set(x, 0, z0 + y * u / 2); S.lim.set(ring(z0 + K * u)); S.m63.set(ring(z0 + 0.632 * K * u));
+        S.pipe[0].between([x - 3, 0, 2.55], [x - 0.55, 0, 2.55]); S.pipe[1].between([x - 0.55, 0, 2.7], [x - 0.55, 0, 2.15]); S.tap.between([x - 1.9, 0, 2.55], [x - 1.9, 0, 2.95]); const op = clamp(on ? t * 4 : 1 - (t - half) * 4); S.wheel.set(x - 1.9, -0.05, 3.05, 0.28, op * 5); S.inn.show(op > 0.05); if (op > 0.05) S.inn.between([x - 0.55, 0, 2.2], [x - 0.55, 0, z0 + y * u]); const q = clamp(y / K); S.out.forEach((b, i) => { const s = (t * 1.6 + i / 26) % 1; b.mesh.scale.setScalar(Math.max(0.02, Math.sqrt(q))); b.set(x + 1.5 + s * (0.3 + 0.9 * q), -0.02, z0 + 0.35 - 0.5 * s * s); });
+        k.say('i', on ? 'tap open' : 'tap closed', x - 1.9, 0, 3.6); k.say('K', `K = ${fmt(K)} m`, x - 2.15, 0, z0 + K * u, '--c-v'); k.say('t', '63 %', x - 2.0, 0, z0 + 0.632 * K * u - 0.02, '--c-E'); k.say('o', 'the leak grows with the level', x + 3.6, 0, Z - 0.1); S.pl.place({ x: 4.6, z: 0.3, u: 0.66, re: [-5, 1.2], im: [-2, 2] }); S.pl.poles([[-1 / tau, 0]]); k.say('p', 1 / tau < 5 ? 'pole at −1/τ' : '← pole further left', ...S.pl.at(Math.max(-4, -1 / tau), 0.55), POLE);
+        hud.set('a', `after τ = ${fmt(tau)} s the level is at 63 % of ${fmt(K)} m, that is ${fmt(0.632 * K)} m`); hud.set('b', `within 2 % of the end after 4τ = ${fmt(4 * tau)} s`); const T = Array.from({ length: 300 }, (_, i) => half * i / 299); plots.y.draw({ xlim: [0, half], ylim: [0, 2.1], cursor: on ? t : null, series: [{ x: T, y: T.map((v) => K * (1 - Math.exp(-v / tau))), color: OUT, label: 'level (m) vs time (s)' }, { x: [0, half], y: [K, K], color: '--c-v', dash: [4, 3], label: 'final level K' }, { x: [tau, tau], y: [0, 0.632 * K], color: '--c-E', dash: [3, 3], label: 't = τ, 63 %' }] });
       },
-      theme() { sp.theme(); knob.theme(); },
+      second(S, t) {
+        const { zeta: z, wn } = state, G = { num: [wn * wn], den: [1, 2 * z * wn, wn * wn] }, r = once('s2', `${z},${wn}`, () => step(G, L2, DT)), half = L2 / 2, at = (v) => r.y[clamp(Math.round(v / DT), 0, r.y.length - 1)], y = at(t) - (t > half ? at(t - half) : 0), x = -3.4, u = 1.35, z0 = -0.75, on = t < half; block(S, x, z0 + u * y); S.mark.segments([x - 1.6, -0.6, z0 + u * (on ? 1 : 0), x + 1.6, -0.6, z0 + u * (on ? 1 : 0)]); S.F.set([x, -0.62, z0 + u * y + (on ? 0.4 : 0)], [0, 0, 1], on ? 0.95 : 0); k.say('f', on ? 'push' : 'push off', x + 0.5, -0.62, z0 + u * y + 0.85, FORCE); k.say('m', on ? 'new place' : 'old place', x - 2.05, -0.6, z0 + u * (on ? 1 : 0), '--c-v'); k.say('s', 'spring', x - 1.6, 0, Z + 0.55); k.say('d', 'damper', x + 1.65, 0, Z + 0.55);
+        const P = roots(G.den), R = 0.6; S.pl.place({ x: 4.6, z: 0.3, u: R, re: [-5.5, 1.2], im: [-3.6, 3.6] }); S.pl.poles(P); S.arc.set(Array.from({ length: 49 }, (_, i) => S.pl.at(-wn * Math.cos((i / 48 - 0.5) * Math.PI), wn * Math.sin((i / 48 - 0.5) * Math.PI), 0.02)).filter((p, i, a) => p[2] < 0.3 + R * 3.6 && p[2] > 0.3 - R * 3.6 && a).flat()); k.say('p', 'its two poles', ...S.pl.at(-2.8, 4.1), POLE); const info = stepInfo(step(G, 60, 0.01), 1), os = z < 1 ? 100 * Math.exp(-Math.PI * z / Math.sqrt(1 - z * z)) : 0;
+        hud.set('a', z >= 1 ? 'it never goes too far' : `it goes ${fmt(os, 2)} % too far, after ${fmt(Math.PI / (wn * Math.sqrt(1 - z * z)))} s`); hud.set('b', z > 0 ? `within 2 % after ${fmt(info.settling)} s; poles at ${cpx(P[1])}` : `nothing stops it; poles at ${cpx(P[1])}`, z > 0.4 && z < 1.1 ? 'good' : ''); const T = Array.from(r.t.subarray(0, half / DT)).filter((_, i) => i % 5 === 0); plots.y.draw({ xlim: [0, half], ylim: [0, 2.1], cursor: on ? t : null, series: [{ x: T, y: T.map(at), color: OUT, label: 'height of the block vs time (s)' }, { x: [0, half], y: [1, 1], color: '--c-v', dash: [4, 3], label: 'new place' }] });
+      },
+      poles(S, t) {
+        sync(S); const ps = [[state.ps, state.pw], [state.ps, -state.pw]]; if (state.p3on) ps.push([state.p3, 0]); const G = { num: [1], den: fromRoots(ps) }, key = ps.join(); const r = once('p', key, () => { const q = simulate({ num: [1, 0], den: G.den }, () => 1, L3, DT); const y = Array.from(q.y), w = Math.max(...y.slice(0, 3 / DT).map(Math.abs)); return y.map((v) => v / w); }), at = (v) => r[clamp(Math.round(v / DT), 0, r.length - 1)] ?? 0, y = clamp(at(t), -1.25, 1.25), x = -4.6, z0 = 0.15, stop = Math.abs(at(t)) > 1.25; block(S, x, z0 + 1.05 * y); S.F.set([0, 0, -9], [0, 0, 1], 0); S.mark.segments([x - 1.5, -0.6, z0, x + 1.5, -0.6, z0]); const hit = clamp(1 - Math.abs(t - 0.12) / 0.35), hz = z0 + 0.65 + 1.05 * y + (1 - hit) * 0.9; const vis = t < 0.8 || t > L3 - 0.5; S.hammer.show(vis); S.h2.show(vis); if (vis) { S.hammer.set(x, -0.1, hz); S.h2.between([x, -0.1, hz], [x + 1.3, -0.1, hz + 0.45]); }
+        once('tent', key, () => { S.tent.mold((u, v) => { const a = -5 + 6.5 * u, b = -3.5 + 7 * v; return [...sp(a, b).slice(0, 2), Z + 0.02 + height(G, a, b)]; }); return 1; }); S.tent.fade(0.55); S.bad.set(OX, OX + 1.5 * U, 0.1 - 2.8, 0.1 + 2.8, Z, Z + 0.03); S.ax.segments([...sp(-5, 0), ...sp(1.7, 0), ...sp(0, -3.5), ...sp(0, 3.7)]); S.X.forEach((c, i) => { if (ps[i]) c.between(sp(...ps[i]), sp(...ps[i], Z + 3.0)); else c.show(false); }); S.knob.set(sp(state.ps, state.pw, Z + 3.05)); k.say('s', 'σ', OX + 1.95 * U, 0.1, Z); k.say('w', 'jω', OX, 3.3, Z); k.say('g', 'grows', OX + 0.9, -3.1, Z, '--c-north'); k.say('d', 'dies out', OX - 2.4, -3.1, Z); k.say('t', 'each pole holds up the surface |G(s)| like a tent', OX - 1.6, 1.6, Z + 3.5); k.say('b', stop ? 'it hits the stop' : '', x, 0, 2.7, '--c-north');
+        const un = ps.some((p) => p[0] > 1e-9), mg = !un && ps.some((p) => Math.abs(p[0]) < 1e-9); hud.set('a', `${state.pw > 0 ? `one swing every ${fmt(2 * Math.PI / state.pw)} s` : 'no swing'}, size × e^(${fmt(state.ps)} t)${state.p3on ? ` plus a term e^(${fmt(state.p3)} t)` : ''}`); hud.set('b', un ? 'a pole on the right: unstable' : mg ? 'on the axis: it neither grows nor dies out' : 'all poles on the left: stable ✓', un ? 'bad' : mg ? '' : 'good'); const T = Array.from({ length: 480 }, (_, i) => L3 * i / 480), lim = Math.min(8, Math.max(1.25, ...T.map((v) => Math.abs(at(v))))); plots.y.draw({ xlim: [0, L3], ylim: [-lim, lim], cursor: t, series: [{ x: T, y: T.map((v) => clamp(at(v), -20, 20)), color: OUT, label: 'height after the blow vs time (s)' }] });
+      },
     };
+    return C.run(draw, { first: L1, second: L2, poles: L3 });
   },
 };

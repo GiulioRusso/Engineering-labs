@@ -1,15 +1,12 @@
-<section data-case="bode nyquist lead">
-  <p>Feed the loop a sine of frequency \(\omega\): it comes out scaled by \(|L(j\omega)|\) and shifted by \(\angle L(j\omega)\). The yellow curve traces \(L(j\omega)\) in the complex plane as \(\omega\) grows: the Nyquist plot (to scale up to \(|L| = 2\), compressed beyond). Magnitude and phase against \(\log\omega\) are the Bode diagram below. Tick <i>3D view</i> in View to lift the curve by \(\log\omega\): its shadows are both diagrams.</p>
-</section>
 <section data-case="bode">
   <h3>The Bode plot</h3>
-  <div class="look"><h4>What you are looking at</h4>Magnitude (dB) and phase of the open-loop transfer function against log frequency, with the asymptotes and the current frequency marked.</div>
+  <div class="look"><h4>What you are looking at</h4>The yellow plate is shaken up and down; the blue block above follows. Both movements are written on the right, newest on the left. The arrow shows how late the block comes. The movement is slowed down or sped up so that you can see it; the true frequency is on the charts.</div>
   <p>On log–log axes every pole and zero becomes a corner between straight lines: a pole bends the magnitude down by 20 dB/decade and the phase by 90°, a zero bends them up. An integrator is a −20 dB/decade line everywhere. You can sketch any Bode plot by adding these pieces.</p>
   <div class="eq">$$|G| = \prod|\text{factors}| \Rightarrow 20\log|G| = \sum 20\log|\text{factor}|, \qquad \angle G = \sum\angle\text{factors}$$</div>
   <div class="worked"><h4>Worked example</h4>K/(s/1 + 1): flat at 20 log K, −3 dB and −45° at 1 rad/s, then −20 dB/dec. Add a pole at 10: −40 dB/dec beyond 10, phase toward −180°.</div>
   <div class="pitfall"><h4>Common mistake</h4>Forgetting that gain moves the magnitude curve up or down but never changes the phase.</div>
   <div class="predict"><h4>Predict first</h4><p>An integrator 1/s on a Bode plot: magnitude slope and phase?</p><ul class="choices"><li>+20 dB/dec, +90°</li><li data-correct>−20 dB/dec, −90°</li><li>−40 dB/dec, −180°</li><li>0 dB/dec, −45°</li></ul><div class="answer">|1/(jω)| = 1/ω falls by a factor 10 (−20 dB) per decade; 1/j = −j is a constant −90°.</div></div>
-  <div class="try"><h4>Try it</h4>Tick the second pole and watch the magnitude slope steepen from −20 to −40 dB per decade, while the phase heads toward −180°. Then move K: the magnitude shifts up and down, the phase does not change.</div>
+  <div class="try"><h4>Try it</h4>Slide the frequency from 0.01 to 100 rad/s: the block first copies the plate, then moves less and less, and later and later.</div>
 </section>
 <section data-case="bode" data-example="pole2"><h3>Two poles</h3><p>Above both corners the slopes add: −40 dB per decade, and the phase heads to −180°.</p></section>
 <section data-case="bode" data-example="int"><h3>An integrator</h3><p>\(1/j\omega\) falls 20 dB per decade at every frequency and adds a constant −90°. Infinite gain at \(\omega = 0\): zero steady-state error to a step.</p></section>
@@ -17,27 +14,67 @@
 <section data-case="bode" data-example="gain"><h3>Gain</h3><p>\(K = 10\) lifts the whole magnitude by 20 dB. The phase does not change.</p></section>
 <section data-case="nyquist">
   <h3>The Nyquist plot and stability margins</h3>
-  <div class="look"><h4>What you are looking at</h4>G(jω) drawn in the complex plane as ω sweeps (and its mirror for negative ω); the critical point −1; the gain and phase margins.</div>
+  <div class="look"><h4>What you are looking at</h4>On the panel the blue ball goes along L(jω) as the frequency grows. The red ball is −1. The bars on the right are the swing of a signal of the critical frequency after each trip round the loop. Outside the radius 2 the panel is compressed.</div>
   <p>A feedback loop goes unstable when the signal returns around the loop with the same size and inverted sign — that is, when G(jω) passes through −1. The Nyquist plot shows how close it comes. Encircling −1 means instability.</p>
   <div class="eq">$$\text{GM} = \frac{1}{|G(j\omega_{180})|}, \qquad \text{PM} = 180^\circ + \angle G(j\omega_c)\;\text{ at } |G(j\omega_c)| = 1$$</div>
   <div class="worked"><h4>Worked example</h4>K/(s(s + 1)(s/2 + 1)): crossing at −1 when K = 3 (gain margin of the K = 1 loop: 3 = 9.5 dB). K = 5 encircles −1: unstable.</div>
   <div class="pitfall"><h4>Common mistake</h4>Checking only the gain margin: a loop with a small phase margin rings badly even if GM is large.</div>
   <div class="predict"><h4>Predict first</h4><p>A stable open loop L(s). Its Nyquist curve encircles −1 once clockwise. The closed loop is…</p><ul class="choices"><li>stable</li><li data-correct>unstable with one right-half-plane pole</li><li>marginally stable</li><li>unknown without the Bode plot</li></ul><div class="answer">Z = N + P: with P = 0 open-loop RHP poles and N = 1 clockwise encirclement, the closed loop has Z = 1 unstable pole.</div></div>
-  <div class="try"><h4>Try it</h4>Raise K slowly: the Nyquist curve grows, the gain and phase margins shrink, and once the curve encircles −1 the closed loop is unstable.</div>
+  <div class="try"><h4>Try it</h4>Raise K slowly to 3: the yellow curve reaches the red ball, and the bars stop shrinking.</div>
 </section>
 <section data-case="nyquist" data-example="small"><h3>Small gain</h3><p>The curve crosses the negative real axis far to the right of −1: large gain and phase margins, a calm, slow loop.</p></section>
 <section data-case="nyquist" data-example="more"><h3>More gain</h3><p>The whole curve grows: it crosses closer to −1, both margins shrink, the step response overshoots more.</p></section>
 <section data-case="nyquist" data-example="edge"><h3>Through −1</h3><p>At \(K = 3\) the curve passes through −1 at \(\omega = \sqrt2\): GM = 0 dB, PM = 0°. The closed loop oscillates forever.</p></section>
 <section data-case="nyquist" data-example="over"><h3>Encircling −1</h3><p>Now −1 is inside the loop of the curve: two closed-loop poles in the right half plane. Unstable.</p></section>
 <section data-case="lead">
-  <h3>Compensation: lead and lag</h3>
-  <div class="look"><h4>What you are looking at</h4>Bode plots with and without a compensator, the margins, and the closed-loop step response.</div>
-  <p>A lead compensator (zero before pole) adds phase near the crossover frequency: more phase margin, less ringing, faster response. A lag compensator (pole before zero) adds gain at low frequency only: smaller steady-state error without touching the margins.</p>
-  <div class="eq">$$C_\text{lead}(s) = \frac{s/\omega_z + 1}{s/\omega_p + 1},\; \omega_z < \omega_p, \qquad \varphi_{\max} = \arcsin\frac{\omega_p - \omega_z}{\omega_p + \omega_z}$$</div>
-  <div class="worked"><h4>Worked example</h4>Zero at 0.8, pole at 8: up to 55° of extra phase at √(0.8·8) = 2.5 rad/s. The phase margin goes from 5° to about 45°.</div>
-  <div class="pitfall"><h4>Common mistake</h4>Placing the lead's maximum far from the crossover frequency: it adds phase where it is not needed.</div>
-  <div class="try"><h4>Try it</h4>Choose lead and move its zero just below the crossover: the phase margin grows. Choose lag instead and see it raise the low-frequency gain without moving the crossover.</div>
+  <h3>The lead network</h3>
+  <div class="look"><h4>What you are looking at</h4>Two resistors and a capacitor. Yellow is the voltage that goes in, blue the one that comes out; their waves are drawn on the right, newest on the left. The charts give the size and the phase at every frequency, with the zero (green) and the pole (red).</div>
+  <p>A capacitor hardly lets slow changes through, but it lets quick ones pass. Here it stands beside R₁. Slow signals must go through the resistors and come out divided. Quick ones jump past R₁ and come out nearly whole. In between, the output reacts to how fast the input is <i>changing</i>, and so it reaches its top before the input does: it leads.</p>
+  <div class="eq">$$C(s) = \alpha\,\frac{1 + s/z}{1 + s/p}, \qquad z = \frac{1}{R_1C_1},\quad p = \frac{z}{\alpha},\quad \alpha = \frac{R_2}{R_1 + R_2} < 1, \qquad \varphi_{\max} = \arcsin\frac{p - z}{p + z}\ \text{ at }\ \sqrt{zp}$$</div>
+  <div class="worked"><h4>Worked example</h4>R₁ = 100 kΩ, C₁ = 10 µF: z = 1/(10⁵ · 10⁻⁵) = 1 rad/s. R₂ = 25 kΩ: α = 25/125 = 0.2, so p = 5 rad/s. The largest lead is arcsin(4/6) = 41.8°, at √5 = 2.24 rad/s.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Forgetting α. The network divides slow signals by 1/α, here by 5, so an amplifier must give that gain back.</div>
+  <div class="try"><h4>Try it</h4>Slide the frequency from low to high: the blue wave starts small and in step, runs ahead, and ends large and in step again.</div>
 </section>
-<section data-case="lead" data-example="none"><h3>Without a compensator</h3><p>\(K = 2.5\) gives a fast loop but only 5° of phase margin: the step response rings for a long time.</p></section>
-<section data-case="lead" data-example="lag"><h3>Lag</h3><p>Ten times the gain (so ten times less ramp error) with a lag at 0.005–0.05 rad/s: at the crossover the lag is invisible, the margins stay near 30°. The price: a slow tail in the step response.</p></section>
-<section data-case="lead" data-example="wide"><h3>A wider lead</h3><p>A larger \(p/z\) gives more phase but also more high-frequency gain, which amplifies sensor noise.</p></section>
+<section data-case="lead" data-example="strong"><h3>A smaller R₂</h3><p>R₂ = 5 kΩ: α = 1/21, so the pole moves to 21 rad/s and the lead grows to 65°. The price: slow signals come out 21 times smaller, and high-frequency noise gains 21 times over them.</p></section>
+<section data-case="lead" data-example="slow"><h3>Far below the zero</h3><p>At 0.1 rad/s the capacitor does nothing. The two resistors just divide the voltage by 5, and the waves are almost in step.</p></section>
+<section data-case="lag">
+  <h3>The lag network</h3>
+  <div class="look"><h4>What you are looking at</h4>Now the capacitor stands across the output, below R₂. Yellow goes in, blue comes out. Green dot: zero. Red dot: pole.</div>
+  <p>Slow signals leave the capacitor time to fill, and the output follows the input. Quick ones find it like a plain wire: only R₂ is left, and the output is divided. A lag network is used for that division. It lowers the loop at high frequency, so that the gain can be raised for slow signals, where accuracy is needed. The delay it brings is unwanted: keep it well below the crossover.</p>
+  <div class="eq">$$C(s) = \frac{1 + s/z}{1 + s/p}, \qquad z = \frac{1}{R_2C_2},\quad p = \frac{1}{(R_1 + R_2)C_2} < z, \qquad |C(\infty)| = \frac{R_2}{R_1 + R_2}$$</div>
+  <div class="worked"><h4>Worked example</h4>R₁ = 90 kΩ, R₂ = 10 kΩ, C₂ = 100 µF: z = 1/(10⁴ · 10⁻⁴) = 1 rad/s and p = 1/(10⁵ · 10⁻⁴) = 0.1 rad/s. Quick signals come out 10 times smaller (−20 dB). The largest lag is 54.9°, at 0.316 rad/s.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Thinking the lag angle helps. Only the division helps; the angle eats phase margin if the zero is too close to the crossover.</div>
+  <div class="try"><h4>Try it</h4>Go up in frequency: the blue wave shrinks and comes late, then stays small but is in step again.</div>
+</section>
+<section data-case="lag" data-example="high"><h3>Far above the zero</h3><p>At 20 rad/s the output is ten times smaller and only 3° late. This is where the crossover of the loop should be.</p></section>
+<section data-case="lag" data-example="mild"><h3>A larger R₂</h3><p>R₂ = 60 kΩ: quick signals keep 60/150 = 40 % of their size. Zero and pole are closer, and the largest lag is only 25°.</p></section>
+<section data-case="leadlag">
+  <h3>The lead–lag network</h3>
+  <div class="look"><h4>What you are looking at</h4>Both capacitors in one circuit. The charts show two zeros (green) between two poles (red): late on the left, early on the right.</div>
+  <p>C₁ lets quick changes jump past R₁, C₂ holds slow ones. Only the middle frequencies are divided. So the size is 1 at both ends, the phase is negative on the left and positive on the right. Put the right-hand part at the crossover to get phase margin, and the left-hand part far below it to gain accuracy.</p>
+  <div class="eq">$$C(s) = \frac{(1 + sR_1C_1)(1 + sR_2C_2)}{s^2R_1C_1R_2C_2 + s\,(R_1C_1 + R_2C_2 + R_1C_2) + 1}, \qquad p_1p_2 = z_1z_2$$</div>
+  <div class="worked"><h4>Worked example</h4>R₁ = 100 kΩ, C₁ = 10 µF: zero at 1 rad/s. R₂ = 10 kΩ, C₂ = 1000 µF: zero at 0.1 rad/s. The poles solve 10s² + 111s + 1 = 0: 0.009 and 11.1 rad/s. Their product is 0.1, the same as for the zeros.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Multiplying a lead and a lag network that are simply joined. The second loads the first, and that is where the term R₁C₂ comes from.</div>
+  <div class="try"><h4>Try it</h4>Go from 0.01 to 100 rad/s: the arrow above the waves swings from late to early.</div>
+</section>
+<section data-case="leadlag" data-example="low"><h3>The lag part</h3><p>At 0.03 rad/s C₂ is at work: the output comes 55° late.</p></section>
+<section data-case="leadlag" data-example="mid"><h3>The middle</h3><p>At 0.316 rad/s, the middle of the four corners, lag and lead cancel: in step, and at its smallest, 10 % of the input.</p></section>
+<section data-case="design">
+  <h3>Correcting a loop</h3>
+  <div class="look"><h4>What you are looking at</h4>Two equal carts, G(s) = 1/(s(s + 1)(s/2 + 1)), go to the mark and come back after 12 s. The grey one has only the gain K. The blue one has the network you choose as well. The charts compare the loop and the response before (dashed) and after.</div>
+  <p>With K = 2.5 the grey cart has 5° of phase margin: it nearly swings for ever. Lowering K would calm it, but would also make it slow and less accurate. A network changes the loop only at some frequencies. A lead gives phase where the loop crosses 0 dB. A lag lowers the crossover but keeps the gain for slow signals. Here every network has gain 1 for slow signals: the amplifier has made up for α.</p>
+  <ol class="steps">
+    <li>Choose K for the accuracy you need: a mark that moves at 1 m/s is followed with an error 1/K.</li>
+    <li>Look at the phase margin. Below about 40° the cart swings too much.</li>
+    <li>Phase missing: a lead, with its largest phase near the crossover. Too much gain at the crossover: a lag, with its zero ten times below it. Both missing: both.</li>
+    <li>Check margins and response again.</li>
+  </ol>
+  <div class="worked"><h4>Worked example</h4>K = 2.5, lead with zero at 1 and pole at 20 rad/s. The zero cancels the slow pole of the cart at 1 rad/s. The phase margin goes from 5° to 42°, the overshoot from 81 % to 26 %, and the cart is still after 3.8 s.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Moving the pole of the lead ever further away. The phase stops growing, while the noise of the sensor is amplified more and more.</div>
+  <div class="predict"><h4>Predict first</h4><p>The loop is calm, but it follows a moving mark with too much error. Which network?</p><ul class="choices"><li>A lead</li><li data-correct>A lag, together with more gain</li><li>None: lower the gain</li><li>None: raise the gain only</li></ul><div class="answer">The error for slow signals depends on the gain at low frequency. A lag lets you raise it, while at the crossover nothing changes.</div></div>
+  <div class="try"><h4>Try it</h4>Start from "No network" and choose Lead. Move its zero from 0.2 to 5 rad/s: there is a best place, near the crossover.</div>
+</section>
+<section data-case="design" data-example="none"><h3>Without a network</h3><p>K = 2.5 gives 5° of phase margin: both carts swing together for a long time.</p></section>
+<section data-case="design" data-example="lag"><h3>Lag</h3><p>K = 10 alone is unstable: the grey cart hits the stops. With a lag from 0.005 to 0.05 rad/s the blue one keeps a margin of 29°, and it follows a moving mark with a quarter of the error of K = 2.5. The price: it is slow to become still.</p></section>
+<section data-case="design" data-example="wide"><h3>An earlier zero</h3><p>Zero at 0.5 rad/s: the crossover moves up, where the other pole of the cart takes phase away. More speed, but less margin than with the zero at 1 rad/s.</p></section>
+<section data-case="design" data-example="both"><h3>Lead and lag together</h3><p>K = 20: eight times more accurate than at the start. The lag brings the crossover back down, the lead gives it phase: 46° of margin.</p></section>

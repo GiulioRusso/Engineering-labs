@@ -1,107 +1,64 @@
-// State space on a mass–spring–damper: the phase plane with its arrow field and the eigenvalues of A,
-// pole placement by state feedback (where the poles go, what it costs in force), and estimating the
-// velocity from a noisy position with an observer or a Kalman filter.
-import { createChart } from '../../lib/viz/chart.js';
-import { plant, eig2, simulate, place, observerGain, kalmanGain, estimate, noiseModel } from './model.js';
+// State space on a cart held by a spring and a damper: its position and speed as one moving point, a feedback that puts
+// the poles where you like at a price in force, and a ghost that works out the speed nobody measures.
+import { createKit, KITCAMS, clamp, fmt } from '../../lib/viz/kit.js';
+import { createCart, createFlag, createPlane, createDamper, cpx as cx } from '../scene.js';
+import { plant, eig2, simulate, place, observerGain, kalmanGain, estimate, noiseModel, DT } from './model.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? (Math.abs(v) < 1e-9 ? '0' : String(Number(v.toPrecision(d)))) : '—');
-const cpx = ([a, b]) => (Math.abs(b) < 1e-9 ? fmt(a) : `${fmt(a)} ± ${fmt(Math.abs(b))}j`);
-const SQ = [-4.6, -2.35, 4.6, 4.6], TR = [1.0, 0.55, 3.5, 1.9], BR = [1.0, -2.35, 3.5, 1.9], T = 10;
-const lin = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1 || 1));
+const cpx = cx(fmt), OUT = '--c-B', REF = '--c-v', SPEED = '--c-I', FORCE = '--c-F', DIM = '--c-ref', T = 10;
+const thin = (a, n = 300) => Array.from({ length: n }, (_, i) => a[Math.round(i * (a.length - 1) / (n - 1))]);
 
 export default {
-  id: 'statespace', title: 'State space', size: 4.4, ortho: true, plain: true, cam: 'top', duration: T, loop: false,
-  defaults: { m: 1, k: 4, c: 0.4, x0: 1, v0: 0, wn: 3, zeta: 0.7, est: 'luen', wo: 6, lq: 0, sigma: 0.02, dist: 1 },
+  id: 'statespace', title: 'State space', size: 6, plain: true, cam: 'front', cameras: { ...KITCAMS, low: { pos: [0, -16, 1.2], target: [0, 0, 0] } }, duration: T,
+  defaults: { m: 1, k: 4, c: 0.4, x0: 1, v0: 0, wn: 3, zeta: 0.7, est: 'luen', wo: 6, lq: 0, sigma: 0.05, dist: 1 },
   cases: [
-    { id: 'model', label: 'State and eigenvalues', set: {}, examples: [
-      { id: 'undamped', label: 'No damping: a closed orbit', controls: ['c'], set: { c: 0 } },
-      { id: 'over', label: 'Heavy damping: two real poles', controls: ['c'], set: { c: 5 } },
-      { id: 'negative', label: 'Negative damping: it grows', controls: ['c'], set: { c: -0.3 } },
+    { id: 'model', label: 'State and eigenvalues', cam: 'low', idea: 'Position and speed together say all there is to know about the cart. Draw them as one point, and the whole motion becomes a path.', plots: ['x'], examples: [
+      { id: 'undamped', label: 'No damping: round for ever', controls: ['c'], set: { c: 0 } }, { id: 'over', label: 'Heavy damping: slides in', controls: ['c'], set: { c: 5 } }, { id: 'negative', label: 'Negative damping: spirals out', controls: ['c'], set: { c: -0.3 } },
     ] },
-    { id: 'placement', label: 'Pole placement', set: {}, examples: [
-      { id: 'fast', label: 'Twice as fast: four times the force', controls: ['wn'], set: { wn: 6 } },
-      { id: 'critical', label: 'ζ = 1: no overshoot', controls: ['zeta'], set: { zeta: 1 } },
-      { id: 'ringing', label: 'ζ = 0.2: rings', controls: ['zeta'], set: { zeta: 0.2 } },
+    { id: 'placement', label: 'Pole placement', idea: 'Measure position and speed, push accordingly, and you can put the poles where you like. Faster poles cost much more force.', plots: ['u'], examples: [
+      { id: 'fast', label: 'Twice as fast: four times the force', controls: ['wn'], set: { wn: 6 } }, { id: 'critical', label: 'ζ = 1: does not go too far', controls: ['zeta'], set: { zeta: 1 } }, { id: 'ringing', label: 'ζ = 0.2: swings', controls: ['zeta'], set: { zeta: 0.2 } },
     ] },
-    { id: 'observer', label: 'Observers', set: {}, examples: [
-      { id: 'slow', label: 'Slow observer: smooth but late', controls: ['wo'], set: { est: 'luen', wo: 1.5 } },
-      { id: 'fast', label: 'Fast observer: passes the noise', controls: ['wo'], set: { est: 'luen', wo: 60 } },
-      { id: 'kalman', label: 'Kalman: the noise decides', controls: ['lq', 'sigma', 'dist'], set: { est: 'kalman', lq: 0 } },
+    { id: 'observer', label: 'Observers', idea: 'Nobody measures the speed. So a ghost cart, computed from the same push, runs along and is nudged towards every measured position: read the speed from the ghost.', plots: ['v'], examples: [
+      { id: 'slow', label: 'Weak nudges: smooth but late', controls: ['wo'], set: { est: 'luen', wo: 1.5 } }, { id: 'fast', label: 'Strong nudges: it jumps with the noise', controls: ['wo'], set: { est: 'luen', wo: 60 } }, { id: 'kalman', label: 'Kalman: the noise decides how strong', controls: ['sigma', 'dist', 'lq'], set: { est: 'kalman', lq: 0 } },
     ] },
   ],
   controls: [
-    { title: 'Plant: m x″ + c x′ + k x = u', items: [
-      { id: 'm', label: 'Mass m', unit: 'kg', min: 0.2, max: 5, step: 0.05 }, { id: 'k', label: 'Spring k', unit: 'N/m', min: 0, max: 20, step: 0.1 },
-      { id: 'c', label: 'Damping c', unit: 'N·s/m', min: -1, max: 10, step: 0.05 },
-      { id: 'x0', label: 'Start position', unit: 'm', min: -1.5, max: 1.5, step: 0.05, show: (s) => s.case === 'model' }, { id: 'v0', label: 'Start velocity', unit: 'm/s', min: -3, max: 3, step: 0.05, show: (s) => s.case === 'model' },
+    { title: 'Cart', show: (s) => s.case === 'model', items: [{ id: 'c', label: 'Damping c', unit: 'N·s/m', min: -1, max: 10, step: 0.05 }, { id: 'k', label: 'Spring k', unit: 'N/m', min: 0, max: 20, step: 0.1 }, { id: 'm', label: 'Mass m', unit: 'kg', min: 0.2, max: 5, step: 0.05 }, { id: 'x0', label: 'Start position', unit: 'm', min: -1.5, max: 1.5, step: 0.05 }, { id: 'v0', label: 'Start speed', unit: 'm/s', min: -3, max: 3, step: 0.05 }] },
+    { title: 'Poles you want', show: (s) => s.case === 'placement', items: [{ id: 'wn', label: 'Speed ωn', unit: 'rad/s', min: 0.5, max: 10, step: 0.1 }, { id: 'zeta', label: 'Damping ratio ζ', unit: '', min: 0.1, max: 1.5, step: 0.01 }] },
+    { title: 'Ghost cart', show: (s) => s.case === 'observer', items: [
+      { id: 'est', label: 'Strength of the nudges', type: 'segmented', options: [['luen', 'You choose'], ['kalman', 'Kalman']] }, { id: 'wo', label: 'Observer speed ωo', unit: 'rad/s', min: 0.5, max: 60, log: true, show: (s) => s.est === 'luen' }, { id: 'lq', label: 'Assumed disturbance ÷ true (log₁₀)', unit: '', min: -3, max: 3, step: 0.1, show: (s) => s.est === 'kalman' },
+      { id: 'sigma', label: 'Noise of the measurement σ', unit: 'm', min: 0, max: 0.2, step: 0.005 }, { id: 'dist', label: 'Unknown push (rms)', unit: 'N', min: 0, max: 3, step: 0.05 },
     ] },
-    { title: 'Desired closed-loop poles', show: (s) => s.case === 'placement', items: [
-      { id: 'wn', label: 'Natural frequency ωn', unit: 'rad/s', min: 0.5, max: 10, step: 0.1 }, { id: 'zeta', label: 'Damping ratio ζ', unit: '', min: 0.1, max: 1.5, step: 0.01 },
-    ] },
-    { title: 'Estimator (position measured with noise)', show: (s) => s.case === 'observer', items: [
-      { id: 'est', label: 'Gain from', type: 'segmented', options: [['luen', 'Chosen poles'], ['kalman', 'Kalman']] },
-      { id: 'wo', label: 'Observer speed ωo', unit: 'rad/s', min: 0.5, max: 60, log: true, show: (s) => s.est === 'luen' },
-      { id: 'lq', label: 'Kalman: assumed disturbance ÷ true (log₁₀)', unit: '', min: -3, max: 3, step: 0.1, show: (s) => s.est === 'kalman', hint: '0: the filter assumes the true disturbance level' },
-      { id: 'sigma', label: 'Measurement noise σ', unit: 'm', min: 0, max: 0.2, step: 0.005 }, { id: 'dist', label: 'Unknown disturbance force (rms)', unit: 'N', min: 0, max: 3, step: 0.05 },
-    ] },
+    { title: 'Cart', fold: true, show: (s) => s.case !== 'model', items: [{ id: 'm', label: 'Mass m', unit: 'kg', min: 0.2, max: 5, step: 0.05 }, { id: 'k', label: 'Spring k', unit: 'N/m', min: 0, max: 20, step: 0.1 }, { id: 'c', label: 'Damping c', unit: 'N·s/m', min: -1, max: 10, step: 0.05 }] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: ['x', 'u', 'v'].map((id) => ({ id, title: '', xLabel: '', xUnit: '', yUnit: '' })),
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, time, hud, plots, stage } = ctx;
-    stage.controls.enableRotate = false;
-    const sq = createChart(ctx, { box: SQ }), tr = createChart(ctx, { box: TR }), br = createChart(ctx, { box: BR }), all = [sq, tr, br];
-    const splane = (ch, sets, R) => { ch.range([-R * 1.6, R * 0.6], [-R, R]); ch.titles('Re s (1/s)', 'Im s (rad/s): the s-plane'); ch.line('ax', [0, 0], [-R, R], { color: '--ink-dim', width: 1 }); sets.forEach(([k, ps, c, sz]) => ch.dots(k, ps.map((p) => p[0]), ps.map((p) => p[1]), { color: c, size: sz })); };
+    const { state, hud, plots } = ctx, Z = -2.4, k = createKit(ctx, { floor: Z }), C = k.cases(), memo = {}, once = (id, key, f) => (memo[id]?.key === key ? memo[id].v : (memo[id] = { key, v: f() }).v), pk = () => [state.m, state.k, state.c].join();
+    const held = (g) => ({ rail: [0, 1].map(() => k.rod({ parent: g, r: 0.035, color: DIM, metal: 0.6 })), wall: k.block({ parent: g, size: [0.3, 1.5, 1.2], color: '--c-south' }), sp: k.spring({ parent: g, turns: 12, r: 0.15, color: '--ink' }), dm: createDamper(k, { parent: g, r: 0.11 }), cart: createCart(k, { parent: g }) });
+    const hold = (S, x, z, wx, x1) => { S.rail.forEach((r, i) => r.between([wx, i ? 0.4 : -0.4, z + 0.02], [x1, i ? 0.4 : -0.4, z + 0.02])); S.wall.set(wx, 0, z + 0.6); S.sp.object.visible = state.k > 0; S.sp.between([wx + 0.15, 0.25, z + 0.62], [x - 0.75, 0.25, z + 0.62]); S.dm.set([wx + 0.15, -0.25, z + 0.38], [x - 0.75, -0.25, z + 0.38]); S.cart.set(x, 0, z); };
+    C.on('model', (g) => ({ ...held(g), floor: k.block({ parent: g, size: [11, 1.6, 0.1], color: '--c-south' }), pl: createPlane(k, { parent: g, id: 'ph', half: false }), arr: k.curve({ parent: g, max: 1200, width: 1.4, color: '--ink-dim' }), path: k.curve({ parent: g, max: 700, width: 3, color: OUT }), p: k.ball({ parent: g, r: 0.13, color: OUT, shadow: 0 }), plumb: k.curve({ parent: g, max: 1, width: 1.6, color: REF, dashed: true }), v: k.vector(SPEED, 0.05, g) }));
+    C.on('placement', (g) => ({ ...held(g), gh: createCart(k, { parent: g, color: DIM, ghost: 0.22 }), flag: createFlag(k, { parent: g }), F: k.vector(FORCE, 0.07, g), pl: createPlane(k, { parent: g }) }));
+    C.on('observer', (g) => ({ ...held(g), gh: createCart(k, { parent: g, color: REF, ghost: 0.4 }), y: Array.from({ length: 14 }, () => k.ball({ parent: g, r: 0.075, color: SPEED, shadow: 0 })), va: k.vector(DIM, 0.05, g), vb: k.vector(REF, 0.05, g) }));
 
-    function model() {
-      const { A, B } = plant(state.m, state.k, state.c), R = simulate(A, B, [state.x0, state.v0], () => 0, T), e = eig2(A), n = Math.min(R.t.length - 1, Math.round(time.t / 0.005));
-      const X = Math.max(1.6, ...R.X.map((p) => Math.abs(p[0]))) * 1.1, V = Math.max(2, ...R.X.map((p) => Math.abs(p[1]))) * 1.1, ar = SQ[2] / SQ[3], XR = Math.max(X, V / ar);
-      sq.range([-XR * ar, XR * ar], [-XR, XR]); sq.titles('position x (m)', 'velocity v (m/s): the phase plane, arrows = ẋ = A x');
-      const sx = [], sy = []; for (const gx of lin(-XR * ar * 0.9, XR * ar * 0.9, 15)) for (const gy of lin(-XR * 0.9, XR * 0.9, 11)) { const d = [A[0][0] * gx + A[0][1] * gy, A[1][0] * gx + A[1][1] * gy], L = Math.hypot(...d) || 1, s = 0.08 * XR; sx.push(gx, gx + s * d[0] / L, NaN); sy.push(gy, gy + s * d[1] / L, NaN); }
-      for (let i = 0; i < sx.length; i += 3) sq.line(`a${i}`, [sx[i], sx[i + 1]], [sy[i], sy[i + 1]], { color: '--ink-dim', width: 1 });
-      sq.line('tr', R.X.slice(0, n + 1).map((p) => p[0]), R.X.slice(0, n + 1).map((p) => p[1]), { color: '--c-B', width: 2.4, max: 3000 }); sq.dots('now', [R.X[n][0]], [R.X[n][1]], { color: '--accent', size: 12 });
-      splane(tr, [['e', e, '--c-north', 12]], Math.max(3, ...e.map((p) => Math.hypot(...p))) * 1.2);
-      br.range([0, T], [-XR, XR]); br.titles('time (s)', 'x (blue), v (orange)'); br.line('x', R.t.slice(0, n + 1), R.X.slice(0, n + 1).map((p) => p[0]), { color: '--c-B', max: 3000 }); br.line('v', R.t.slice(0, n + 1), R.X.slice(0, n + 1).map((p) => p[1]), { color: '--c-I', max: 3000 });
-      plots.aux.draw({ xlim: [0, T], cursor: R.t[n], series: [{ x: R.t, y: R.X.map((p) => 0.5 * state.k * p[0] ** 2 + 0.5 * state.m * p[1] ** 2), color: '--c-v', label: 'energy ½kx² + ½mv² (J)' }], xlabel: 'time (s)' });
-      hud.set('a', `A = [[0, 1], [${fmt(A[1][0])}, ${fmt(A[1][1])}]]: eigenvalues ${cpx(e[0])} — the poles of 1/(ms² + cs + k)`);
-      hud.set('b', e[0][0] < 0 ? `Re < 0: every trajectory spirals or slides into the origin, at the rate e^(${fmt(e[0][0])} t)` : e[0][0] === 0 ? 'Re = 0: the state circles for ever on a closed orbit' : 'Re > 0: the state runs away from the origin', e[0][0] < 0 ? 'good' : e[0][0] > 0 ? 'bad' : '');
-      hud.set('c', 'the state (x, v) is everything the system remembers: from it and the input, the whole future follows');
-    }
-
-    function placement() {
-      const { A, B } = plant(state.m, state.k, state.c), { K, N } = place(state.m, state.k, state.c, state.wn, state.zeta), Acl = A.map((row, i) => row.map((v, j) => v - B[i] * K[j]));
-      const C = simulate(Acl, B, [0, 0], () => N, T), O = simulate(A, B, [0, 0], () => Math.max(state.k, 1e-3), T), u = C.X.map((x) => -K[0] * x[0] - K[1] * x[1] + N);
-      const top = Math.max(1.6, ...C.X.map((p) => p[0]), ...O.X.map((p) => p[0]).filter((v) => v < 5)) * 1.1;
-      sq.range([0, T], [-0.2, top]); sq.titles('time (s)', 'position: step to r = 1, open loop (grey) and with u = −Kx + Nr (green)');
-      sq.line('o', O.t, O.X.map((p) => p[0]), { color: '--ink-dim', width: 1.6, max: 3000 }); sq.line('c', C.t, C.X.map((p) => p[0]), { color: '--c-v', width: 2.4, max: 3000 }); sq.line('r', [0, T], [1, 1], { color: '--c-ref', width: 1, dashed: true });
-      const e0 = eig2(A), e1 = eig2(Acl); splane(tr, [['o', e0, '--ink-dim', 10], ['c', e1, '--c-v', 12]], Math.max(3, state.wn, ...e0.map((p) => Math.hypot(...p))) * 1.2);
-      const um = Math.max(...u.map(Math.abs)) * 1.15; br.range([0, T], [-um, um]); br.titles('time (s)', 'force u (N) the feedback asks for'); br.line('u', C.t, u, { color: '--c-I', max: 3000 });
-      const ws = lin(0.5, 10, 60); plots.aux.draw({ xlim: [0.5, 10], cursor: state.wn, series: [{ x: ws, y: ws.map((w) => place(state.m, state.k, state.c, w, state.zeta).K[0]), color: '--c-B', label: 'K₁ (N/m), position gain' }, { x: ws, y: ws.map((w) => place(state.m, state.k, state.c, w, state.zeta).K[1]), color: '--c-I', label: 'K₂ (N·s/m), velocity gain' }], xlabel: 'ωn (rad/s)' });
-      hud.set('a', `K = [${fmt(K[0])}, ${fmt(K[1])}]: closed-loop poles ${cpx(e1[0])} (open loop ${cpx(e0[0])})`);
-      hud.set('b', `peak force ${fmt(Math.max(...u.map(Math.abs)))} N: the position gain grows as m ωn², so twice the speed costs four times the force`);
-      hud.set('c', 'with the whole state fed back, the poles can go anywhere: this plant is controllable (B reaches every direction through A)');
-    }
-
-    function observer() {
-      const { A } = plant(state.m, state.k, state.c), L = state.est === 'luen' ? observerGain(A, state.wo) : kalmanGain(A, 10 ** state.lq * Math.max(noiseModel(state.m, state.dist), 1e-6), state.sigma).L, R = estimate(state.m, state.k, state.c, L, state.sigma, T, 3, state.dist);
-      const Ao = [[A[0][0] - L[0], A[0][1]], [A[1][0] - L[1], A[1][1]]], eo = eig2(Ao), v = R.x.map((p) => p[1]), vh = R.xh.map((p) => p[1]), vm = Math.max(1, ...v.map(Math.abs)) * 1.6;
-      sq.range([0, T], [-1.2, 1.2]); sq.titles('time (s)', 'position: true (grey), measured (dots), estimate (green)');
-      sq.dots('y', R.t.filter((_, i) => i % 8 === 0), R.y.filter((_, i) => i % 8 === 0), { color: '--c-I', size: 3 }); sq.line('x', R.t, R.x.map((p) => p[0]), { color: '--ink-dim', width: 2, max: 3000 }); sq.line('xh', R.t, R.xh.map((p) => p[0]), { color: '--c-v', width: 1.8, max: 3000 });
-      tr.range([0, T], [-vm, vm]); tr.titles('time (s)', 'velocity: true (grey), difference of the measurements (orange), estimate (green)');
-      tr.dots('vd', R.t.filter((_, i) => i % 10 === 0), R.vd.filter((_, i) => i % 10 === 0).map((q) => Math.max(-vm, Math.min(vm, q))), { color: '--c-I', size: 3 }); tr.line('v', R.t, v, { color: '--ink-dim', width: 2, max: 3000 }); tr.line('vh', R.t, vh, { color: '--c-v', width: 1.8, max: 3000 });
-      const err = vh.map((q, i) => q - v[i]), em = Math.max(0.2, ...err.slice(400).map(Math.abs)) * 1.2; br.range([0, T], [-em, em]); br.titles('time (s)', 'velocity error of the estimate'); br.line('e', R.t, err, { color: '--c-v', max: 3000 });
-      const rms = (a) => Math.sqrt(a.slice(400).reduce((s, q) => s + q * q, 0) / (a.length - 400)), eN = rms(R.vd.map((q, i) => q - v[i])), eO = rms(err);
-      plots.aux.draw({ xlim: [0, T], series: [{ x: R.t, y: err.map(Math.abs), color: '--c-v', label: '|velocity error| of the estimate (m/s)' }], xlabel: 'time (s)' });
-      hud.set('a', `L = [${fmt(L[0])}, ${fmt(L[1])}]: estimator poles ${cpx(eo[0])} (plant ${cpx(eig2(A)[0])})`);
-      hud.set('b', `rms velocity error after 2 s: estimate ${fmt(eO)} m/s, differencing the measurement ${fmt(eN)} m/s`, eO < eN ? 'good' : '');
-      hud.set('c', state.est === 'luen' ? 'a fast observer forgets a wrong start quickly but follows the noise; a slow one is smooth but lags: the trade-off is the pole speed' : 'Kalman picks the gain from the noise levels: trust the model when the measurement is noisy, the measurement when the model is uncertain');
-    }
-
-    return {
-      changed() { all.forEach((k) => k.show(true)); ctx.setClock(state.case === 'model' ? T : 0); },
-      update() { all.forEach((k) => k.clear()); ({ model, placement, observer })[state.case](); },
-      theme() { all.forEach((k) => k.theme()); },
+    const draw = {
+      model(S, t) {
+        const { A, B } = plant(state.m, state.k, state.c), R = once('m', `${pk()},${state.x0},${state.v0}`, () => simulate(A, B, [state.x0, state.v0], () => 0, T)), n = clamp(Math.round(t / 0.005), 0, R.t.length - 1), xm = Math.max(1.5, ...R.X.map((p) => Math.abs(p[0]))), vm = Math.max(2.2, ...R.X.map((p) => Math.abs(p[1]))), ux = 3 / xm, uv = 1.45 / vm, zp = -0.75, zc = 1.25, ox = 0.6, [x, v] = R.X[n], X = ox + ux * x; S.floor.set(-0.2, 0, zc - 0.05); hold(S, X, zc, -5.4, 5);
+        S.pl.place({ x: ox, z: zp, u: 1, re: [-3.3, 3.3], im: [-1.6, 1.6] }, { step: 1.1, title: ['position', 'speed'] }); const seg = []; for (let i = 0; i < 15; i++) for (let j = 0; j < 7; j++) { const px = -3 + 6 * i / 14, pz = -1.35 + 2.7 * j / 6, dx = ux * (pz / uv), dv = uv * (A[1][0] * px / ux + A[1][1] * pz / uv), L = Math.hypot(dx, dv) || 1, s = 0.24, ex = px + s * dx / L, ez = pz + s * dv / L, q = Math.atan2(dv, dx); const P = (a, b) => S.pl.at(a, b, 0.02); seg.push(...P(px, pz), ...P(ex, ez), ...P(ex, ez), ...P(ex - 0.09 * Math.cos(q - 0.5), ez - 0.09 * Math.sin(q - 0.5)), ...P(ex, ez), ...P(ex - 0.09 * Math.cos(q + 0.5), ez - 0.09 * Math.sin(q + 0.5))); } S.arr.segments(seg);
+        const pts = R.X.slice(0, n + 1), st = Math.max(1, Math.ceil(pts.length / 650)); S.path.set(pts.filter((_, i) => i % st === 0 || i === n).flatMap(([a, b]) => S.pl.at(ux * a, uv * b, 0.05))); const p = S.pl.at(ux * x, uv * v, 0.09); S.p.set(...p).glow(0.6); S.plumb.segments([X, -0.6, zc + 0.1, ...p]); S.v.set([X, -0.6, zc + 1.0], [Math.sign(v) || 1, 0, 0], Math.min(2.5, Math.abs(v) * 0.55)); k.say('v', Math.abs(v) > 0.15 ? 'speed' : '', X + Math.sign(v) * 0.5, -0.6, zc + 1.3, SPEED);
+        const e = eig2(A); hud.set('a', `poles (eigenvalues of A) at ${cpx(e[0])}${Math.abs(e[0][1]) < 1e-9 ? ` and ${fmt(e[1][0])}` : ''}`); hud.set('b', e[0][0] < 0 ? `the point goes to the middle: the cart comes to rest, as e^(${fmt(e[0][0])} t)` : e[0][0] === 0 ? 'the point goes round the same path for ever' : 'the point spirals out: something feeds the motion', e[0][0] < 0 ? 'good' : e[0][0] > 0 ? 'bad' : ''); const tt = thin(R.t), XX = thin(R.X); plots.x.draw({ xlim: [0, T], cursor: t, series: [{ x: tt, y: XX.map((q) => q[0]), color: OUT, label: 'position (m) vs time (s)' }, { x: tt, y: XX.map((q) => q[1]), color: SPEED, label: 'speed (m/s)' }] });
+      },
+      placement(S, t) {
+        const { m, k: ks, c, wn, zeta } = state, { A, B } = plant(m, ks, c), R = once('p', `${pk()},${wn},${zeta}`, () => { const { K, N } = place(m, ks, c, wn, zeta), Ac = A.map((r, i) => r.map((v, j) => v - B[i] * K[j])), Q = simulate(Ac, B, [0, 0], () => N, T), O = simulate(A, B, [0, 0], () => Math.max(ks, 1e-3), T); return { K, N, Q, O, u: Q.X.map((x) => N - K[0] * x[0] - K[1] * x[1]), e: eig2(Ac), e0: eig2(A) }; }), half = T / 2, n = clamp(Math.round((t % half) / 0.005), 0, R.Q.t.length - 1), up = t < half, end = R.Q.X[1000][0], x = up ? R.Q.X[n][0] : end - R.Q.X[n][0], xo = up ? R.O.X[n][0] : R.O.X[1000 + n][0], u = up ? R.u[n] : state.k - R.u[n], U = 2.3, ox = -3.6; hold(S, ox + U * x, Z, -6.4, 0.9); S.gh.show(up); if (up) S.gh.set(ox + U * clamp(xo, -0.4, 2.0), 1.35, Z); S.flag.set(ox + U * (up ? 1 : 0), 0.7, Z); const L = Math.min(2.6, Math.sqrt(Math.abs(u)) * 0.38); S.F.set([ox + U * x, -0.62, Z + 0.5], [Math.sign(u) || 1, 0, 0], L); k.say('f', L > 0.2 ? `${fmt(u, 2)} N` : '', ox + U * x + Math.sign(u) * (L / 2 + 0.2), -0.62, Z + 0.15, FORCE); k.say('g', up ? 'grey: a steady push, no feedback' : '', -4.4, 1.35, Z + 1.75); k.say('m', 'mark', ox + U * (up ? 1 : 0) + 0.9, 0.7, Z + 1.4, REF);
+        S.pl.place({ x: 4.7, z: 0.25, u: Math.min(0.62, 2.5 / Math.max(3, wn * 1.1)), re: [-Math.max(4.4, wn * 1.35), Math.max(1.2, wn * 0.2)], im: [-Math.max(3.2, wn * 1.05), Math.max(3.2, wn * 1.05)] }, { step: wn > 5 ? 2 : 1 }); S.pl.poles(R.e, REF); S.pl.ghosts(R.e0); { const q = S.pl.at(-wn * 0.6 - 0.8, -Math.max(3.2, wn * 1.05)); k.say('p', 'grey: before, green: with feedback', q[0], q[1], q[2] - 0.55); }
+        const peak = Math.max(...R.u.map(Math.abs)); hud.set('a', `push = ${fmt(R.N)} · mark − ${fmt(R.K[0])} · position − ${fmt(R.K[1])} · speed`); hud.set('b', `largest force ${fmt(peak)} N; poles at ${cpx(R.e[0])}`); const tt = thin(R.Q.t.slice(0, 1001)); plots.u.draw({ xlim: [0, half], cursor: up ? t : null, series: [{ x: tt, y: thin(R.u.slice(0, 1001)), color: FORCE, label: 'force (N) vs time (s)' }] });
+      },
+      observer(S, t) {
+        const { m, k: ks, c, sigma } = state, { A } = plant(m, ks, c), R = once('o', [pk(), state.est, state.wo, state.lq, sigma, state.dist].join(), () => { const L = state.est === 'luen' ? observerGain(A, state.wo) : kalmanGain(A, 10 ** state.lq * Math.max(noiseModel(m, state.dist), 1e-6), sigma).L, E = estimate(m, ks, c, L, sigma, T, 3, state.dist), rms = (a) => Math.sqrt(a.slice(400).reduce((s, q) => s + q * q, 0) / (a.length - 400)), v = E.x.map((q) => q[1]); return { L, E, v, vh: E.xh.map((q) => q[1]), eO: rms(E.xh.map((q, i) => q[1] - v[i])), eN: rms(E.vd.map((q, i) => q - v[i])) }; }), E = R.E, n = clamp(Math.round(t / DT), 0, E.t.length - 1), U = 3.0, ox = 0.4, x = E.x[n][0], xh = clamp(E.xh[n][0], -1.6, 1.6); hold(S, ox + U * x, Z + 0.4, -6, 5.4); S.gh.set(ox + U * xh, -1.75, Z); S.y.forEach((b, i) => { const j = n - (n % 20) - i * 20; b.show(j >= 0); if (j >= 0) b.set(ox + U * clamp(E.y[j], -1.7, 1.7), -0.1, Z + 0.4 + 1.55 + i * 0.13).fade(1 - i / 15); });
+        S.va.set([ox + U * x, -0.6, Z + 0.95], [Math.sign(R.v[n]) || 1, 0, 0], Math.min(2.6, 0.9 * Math.abs(R.v[n]))); S.vb.set([ox + U * xh, -2.35, Z + 0.5], [Math.sign(R.vh[n]) || 1, 0, 0], Math.min(2.6, 0.9 * Math.abs(R.vh[n]))); k.say('y', 'measured positions, with noise', ox + U * E.x[n][0] + 0.2, -0.1, Z + 4.05, SPEED); k.say('a', 'the real cart', -4.3, 0, Z + 1.95); k.say('b', 'the ghost: computed', ox - 3.6, -1.75, Z + 0.35, REF); k.say('v', 'arrows: the speed', 4.7, -1.75, Z + 0.35);
+        hud.set('a', `speed read from the ghost: wrong by ${fmt(R.eO, 2)} m/s on average`, R.eO < 0.3 ? 'good' : ''); hud.set('b', `from differences of the measured positions: wrong by ${fmt(R.eN, 2)} m/s`, 'bad'); const tt = thin(E.t); plots.v.draw({ xlim: [0, T], ylim: [-2.6, 2.6], cursor: t, series: [{ x: tt, y: thin(R.v), color: DIM, label: 'true speed (m/s) vs time (s)' }, { x: tt, y: thin(R.vh), color: REF, label: 'speed of the ghost' }] });
+      },
     };
+    return C.run(draw, { model: T, placement: T, observer: T });
   },
 };

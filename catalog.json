@@ -630,11 +630,14 @@
    },
    {
     "id": "lead-lag",
-    "title": "Lead and lag compensation",
-    "what": "Add a lead or lag network to the loop: the margins and the step response move.",
+    "title": "Corrective networks: lead, lag, lead–lag",
+    "what": "The RC circuits that correct a loop, each with its zero and pole, and a loop with a poor margin before and after.",
     "from": "frequency",
     "cases": [
-     "lead"
+     "lead",
+     "lag",
+     "leadlag",
+     "design"
     ],
     "group": "3 · Frequency domain"
    },
@@ -688,7 +691,12 @@
     ],
     "group": "5 · Digital control"
    }
-  ]
+  ],
+  "moved": {
+   "lead-lag/lead/none": "?lab=lead-lag&case=design&ex=none",
+   "lead-lag/lead/lag": "?lab=lead-lag&case=design&ex=lag",
+   "lead-lag/lead/wide": "?lab=lead-lag&case=design&ex=wide"
+  }
  },
  {
   "subject": "digital-electronics",
