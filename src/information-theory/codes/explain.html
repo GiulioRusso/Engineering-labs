@@ -1,6 +1,6 @@
 <section data-case="typical">
   <h3>Typical sequences and compression</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: every sequence of n coin flips, grouped by its surprise per flip, −log₂P(sequence)/n, and stacked by probability. Green bars are inside the typical band H ± δ. Top right: the probability of the typical set as n grows. Bottom right: the bits per flip needed to give every typical sequence its own number (green), against the entropy H and against 1 bit per flip. Below: the cumulative distribution of the surprise.</div>
+  <div class="look"><h4>What you are looking at</h4>Each row is one long run of tosses (gold = 1), of which you see the beginning. The ball beside it shows the surprise of the whole row, per toss. Green: it lies in the band of width ±δ around H. Below: the chance that a row is typical, and the bits needed to give every typical row its own number.</div>
   <p>A biased coin (say P(1) = 0.2) has 2ⁿ possible sequences of n flips, but they are far from equally likely. The surprise of a sequence, −log₂ of its probability, is a sum of n independent surprises, so by the law of large numbers its average per flip settles on the entropy H. For long sequences almost all the probability sits on <b>typical sequences</b>, whose surprise is close to nH, and each has probability about 2^(−nH). So there are only about 2^(nH) of them. Numbering them takes nH bits instead of n: that is why H bits per symbol are enough, and why no lossless code can do better.</p>
   <div class="eq">$$-\frac1n\log_2 P(x_1\ldots x_n) \to H, \qquad |T_\delta^{(n)}| \approx 2^{nH}, \qquad P\big(T_\delta^{(n)}\big) \to 1$$</div>
   <ol class="steps">
@@ -10,7 +10,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>P(1) = 0.2: H = 0.722 bit. With δ = 0.05, the typical set holds 30 % of the probability for 10 flips, 47 % for 100, and 99.5 % for 2000 flips, where it has about 2^(0.77·2000) members, against 2^2000 sequences in all.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Thinking the most likely sequence is typical. All zeros is the single most probable sequence here, but its surprise is far below H, and the set of such sequences carries almost no probability.</div>
-  <div class="try"><h4>Try it</h4>Raise n from 10 to 2000 and watch the probability gather into the green band around H, while the bits needed per flip settle near H.</div>
+  <div class="try"><h4>Try it</h4>Raise the number of tosses from 10 to 2000 and watch the balls gather in the green band.</div>
 </section>
 <section data-case="typical" data-example="short"><h3>10 flips: no concentration yet</h3><p>With so few flips the surprise still spreads widely, and the typical band holds under a third of the probability.</p></section>
 <section data-case="typical" data-example="long"><h3>2000 flips: almost all typical</h3><p>99.5 % of the probability is within ±0.05 bit of H. That is the source coding theorem at work.</p></section>
@@ -18,7 +18,7 @@
 
 <section data-case="mutual">
   <h3>Mutual information</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: the joint probability of sending symbol x and receiving y through a symmetric channel; the diagonal is "received correctly". Top right: the information diagram. H(X) on top, H(Y) in the middle, H(X, Y) at the bottom; the green overlap is the mutual information I(X; Y), the grey part H(X|Y), the orange part H(Y|X). Bottom right: I against the error probability, for this input and for a uniform input. Below: I against the input skew.</div>
+  <div class="look"><h4>What you are looking at</h4>Symbols of different colours cross the noisy window; some change colour. Below them two bars: what the sender's symbols are worth, and what the arriving ones are worth. They overlap in the green part, the mutual information. The blue rest is what was lost, the orange rest is noise. The table shows how often each pair (sent, arrived) comes.</div>
   <p>Before you look at the output, your uncertainty about the input is H(X). After you look, it is H(X|Y), what the noise leaves you not knowing. The difference is the <b>mutual information</b>: how many bits per symbol the output carries about the input. It is symmetric, I(X; Y) = I(Y; X), it is never negative, and it is zero exactly when input and output are independent. Maximised over the input distribution it is the channel's <b>capacity</b>; for a symmetric channel the best input is uniform.</p>
   <div class="eq">$$I(X;Y) = H(X) - H(X\mid Y) = H(Y) - H(Y\mid X) = H(X) + H(Y) - H(X,Y) = \sum_{x,y}P(x,y)\log_2\frac{P(x,y)}{P(x)P(y)}$$</div>
   <ol class="steps">
@@ -37,7 +37,7 @@
 
 <section data-case="crc">
   <h3>CRC: detecting errors</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: the message with r zeros appended, divided by the generator over GF(2). Each "+" row is the generator (addition over GF(2) is XOR) aligned under a leading 1, each "=" row the result of the XOR. At the bottom: the remainder, the codeword sent, what is received, and the receiver's own remainder. Top right: the share of error patterns with 1 to 4 flipped bits that go unnoticed (every pattern checked). Bottom right: the same for bursts of each length.</div>
+  <div class="look"><h4>What you are looking at</h4>First row: the message with some zeros after it. The generator (orange) jumps under the first 1 and cancels it, again and again, until only the last digits are left: the remainder. Second row: message and remainder are sent, and some bits are hit. Third row: the receiver divides what arrived. Below: how much damage goes unnoticed, by the length of the damaged stretch.</div>
   <p>A <b>cyclic redundancy check</b> treats the bits as the coefficients of a polynomial and arithmetic as XOR, with no carries. The sender appends r zeros, divides by a fixed generator polynomial of degree r, and sends the remainder after the data. The codeword is then an exact multiple of the generator. The receiver divides again: a nonzero remainder means an error. An error pattern goes unseen only if it is itself a multiple of the generator. With a good generator that rules out every single error and every burst up to r bits, and lets through only about 2^(−r) of everything else.</p>
   <div class="eq">$$c(x) = m(x)\,x^r + \big(m(x)\,x^r \bmod g(x)\big), \qquad c(x) \bmod g(x) = 0, \qquad \text{undetected} \iff e(x) \bmod g(x) = 0$$</div>
   <ol class="steps">
@@ -56,7 +56,7 @@
 
 <section data-case="viterbi">
   <h3>Convolutional codes and the Viterbi decoder</h3>
-  <div class="look"><h4>What you are looking at</h4>The trellis: the encoder's four states (its last two input bits) as rows, time as columns. Grey lines are every possible branch; blue the survivor kept at each state; green, at the end, the path the decoder chooses. The numbers are path metrics, how many received bits each path disagrees with. Along the top are the received bit pairs (✗ marks a flipped pair); along the bottom, what was sent and what was decoded. Top right: the path metrics as decoding proceeds. Bottom right: bit error rate with and without the code. Below: the best metric so far.</div>
+  <div class="look"><h4>What you are looking at</h4>The four rows are the states of the encoder, its last two bits; time runs to the right. Thin lines are all possible steps, blue lines the cheapest way into each knot, with its price written inside. At the end the green path is traced back: the most likely message. At the top the bits as they were heard, damaged ones in red. Below: wrong bits with and without the code.</div>
   <p>A <b>convolutional code</b> does not cut the data into blocks: each input bit, together with the two before it, produces two output bits (rate ½). The encoder is a small state machine, and every possible message is a path through its trellis. The decoder looks for the path whose output is closest to what was received. Trying every message is hopeless, 2ⁿ of them, but the <b>Viterbi algorithm</b> notices that of two paths entering the same state only the cheaper one can ever be part of the best path. It keeps one survivor per state and stage, and the work grows only linearly with the length.</p>
   <div class="eq">$$v_1 = u_k \oplus u_{k-1} \oplus u_{k-2},\quad v_2 = u_k \oplus u_{k-2}\ \ (\text{generators } 7, 5), \qquad M_{k+1}(s') = \min_{s \to s'}\big(M_k(s) + d_H(\text{branch}, r_k)\big)$$</div>
   <ol class="steps">
