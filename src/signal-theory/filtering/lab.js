@@ -1,123 +1,88 @@
-// Filtering and the Fourier duality: smoothing by convolving with a kernel (rect or Gaussian) and what it
-// does to the spectrum; masking the spectrum (brick-wall or Butterworth) and the ringing it costs in time;
-// the Gaussian, which is the same shape in both domains; and windowed-sinc FIR design.
-import { createChart } from '../../lib/viz/chart.js';
-import { thin } from '../../lib/ui/schema.js';
+// Filters: a window that slides over a dirty signal and averages what it covers; a gate that lets only some
+// frequencies through; the Gaussian, which has the same shape in time and in frequency; and a filter built tap by tap.
+import { createKit, KITCAMS, clamp, mix, fmt, samples, smooth, sway } from '../../lib/viz/kit.js';
 import { fft, gaussian } from '../../lib/dsp.js';
 import { kernel, convSame, response, mask, applyMask, maskImpulse, fir } from './model.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? String(Number(v.toPrecision(d))) : '∞');
-const TL = [-4.3, 0.55, 4.0, 2.0], TR = [0.55, 0.55, 4.0, 2.0], BL = [-4.3, -2.35, 4.0, 2.0], BR = [0.55, -2.35, 4.0, 2.0];
-const FS = 512, N = 1024, ts = Array.from({ length: N }, (_, i) => i / FS);
-// test signal: a 2 Hz square wave (sharp edges), a 60 Hz hum and white noise
-const g = gaussian(4), NOISE = Array.from({ length: N }, () => g());
-const signal = (sn, hum) => ts.map((t, i) => (((t * 2) % 1) < 0.5 ? 1 : -1) + hum * Math.sin(2 * Math.PI * 60 * t) + sn * NOISE[i]);
-const specDb = (x) => { const re = Float64Array.from(x, (v, i) => v * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1)))), im = new Float64Array(N); fft(re, im); const f = [], d = []; for (let k = 0; k <= N / 2; k++) { f.push(k * FS / N); d.push(Math.max(-90, 20 * Math.log10(4 * Math.hypot(re[k], im[k]) / N + 1e-9))); } return { f, d }; };
-const every = (a, k = 2) => a.filter((_, i) => i % k === 0);
+const DIRTY = '--c-ref', OUT = '--c-B', FILT = '--c-I', STOP = '--c-north', PASS = '--c-v', FS = 512, N = 1024, ts = Array.from({ length: N }, (_, i) => i / FS), g0 = gaussian(4), NOISE = Array.from({ length: N }, () => g0());
+const clean = ts.map((t) => (((t * 2) % 1) < 0.5 ? 1 : -1)), signal = (sn, hum) => ts.map((t, i) => clean[i] + hum * Math.sin(2 * Math.PI * 60 * t) + sn * NOISE[i]);
+const spec = (x) => { const re = Float64Array.from(x, (v, i) => v * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1)))), im = new Float64Array(N); fft(re, im); return Array.from({ length: 300 }, (_, k) => 4 * Math.hypot(re[k], im[k]) / N); }, dB = (v) => Math.max(-80, 20 * Math.log10(v + 1e-9));
+const D = 12, I0 = 200, W = 620, T0 = I0 / FS, xt = (i) => -5 + 10 * (i - I0) / W, idx = Array.from({ length: W + 1 }, (_, i) => I0 + i);
 
 export default {
-  id: 'filtering', title: 'Filtering', size: 4.4, ortho: true, plain: true, cam: 'top', timeless: true,
+  id: 'filtering', title: 'Filtering', size: 6, plain: true, cam: 'front', cameras: KITCAMS, duration: D,
   defaults: { kern: 'gauss', M: 31, mk: 'brick', fc: 20, order: 2, sig: 4, sn: 0.15, hum: 0.5, ftype: 'lowpass', ffc: 20, ffc2: 80, taps: 101 },
   cases: [
-    { id: 'kernel', label: 'Smoothing in time', set: {}, examples: [
-      { id: 'rect', label: 'Moving average: sinc sidelobes', controls: ['kern', 'M'], set: { kern: 'rect' } },
-      { id: 'long', label: 'Longer kernel: more blur', controls: ['M'], set: { M: 101 } },
-      { id: 'short', label: 'Short kernel: hum gets through', controls: ['M'], set: { M: 5 } },
+    { id: 'kernel', label: 'Smoothing in time', idea: 'Slide a window along a dirty signal and write down the average of what it covers. Fast wiggles cancel out; the price is that sharp edges become slopes.', plots: ['h'], examples: [
+      { id: 'rect', label: 'All samples count the same', controls: ['kern', 'M'], set: { kern: 'rect' } },
+      { id: 'long', label: 'A long window: clean but blurred', controls: ['M'], set: { M: 101 } },
+      { id: 'short', label: 'A short window: the hum gets through', controls: ['M'], set: { M: 5 } },
     ] },
-    { id: 'mask', label: 'Masking the spectrum', set: {}, examples: [
-      { id: 'brick', label: 'Brick wall: ringing at every edge', controls: ['mk', 'fc'], set: { mk: 'brick', fc: 10 } },
-      { id: 'butter', label: 'Butterworth n = 2: gentle', controls: ['mk', 'order'], set: { mk: 'butter', order: 2 } },
-      { id: 'steep', label: 'Butterworth n = 10: steep, rings', controls: ['mk', 'order'], set: { mk: 'butter', order: 10 } },
+    { id: 'mask', label: 'Masking the spectrum', idea: 'Let the low frequencies through a gate and stop the others. If the gate closes too sharply, the edges of the signal start to ring.', plots: ['m'], examples: [
+      { id: 'brick', label: 'A vertical gate: it rings', controls: ['mk', 'fc'], set: { mk: 'brick', fc: 10 } },
+      { id: 'butter', label: 'A gentle slope: almost no ringing', controls: ['mk', 'order'], set: { mk: 'butter', order: 2 } },
+      { id: 'steep', label: 'A steep slope: it rings again', controls: ['mk', 'order'], set: { mk: 'butter', order: 10 } },
     ] },
-    { id: 'gauss', label: 'Gaussian self-duality', set: {}, examples: [
-      { id: 'narrow', label: 'Narrow in time: wide in frequency', controls: ['sig'], set: { sig: 1 } },
-      { id: 'wide', label: 'Wide in time: narrow in frequency', controls: ['sig'], set: { sig: 15 } },
+    { id: 'gauss', label: 'Gaussian', idea: 'The Gaussian is the same bell in time and in frequency: when one gets narrower the other gets wider. No ripples anywhere.', plots: [], examples: [
+      { id: 'narrow', label: 'Narrow in time, wide in frequency', controls: ['sig'], set: { sig: 2 } },
+      { id: 'wide', label: 'Wide in time, narrow in frequency', controls: ['sig'], set: { sig: 15 } },
     ] },
-    { id: 'fir', label: 'FIR design', set: {}, examples: [
+    { id: 'fir', label: 'FIR design', idea: 'A digital filter is a row of weights. The more weights you allow, the sharper the border between what passes and what stops.', plots: ['o'], examples: [
       { id: 'hp', label: 'High-pass: keep the hum', controls: ['ftype', 'ffc'], set: { ftype: 'highpass', ffc: 40 } },
-      { id: 'bp', label: 'Band-pass around 60 Hz', controls: ['ftype', 'ffc', 'ffc2'], set: { ftype: 'bandpass', ffc: 45, ffc2: 75 } },
-      { id: 'few', label: '15 taps: a soft edge', controls: ['taps'], set: { taps: 15 } },
+      { id: 'bp', label: 'Band-pass around the hum', controls: ['ftype', 'ffc', 'ffc2'], set: { ftype: 'bandpass', ffc: 45, ffc2: 75 } },
+      { id: 'few', label: 'Only 15 weights: a vague border', controls: ['taps'], set: { taps: 15 } },
     ] },
   ],
   controls: [
-    { title: 'Signal', items: [
-      { id: 'sn', label: 'Noise σ', unit: '', min: 0, max: 1, step: 0.01 },
-      { id: 'hum', label: '60 Hz hum', unit: '', min: 0, max: 1, step: 0.01 },
+    { title: 'Window', show: (s) => s.case === 'kernel', items: [{ id: 'M', label: 'Length', unit: 'samples', min: 3, max: 151, step: 2 }, { id: 'kern', label: 'Weights', type: 'segmented', options: [['rect', 'All equal'], ['gauss', 'Gaussian']] }] },
+    { title: 'Gate', show: (s) => s.case === 'mask', items: [{ id: 'fc', label: 'Closes at', unit: 'Hz', min: 2, max: 100, step: 1 }, { id: 'mk', label: 'Shape', type: 'segmented', options: [['brick', 'Vertical'], ['butter', 'Butterworth']] }, { id: 'order', label: 'Steepness (order n)', unit: '', min: 1, max: 12, step: 1, show: (s) => s.mk === 'butter' }] },
+    { title: 'Bell', show: (s) => s.case === 'gauss', items: [{ id: 'sig', label: 'Width in time σt', unit: 'ms', min: 1, max: 30, step: 0.5 }] },
+    { title: 'Filter', show: (s) => s.case === 'fir', items: [
+      { id: 'taps', label: 'Weights (taps)', unit: '', min: 5, max: 201, step: 2 }, { id: 'ffc', label: 'Border', unit: 'Hz', min: 2, max: 140, step: 1 }, { id: 'ffc2', label: 'Upper border', unit: 'Hz', min: 5, max: 145, step: 1, show: (s) => s.ftype === 'bandpass' },
+      { id: 'ftype', label: 'Lets through', type: 'segmented', options: [['lowpass', 'Low'], ['highpass', 'High'], ['bandpass', 'A band']] },
     ] },
-    { title: 'Kernel', show: (s) => s.case === 'kernel', items: [
-      { id: 'kern', label: 'Kernel', type: 'segmented', options: [['rect', 'Rectangular'], ['gauss', 'Gaussian']] },
-      { id: 'M', label: 'Length M', unit: 'samples', min: 3, max: 151, step: 2 },
-    ] },
-    { title: 'Mask', show: (s) => s.case === 'mask', items: [
-      { id: 'mk', label: 'Mask', type: 'segmented', options: [['brick', 'Brick wall'], ['butter', 'Butterworth']] },
-      { id: 'fc', label: 'Cut-off', unit: 'Hz', min: 2, max: 100, step: 1 },
-      { id: 'order', label: 'Order n', unit: '', min: 1, max: 12, step: 1, show: (s) => s.mk === 'butter' },
-    ] },
-    { title: 'Gaussian', show: (s) => s.case === 'gauss', items: [{ id: 'sig', label: 'σ in time', unit: 'ms', min: 0.5, max: 30, step: 0.5 }] },
-    { title: 'FIR', show: (s) => s.case === 'fir', items: [
-      { id: 'ftype', label: 'Type', type: 'segmented', options: [['lowpass', 'Low-pass'], ['highpass', 'High-pass'], ['bandpass', 'Band-pass']] },
-      { id: 'ffc', label: 'Cut-off', unit: 'Hz', min: 2, max: 200, step: 1 },
-      { id: 'ffc2', label: 'Upper cut-off', unit: 'Hz', min: 5, max: 240, step: 1, show: (s) => s.ftype === 'bandpass' },
-      { id: 'taps', label: 'Taps', unit: '', min: 5, max: 301, step: 2 },
-    ] },
+    { title: 'Dirt in the signal', fold: true, items: [{ id: 'sn', label: 'Noise σ', unit: '', min: 0, max: 1, step: 0.01 }, { id: 'hum', label: '60 Hz hum', unit: '', min: 0, max: 1, step: 0.01 }] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: ['h', 'm', 'o'].map((id) => ({ id, title: '', xLabel: '', xUnit: '', yUnit: '' })),
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, hud, plots, stage } = ctx;
-    stage.controls.enableRotate = false;
-    const tl = createChart(ctx, { box: TL }), tr = createChart(ctx, { box: TR }), bl = createChart(ctx, { box: BL }), br = createChart(ctx, { box: BR }), all = [tl, tr, bl, br];
-    const BOX = { kernel: '∗ h[n]', mask: '× M(f)', gauss: '∗ Gaussian', fir: '∗ FIR h[n]' };
-    const sch = ctx.schema({ title: 'one filter, two views', items: [{ id: 'x', kind: 'node', c: 0 }, { id: 'h', kind: 'box', t: '∗ h(t)', c: 1, label: 'convolve in time' }, { id: 'y', kind: 'node', c: 2 }, { id: 'X', kind: 'node', c: 0, r: 1 }, { id: 'H', kind: 'box', t: '× H(f)', c: 1, r: 1, label: 'multiply in frequency' }, { id: 'Y', kind: 'node', c: 2, r: 1 }],
-      wires: [['x', 'h'], ['h', 'y'], ['X', 'H'], ['H', 'Y']], tiles: [{ id: 'x', wire: 0, cap: 'x(t)' }, { id: 'y', wire: 1, cap: 'y(t)' }, { id: 'X', wire: 2, cap: '|X(f)| dB' }, { id: 'Y', wire: 3, cap: '|Y(f)| dB' }] });
-    const dbTile = (d) => thin(d.filter((_, i) => i < d.length * 0.6), 90).map((v) => (Math.max(-90, v) + 90) / 47.5 - 1);
-    const shared = (x, y, title) => {
-      const s = every(ts); tl.range([0, 2], [-2.6, 2.6]); tl.titles('t (s)', title); tl.line('x', s, every(x), { color: '--line', width: 1 }); tl.line('y', s, every(y), { color: '--c-B', width: 2 });
-      const X = specDb(x), Y = specDb(y); sch.update({ text: { h: BOX[state.case] || '∗ h(t)' }, tiles: { x: [{ y: thin(x.slice(0, 512), 200), color: '--c-ref' }], y: [{ y: thin(y.slice(0, 512), 200), color: '--c-B' }], X: [{ y: dbTile(X.d), color: '--c-ref' }], Y: [{ y: dbTile(Y.d), color: '--c-B' }] } }); bl.range([0, 150], [-90, 5]); bl.titles('f (Hz)', 'spectrum in (grey) and out (blue), dB'); bl.line('X', X.f, X.d, { color: '--c-ref', width: 1.2 }); bl.line('Y', Y.f, Y.d, { color: '--c-B', width: 1.6 });
+    const { state, time, hud, plots } = ctx, k = createKit(ctx, { floor: -2.4 }), sets = {}, on = (id, make) => { const g = k.group(); sets[id] = { g, ...make(g) }; }, tr = (g, color, o = {}) => k.trace({ parent: g, color, max: 700, width: 2.6, opacity: 0.12, y: 0, z: 0, ...o });
+    on('kernel', (g) => ({ x: tr(g, DIRTY, { width: 1.8 }), y: tr(g, OUT, { width: 3 }), ideal: k.curve({ parent: g, max: 700, width: 1.4, color: '--ink-dim', dashed: true }), h: tr(g, FILT, { opacity: 0.45, width: 2.4 }), win: k.box({ parent: g, color: FILT, opacity: 0.07 }), dot: k.ball({ parent: g, r: 0.11, color: FILT, shadow: 0 }), pin: k.curve({ parent: g, max: 1, width: 1.4, color: FILT, dashed: true }) }));
+    on('mask', (g) => ({ bars: k.bars({ parent: g, n: 120, depth: 0.3 }), gate: tr(g, PASS, { opacity: 0.16 }), y: tr(g, OUT, { width: 3 }), ideal: k.curve({ parent: g, max: 700, width: 1.4, color: '--ink-dim', dashed: true }) }));
+    on('gauss', (g) => ({ h: tr(g, FILT, { opacity: 0.35 }), H: tr(g, PASS, { opacity: 0.35 }), y: tr(g, OUT, { width: 3 }), x: k.curve({ parent: g, max: 700, width: 1.2, color: DIRTY }), wt: k.curve({ parent: g, max: 3, width: 2, color: '--ink' }), wf: k.curve({ parent: g, max: 3, width: 2, color: '--ink' }), hum: k.curve({ parent: g, max: 1, width: 1.8, color: STOP, dashed: true }) }));
+    on('fir', (g) => ({ bars: k.bars({ parent: g, n: 201, depth: 0.25 }), H: tr(g, PASS, { opacity: 0.2, width: 3 }), lines: k.bars({ parent: g, n: 120, depth: 0.25 }) }));
+    const axes = [k.axis(), k.axis(), k.axis()], tk = [0.5, 0.75, 1, 1.25, 1.5].map((q) => [xt(q * FS), fmt(q)]), memo = {}, once = (id, key, f) => (memo[id]?.key === key ? memo[id].v : ((memo[id] = { key, v: f() }).v)), dirty = () => once('x', `${state.sn},${state.hum}`, () => { const x = signal(state.sn, state.hum); return { x, S: spec(x) }; });
+    const span = (c, a, b, z) => c.segments([a, 0, z, b, 0, z, a, 0, z - 0.09, a, 0, z + 0.09, b, 0, z - 0.09, b, 0, z + 0.09]), px = idx.map(xt), pf = (f) => -5 + f / 15, fx = samples(0, 150, 400), F = 0.55;
+
+    const draw = {
+      kernel(S, t) {
+        const { x } = dirty(), h = once('h', `${state.kern},${state.M}`, () => kernel(state.kern, state.M)), y = once('y', `${state.kern},${state.M},${state.sn},${state.hum}`, () => convSame(x, h)), Zx = 1.05, Zy = -1.35, u = clamp(t / (D - 0.8)), c = Math.round(I0 + W * u), m = (h.length - 1) / 2, hm = Math.max(...h);
+        S.x.set(px, idx.map((i) => F * x[i]), 0.15, Zx); const q = idx.filter((i) => i <= Math.max(c, I0 + 1)); S.y.set(q.map(xt), q.map((i) => 0.75 * y[i]), 0, Zy); S.ideal.set(idx.flatMap((i) => [xt(i), 0.02, Zy + 0.75 * clean[i]])); S.h.set(h.map((_, i) => xt(c + i - m)), h.map((v) => 0.75 * v / hm), -0.25, Zx - 1.25); S.win.set(xt(c - m), xt(c + m), -0.25, 0.15, Zx - 1.25, Zx + 1.25); S.dot.set(xt(c), -0.05, Zy + 0.75 * y[c]).glow(0.6); S.pin.segments([xt(c), -0.05, Zx - 1.25, xt(c), -0.05, Zy + 0.75 * y[c]]); axes[0].set(-5.1, 5.2, 0, Zy, tk, 't (s)');
+        k.say('x', 'dirty signal', -5.6, 0.15, Zx + 0.9, DIRTY); k.say('w', `window: ${fmt(1000 * state.M / FS, 2)} ms`, clamp(xt(c), -4, 4), 0, Zx + 1.45, FILT); k.say('y', 'average', -5.55, 0, Zy + 0.95, OUT); const a = -20 * Math.log10(response(h, 60 / FS) + 1e-9), e = 1000 * (state.kern === 'rect' ? state.M : state.M / 3) / FS; hud.set('a', `the 60 Hz hum comes out ${fmt(10 ** (a / 20), 2)} times smaller`, a > 26 ? 'good' : a < 10 ? 'bad' : ''); hud.set('b', `every edge now takes about ${fmt(e, 2)} ms`);
+        plots.h.draw({ xlim: [0, 150], ylim: [-80, 3], cursor: 60, series: [{ x: fx, y: fx.map((f) => dB(response(h, f / FS))), color: FILT, label: 'what the window lets through (dB) vs frequency (Hz); the line marks the hum' }] });
+      },
+      mask(S, t) {
+        const { x, S: X } = dirty(), fc = mix(110, state.fc, sway(t / D, 0.06, 0.3)), M = mask(state.mk, fc, state.order), y = applyMask(x, FS, M), Zf = 0.55, Zt = -1.3, sc = 1.35; let n = 0; for (let j = 1; j < 300 && n < 120; j += 2.5) { const a = Math.max(X[Math.floor(j)] || 0, X[Math.floor(j) + 1] || 0, X[Math.ceil(j) + 1] || 0), f = j * FS / N, g = M(f); S.bars.set(n++, pf(f), 0, 0.055, sc * Math.sqrt(Math.min(1.3, a)), ctx.cssVar(g > 0.5 ? OUT : STOP), Zf); } S.bars.done(n);
+        S.gate.set(fx.map(pf), fx.map((f) => 1.75 * M(f)), -0.25, Zf); S.y.set(px, idx.map((i) => 0.72 * y[i]), 0, Zt); S.ideal.set(idx.flatMap((i) => [xt(i), 0.02, Zt + 0.72 * clean[i]])); axes[0].set(-5.1, 5.3, 0, Zf, [0, 20, 40, 60, 80, 100, 120, 140].map((q) => [pf(q), String(q)]), 'f (Hz)'); axes[1].set(-5.1, 5.3, 0, Zt - 1, tk, 't (s)');
+        k.say('g', `gate at ${fmt(fc, 2)} Hz`, Math.min(3.5, pf(fc) + 0.9), -0.25, Zf + 1.95, PASS); k.say('h', 'hum', pf(60), 0, Zf + 1.15, fc > 60 ? OUT : STOP); k.say('y', 'what comes out', 4.2, 0, Zt + 1.05, OUT); const c = applyMask(clean, FS, M), i0 = FS, ov = Math.max(...c.slice(i0, i0 + 128)); hud.set('a', state.mk === 'brick' ? `everything below ${fmt(state.fc)} Hz passes, nothing above` : `passes 1/√(1 + (f/${fmt(state.fc)})^${2 * state.order})`); hud.set('b', `next to an edge a clean signal would reach ${fmt(ov, 3)} instead of 1`, ov > 1.1 ? 'bad' : 'good');
+        const m = maskImpulse(FS, N, mask(state.mk, state.fc, state.order)), R = Math.min(400, 3000 / state.fc), j = m.map((_, i) => i).filter((i) => Math.abs((i - N / 2) / FS * 1000) <= R); plots.m.draw({ xlim: [-R, R], series: [{ x: j.map((i) => (i - N / 2) / FS * 1000), y: j.map((i) => m[i]), color: FILT, label: 'the same gate seen in time: how it spreads one tap vs time (ms)' }] });
+      },
+      gauss(S, t) {
+        const s0 = state.sig, s = s0 * 2 ** (0.9 * Math.sin(2 * Math.PI * t / D)), sf = 1000 / (2 * Math.PI * s), Zt = 0.6, H = 1.4, xs = samples(-2.3, 2.3, 240), a = (v) => v / 2.3 * 60, b = (v) => (v + 2.3) / 4.6 * 150; S.h.set(xs.map((v) => v - 2.9), xs.map((v) => H * Math.exp(-(a(v) ** 2) / (2 * s * s))), 0, Zt); S.H.set(xs.map((v) => v + 2.9), xs.map((v) => H * Math.exp(-(b(v) ** 2) / (2 * sf * sf))), 0, Zt); const ws = s / 60 * 2.3, wf = Math.min(4.6, sf / 150 * 4.6); span(S.wt, -2.9 - ws, -2.9 + ws, Zt + H + 0.18); span(S.wf, 0.6, 0.6 + wf, Zt + H + 0.18); const fh = 0.6 + 60 / 150 * 4.6; S.hum.segments([fh, -0.05, Zt, fh, -0.05, Zt + H]);
+        axes[0].set(-5.3, -0.5, 0, Zt, [-40, 0, 40].map((q) => [-2.9 + q / 60 * 2.3, fmt(q)]), 'ms'); axes[1].set(0.5, 5.3, 0, Zt, [0, 50, 100, 150].map((q) => [0.6 + q / 150 * 4.6, String(q)]), 'Hz'); axes[2].set(-5.1, 5.2, 0, -2.2, tk, 't (s)'); const { x } = dirty(), L = 2 * Math.ceil(4 * s / 1000 * FS) + 1, m = (L - 1) / 2, h = Array.from({ length: L }, (_, i) => Math.exp(-(((i - m) / FS * 1000) ** 2) / (2 * s * s))), q = h.reduce((v, w) => v + w, 0), y = convSame(x, h.map((v) => v / q)); S.x.set(idx.flatMap((i) => [xt(i), 0.05, -1.3 + 0.55 * x[i]])); S.y.set(px, idx.map((i) => 0.55 * y[i]), 0, -1.3);
+        k.say('t', `in time: σt = ${fmt(s, 2)} ms`, -2.9, 0, Zt + H + 0.42, FILT); k.say('f', `in frequency: σf = ${fmt(sf, 2)} Hz`, 2.9, 0, Zt + H + 0.42, PASS); k.say('h', 'hum', fh + 0.3, 0, Zt + H - 0.25, STOP); hud.set('a', `σt · σf = ${fmt(s / 1000, 2)} s × ${fmt(sf, 2)} Hz = 1/2π, always`); const p = Math.exp(-(60 ** 2) / (2 * sf * sf)); hud.set('b', `${fmt(100 * p, 2)} % of the hum gets through`, p < 0.05 ? 'good' : p > 0.5 ? 'bad' : '');
+      },
+      fir(S, t) {
+        const { ftype, ffc, ffc2, taps } = state, M = 2 * Math.round((mix(5, taps, smooth(t / 6)) - 1) / 2) + 1, h = fir(ftype, ffc, ffc2, FS, M), m = (M - 1) / 2, hm = Math.max(...h.map(Math.abs)), Zh = 1.35, Zf = -1.75, step = Math.min(0.12, 10 / taps), H = fx.map((f) => response(h, f / FS)), { x, S: X } = dirty(); h.forEach((v, i) => S.bars.set(i, (i - m) * step, 0, 0.7 * step, 1.05 * Math.abs(v) / hm, ctx.cssVar(v >= 0 ? FILT : STOP), v >= 0 ? Zh : Zh - 1.05 * Math.abs(v) / hm)); S.bars.done(M);
+        S.H.set(fx.map(pf), H.map((v) => 1.7 * Math.min(1.1, v)), -0.2, Zf); let n = 0; for (let j = 1; j < 300 && n < 120; j += 2.5) { const a = Math.max(X[Math.floor(j)] || 0, X[Math.floor(j) + 1] || 0, X[Math.ceil(j) + 1] || 0), f = j * FS / N, g = response(h, f / FS); S.lines.set(n++, pf(f), 0, 0.055, 1.35 * Math.sqrt(Math.min(1.3, a)), ctx.cssVar(g > 0.5 ? OUT : STOP), Zf); } S.lines.done(n); axes[0].set(-5.1, 5.3, 0, Zf, [0, 20, 40, 60, 80, 100, 120, 140].map((q) => [pf(q), String(q)]), 'f (Hz)');
+        k.say('h', `${M} weights`, -4.6, 0, Zh + 0.9, FILT); k.say('H', 'what passes', 4.5, 0, Zf + 1.95, PASS); hud.set('a', `border about 3.3 · ${FS}/${M} = ${fmt(3.3 * FS / M, 2)} Hz wide`); const p = response(h, 60 / FS); hud.set('b', `${fmt(100 * p, 2)} % of the 60 Hz hum gets through`); const y = convSame(x, h), q = idx.map((i) => i / FS); plots.o.draw({ xlim: [q[0], q[q.length - 1]], ylim: [-2, 2], series: [{ x: q, y: idx.map((i) => x[i]), color: DIRTY, label: 'in' }, { x: q, y: idx.map((i) => y[i]), color: OUT, label: 'out vs t (s)' }] });
+      },
     };
     return {
-      changed() { for (const k of all) { k.show(false); k.show(true); } },
-      update() {
-        const c = state.case, x = signal(state.sn, state.hum);
-        if (c === 'kernel') {
-          const h = kernel(state.kern, state.M), y = convSame(x, h); shared(x, y, 'input (grey) and smoothed output (blue)');
-          const m = (h.length - 1) / 2, hk = h.map((_, i) => (i - m) / FS * 1000);
-          tr.range([Math.min(-20, hk[0] * 1.2), Math.max(20, hk[hk.length - 1] * 1.2)], [0, Math.max(...h) * 1.2]); tr.titles('lag (ms)', `h[n]: kernel of ${state.M} samples = ${fmt(1000 * state.M / FS)} ms`); tr.stems('h', hk, h, { color: '--c-I', width: state.M > 60 ? 1.2 : 2.4 });
-          const fs = Array.from({ length: 400 }, (_, i) => i * 150 / 399), H = fs.map((f) => Math.max(-90, 20 * Math.log10(response(h, f / FS) + 1e-9)));
-          br.range([0, 150], [-90, 5]); br.titles('f (Hz)', `|H(f)| (dB): ${state.kern === 'rect' ? 'a sinc — zeros at multiples of fs/M' : 'a Gaussian — no sidelobes'}`); br.line('H', fs, H, { color: '--c-I' }); br.line('hum', [60, 60], [-90, 5], { color: '--c-north', dashed: true, width: 1 });
-          const g60 = 20 * Math.log10(response(h, 60 / FS) + 1e-9), edge = 1000 * (state.kern === 'rect' ? state.M : state.M / 3) / FS;
-          hud.set('a', `${state.kern === 'rect' ? 'moving average' : 'Gaussian'} of ${state.M} samples: y = h * x  ↔  Y = H·X`); hud.set('b', `60 Hz hum attenuated by ${fmt(-g60)} dB`, g60 < -30 ? 'good' : g60 > -10 ? 'bad' : '');
-          hud.set('c', `price: each edge is smeared over ≈ ${fmt(edge)} ms`);
-          const Ms = Array.from({ length: 75 }, (_, i) => 3 + 2 * i); plots.aux.draw({ xlim: [3, 151], cursor: state.M, series: [{ x: Ms, y: Ms.map((M) => -20 * Math.log10(response(kernel(state.kern, M), 60 / FS) + 1e-9)), color: '--c-I', label: 'hum attenuation (dB) vs kernel length' }] });
-        } else if (c === 'mask') {
-          const M = mask(state.mk, state.fc, state.order), y = applyMask(x, FS, M); shared(x, y, 'input (grey) and masked output (blue): look at the edges');
-          const m = maskImpulse(FS, N, M), lag = m.map((_, i) => (i - N / 2) / FS * 1000), W = Math.min(400, 3000 / state.fc);
-          tr.range([-W, W], [Math.min(...m) * 1.3, Math.max(...m) * 1.15]); tr.titles('lag (ms)', 'm(t): equivalent impulse response F⁻¹{M}'); tr.line('m', lag, m, { color: '--c-I', width: 1.6 });
-          const fs = Array.from({ length: 400 }, (_, i) => i * 150 / 399); br.range([0, 150], [0, 1.1]); br.titles('f (Hz)', state.mk === 'brick' ? `mask: 1 below ${state.fc} Hz, 0 above` : `mask 1/√(1 + (f/fc)^${2 * state.order})`); br.line('M', fs, fs.map(M), { color: '--c-I' });
-          const under = -Math.min(...m) / Math.max(...m), clean = applyMask(signal(0, 0), FS, M), over = Math.max(...clean.slice(FS / 4 - 40, FS / 4 + 120));
-          hud.set('a', `${state.mk === 'brick' ? 'brick wall' : `Butterworth n = ${state.order}`} at ${state.fc} Hz: Y = M·X  ↔  y = m * x`);
-          hud.set('b', `the impulse response dips to ${fmt(100 * under)} % below zero → ringing`, under > 0.1 ? 'bad' : 'good'); hud.set('c', `without noise, the square wave's edge overshoots to ${fmt(over)} (Gibbs: 1.18)`);
-          const ns = Array.from({ length: 12 }, (_, i) => i + 1); plots.aux.draw({ xlim: [1, 12], cursor: state.mk === 'butter' ? state.order : 12, series: [{ x: ns, y: ns.map((n) => { const q = maskImpulse(FS, N, mask('butter', state.fc, n)); return -100 * Math.min(...q) / Math.max(...q); }), color: '--c-I', label: 'impulse-response undershoot (%) vs Butterworth order' }] });
-        } else if (c === 'gauss') {
-          const s = state.sig / 1000, L = Math.max(3, 2 * Math.ceil(4 * s * FS) + 1), m = (L - 1) / 2, h = Array.from({ length: L }, (_, i) => Math.exp(-(((i - m) / FS) ** 2) / (2 * s * s))), tot = h.reduce((a, b) => a + b, 0), hn = h.map((v) => v / tot);
-          const y = convSame(x, hn); shared(x, y, 'input (grey) and Gaussian-smoothed output (blue): no ringing');
-          const lag = hn.map((_, i) => (i - m) / FS * 1000); tr.range([-Math.max(5, 4 * state.sig), Math.max(5, 4 * state.sig)], [0, Math.max(...hn) * 1.2]); tr.titles('lag (ms)', `h(t): Gaussian kernel, σt = ${state.sig} ms`); tr.line('h', lag, hn, { color: '--c-I' });
-          const sf = 1 / (2 * Math.PI * s), fs = Array.from({ length: 400 }, (_, i) => i * 150 / 399);
-          br.range([0, 150], [0, 1.1]); br.titles('f (Hz)', `|H(f)| = Gaussian with σf = 1/(2πσt) = ${fmt(sf)} Hz`); br.line('H', fs, fs.map((f) => response(hn, f / FS)), { color: '--c-I' }); br.line('sf', [sf, sf], [0, 1.1], { color: '--c-north', dashed: true, width: 1 });
-          hud.set('a', `σt = ${state.sig} ms ↔ σf = ${fmt(sf)} Hz: σt·σf = 1/2π for the amplitude`); hud.set('b', 'Gaussian in, Gaussian out: no sidelobes in frequency, no ringing in time', 'good');
-          hud.set('c', `hum at 60 Hz: ${fmt(20 * Math.log10(response(hn, 60 / FS) + 1e-12))} dB`);
-          const ss = Array.from({ length: 60 }, (_, i) => 0.5 + i * 0.5); plots.aux.draw({ xlim: [0.5, 30], cursor: state.sig, series: [{ x: ss, y: ss.map((q) => 1000 / (2 * Math.PI * q)), color: '--c-I', label: 'σf (Hz) vs σt (ms)' }] });
-        } else {
-          const h = fir(state.ftype, state.ffc, state.ffc2, FS, state.taps), y = convSame(x, h); shared(x, y, `input (grey) and ${state.ftype} output (blue)`);
-          const m = (h.length - 1) / 2, lag = h.map((_, i) => (i - m) / FS * 1000); tr.range([lag[0] * 1.1, lag[lag.length - 1] * 1.1], [Math.min(...h) * 1.3, Math.max(...h) * 1.2]); tr.titles('lag (ms)', `h[n]: ${state.taps} taps, a windowed sinc`); tr.stems('h', lag, h, { color: '--c-I', width: state.taps > 80 ? 1 : 2 });
-          const fs = Array.from({ length: 400 }, (_, i) => i * 250 / 399); br.range([0, 250], [-90, 5]); br.titles('f (Hz)', '|H(f)| (dB)'); br.line('H', fs, fs.map((f) => Math.max(-90, 20 * Math.log10(response(h, f / FS) + 1e-9))), { color: '--c-I' }); br.line('hum', [60, 60], [-90, 5], { color: '--c-north', dashed: true, width: 1 });
-          const tw = 3.3 * FS / state.taps;
-          hud.set('a', `${state.ftype}, ${state.taps} taps (${fmt(1000 * state.taps / FS)} ms): transition band ≈ 3.3·fs/M = ${fmt(tw)} Hz`); hud.set('b', `60 Hz: ${fmt(20 * Math.log10(response(h, 60 / FS) + 1e-12))} dB`); hud.set('c', 'Hamming window: stop band about −53 dB');
-          const Ts = Array.from({ length: 50 }, (_, i) => 5 + 6 * i); plots.aux.draw({ xlim: [5, 301], cursor: state.taps, series: [{ x: Ts, y: Ts.map((M) => 3.3 * FS / M), color: '--c-I', label: 'transition width (Hz) vs taps' }] });
-        }
-      },
-      theme() { for (const k of all) k.theme(); },
+      changed(id) { if (id !== '*') return; k.clear(); axes.forEach((a) => a.show(false)); for (const [c, S] of Object.entries(sets)) S.g.visible = c === state.case; ctx.setClock(D); },
+      update() { draw[state.case](sets[state.case], time.t); },
+      theme() { k.theme(); },
     };
   },
 };

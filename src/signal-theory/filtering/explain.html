@@ -1,4 +1,3 @@
-<div class="look"><h4>What you are looking at</h4>Top left: the test signal — a 2 Hz square wave with a 60 Hz hum and noise (grey) — and the filtered output (blue). Bottom left: their spectra in dB. Top right: the filter seen in time (its kernel or impulse response). Bottom right: the filter seen in frequency.</div>
 <section data-case="kernel mask gauss fir">
   <p>Every linear filter has two faces, linked by the convolution theorem:</p>
   <div class="eq">$$y = h * x \quad\longleftrightarrow\quad Y(f) = H(f)\cdot X(f)$$</div>
@@ -6,6 +5,7 @@
 </section>
 <section data-case="kernel">
   <h3>Smoothing in time</h3>
+  <div class="look"><h4>What you are looking at</h4>Top: a square wave with a 60 Hz hum and noise on it. A window (orange) slides along; its shape says how much each sample counts. Bottom: the average, written down point by point; dashed, the clean signal. The chart is the same window seen in frequency.</div>
   <p>Replace each sample by a weighted average of its neighbours: convolution with a kernel. The average cancels fast wiggles (noise, hum) and keeps slow changes.</p>
   <ol class="steps">
     <li><b>Rectangular kernel</b> (moving average of M samples): \(|H| = |\text{sinc}(fM/f_s)|\). Zeros exactly at multiples of fs/M — but sidelobes in between let some high frequencies through.</li>
@@ -21,7 +21,8 @@
 <section data-case="kernel" data-example="short"><h3>A short kernel</h3><p>5 samples: edges stay sharp, but H(60 Hz) is still near 1 — the hum passes almost untouched.</p></section>
 <section data-case="mask">
   <h3>Masking the spectrum</h3>
-  <p>Go to the frequency domain (FFT), multiply by a mask M(f), come back (inverse FFT). In time this is the same as convolving with \(m = \mathcal F^{-1}\{M\}\), shown top right.</p>
+  <div class="look"><h4>What you are looking at</h4>Top: the frequencies in the signal, one bar each (the heights are square roots, so that the small ones can be seen). The green gate closes from the right: blue bars pass, red ones are stopped. Bottom: what comes out; dashed, the clean signal. The chart is the same gate seen in time.</div>
+  <p>Go to the frequency domain (FFT), multiply by a mask M(f), come back (inverse FFT). In time this is the same as convolving with \(m = \mathcal F^{-1}\{M\}\), shown in the chart.</p>
   <ol class="steps">
     <li><b>Brick wall</b>: keep everything below fc, delete everything above. Perfect in frequency — but m is a sinc that rings on both sides, so every edge in the signal rings too (Gibbs).</li>
     <li><b>Butterworth</b> \(M = 1/\sqrt{1 + (f/f_c)^{2n}}\): order n sets the steepness. Low n: gentle slope, little ringing. High n: approaches the brick wall, rings more.</li>
@@ -35,16 +36,18 @@
 <section data-case="mask" data-example="steep"><h3>Butterworth n = 10</h3><p>Nearly a brick wall: the ringing is back.</p></section>
 <section data-case="gauss">
   <h3>The Gaussian: the same shape in both domains</h3>
+  <div class="look"><h4>What you are looking at</h4>Left: the window in time. Right: the same window in frequency, with the hum marked in red. The width breathes around the value you choose: when the left bell opens, the right one closes. Bottom: the dirty signal and what comes out.</div>
   <div class="eq">$$h(t) \propto e^{-t^2/2\sigma_t^2} \;\longleftrightarrow\; H(f) = e^{-f^2/2\sigma_f^2}, \qquad \sigma_f = \frac{1}{2\pi\sigma_t}$$</div>
   <p>The Gaussian kernel is the best compromise: it is the most compact in time for a given width in frequency (it sits on the uncertainty bound), it has no sidelobes, and its step response never overshoots. That is why it is used for smoothing images (Gaussian blur), for GSM's GMSK pulses and for scale-space analysis.</p>
   <div class="worked"><h4>Worked example</h4>σt = 4 ms → σf = 40 Hz: H(60 Hz) = e^{−60²/(2·40²)} = 0.32 (−10 dB). σt = 15 ms → σf = 10.6 Hz: the hum is down by 140 dB.</div>
   <div class="pitfall"><h4>Common mistake</h4>Expecting a sharp cut-off from a Gaussian. It is smooth everywhere, including its transition band: good for edges, poor for separating close frequencies.</div>
   <div class="try"><h4>Try it</h4>Widen σt: the time kernel spreads while |H| narrows, keeping their product fixed.</div>
 </section>
-<section data-case="gauss" data-example="narrow"><h3>Narrow Gaussian</h3><p>σt = 1 ms: σf = 160 Hz. Barely any smoothing; the hum passes.</p></section>
+<section data-case="gauss" data-example="narrow"><h3>Narrow Gaussian</h3><p>σt = 2 ms: σf = 80 Hz. Little smoothing: three quarters of the hum pass.</p></section>
 <section data-case="gauss" data-example="wide"><h3>Wide Gaussian</h3><p>σt = 15 ms: σf = 10.6 Hz. Strong smoothing with no ringing at all.</p></section>
 <section data-case="fir">
   <h3>FIR design: the windowed sinc</h3>
+  <div class="look"><h4>What you are looking at</h4>Top: the weights of the filter; they grow in number while the clock runs. Bottom: the frequencies of the signal and the green curve of what passes, which gets steeper as weights are added. The chart compares input and output.</div>
   <p>To build a real low-pass filter: take the ideal one's impulse response (a sinc), cut it to M taps, and taper it with a window (Hamming here) so the cut does not cause ripples.</p>
   <div class="eq">$$h[n] = w[n]\cdot\frac{\sin\big(2\pi f_c (n-m)/f_s\big)}{\pi (n-m)}, \qquad \Delta f_\text{transition} \approx 3.3\,\frac{f_s}{M}$$</div>
   <ol class="steps">

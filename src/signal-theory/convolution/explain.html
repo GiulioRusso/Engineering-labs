@@ -1,5 +1,5 @@
 <section data-case="steps pairs">
-  <div class="look"><h4>What you are looking at</h4>Top: in the τ axis, the fixed signal h(τ) (blue) and the other signal g flipped and slid to position t (orange). Where they overlap, their product is shaded green. Bottom: the output; the orange dot is the green area at the current t, and the curve is what it traces as t moves.</div>
+  <div class="look"><h4>What you are looking at</h4>Top: the fixed signal h (blue) and the signal g, turned over, sliding across it (orange). Green is their product: what they share. Bottom: the yellow ball writes down the green area at every position t.</div>
   <div class="eq">$$(h * g)(t) = \int_{-\infty}^{\infty} h(\tau)\,g(t-\tau)\,d\tau$$</div>
   <p>One output value takes four steps. Do them slowly, they are always the same:</p>
   <ol class="steps">
@@ -8,7 +8,7 @@
     <li><b>Multiply</b> by h(τ), point by point.</li>
     <li><b>Integrate</b>: the area of the product is the output at that t.</li>
   </ol>
-  <div class="pitfall"><h4>Common mistakes</h4>Forgetting the flip — invisible for symmetric shapes, wrong for everything else (try the ramp). Thinking the output has the length of the longer input: it lasts the <i>sum</i> of the two lengths. Mixing up t and τ: τ runs along the axis of the top plot; t is one number, the position of the slide.</div>
+  <div class="pitfall"><h4>Common mistakes</h4>Forgetting the flip — invisible for symmetric shapes, wrong for everything else (try the ramp). Thinking the output has the length of the longer input: it lasts the <i>sum</i> of the two lengths. Mixing up t and τ: τ runs along the top; t is one number, the position of the sliding signal.</div>
 </section>
 <section data-case="steps">
   <h3>Rectangle * rectangle</h3>
@@ -33,7 +33,7 @@
 <section data-case="pairs" data-example="flip"><h3>Watch the flip</h3><p>The ramp g rises from 0 to 1. Flipped and slid, its low end arrives first and the tall end last: the output grows slowly (quadratically) and then drops suddenly when the tall end leaves. Without the flip you would predict the opposite shape.</p></section>
 <section data-case="discrete">
   <h3>Discrete convolution, by hand</h3>
-  <div class="look"><h4>What you are looking at</h4>Top left: the input sequence x[k]. Top right: the kernel h flipped and moved to n. Bottom left: the products of the samples that line up. Bottom right: their sum, y[n], built one index at a time. The HUD writes the sum out.</div>
+  <div class="look"><h4>What you are looking at</h4>Top: the samples x[k] (blue). Middle: a tray with the weights h, turned over, that moves one place at a time; under each weight, its product with the sample above. Bottom: their sum y[n]. The sum is written out above the scene.</div>
   <div class="eq">$$y[n] = \sum_k x[k]\,h[n-k]$$</div>
   <p>This is what a computer does: no integrals, just multiply-and-add. A digital filter is nothing more than this sum.</p>
   <div class="worked"><h4>Worked example</h4>x = [1, 2, 3, 2, 1, …], h = [1, 1, 1]: y[2] = x[0]·1 + x[1]·1 + x[2]·1 = 1 + 2 + 3 = 6. With h = [1, −1]: y[2] = x[2] − x[1] = 1, the change between samples.</div>
@@ -45,7 +45,7 @@
 <section data-case="discrete" data-example="echo"><h3>Echo</h3><p>[1, 0, 0, 0.5]: each output is the input plus half of the input three samples ago. Every reverb in audio is a (long) kernel like this.</p></section>
 <section data-case="theorem">
   <h3>The convolution theorem</h3>
-  <div class="look"><h4>What you are looking at</h4>Top: h and g, and their convolution computed by sliding. Bottom left: their spectra. Bottom right: the spectrum of the convolution (solid) and the product of the two spectra (dashed) — they coincide.</div>
+  <div class="look"><h4>What you are looking at</h4>Two ways to the same place. Top, in time: slide g over h and get the convolution. Bottom, in frequency: multiply the two spectra. The dashed line is the spectrum of the convolution computed on its own: it falls on the product.</div>
   <div class="eq">$$h * g \;\longleftrightarrow\; H(f)\cdot G(f)$$</div>
   <p>This is the most useful identity in signal processing. Sliding and integrating is hard; multiplying two curves is easy. So: to filter, multiply the spectrum by the filter's response; to understand what a convolution does, look at the product of spectra.</p>
   <div class="worked"><h4>Worked example</h4>rect * rect = triangle, and sinc · sinc = sinc²: the triangle's spectrum. Its sidelobes are the square of the rectangle's: −26.5 dB instead of −13.3 dB.</div>
