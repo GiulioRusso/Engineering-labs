@@ -668,5 +668,5 @@ Each subject is one file, `web/<subject>.html`. Generated from `catalog.json` by
 | [Cross sections](web/structural-mechanics.html?lab=cross-section) | Second moment, the neutral axis, and why beams are shaped like an I. | done |
 | [A statically indeterminate beam](web/structural-mechanics.html?lab=propped-cantilever) | One support too many for statics: compatibility finds the reaction, and the beam is stiffer for it. | done |
 | [Torsion of shafts](web/structural-mechanics.html?lab=torsion) | Shear stress grows from zero at the centre to the surface: why tubes carry torque so well. | done |
-| [Trusses: the method of joints](web/structural-mechanics.html?lab=trusses) | Every member only pulls or pushes: forces from equilibrium at each joint, tension and compression in colour. | done |
-| [Buckling of columns](web/structural-mechanics.html?lab=buckling) | Euler's load, end conditions, slenderness and imperfections. | done |
+| [Trusses: the method of joints](web/structural-mechanics.html?lab=trusses) | A truck crosses a bridge: every bar only pulls or pushes, and the balance at each joint gives its force. | done |
+| [Buckling of columns](web/structural-mechanics.html?lab=buckling) | Three columns under the same growing weight: Euler’s load, end conditions, slenderness. | done |

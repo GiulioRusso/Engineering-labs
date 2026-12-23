@@ -1,4 +1,4 @@
-import { makeTruss, solveTruss, torsion, kirsch, ktEllipse, life, snCurve, SN, propped } from './model.js';
+import { ellipseHole, makeTruss, solveTruss, torsion, kirsch, ktEllipse, life, snCurve, SN, propped } from './model.js';
 import { near, ok } from '../../lib/testing.js';
 
 export const tests = {
@@ -18,6 +18,11 @@ export const tests = {
   'Kirsch: 3σ at the side of the hole, 0 at its front, σ far away; Inglis Kt = 1 + 2a/b'() {
     near(kirsch(0, 1, 1, 1), 3, 1e-12, '3σ'); ok(Math.abs(kirsch(1, 0, 1, 1)) < 1e-12, 'free surface in front: σxx = 0'); near(kirsch(0, 60, 1, 1), 1, 1e-3, 'far'); near(kirsch(0, 2, 1, 1), 1 + 0.5 / 4 + 1.5 / 16, 1e-12, 'along the section');
     near(ktEllipse(1), 3, 0, 'circle');
+  },
+  'elliptical hole: peak 1 + 2a/b, a free edge, Kirsch for a circle, and the force lines give σxx back'() {
+    for (const [a, b] of [[1, 0.2], [0.5, 1], [1, 0.4]]) { const H = ellipseHole(a, b); near(H.at(0, a * (1 + 1e-9)).sxx, 1 + 2 * a / b, 1e-5, `peak ${a}/${b}`); near(H.at(50, 60).sxx, 1, 1e-2, 'far');
+      for (const t of [0.3, 1, 1.4]) { const x = b * Math.cos(t) * (1 + 1e-9), y = a * Math.sin(t) * (1 + 1e-9), n = [x / b / b, y / a / a], q = H.at(x, y); ok(Math.hypot(q.sxx * n[0] + q.sxy * n[1], q.sxy * n[0] + q.syy * n[1]) / Math.hypot(...n) < 1e-5, 'nothing pulls on the edge'); } }
+    const K = ellipseHole(1, 1.0001); for (const [x, y] of [[0.5, 1.2], [2, 1], [0, 1.5]]) near(K.at(x, y).sxx, kirsch(x, y, 1, 1), 2e-3, 'Kirsch'); const H = ellipseHole(1, 0.5); near((H.at(0.7, 1.301).force - H.at(0.7, 1.299).force) / 0.002, H.at(0.7, 1.3).sxx, 1e-5, 'dF/dy'); near(H.at(3, 40).force, 40, 0.05, 'far force');
   },
   'fatigue: Basquin life inverts the curve; below the endurance limit the life is infinite'() {
     const N = life(400e6); near(snCurve(N), 400e6, 1e-9, 'inverse'); ok(life(200e6) === Infinity, 'endurance'); ok(life(3 * 200e6) < life(400e6), 'a hole that triples the stress shortens life');

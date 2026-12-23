@@ -26,7 +26,7 @@ export function createKit(ctx, { floor: FLOOR = -1.6, center = [0, 0.5], radius 
   const ground = withGround ? keep(createGround(root, { z: FLOOR, center, radius })) : null;
   const mat = (color, opacity) => { const m = new THREE.MeshBasicMaterial({ transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }); keep({ theme: () => m.color.set(ctx.cssVar(color)) }).theme(); return m; };
   const api = {
-    root, ground, keep, mat, group: (to = root) => { const g = new THREE.Group(); to.add(g); return g; },
+    root, ground, keep, mat, css: (v) => ctx.cssVar(v), group: (to = root) => { const g = new THREE.Group(); to.add(g); return g; },
     curve: (o = {}) => keep(createCurve(stage, { parent: root, max: 600, width: 2, ...o })),
     vector: (color, radius = 0.035, to = root) => keep(createVector(to, color, '', { radius })),
     // a solid, lit object from any geometry. set(x, y, z), color(css variable), fade(opacity), glow(0–1)
