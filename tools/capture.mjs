@@ -39,6 +39,8 @@ for (const topic of topics) {
     }
     const g = meta.gif || { scenario: meta.scenarios[0] };
     await p.evaluate((x) => { window.__lab.load(x); window.__lab.setPlaying(true); }, g.scenario);
+    // well into the animation, where there is something to see
+    await p.evaluate(() => { const T = window.__lab.ctx.time; if (!document.querySelector('.trace') && T.D > 0) T.t = 0.4 * T.D; });
     await sleep(1400);
     // a recorded trace: pause about 60% into the run, where the step is busier than the first lines
     await p.evaluate(() => { const b = document.querySelector('.trace') && document.querySelector('[data-a=step]'); if (!b) return; const n = +(document.querySelector('.trace .counter')?.textContent.match(/\/ (\d+)/)?.[1] || 0); document.querySelector('[data-a=restart]').click(); for (let i = 0; i < Math.round(n * 0.6); i++) b.click(); });

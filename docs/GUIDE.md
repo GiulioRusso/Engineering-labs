@@ -4,7 +4,7 @@ Interactive lessons, one page per subject. You drag things in a 3D scene and the
 with linked plots, live readouts and the explanation one click away.
 
 <p align="center">
-  <img src="../web/media/induction.gif" width="85%" alt="Electromagnetic induction: a magnet pushed into a coil">
+  <img src="../web/media/induction.png" width="85%" alt="Electromagnetic induction: a magnet pushed into a coil">
 </p>
 
 ## 🧭 Levels
@@ -16,7 +16,7 @@ with linked plots, live readouts and the explanation one click away.
 | **Case** | Line, Parabola · Dot product, Cross product | tabs at the top right |
 | **Example** | “At 90°: a·b = 0” | list under the tabs, after **Free** |
 
-**Free** is the case from its simplest setting with every control and the full explanation. An
+At the top of every case one bold sentence says the **idea** it shows. **Free** is the case from its simplest setting with every control and the full explanation. An
 **example** shows one idea: only its own controls, and **?** explains only that example. At the bottom,
 folded, **View** (what is drawn).
 
@@ -51,11 +51,12 @@ Everything under `src/` is source; it is not opened directly.
 │   │   ├── ui/                   # the runtime: topic.js (page, left bar), lab.js (cases, examples, panel,
 │   │   │                         #   play bar, URL, ? drawer, keys), stage.js (3D scene), panel.js, plots.js,
 │   │   │                         #   schema.js (ctx.schema(): a live SVG block schema in the plots dock), …
-│   │   ├── viz/                  # drawing helpers: chart (2D plots in the scene), schematic (circuits with
-│   │   │                         #   moving charges), blocks (block diagrams of physical systems with signal
+│   │   ├── viz/                  # drawing helpers: kit (the lit scene every lab starts from), circuit, plate,
+│   │   │                         #   models (jet, radar, trees), wavefield, chart (2D plots in the scene), blocks (block diagrams of physical systems with signal
 │   │   │                         #   tiles on the wires), curves, surfaces, vectors, field lines, colormaps, …
 │   │   ├── trace/                # trace-lab.js: shows a recorded C++ trace as a topic (code, view, waveform)
 │   │   └── physics/              # shared physics + tests
+│   ├── <subject>/scene.js        # what the labs of one subject share (an arm, a coin, a part under load)
 │   └── <subject>/<lab>/          # one folder per lab: lab.js, explain.html, model.js, model.test.js
 ├── tracer/
 │   ├── algorithms/               # cpp/ (instrumented C++), traces/ (recorded, committed), views/ (renderers,
@@ -71,6 +72,9 @@ of its cases with `cases`. `maths/vector-fields` serves three topics: *Vectors* 
 *Divergence and curl* (`div`, `curl`) and, in physics, *Gravitational field* (`"from":
 "maths/vector-fields"`, `gravity`). The ? drawer shows only the sections of the topic's cases.
 
+**One topic, several labs.** With `parts` a topic joins cases of different labs under one set of tabs:
+`"parts": [{ "from": "pulses", "cases": ["echo", "train"] }, { "from": "modes", "cases": ["ranging"] }]`.
+
 Three rules hold everything together:
 
 - **Physics never touches the page.** Every model is a plain module that node imports and tests.
@@ -80,16 +84,52 @@ Three rules hold everything together:
 - **One file per subject.** `build.mjs` bundles a subject's labs with esbuild into a single HTML file
   (JS and CSS inlined, explanations pre-rendered to MathML by KaTeX). Budget 3 MB.
 
+## 🎯 What a good topic looks like
+
+1. **The phenomenon is the main view**: the aircraft, the beam, the atom, the arm. Charts support it, at most two.
+2. **One idea per case**, written in one sentence (`idea`) that stays on screen.
+3. **Cause and effect**: the main slider visibly changes the scene.
+4. **One continuous animation** that loops, with every control live. No "next" button and no story to click through.
+   Say when time is slowed or a distance is not to scale.
+5. **Little on screen**: one or two controls and one or two numbers; the rest folded or in **?**.
+6. **Round numbers** the student can check by hand, the same in the scene and in the worked example.
+
+Graphs and anything that lives in a plane stay **flat** (cameras `flat` and `map`). 3D is for what is spatial.
+
 ## ✍️ Writing a lab
 
 ```js
 cases: [
-  { id: 'dot', label: 'Dot product', set: { ax: 1.6, bx: 0.6, by: 1.4 },   // the simplest setting
+  { id: 'dot', label: 'Dot product', idea: 'How much of one arrow lies along the other.',   // one sentence, always visible
+    plots: ['a'],                                     // ids of the charts this case shows; [] for none
+    set: { ax: 1.6, bx: 0.6, by: 1.4 },               // the simplest setting
     examples: [{ id: 'perp', label: 'At 90°: a·b = 0', set: { bx: 0, by: 1.5 } },  // added on top of the case
                { id: 'swap', label: 'Swap a and b', set: { … }, controls: ['ax', 'bx'] }] },
 // an example shows example.controls, else case.controls, else the controls its `set` changes
 ],
 ```
+
+The scene is drawn with the kit, which brings the light, the ground, the materials and the theme:
+
+```js
+import { createKit, KITCAMS } from '../../lib/viz/kit.js';
+import { createCircuit } from '../../lib/viz/circuit.js';
+// in the definition: size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: 8
+setup(ctx) {
+  const k = createKit(ctx, { floor: -2.7 }), C = k.cases();
+  C.on('fall roll', (g) => ({ c: createCircuit(k, { parent: g }) }));   // objects of these cases; a case is in one set only
+  return C.run({ fall(S, t) { S.c.begin(); S.c.ball([0, 0, 2 - t], 0.2, '--c-B'); S.c.end(); }, roll(S, t) { … } },
+               { fall: 8, roll: 0 });                                    // seconds of each loop; 0 = still
+}
+```
+
+- `KITCAMS`: `flat` (x–z, about ±6 by ±2.7) and `map` (from above) have no perspective and do not turn; `front`,
+  `above`, `iso`, `field` and `helix` are 3D.
+- `lib/viz/circuit.js` draws thousands of tubes, balls and blocks again on every frame between `begin()` and `end()`,
+  with wires, components and moving charges for circuits. `lib/viz/plate.js` is a panel with axes that can be painted
+  (`paint`), dotted and crossed by lines. `lib/viz/models.js` has the jet, the radar and the scenery;
+  `lib/viz/wavefield.js` the travelling waves.
+- `lib/viz/knob.js` with `ctx.handles.add` makes something draggable.
 
 `explain.html`: the case sections are shown in Free, each example section with its example; untagged
 elements show everywhere.
@@ -130,8 +170,7 @@ Example sections stay short: what this preset shows and why.
 
 Style: short labels, hints as tooltips, start from the basics, one idea per example. A control group with
 `fold: true` (or `'open'`) folds, for labs with many knobs. Topics carry a
-`group` in `catalog.json` (sections of the left bar and of the home page). Prefer flat 2D views; offer 3D
-as a View option only where it adds something (`view3d` + `camOf(state)` in the lab definition).
+`group` in `catalog.json` (sections of the left bar and of the home page).
 
 Adding a topic:
 1. Add it to `catalog.json` (id, title, what, and `from`/`cases` if it reuses a lab).
@@ -143,7 +182,9 @@ Adding a topic:
 
 Topic ids are global: two subjects cannot share one (thumbnails are `web/media/<id>.png`). When a topic
 moves to another subject, add it to the old subject's `"moved": { "<id>": "<new subject>" }` in
-`catalog.json`: old links (`?lab=<id>`) are forwarded to the new page.
+`catalog.json`: old links (`?lab=<id>`) are forwarded to the new page. When a topic, case or example is merged inside
+the same subject, give the new place as a query instead: `"range-resolution": "?lab=plain-pulse&case=resolution"`; the key is
+`<topic>`, `<topic>/<case>` or `<topic>/<case>/<example>`.
 
 Trace subjects (`"trace": "<dir>"` in `catalog.json`) are listed by `tracer/<dir>/views/catalog.js`; an item's
 `what` becomes the topic's one-line description, and `tracer/<dir>/explain/<id>.html`, when present, replaces the
@@ -162,8 +203,10 @@ The robotics labs share `src/robotics/kin/model.js` (rotations, quaternions, DH,
 two-link dynamics, trapezoidal and polynomial profiles); the Jaco2 DH table is the course model used in the
 Jaco2 project.
 The statistics labs share `src/probability/core/model.js` (log-gamma, incomplete gamma and beta, the normal, t,
-χ², F and beta distributions with quantiles, ranks, correlation, least squares) and `core/draw.js` (histogram
-bars, box plots).
+χ², F and beta distributions with quantiles, ranks, correlation, least squares) and `src/probability/scene.js`
+(coins, dice, piles of balls).
+The NLP labs follow one short sentence from tokens to output with a small transformer whose weights are made by hand,
+and the page says so.
 
 Charts and framing, shared by every lab:
 - `src/lib/viz/chart.js`: `line`, `area` (shaded region), `rect` (bars, boxes), `image`, markers; everything is
@@ -215,7 +258,9 @@ share one small network engine, `src/deep-learning/net/model.js` (dense layers, 
   IRR = closed form, 6.02 N + 1.76 dB and the jitter limit, plateau SNR as asked.
 - `npm run smoke`: loads every subject page from `file://` in headless Chrome and runs every case and
   every example. Fails on a console error, a network request, a WebGL context loss, a blank scene, or a
-  case or example without its explanation; checks that the catalogue links every topic.
+  case or example without its explanation; checks that the catalogue links every topic. `node tools/smoke.mjs <subject> k/n`
+  runs one part of n, so several can run side by side.
+- `npm run capture <subject>`: a screenshot of every case and example; `--thumbs` refreshes only the pictures of the catalogue.
 
 Drag the top edge of the plots to make them taller (double-click: large). Sizes are remembered.
 Keyboard: `Space` play/pause, `←`/`→` step back/forward, `R` reset the case or example, `1`–`4` cameras, `Esc` close.

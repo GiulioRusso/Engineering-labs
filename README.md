@@ -4,7 +4,7 @@
 
 <h1 align="center">Engineering Labs</h1>
 
-**Interactive tutorials for engineering subjects.** Every topic is a visual experiment: drag magnets, step through C++ code, or tune filters—with deep explanations one click away.
+**Interactive tutorials for engineering subjects.** Every topic shows the real thing at work, with one sentence saying what to look at: an aircraft and its echo, a beam that bends, a glass of water that spills. Move a slider and see what changes; the full explanation is one click away.
 
 <p align="center">
   <img src="web/media/induction.png" width="85%" alt="Interactive Induction Lab">
@@ -40,11 +40,12 @@ Open **`index.html`** in any browser. Catalogue self-contained, runs offline.
 | **Agents with LangChain** | [`web/langchain-agents.html`](web/langchain-agents.html) | Messages, Prompt chains, Runnables, Structured output, Tools, the Tool loop, create_agent, Streaming, Tool errors, Typed answers, Runtime context, Threads, Trimming, Long-term store, RAG, Agentic RAG, LangGraph state/routing/agent graph, Human in the loop, Map-reduce, Supervisor, Plan-and-execute, Reflection, Middleware, Cost, Evaluation — real Python stepped like a debugger |
 | **Computer Science** | [`web/computer-science.html`](web/computer-science.html) | Algorithms, Data Structures, CPU Scheduling (Real C++) |
 | **Design Patterns** | [`web/design-patterns.html`](web/design-patterns.html) | Creational, Structural and Behavioural Patterns as Running C++ with Object Diagrams |
-| **Signal Theory** | [`web/signal-theory.html`](web/signal-theory.html) | Fourier, Sampling, LTI Systems, Modulation, IQ |
-| **Control Systems** | [`web/control-systems.html`](web/control-systems.html) | PID, Root Locus, Bode/Nyquist, Stability, State Space, Pole Placement, Observers and Kalman, the z-Plane, Digital Control |
-| **Electronic Warfare** | [`web/electronic-warfare.html`](web/electronic-warfare.html) | System architectures (pulsed, coherent, AESA, ESM, DRFM), IQ receiver schema, Pulse anatomy (which block shapes the edges, plateau, phase and IQ: cause-and-effect map with rules of thumb), Electronic attack (burn-through, spot/barrage/swept noise and agility, RGPO, VGPO, DRFM false targets, sidelobe canceller), Emitter fingerprinting (SEI: Tx, channel and Rx effects, workbench), Pulse Compression, Radar Eq, Doppler |
+| **Signal Theory** | [`web/signal-theory.html`](web/signal-theory.html) | Basic Signals, the Dirac Delta, Fourier, Sampling, LTI Systems, Modulation, IQ |
+| **Control Systems** | [`web/control-systems.html`](web/control-systems.html) | PID, Root Locus, Bode/Nyquist, Stability, Lead, Lag and Lead–Lag Networks, State Space, Pole Placement, Observers and Kalman, the z-Plane, Digital Control |
+| **Electronic Warfare** | [`web/electronic-warfare.html`](web/electronic-warfare.html) | From basic to advanced: finding a target (range, radar equation, detection, scanning), speed (Doppler, clutter, blind speeds), direction, waveforms, antennas, radar in the air, inside the radar, electronic attack and, last, emitter fingerprinting |
 | **Machine Learning** | [`web/machine-learning.html`](web/machine-learning.html) | k-NN, Trees, Clustering, Linear and Logistic Regression, SVMs, Ensembles, ROC |
 | **Deep Learning** | [`web/deep-learning.html`](web/deep-learning.html) | Neurons, Network Playground, Layers, Backprop, Initialisation, MNIST MLP and CNN |
+| **NLP** | [`web/nlp.html`](web/nlp.html) | One sentence from tokens to output: Tokenisation, Word Embeddings, Self-Attention, Multi-Head Attention, Positional Encoding, the Transformer Block, Generating Text |
 | **Numerical Methods** | [`web/numerical-methods.html`](web/numerical-methods.html) | Round-off, Root Finding, Gaussian Elimination and LU, Iterative Solvers, Conditioning, Golden Section, Gradient Descent and Newton, ODE Solvers, Interpolation, Quadrature |
 | **Information Theory** | [`web/information-theory.html`](web/information-theory.html) | Entropy, Typical Sequences, Huffman Coding, Mutual Information, Channel Capacity, Hamming Codes, CRC, Convolutional Codes and Viterbi |
 | **Structural Mechanics** | [`web/structural-mechanics.html`](web/structural-mechanics.html) | Tensile Test, Mohr's Circle, Stress Concentration and Fatigue, Beams, Indeterminate Beams, Torsion, Trusses, Buckling |
@@ -53,6 +54,7 @@ Full list: [`docs/TOPICS.md`](docs/TOPICS.md).
 
 ## ⚙️ How it Works
 
+- **One idea per case:** A single sentence on screen says what the scene shows.
 - **Interactive Cases:** Switch between guided examples and a "Free" mode for full control.
 - **Contextual Help:** Click **?** for formulas, plain-language theory, and common pitfalls.
 - **Precision:** Every axis is labeled with units. Play-bars appear only for time-evolving systems.
