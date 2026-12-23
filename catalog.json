@@ -1643,6 +1643,88 @@
   ]
  },
  {
+  "subject": "nlp",
+  "name": "NLP",
+  "topics": [
+   {
+    "id": "tokenisation",
+    "title": "Tokenisation",
+    "what": "A sentence cut into numbered pieces, and how the pieces are learned.",
+    "from": "words",
+    "cases": [
+     "pieces",
+     "merges"
+    ],
+    "group": "1 · From words to numbers"
+   },
+   {
+    "id": "word-embeddings",
+    "title": "Word embeddings",
+    "what": "Words as points: similar words are close, and steps between them have a meaning.",
+    "from": "words",
+    "cases": [
+     "space",
+     "direction"
+    ],
+    "group": "1 · From words to numbers"
+   },
+   {
+    "id": "self-attention",
+    "title": "Self-attention",
+    "what": "Click a word and see which words it looks at, and how much; query, key and value.",
+    "from": "attention",
+    "cases": [
+     "look",
+     "qkv"
+    ],
+    "group": "2 · Attention"
+   },
+   {
+    "id": "multi-head-attention",
+    "title": "Multi-head attention",
+    "what": "Two heads read the same sentence, each with its own question.",
+    "from": "attention",
+    "cases": [
+     "heads"
+    ],
+    "group": "2 · Attention"
+   },
+   {
+    "id": "positional-encoding",
+    "title": "Positional encoding",
+    "what": "Shuffle the words: without positions attention does not notice.",
+    "from": "attention",
+    "cases": [
+     "shuffle",
+     "waves"
+    ],
+    "group": "2 · Attention"
+   },
+   {
+    "id": "transformer-block",
+    "title": "The transformer block",
+    "what": "Attention, add, normalise and a small network as one flow, then many blocks.",
+    "from": "transformer",
+    "cases": [
+     "flow",
+     "depth"
+    ],
+    "group": "3 · The transformer"
+   },
+   {
+    "id": "generating-text",
+    "title": "Generating text",
+    "what": "One word at a time: chances, temperature and top-k.",
+    "from": "transformer",
+    "cases": [
+     "next",
+     "write"
+    ],
+    "group": "3 · The transformer"
+   }
+  ]
+ },
+ {
   "subject": "maths",
   "name": "Maths",
   "topics": [

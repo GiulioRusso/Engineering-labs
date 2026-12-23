@@ -1,0 +1,67 @@
+<section data-case="look">
+  <h3>Who looks at whom</h3>
+  <div class="look"><h4>What you are looking at</h4>The seven words of the sentence. The arcs show where the chosen word looks: the thicker the arc, the more it takes from that word. The beads carry the meaning towards the chosen word. The bar underneath is what it collected.</div>
+  <p>Who is tired in “The cat sat because it was tired”? You know at once that “it” is the cat. The vector of “it” does not: it is the same in every sentence. <b>Self-attention</b> repairs that. Each word looks at all the words, itself included, decides how useful each one is, and collects a mix of their vectors. Afterwards “it” has something of the cat inside.</p><p>The shares are positive and add up to 1, so the result is an average in which the useful words weigh more.</p>
+  <div class="eq">$$\text{new}_i = \sum_j a_{ij}\,\mathbf v_j, \qquad a_{ij} \ge 0,\quad \sum_j a_{ij} = 1$$</div>
+  <ol class="steps"><li>Give each word a share of the attention.</li><li>Multiply each word vector by its share.</li><li>Add them all.</li></ol>
+  <div class="worked"><h4>Worked example</h4>“it” gives 73 % to cat, 9 % to tired, 7 % to itself, 4 % to sat, 3 % to was, and 2 % each to The and because: 100 % in all. The mix is mostly “cat”.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Reading the arcs both ways. “it” looks strongly at “cat”, but “cat” hardly looks at “it” (9 %): each word asks its own question.</div>
+  <div class="predict"><h4>Predict first</h4><p>You choose “tired” instead of “it”. Where will it look most?</p><ul class="choices"><li>At “was”, the word before</li><li data-correct>At “cat”: the one who is tired</li><li>At “because”</li><li>Equally everywhere</li></ul><div class="answer">A state belongs to somebody. The head shown here looks for the one it belongs to, however far away.</div></div>
+  <div class="try"><h4>Try it</h4>Click all the words, one after the other, and see which ones know what they want.</div>
+  <details><summary>About the model</summary><p>The calculation is the real one, with four numbers for each question. The tables of weights are made by hand so that they can be read; in a real model they are learned from text.</p></details>
+</section>
+<section data-case="look" data-example="tired"><h3>Who is tired?</h3><p>“tired” gives 67 % of its attention to “cat”, four words before it. Distance does not matter for attention.</p></section>
+<section data-case="look" data-example="sat"><h3>Who sat?</h3><p>“sat” gives 45 % to “cat”. The rest is spread out: this question has a less clear answer than the one of “it”.</p></section>
+<section data-case="look" data-example="back"><h3>Looking back only</h3><p>A model that writes must not see the words that come later: it has not written them yet. So “sat” can only share its attention among The, cat and itself: 10, 74 and 15 %. This is called causal, or masked, attention.</p></section>
+<section data-case="qkv">
+  <h3>Query, key, value</h3>
+  <div class="look"><h4>What you are looking at</h4>On the left, the query of the chosen word: four numbers that say what it is looking for. Under each word, its key: what it has to offer, in the same four lines. The query visits the keys one by one and leaves a score. The bars are the final shares.</div>
+  <p>Think of a library. You arrive with a question (the <b>query</b>). Each book has a label on its back (the <b>key</b>). You compare your question with the labels, and take the content (the <b>value</b>) of the books that match, much from the best ones.</p><p>To compare a query with a key, multiply them line by line and add: large where both are large. The <b>softmax</b> then turns the scores into shares. Because it uses e<sup>score</sup>, a small lead in score becomes a large lead in share.</p>
+  <div class="eq">$$s_{ij} = \frac{\mathbf q_i\cdot\mathbf k_j}{\sqrt d}, \qquad a_{ij} = \frac{e^{s_{ij}}}{\sum_m e^{s_{im}}}, \qquad \text{new}_i = \sum_j a_{ij}\,\mathbf v_j$$</div>
+  <ol class="steps"><li>Make the query of the word that asks, and a key for every word.</li><li>Score = query · key, divided by √d (here d = 4 lines, so by 2).</li><li>Softmax: from scores to shares.</li><li>Add up the values with those shares.</li></ol>
+  <div class="worked"><h4>Worked example</h4>“it” asks [2.9, 0.46, 1.4, 0]: mainly for a thing. “cat” offers [2.6, 0, 0, 0]. Score = 2.9 × 2.6 / 2 = 3.77. “tired” gets 1.70. Then e<sup>3.77</sup> = 43 and e<sup>1.70</sup> = 5.5; all seven add up to about 59, so cat takes 43/59 = 73 % and tired 9 %.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Thinking that query, key and value are three different words. Every word has all three, made from its own vector by three tables of weights. Here the value is the word vector itself.</div>
+  <div class="predict"><h4>Predict first</h4><p>Why divide the scores by √d?</p><ul class="choices"><li>To make them add up to 1</li><li data-correct>Because with many lines the scores grow, and softmax would give everything to one word</li><li>To make them positive</li><li>It has no effect</li></ul><div class="answer">A sum of d products grows like √d. Dividing keeps the scores in a range where softmax can still share, and where training can still correct it.</div></div>
+  <div class="try"><h4>Try it</h4>Choose “The”: its question is vague, no score stands out, and the shares are almost flat.</div>
+</section>
+<section data-case="qkv" data-example="tired"><h3>“tired” asks</h3><p>A state also looks for a thing: query [2.46, 0.32, 0.76, 0]. The score with cat is 2.46 × 2.6 / 2 = 3.2, and cat takes 67 %.</p></section>
+<section data-case="qkv" data-example="the"><h3>“The” asks</h3><p>Its query is weak on every line, so the scores stay between 0.2 and 1.6 and the shares between 8 and 31 %. A word with no clear question takes a bit of everything.</p></section>
+<section data-case="heads">
+  <h3>Two heads at once</h3>
+  <div class="look"><h4>What you are looking at</h4>Above, in orange, the head that follows the meaning. Below, in blue, the head that looks at the word before. Same sentence, same chosen word. The two bars show what each head collected.</div>
+  <p>“it” needs to know who it refers to, but also what stands beside it. One set of shares cannot do both: they add up to 100 %, so more for one word is less for another. The solution is to run several attentions side by side, each with its own tables for query and key. Each one is a <b>head</b>.</p><p>The results of the heads are put one after the other in one long list, and a last table of weights mixes them into the new vector.</p>
+  <div class="eq">$$\text{MultiHead} = [\,\text{head}_1,\ \text{head}_2,\ \dots]\,W, \qquad \text{head}_h = \text{softmax}\!\left(\frac{Q_hK_h^{\top}}{\sqrt{d}}\right)V_h$$</div>
+  <ol class="steps"><li>Each head makes its own queries and keys.</li><li>Each head has its own shares, which add up to 100 %.</li><li>Join the results and mix them.</li></ol>
+  <div class="worked"><h4>Worked example</h4>For “it”, head 1 gives 73 % to cat; head 2 gives 84 % to because, the word before, and 8 % each to its two neighbours. Together: “I am the cat, and I come after because”.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Believing that somebody assigns the jobs. In training every head starts at random and finds something useful by itself. Some are easy to read, like these; many are not.</div>
+  <div class="predict"><h4>Predict first</h4><p>You choose “cat”. Where does head 2 look?</p><ul class="choices"><li>At “it”</li><li data-correct>At “The”, the word before</li><li>At itself</li><li>Nowhere</li></ul><div class="answer">Head 2 always asks for the previous place, whatever the words mean.</div></div>
+  <div class="try"><h4>Try it</h4>Go through the words in order: the blue arc moves one step at a time, the orange one jumps.</div>
+  <details><summary>About the model</summary><p>Both heads are made by hand. Head 2 works on the position code of the next topic. Heads that look at the previous word are really found in trained models.</p></details>
+</section>
+<section data-case="heads" data-example="tired"><h3>“tired” in both heads</h3><p>Head 1 goes far back to “cat” (67 %), head 2 to “was” (84 %): who is tired, and since when it is said.</p></section>
+<section data-case="heads" data-example="cat"><h3>“cat” in both heads</h3><p>Head 1 looks at “sat” (29 %), what the cat does. Head 2 finds “The” (91 %).</p></section>
+<section data-case="shuffle">
+  <h3>Why words need a position</h3>
+  <div class="look"><h4>What you are looking at</h4>The words change places and come back. The bars show how much “it” looks at each word when it asks for “the word before”. Under each word, the mark with its place.</div>
+  <p>Attention compares each query with each key. Nothing in that calculation says who comes first: the sentence is a bag of words. But “the cat chased the dog” and “the dog chased the cat” are not the same story.</p><p>The cure is simple. Before the first block, add to each word vector a list of numbers that depends only on its place: the <b>positional encoding</b>. Now a query can also ask about places.</p>
+  <div class="eq">$$\mathbf x_i = \mathbf v_{\text{word}} + \mathbf p_i$$</div>
+  <ol class="steps"><li>Make one list of numbers for each place.</li><li>Add it to the vector of the word that stands there.</li><li>From here on attention works as before.</li></ol>
+  <div class="worked"><h4>Worked example</h4>With positions, “it” at place 5 finds place 4 with 84 %: first “because”, and after the shuffle “cat”. Without them the seven words look the same, and each gets 1/7 = 14 %.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Thinking that the order is known because the words are processed in order. A transformer reads all the words at the same time.</div>
+  <div class="predict"><h4>Predict first</h4><p>Without positions you shuffle the words. What happens to the shares of the head that follows the meaning?</p><ul class="choices"><li>They all become equal</li><li data-correct>Each word keeps the same share</li><li>They are shuffled at random</li><li>They become zero</li></ul><div class="answer">Its queries and keys depend only on the words. “it” still gives 73 % to “cat”, wherever the cat is.</div></div>
+  <div class="try"><h4>Try it</h4>Switch the positions off while the words are moving.</div>
+</section>
+<section data-case="shuffle" data-example="off"><h3>Without positions</h3><p>All bars stay at 14 %. “The word before” has no meaning for a head that cannot see places.</p></section>
+<section data-case="waves">
+  <h3>The position code</h3>
+  <div class="look"><h4>What you are looking at</h4>Four waves run along the sentence, each half as quick as the one above. A place reads the height of each wave: the four coloured cells on the right.</div>
+  <p>We need a different list of numbers for each place, never too large, for a sentence of any length. Look at a clock: the second hand is quick and tells near moments apart, the hour hand is slow and tells far ones apart. Together they name every moment. Here the hands are waves.</p><p>Each wave comes as a sine and a cosine. Then moving one place forward is a small rotation, the same wherever you start, so a head can learn “one place back” once and use it everywhere.</p>
+  <div class="eq">$$p_{i,2j} = \sin(\omega_j\, i), \qquad p_{i,2j+1} = \cos(\omega_j\, i), \qquad \omega_j = 1.1,\ 0.55,\ 0.275,\ 0.1375$$</div>
+  <ol class="steps"><li>Number the places from 0.</li><li>Read each wave at that place.</li><li>The list of readings is the code of the place.</li></ol>
+  <div class="worked"><h4>Worked example</h4>“it” is the fifth word, so i = 4. The readings are sin 4.4 = −0.95, sin 2.2 = 0.81, sin 1.1 = 0.89 and sin 0.55 = 0.52.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Using the number of the place directly (1, 2, 3 … 5000). It grows without end and would soon drown the meaning of the word.</div>
+  <div class="predict"><h4>Predict first</h4><p>Two places are next to each other. Which wave tells them apart best?</p><ul class="choices"><li data-correct>The quickest</li><li>The slowest</li><li>All equally</li><li>None</li></ul><div class="answer">The quick wave changes a lot in one step. The slow one hardly moves, but it tells the beginning of the text from the end.</div></div>
+  <div class="try"><h4>Try it</h4>Go through the words and see how the top cell changes quickly and the bottom one slowly.</div>
+  <details><summary>About the model</summary><p>Sines and cosines are the choice of the first transformer (2017), with waves up to 10 000 times slower than the quickest. Many newer models rotate the queries and keys instead, with the same clock idea.</p></details>
+</section>
+<section data-case="waves" data-example="far"><h3>The last word</h3><p>“tired” reads sin 6.6 = 0.31, sin 3.3 = −0.16, sin 1.65 = 1 and sin 0.825 = 0.73. The quick wave has already gone round once; the slow ones keep the places apart.</p></section>

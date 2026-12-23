@@ -381,6 +381,18 @@ Each subject is one file, `web/<subject>.html`. Generated from `catalog.json` by
 | [Convolution filters on digits](web/deep-learning.html?lab=convolution-filters) | A 3×3 kernel sliding over a handwritten digit: edges, blur, sharpen, with every weight shown. | done |
 | [A CNN on handwritten digits](web/deep-learning.html?lab=mnist-cnn) | A small CNN learns its own filters live and beats an MLP with four times the parameters. | done |
 
+## NLP
+
+| Topic | What you do | Status |
+|---|---|---|
+| [Tokenisation](web/nlp.html?lab=tokenisation) | A sentence cut into numbered pieces, and how the pieces are learned. | done |
+| [Word embeddings](web/nlp.html?lab=word-embeddings) | Words as points: similar words are close, and steps between them have a meaning. | done |
+| [Self-attention](web/nlp.html?lab=self-attention) | Click a word and see which words it looks at, and how much; query, key and value. | done |
+| [Multi-head attention](web/nlp.html?lab=multi-head-attention) | Two heads read the same sentence, each with its own question. | done |
+| [Positional encoding](web/nlp.html?lab=positional-encoding) | Shuffle the words: without positions attention does not notice. | done |
+| [The transformer block](web/nlp.html?lab=transformer-block) | Attention, add, normalise and a small network as one flow, then many blocks. | done |
+| [Generating text](web/nlp.html?lab=generating-text) | One word at a time: chances, temperature and top-k. | done |
+
 ## Maths
 
 | Topic | What you do | Status |

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 const HUE = {
   'analog-electronics': 28, circuits: 45, 'computer-science': 200, 'control-systems': 160, 'digital-electronics': 260,
   'electronic-warfare': 0, 'machine-learning': 300, maths: 220, 'numerical-methods': 250, 'information-theory': 100, 'structural-mechanics': 15, probability: 330, physics: 190, 'signal-theory': 130,
-  'modern-physics': 280, 'flight-and-space': 205, 'deep-learning': 340, robotics: 25, 'design-patterns': 115, coding: 175, 'langchain-agents': 145,
+  'modern-physics': 280, 'flight-and-space': 205, 'deep-learning': 340, robotics: 25, 'design-patterns': 115, coding: 175, 'langchain-agents': 145, nlp: 310,
 };
 // one simple line icon per subject (24×24, stroke = currentColor)
 const ICON = {
@@ -20,6 +20,7 @@ const ICON = {
   robotics: '<path d="M4 20h8"/><path d="M8 20v-4"/><circle cx="8" cy="14" r="2"/><path d="M9.4 12.6l5-5"/><circle cx="15.5" cy="6.5" r="1.6"/><path d="M16.8 7.5l2.7 3M19.5 10.5l-1.6 1.8M19.5 10.5l1 2.2"/>',
   'design-patterns': '<rect x="3" y="3" width="7" height="5" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="8.5" y="16" width="7" height="5" rx="1"/><path d="M6.5 8v4h11V8M12 12v4"/>',
   'deep-learning': '<circle cx="4" cy="7" r="1.6"/><circle cx="4" cy="17" r="1.6"/><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/><circle cx="20" cy="12" r="1.6"/><path d="M5.5 7.5l5-2M5.5 7.5l5 4M5.5 16.5l5-4M5.5 16.5l5 2M13.5 5.5l5 6M13.5 12h5M13.5 18.5l5-6"/>',
+  nlp: '<path d="M4 5h16v11H11l-4 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
   'control-systems': '<rect x="9" y="3.5" width="6" height="5" rx="1"/><path d="M3 6h6M15 6h6v12H3V6"/><path d="M3 18l3-3m-3 3l3 3"/>',
   coding: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8h18M7 12l2.5 2L7 16M12 16h4"/>',
   'langchain-agents': '<circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M10.8 7l-4.6 9M13.2 7l4.6 9M7.2 18h9.6"/>',
@@ -42,7 +43,7 @@ const AREAS = [
   { id: 'control-robotics', name: 'Control and robotics', hue: 160, icon: 'robotics', blurb: 'Feedback, stability and state space; kinematics, dynamics and control of manipulators.', subjects: ['control-systems', 'robotics'] },
   { id: 'signals-radar', name: 'Signals and radar', hue: 130, icon: 'electronic-warfare', blurb: 'Fourier, sampling and modulation, information and coding, radar and electronic warfare.', subjects: ['signal-theory', 'information-theory', 'electronic-warfare'] },
   { id: 'aerospace-structures', name: 'Aerospace and structures', hue: 205, icon: 'flight-and-space', blurb: 'Flight mechanics, orbits and launch; stress, beams and buckling.', subjects: ['flight-and-space', 'structural-mechanics'] },
-  { id: 'ai', name: 'Artificial intelligence', hue: 320, icon: 'deep-learning', blurb: 'Classical machine learning, neural networks, LLM agents.', subjects: ['machine-learning', 'deep-learning', 'langchain-agents'] },
+  { id: 'ai', name: 'Artificial intelligence', hue: 320, icon: 'deep-learning', blurb: 'Classical machine learning, neural networks, language models, LLM agents.', subjects: ['machine-learning', 'deep-learning', 'nlp', 'langchain-agents'] },
   { id: 'computing', name: 'Computing', hue: 175, icon: 'computer-science', blurb: 'Programming from the basics, algorithms and data structures, design patterns.', subjects: ['coding', 'computer-science', 'design-patterns'] },
 ];
 const icon = (k) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k] || '<circle cx="12" cy="12" r="8"/>'}</svg>`;

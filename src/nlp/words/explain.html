@@ -1,0 +1,54 @@
+<section data-case="pieces">
+  <h3>Tokens: text as a list of numbers</h3>
+  <div class="look"><h4>What you are looking at</h4>On top, the sentence. Its words are cut into pieces, called <b>tokens</b>, and under each piece is its number in the list of known pieces.</div>
+  <p>A program can only calculate, and there is nothing to calculate with in the word “cat”. So the model keeps a fixed list of pieces of text, its <b>vocabulary</b>, and replaces each piece by its place in the list.</p><p>Why not one number for each word? There are too many words, and new ones appear every day. Why not one for each letter? A text would become very long, and a letter alone means nothing. Pieces are the middle way: common words are whole, rare words are built from parts.</p>
+
+  <ol class="steps"><li>Take a word.</li><li>Cut it into the pieces the list knows.</li><li>Write down the number of each piece.</li></ol>
+  <div class="worked"><h4>Worked example</h4>“The catnap was tiredness” has 4 words. “catnap” is not in the list, but “cat” and “nap” are; “tiredness” is “tired” + “ness”. That makes 6 tokens: 29, 33, 52, 42, 44, 50.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Reading something into the numbers. Token 34 (“it”) is not “one more” than token 33 (“cat”). They are only places in a list; the meaning comes in the next topic.</div>
+  <div class="predict"><h4>Predict first</h4><p>A word that the tokeniser has never seen arrives. What happens?</p><ul class="choices"><li>The model stops with an error</li><li>The word is skipped</li><li data-correct>It is cut into smaller known pieces</li><li>It gets a new number</li></ul><div class="answer">In the worst case the pieces are single letters, and those are always in the list. Nothing is ever impossible to write, some words are only longer.</div></div>
+  <div class="try"><h4>Try it</h4>Choose “It resat on Tuesday” and count the pieces of “Tuesday”.</div>
+</section>
+<section data-case="pieces" data-example="rare"><h3>Rare words in pieces</h3><p>“catnap” becomes cat · nap, “tiredness” becomes tired · ness. The parts carry meaning, so the model can guess what the whole word means.</p></section>
+<section data-case="pieces" data-example="odd"><h3>A word it never saw</h3><p>“Tuesday” is not in the tiny text this list was learned from, and it falls apart into 7 letters. The sentence of 4 words takes 12 tokens. A language that is rare in the training text pays this price on every word.</p></section>
+<section data-case="merges">
+  <h3>How the pieces are learned</h3>
+  <div class="look"><h4>What you are looking at</h4>The sentence, in the pieces known so far. The two orange pieces are the next pair to be glued. Below: how many pieces the sentence takes after each join.</div>
+  <p>Start from the letters. Count, in a large text, which two neighbours appear together most often, and glue them into a new piece. Count again, with the new piece in place, and repeat. This is <b>byte-pair encoding</b>. Nobody tells it what a word is, yet common words come out whole.</p>
+
+  <ol class="steps"><li>Count every pair of neighbours in the text.</li><li>Glue the commonest pair, and add the new piece to the list.</li><li>Repeat until the list is as long as you want.</li></ol>
+  <div class="worked"><h4>Worked example</h4>In the toy text the pair a + t appears 15 times (cat, sat, mat, rat), so it is glued first. With no joins the sentence has 26 letters, so 26 pieces; after 6 joins 19; after 18 joins 7, one for each word.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Thinking that the pieces are syllables or grammar. They are only what appears often: “at” is a piece because of cat, sat, mat and rat.</div>
+  <div class="predict"><h4>Predict first</h4><p>Which pair is glued first?</p><ul class="choices"><li>The first two letters of the text</li><li data-correct>The pair that appears most often</li><li>The longest one</li><li>A pair chosen at random</li></ul><div class="answer">Each join should shorten the text as much as possible, and the commonest pair does that.</div></div>
+  <div class="try"><h4>Try it</h4>Move the slider slowly from 0 and watch “because” grow from be, ca, us, e.</div>
+  <details><summary>About the model</summary><p>The rule is the real one. The text is not: it is a list of 18 words with made-up counts. Real tokenisers learn about 100 000 joins from billions of words, and also store spaces and capitals.</p></details>
+</section>
+<section data-case="merges" data-example="letters"><h3>Only letters</h3><p>Before any join: 26 pieces for 7 words. The model would read letter by letter.</p></section>
+<section data-case="merges" data-example="done"><h3>After 23 joins</h3><p>Every word of the sentence is one piece: 7 in all. More joins do not shorten it any further; they help other words, such as “tiredness”.</p></section>
+<section data-case="space">
+  <h3>Words as points</h3>
+  <div class="look"><h4>What you are looking at</h4>Each ball is a word. Its place is given by three numbers: how alive it is, how much of an action, how much of a state. The chosen word is orange, its three nearest neighbours are green.</div>
+  <p>A token number says nothing about meaning. So each token gets a list of numbers, a <b>vector</b>, also called its <b>embedding</b>. You can see it as a point in space. Words used in similar ways end up close, and “close” is something a computer can measure.</p>
+  <div class="eq">$$d(\mathbf a,\mathbf b) = \sqrt{(a_1-b_1)^2+(a_2-b_2)^2+(a_3-b_3)^2}$$</div>
+  <ol class="steps"><li>Look up the vector of the word.</li><li>Measure the distance to the others.</li><li>The smallest distances are the words with the most similar meaning.</li></ol>
+  <div class="worked"><h4>Worked example</h4>cat = [0.95, 0.05, 0.1] and dog = [0.9, 0.12, 0.02]. Differences 0.05, 0.07, 0.08; the distance is √(0.0025 + 0.0049 + 0.0064) = 0.12. From cat to Tuesday it is 0.97, eight times as far.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Believing that the axes have names in a real model. There are hundreds of them, learned by themselves, and usually no single one means “alive”.</div>
+  <div class="predict"><h4>Predict first</h4><p>Which word do you expect nearest to “tired”?</p><ul class="choices"><li>cat</li><li data-correct>sleepy</li><li>because</li><li>sat</li></ul><div class="answer">They are used in the same places: “the cat was tired”, “the cat was sleepy”. In the picture the distance is 0.11.</div></div>
+  <div class="try"><h4>Try it</h4>Turn the view by dragging, and look for the three groups: animals, actions, states.</div>
+  <details><summary>About the model</summary><p>The points were placed by hand. In a real model they start at random and move during training: words that appear in the same company are pulled together.</p></details>
+</section>
+<section data-case="space" data-example="tired"><h3>Near “tired”</h3><p>sleepy (0.11) and happy (0.21) are states too. The third, was, is already far (0.64).</p></section>
+<section data-case="space" data-example="sat"><h3>Near “sat”</h3><p>slept, jumped and was: verbs in the past, all things that somebody did.</p></section>
+<section data-case="space" data-example="it"><h3>“it”: near “he”</h3><p>“it” stands near “he” and far from “cat”. The point alone cannot say what “it” means in our sentence: that depends on the other words, and it is the job of attention.</p></section>
+<section data-case="direction">
+  <h3>Steps that mean something</h3>
+  <div class="look"><h4>What you are looking at</h4>The orange arrow is the step from one word to another. The green arrow is the same step, taken from a different word. The green ball is the word nearest to where it lands.</div>
+  <p>From kitten to cat the animal stays the same and it grows up. If the space is well made, growing up is the same step for every animal. So the difference between two vectors is an idea by itself, and you can add it to another word.</p>
+  <div class="eq">$$\mathbf v_{\text{puppy}} + (\mathbf v_{\text{cat}} - \mathbf v_{\text{kitten}}) \approx \mathbf v_{\text{dog}}$$</div>
+  <ol class="steps"><li>Subtract: cat − kitten is the step.</li><li>Add the step to puppy.</li><li>Look for the nearest word.</li></ol>
+  <div class="worked"><h4>Worked example</h4>cat − kitten = [0.95 − 0.85, 0.05 − 0.02, 0.1 − 0.42] = [0.1, 0.03, −0.32]. Added to puppy [0.8, 0.09, 0.34] it gives [0.9, 0.12, 0.02], which is dog.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Expecting this to be exact. In real models the step lands near the right word, not on it, and for many pairs it does not work.</div>
+  <div class="predict"><h4>Predict first</h4><p>You add the step “kitten → cat” to a word that is not an animal. What do you get?</p><ul class="choices"><li>An error</li><li data-correct>Some point, with the nearest word there, often without sense</li><li>Always “cat”</li><li>The same word</li></ul><div class="answer">The sum always gives a point. It is useful only if the idea of growing up makes sense for that word.</div></div>
+  <div class="try"><h4>Try it</h4>Switch the step to cat → kitten: now a dog becomes a puppy.</div>
+</section>
+<section data-case="direction" data-example="young"><h3>Getting younger</h3><p>The opposite step, cat → kitten, is [−0.1, −0.03, 0.32]. From dog it lands on puppy.</p></section>

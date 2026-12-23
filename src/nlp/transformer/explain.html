@@ -1,0 +1,56 @@
+<section data-case="flow">
+  <h3>One transformer block</h3>
+  <div class="look"><h4>What you are looking at</h4>From the bottom: the words, their vectors as six coloured cells (red above zero, blue below), and the floors of the block. The cells climb through attention, add, normalise, small network, add, normalise. The blue lines on the right are the short cuts that carry a copy round.</div>
+  <p>A block does two jobs. In <b>attention</b> the words exchange information. In the <b>small network</b> (feed-forward network) each word works alone on what it has just heard: a few units look for a combination and, when they find it, write something into the vector.</p><p>After each job the result is <b>added</b> to what was there before, so a word is improved, not replaced. Then it is <b>normalised</b>: brought back to average 0 and a fixed size, so the numbers do not grow from floor to floor.</p>
+  <div class="eq">$$\mathbf y = \text{norm}(\mathbf x + \text{attention}(\mathbf x)), \qquad \mathbf z = \text{norm}(\mathbf y + \text{network}(\mathbf y))$$</div>
+  <ol class="steps"><li>Attention: collect from the other words.</li><li>Add the old vector, normalise.</li><li>Small network: each word alone.</li><li>Add, normalise. The next block starts from here.</li></ol>
+  <div class="worked"><h4>Worked example</h4>Take the entry “living” of “it”. It starts at 0.2. Attention brings 0.31, mostly from cat. Added: 0.51. In “cat” it is 1, so “it” is now half way to being alive.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Thinking that the small network mixes the words. It cannot: it is the same network, applied to each word separately. Only attention moves information between words.</div>
+  <div class="predict"><h4>Predict first</h4><p>You remove attention and keep only the small network. What can “it” learn about “cat”?</p><ul class="choices"><li>The same as before, more slowly</li><li>Only if they are next to each other</li><li data-correct>Nothing</li><li>Everything</li></ul><div class="answer">Without attention no information passes from one word to another, however many blocks there are.</div></div>
+  <div class="try"><h4>Try it</h4>Follow “it”, and watch its cell “living”, the second from the left, turn red after the first add.</div>
+  <details><summary>About the model</summary><p>Six named numbers, four units in the network and hand-made weights. A real block has thousands of numbers for each word, and most new models normalise before each job instead of after it.</p></details>
+</section>
+<section data-case="flow" data-example="cat"><h3>Follow “cat”</h3><p>“cat” looks mostly at “sat” (29 %), what it does. No unit of the small network lights up for it: it goes through almost unchanged, thanks to the add.</p></section>
+<section data-case="flow" data-example="tired"><h3>Follow “tired”</h3><p>It collects more “living” from cat. Then the unit “something alive with a state” lights up, and makes the cells living and state stronger: somebody is tired.</p></section>
+<section data-case="depth">
+  <h3>Many blocks, and why we add</h3>
+  <div class="look"><h4>What you are looking at</h4>Each row is the state of the seven words after one more block. Below: how alike the words are on average, 1 if they are identical.</div>
+  <p>One block lets “it” find “cat”. The next blocks can use that: who is tired, why it sat. Large models stack from a dozen to over a hundred blocks.</p><p>But attention is an average, and an average of averages is the same for everybody, like paints mixed too long. The <b>add</b> (skip or residual connection) saves the day: each block only adds a correction to the word, which stays itself.</p>
+  <div class="eq">$$\mathbf x_{l+1} = \mathbf x_l + f(\mathbf x_l) \qquad\text{instead of}\qquad \mathbf x_{l+1} = f(\mathbf x_l)$$</div>
+  <ol class="steps"><li>Start from the word vectors.</li><li>Apply a block, with or without the add.</li><li>Compare the words with each other.</li></ol>
+  <div class="worked"><h4>Worked example</h4>After 3 blocks the likeness is 0.11 with the add and 1.00 without it: seven identical words, and no way back.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Thinking that deeper is always better. Without the add, more floors make it worse.</div>
+  <div class="predict"><h4>Predict first</h4><p>You switch the add off. What do the rows look like after a few blocks?</p><ul class="choices"><li>All zero</li><li data-correct>The same pattern under every word</li><li>Random colours</li><li>No change</li></ul><div class="answer">Each block replaces a word by a mix of the others. After a few mixes everybody has the same mix.</div></div>
+  <div class="try"><h4>Try it</h4>Switch the add off and find the first row where all the words are equal.</div>
+  <details><summary>About the model</summary><p>All the blocks here have the same weights, made by hand. The effect is real: attention without skip connections makes all words converge very quickly.</p></details>
+</section>
+<section data-case="depth" data-example="noskip"><h3>Without the “add”</h3><p>By block 3 every column shows the same pattern. The sentence has been forgotten.</p></section>
+<section data-case="next">
+  <h3>Choosing the next word</h3>
+  <div class="look"><h4>What you are looking at</h4>The bars are the chances of the next word after “The cat sat because it was”. Below, the same chances as pieces of a strip: a ball falls at a random point and picks a word. The dots count the results of 8 throws.</div>
+  <p>At the top of the last block, the model gives a <b>score</b> to every token of its vocabulary. Softmax turns the scores into chances, and one word is drawn.</p><p>Two knobs change the draw. The <b>temperature</b> T divides the scores: a small T makes the best word almost certain, a large T makes all words similar. <b>Top-k</b> keeps only the k best words and removes the rest.</p>
+  <div class="eq">$$p_i = \frac{e^{z_i/T}}{\sum_{j \in \text{top }k} e^{z_j/T}}$$</div>
+  <ol class="steps"><li>Score every possible word.</li><li>Keep the best k, divide by T, softmax.</li><li>Draw one at random with those chances.</li></ol>
+  <div class="worked"><h4>Worked example</h4>Scores: tired 3, hungry 2.4. With T = 1 the ratio of their chances is e<sup>0.6</sup> = 1.8 (39 % and 21 %). With T = 0.2 it is e<sup>3</sup> = 20 (95 % and 4.7 %).</div>
+  <div class="pitfall"><h4>Common mistake</h4>Calling a high temperature “creative” and a low one “correct”. Temperature only changes how often unlikely words are drawn; it knows nothing about truth.</div>
+  <div class="predict"><h4>Predict first</h4><p>You raise T from 1 to 3. What happens to “Tuesday”?</p><ul class="choices"><li>It disappears</li><li data-correct>It becomes about ten times more likely</li><li>It becomes the likeliest</li><li>Nothing</li></ul><div class="answer">From 0.43 % to 4.6 %. The bars become flatter, but their order never changes.</div></div>
+  <div class="try"><h4>Try it</h4>Set top-k to 3 at high temperature: the nonsense is gone, and there is still some variety.</div>
+  <details><summary>About the model</summary><p>Eight words with scores made by hand. A real model scores its whole vocabulary, about 100 000 tokens.</p></details>
+</section>
+<section data-case="next" data-example="cold"><h3>Low temperature</h3><p>T = 0.2: tired takes 95 %. Nearly every throw says the same.</p></section>
+<section data-case="next" data-example="hot"><h3>High temperature</h3><p>T = 3: tired drops to 21 % and even Tuesday has 4.6 %. “The cat sat because it was Tuesday” becomes possible.</p></section>
+<section data-case="next" data-example="top3"><h3>Only the best 3</h3><p>T = 1.5 and k = 3: tired 46 %, hungry 31 %, sleepy 23 %. The others are cut before the draw, so they can never appear.</p></section>
+<section data-case="write">
+  <h3>One word at a time</h3>
+  <div class="look"><h4>What you are looking at</h4>On top, the text so far. Below, the chances of the next word. One is chosen, flies to the end of the text, and the question starts again.</div>
+  <p>A language model answers only one question: what comes next? To write a page it answers it hundreds of times, and each answer becomes part of the next question. It stops when it draws a special “end” token; here, the full stop.</p><p>So an early choice changes everything after it, and there is no going back: the words already written are read like all the others.</p>
+  <div class="eq">$$\text{text} \to \text{chances} \to \text{word} \to \text{text} + \text{word} \to \dots$$</div>
+  <ol class="steps"><li>Read the text so far.</li><li>Compute the chances of the next word.</li><li>Draw one, add it at the end, repeat.</li></ol>
+  <div class="worked"><h4>Worked example</h4>After “was”: tired 39 %. After “tired”: full stop 49 %, and 30 %. The chance of “… was tired.” is 0.39 × 0.49 = 0.19, about one text in five.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Imagining that the model plans the sentence and then writes it down. It produces one token at a time, although inside, its blocks can prepare what is likely to come later.</div>
+  <div class="predict"><h4>Predict first</h4><p>You always take the likeliest word (k = 1) and run it twice. What do you get?</p><ul class="choices"><li>Two different texts</li><li data-correct>Exactly the same text</li><li>A better text the second time</li><li>An error</li></ul><div class="answer">There is nothing random left. This is called greedy decoding.</div></div>
+  <div class="try"><h4>Try it</h4>Move “Another try” with T = 1, then with T = 3.</div>
+  <details><summary>About the model</summary><p>This toy looks only at the last word, so it soon loses the thread. A real transformer weighs all the previous words with attention: that is the whole point of the topics before this one.</p></details>
+</section>
+<section data-case="write" data-example="greedy"><h3>Always the best word</h3><p>k = 1: “The cat sat because it was tired.” at every try. Correct, and always the same.</p></section>
+<section data-case="write" data-example="wild"><h3>Temperature 3</h3><p>Unlikely words come out often, and the text wanders: every step is possible, the whole makes little sense.</p></section>
