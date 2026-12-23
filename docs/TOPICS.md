@@ -600,12 +600,13 @@ Each subject is one file, `web/<subject>.html`. Generated from `catalog.json` by
 
 | Topic | What you do | Status |
 |---|---|---|
-| [Pulses and their spectra](web/signal-theory.html?lab=pulses) | Rectangle, triangle, Gaussian, sinc and exponential: shape, spectrum, roll-off and phase. | done |
-| [The chirp](web/signal-theory.html?lab=chirp-signal) | A sweep in frequency: long in time and wide in band at once. | done |
-| [Time–bandwidth product](web/signal-theory.html?lab=time-bandwidth) | Why no pulse is narrow in both time and frequency; the Gaussian bound. | done |
+| [Basic signals](web/signal-theory.html?lab=pulses) | Sinusoid, step, ramp, rectangle, triangle, exponential, Gaussian and sinc, each beside something that makes it. | done |
+| [The Dirac delta](web/signal-theory.html?lab=dirac) | A push that gets shorter and stronger with constant area, and how it picks out one value of a signal. | done |
+| [Operations on signals](web/signal-theory.html?lab=operations) | Shift, scale, flip and sum: the new signal beside the shadow of the old one. | done |
 | [Fourier series](web/signal-theory.html?lab=fourier-series) | Waves built from rotating circles, and how each coefficient is measured. | done |
 | [The Gibbs phenomenon](web/signal-theory.html?lab=gibbs) | The 9 % overshoot at a jump that never goes away. | done |
 | [From series to transform](web/signal-theory.html?lab=fourier-transform) | Line spectra fill a continuous envelope as the period grows; uncertainty. | done |
+| [Time–bandwidth product](web/signal-theory.html?lab=time-bandwidth) | Why no pulse is narrow in both time and frequency; the Gaussian bound. | done |
 | [Leakage and windows](web/signal-theory.html?lab=leakage) | Tones between DFT bins, the seam at the record ends, and windows. | done |
 | [The transform as correlation](web/signal-theory.html?lab=dft-correlation) | Multiply by a probe and take the area: the spectrum, one frequency at a time. | done |
 | [Winding around a circle](web/signal-theory.html?lab=dft-winding) | The DFT bin as the centre of mass of the wound signal, bin by bin. | done |
@@ -622,6 +623,7 @@ Each subject is one file, `web/<subject>.html`. Generated from `catalog.json` by
 | [Frequency response](web/signal-theory.html?lab=frequency-response) | The Bode plot and the sinusoidal steady state. | done |
 | [Filtering in time and frequency](web/signal-theory.html?lab=filtering) | Smoothing kernels, spectral masks and their ringing, the Gaussian. | done |
 | [FIR filter design](web/signal-theory.html?lab=fir-design) | The windowed sinc: low-, high- and band-pass. | done |
+| [The chirp](web/signal-theory.html?lab=chirp-signal) | A sweep in frequency: long in time and wide in band at once. | done |
 | [Reading FFT bins](web/signal-theory.html?lab=fft-bins) | fftshift, resolution 1/T, zero padding, and a window for a weak tone. | done |
 | [Shifting and resampling](web/signal-theory.html?lab=resampling) | RF→IF with a phasor; decimation with and without anti-alias filter. | done |
 | [Amplitude, phase, frequency](web/signal-theory.html?lab=iq-phase) | From I/Q to envelope, unwrapped phase and instantaneous frequency. | done |

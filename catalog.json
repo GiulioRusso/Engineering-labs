@@ -3474,36 +3474,21 @@
   "topics": [
    {
     "id": "pulses",
-    "title": "Pulses and their spectra",
-    "what": "Rectangle, triangle, Gaussian, sinc and exponential: shape, spectrum, roll-off and phase.",
-    "from": "signals",
-    "cases": [
-     "rect",
-     "tri",
-     "gauss",
-     "sinc",
-     "exp"
-    ],
+    "title": "Basic signals",
+    "what": "Sinusoid, step, ramp, rectangle, triangle, exponential, Gaussian and sinc, each beside something that makes it.",
+    "from": "basics",
     "group": "1 · Signals"
    },
    {
-    "id": "chirp-signal",
-    "title": "The chirp",
-    "what": "A sweep in frequency: long in time and wide in band at once.",
-    "from": "signals",
-    "cases": [
-     "chirp"
-    ],
+    "id": "dirac",
+    "title": "The Dirac delta",
+    "what": "A push that gets shorter and stronger with constant area, and how it picks out one value of a signal.",
     "group": "1 · Signals"
    },
    {
-    "id": "time-bandwidth",
-    "title": "Time–bandwidth product",
-    "what": "Why no pulse is narrow in both time and frequency; the Gaussian bound.",
-    "from": "signals",
-    "cases": [
-     "tbp"
-    ],
+    "id": "operations",
+    "title": "Operations on signals",
+    "what": "Shift, scale, flip and sum: the new signal beside the shadow of the old one.",
     "group": "1 · Signals"
    },
    {
@@ -3531,10 +3516,30 @@
     "id": "fourier-transform",
     "title": "From series to transform",
     "what": "Line spectra fill a continuous envelope as the period grows; uncertainty.",
-    "from": "fourier",
+    "group": "2 · Fourier",
+    "parts": [
+     {
+      "from": "fourier",
+      "cases": [
+       "transform",
+       "uncert"
+      ]
+     },
+     {
+      "from": "signals",
+      "cases": [
+       "spectra"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "time-bandwidth",
+    "title": "Time–bandwidth product",
+    "what": "Why no pulse is narrow in both time and frequency; the Gaussian bound.",
+    "from": "signals",
     "cases": [
-     "transform",
-     "uncert"
+     "tbp"
     ],
     "group": "2 · Fourier"
    },
@@ -3707,6 +3712,16 @@
      "fir"
     ],
     "group": "6 · Filtering"
+   },
+   {
+    "id": "chirp-signal",
+    "title": "The chirp",
+    "what": "A sweep in frequency: long in time and wide in band at once.",
+    "from": "signals",
+    "cases": [
+     "chirp"
+    ],
+    "group": "7 · Spectral analysis"
    },
    {
     "id": "fft-bins",
@@ -4049,7 +4064,14 @@
     ],
     "group": "11 · Antennas and propagation"
    }
-  ]
+  ],
+  "moved": {
+   "pulses/rect": "?lab=fourier-transform&case=spectra&ex=rect",
+   "pulses/tri": "?lab=fourier-transform&case=spectra&ex=tri",
+   "pulses/gauss": "?lab=fourier-transform&case=spectra&ex=gauss",
+   "pulses/sinc": "?lab=fourier-transform&case=spectra&ex=sinc",
+   "pulses/exp": "?lab=fourier-transform&case=spectra&ex=exp"
+  }
  },
  {
   "subject": "structural-mechanics",

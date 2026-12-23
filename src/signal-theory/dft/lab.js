@@ -1,16 +1,14 @@
-// From the Fourier integral to the DFT to the FFT: correlation with a probe, winding the signal around a
-// circle (the DFT bin is N × the centre of mass), the spectrum built one bin at a time, DFT dots sitting on
-// the continuous transform, and the butterfly that makes the FFT fast (with timings measured here).
-import { createChart } from '../../lib/viz/chart.js';
-import { createCurve } from '../../lib/viz/curve.js';
+// The transform as something you can do by hand: multiply by a test wave and add up; wind the signal around a pin and
+// see where its weight falls; do it for every whole number of turns; compare with the true curve; and the network
+// through which the FFT sends each sample only a few times.
+import { createKit, KITCAMS, clamp, mod, mix, fmt, samples, smooth } from '../../lib/viz/kit.js';
 import { twoTones, wind, dftDirect, butterflies, bitReverse, ops } from './model.js';
 import { fft } from '../../lib/dsp.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? (Math.abs(v) < 1e-9 ? '0' : String(Number(v.toPrecision(d)))) : '∞');
-const TL = [-4.3, 0.55, 4.0, 2.0], BL = [-4.3, -2.35, 4.0, 2.0], PLANE = [0.75, -2.35, 3.8, 4.9], TR = [0.55, 0.55, 4.0, 2.0], BR = [0.55, -2.35, 4.0, 2.0];
-const TOP = [-4.3, 0.55, 8.85, 2.0], BOT = [-4.3, -2.35, 8.85, 2.0];
-const sinc = (u) => (Math.abs(u) < 1e-12 ? 1 : Math.sin(Math.PI * u) / (Math.PI * u));
-let TIMES = null; // measured once: DFT vs FFT wall clock in this browser
+const TAU = 2 * Math.PI, WAVE = '--c-B', PROBE = '--c-I', FREQ = '--c-E', GOOD = '--c-v', BAD = '--c-north', MASS = '--c-I';
+const sinc = (u) => (Math.abs(u) < 1e-12 ? 1 : Math.sin(Math.PI * u) / (Math.PI * u)), sig = (t) => Math.cos(TAU * 4 * t) + 0.6 * Math.cos(TAU * 9 * t + 0.6);
+const DUR = { correlate: 16, wind: 20, bins: 24, bridge: 0, fft: 9 };
+let TIMES = null; // measured once: DFT and FFT wall clock in this browser
 function measure() {
   const Ns = [16, 32, 64, 128, 256, 512, 1024, 2048], d = [], f = [];
   for (const N of Ns) {
@@ -22,149 +20,82 @@ function measure() {
 }
 
 export default {
-  id: 'dft', title: 'DFT and FFT', size: 4.4, ortho: true, plain: true, cam: 'top', duration: 12,
-  defaults: { f: 4, auto: true, fw: 5, path: true, kmax: 47, pw: 0.5, Nb: 64, stage: 3 },
+  id: 'dft', title: 'DFT and FFT', size: 6, plain: true, cam: 'front', cameras: KITCAMS, duration: 16,
+  defaults: { f: 4, auto: true, fw: 5, kmax: 47, pw: 0.5, Nb: 64, stage: 0 },
   cases: [
-    { id: 'correlate', label: 'Correlation', set: {}, examples: [
-      { id: 'match', label: 'Probe on a tone: net area', controls: ['f'], set: { auto: false, f: 4 } },
-      { id: 'miss', label: 'Probe between tones: no area', controls: ['f'], set: { auto: false, f: 6.5 } },
+    { id: 'correlate', label: 'Correlation', idea: 'Is there a 4 Hz tone in this signal? Multiply it by a 4 Hz wave and add up. If it is there the sum is large, if not it cancels.', plots: ['a'], examples: [
+      { id: 'match', label: 'Test wave on a tone: mostly green', controls: ['f'], set: { auto: false, f: 4 } },
+      { id: 'miss', label: 'Between two tones: it cancels', controls: ['f'], set: { auto: false, f: 6.5 } },
     ] },
-    { id: 'wind', label: 'Winding', set: {}, examples: [
-      { id: 'on', label: 'Wind at bin 5: the mass flies out', controls: ['fw'], set: { auto: false, fw: 5 } },
-      { id: 'off', label: 'Wind at 8.5: balanced', controls: ['fw'], set: { auto: false, fw: 8.5 } },
-      { id: 'zero', label: 'Wind at 0: the average', controls: ['fw'], set: { auto: false, fw: 0 } },
+    { id: 'wind', label: 'Winding', idea: 'Wind the signal around a pin. When you turn as fast as a tone inside it, all its crests fall on the same side and the weight moves off the pin.', plots: ['a'], examples: [
+      { id: 'on', label: '5 turns: the weight is off centre', controls: ['fw'], set: { auto: false, fw: 5 } },
+      { id: 'off', label: '8.5 turns: balanced', controls: ['fw'], set: { auto: false, fw: 8.5 } },
+      { id: 'zero', label: 'No turns: the average', controls: ['fw'], set: { auto: false, fw: 0 } },
     ] },
-    { id: 'bins', label: 'Bin by bin', set: {}, examples: [
-      { id: 'tone', label: 'Stop on bin 6', controls: ['kmax'], set: { auto: false, kmax: 6 } },
-      { id: 'mirror', label: 'Bins past N/2: the mirror', controls: ['kmax'], set: { auto: false, kmax: 42 } },
+    { id: 'bins', label: 'Bin by bin', idea: 'The DFT winds the samples by 0, 1, 2, 3… whole turns and writes down each time how far the weight has moved. That row of numbers is the spectrum.', plots: [], examples: [
+      { id: 'tone', label: 'Stop at 6 turns', controls: ['kmax'], set: { auto: false, kmax: 6 } },
+      { id: 'mirror', label: 'Past the half: the mirror', controls: ['kmax'], set: { auto: false, kmax: 42 } },
     ] },
-    { id: 'bridge', label: 'DFT vs transform', set: {}, examples: [
-      { id: 'narrow', label: 'Narrower pulse: wider sinc', controls: ['pw'], set: { pw: 0.15 } },
-      { id: 'more', label: 'More samples: denser dots', controls: ['Nb'], set: { Nb: 256 } },
+    { id: 'bridge', label: 'DFT vs transform', idea: 'The DFT values are points on the true curve. A longer record puts them closer together; faster sampling makes them reach farther.', plots: [], examples: [
+      { id: 'narrow', label: 'Narrower pulse: wider curve', controls: ['pw'], set: { pw: 0.25 } },
+      { id: 'more', label: 'More samples: they reach farther', controls: ['Nb'], set: { Nb: 128 } },
     ] },
-    { id: 'fft', label: 'Why the FFT is fast', set: {}, examples: [
-      { id: 'first', label: 'Stage 1: pairs', controls: ['stage'], set: { stage: 1 } },
-      { id: 'last', label: 'Last stage: halves', controls: ['stage'], set: { stage: 3 } },
+    { id: 'fft', label: 'Why the FFT is fast', idea: 'The FFT reuses its work: each small sum serves two results. Eight numbers need 3 rounds of 4 products instead of 64.', plots: ['b'], examples: [
+      { id: 'first', label: 'Round 1: neighbours meet', controls: ['stage'], set: { stage: 1 } },
+      { id: 'last', label: 'Round 3: the two halves meet', controls: ['stage'], set: { stage: 3 } },
     ] },
   ],
   controls: [
-    { title: 'Probe', show: (s) => s.case === 'correlate', items: [
-      { id: 'auto', label: 'Sweep automatically', type: 'check' },
-      { id: 'f', label: 'Test frequency f', unit: 'Hz', min: 0, max: 15, step: 0.05, show: (s) => !s.auto },
-    ] },
-    { title: 'Winding', show: (s) => s.case === 'wind', items: [
-      { id: 'auto', label: 'Sweep automatically', type: 'check' },
-      { id: 'fw', label: 'Winding frequency', unit: 'cycles/record', min: 0, max: 20, step: 0.05, show: (s) => !s.auto },
-      { id: 'path', label: 'Connect the points', type: 'check' },
-    ] },
-    { title: 'Bins', show: (s) => s.case === 'bins', items: [
-      { id: 'auto', label: 'Step automatically', type: 'check' },
-      { id: 'kmax', label: 'Bin k', unit: '', min: 0, max: 47, step: 1, show: (s) => !s.auto },
-    ] },
-    { title: 'Pulse', show: (s) => s.case === 'bridge', items: [
-      { id: 'pw', label: 'Pulse width', unit: 's', min: 0.1, max: 1.5, step: 0.05 },
-      { id: 'Nb', label: 'Samples N', type: 'segmented', options: [[16, '16'], [32, '32'], [64, '64'], [128, '128'], [256, '256']] },
-    ] },
-    { title: 'Butterfly', show: (s) => s.case === 'fft', items: [{ id: 'stage', label: 'Stage shown', unit: '', min: 1, max: 3, step: 1 }] },
+    { title: 'Test wave', show: (s) => s.case === 'correlate', items: [{ id: 'auto', label: 'Sweep all frequencies', type: 'check' }, { id: 'f', label: 'Frequency f', unit: 'Hz', min: 0, max: 15, step: 0.05, show: (s) => !s.auto }] },
+    { title: 'Winding', show: (s) => s.case === 'wind', items: [{ id: 'auto', label: 'Sweep by itself', type: 'check' }, { id: 'fw', label: 'Turns per record', unit: '', min: 0, max: 20, step: 0.05, show: (s) => !s.auto }] },
+    { title: 'Bins', show: (s) => s.case === 'bins', items: [{ id: 'auto', label: 'Go through all of them', type: 'check' }, { id: 'kmax', label: 'Turns k', unit: '', min: 0, max: 47, step: 1, show: (s) => !s.auto }] },
+    { title: 'Pulse', show: (s) => s.case === 'bridge', items: [{ id: 'Nb', label: 'Samples in 4 s', type: 'segmented', options: [[16, '16'], [32, '32'], [64, '64'], [128, '128']] }, { id: 'pw', label: 'Pulse width', unit: 's', min: 0.2, max: 1.5, step: 0.05 }] },
+    { title: 'Network', show: (s) => s.case === 'fft', items: [{ id: 'stage', label: 'Highlight', type: 'segmented', options: [[0, 'All'], [1, 'Round 1'], [2, '2'], [3, '3']] }] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: ['a', 'b'].map((id) => ({ id, title: '', xLabel: '', xUnit: '', yUnit: '' })),
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, time, hud, plots, stage, scene } = ctx;
-    stage.controls.enableRotate = false;
-    const tl = createChart(ctx, { box: TL }), bl = createChart(ctx, { box: BL }), tr = createChart(ctx, { box: TR }), br = createChart(ctx, { box: BR });
-    const plane = createChart(ctx, { box: PLANE, x: [-1.6, 1.6], y: [-2.06, 2.06] }), top = createChart(ctx, { box: TOP }), bot = createChart(ctx, { box: BOT });
-    const RIGHT = createChart(ctx, { box: [0.55, -2.35, 4.0, 4.9] });
-    const ring = createCurve(stage, { max: 120, width: 1, color: '--line' }), com = createCurve(stage, { max: 1, width: 3, color: '--accent' });
-    const bfly = createCurve(stage, { max: 200, width: 1.2, color: '--ink-dim' }), hot = createCurve(stage, { max: 60, width: 2.6, color: '--c-E' }), bl8 = [];
-    for (let i = 0; i < 16; i++) { const l = ctx.label('', 'tick'); scene.add(l); bl8.push(l); }
-    const all = [tl, bl, tr, br, plane, top, bot, RIGHT];
-    const x48 = twoTones(48, 5, 12), xb = twoTones(48, 6, 17), sig = (t) => Math.cos(2 * Math.PI * 4 * t) + 0.6 * Math.cos(2 * Math.PI * 9 * t + 0.6);
+    const { state, time, hud, plots } = ctx, k = createKit(ctx, { floor: -2.3 }), sets = {}, on = (id, make) => { const g = k.group(); sets[id] = { g, ...make(g) }; }, tr = (g, color, o = {}) => k.trace({ parent: g, color, max: 800, width: 2.6, opacity: 0.14, y: 0, z: 0, ...o });
+    const rods = (g, n, color, r = 0.02) => Array.from({ length: n }, () => ({ s: k.rod({ parent: g, r, color }), b: k.ball({ parent: g, r: 0.07, color, shadow: 0 }) })), put = (p, x, z0, z) => { p.s.between([x, 0, z0], [x, 0, z + 1e-4]); p.b.set(x, -0.02, z).glow(0.25); }, rest = (P, i) => { for (; i < P.length; i++) { P[i].s.show(false); P[i].b.show(false); } };
+    on('correlate', (g) => ({ x: tr(g, WAVE), p: tr(g, PROBE), pos: tr(g, GOOD, { width: 0, opacity: 0.6 }), neg: tr(g, BAD, { width: 0, opacity: 0.6 }), prod: k.curve({ parent: g, max: 800, width: 1.6, color: '--ink-dim' }), tank: k.box({ parent: g, color: '--ink-dim', opacity: 0.05 }), fill: k.bars({ parent: g, n: 1, depth: 0.7 }) }));
+    const reel = (g) => ({ x: rods(g, 48, WAVE), disc: k.wheel({ parent: g }), path: k.curve({ parent: g, max: 48, width: 1.2, color: '--c-ref' }), pts: Array.from({ length: 48 }, () => k.ball({ parent: g, r: 0.085, color: WAVE, shadow: 0 })), com: k.ball({ parent: g, r: 0.17, color: MASS, shadow: 0 }), arm: k.rod({ parent: g, r: 0.05, color: MASS }), hand: k.curve({ parent: g, max: 1, width: 1.6, color: '--ink' }) });
+    on('wind', reel); on('bins', (g) => ({ ...reel(g), bars: k.bars({ parent: g, n: 48, depth: 0.2 }) }));
+    on('bridge', (g) => ({ x: rods(g, 128, WAVE, 0.016), line: tr(g, '--c-ref', { width: 2 }), dots: rods(g, 128, FREQ, 0.016) }));
+    on('fft', (g) => ({ wires: k.curve({ parent: g, max: 60, width: 1.4, color: '--ink-dim' }), hot: k.curve({ parent: g, max: 60, width: 3, color: FREQ }), nodes: Array.from({ length: 32 }, (_, i) => k.ball({ parent: g, r: 0.14, color: i < 8 ? WAVE : i > 23 ? FREQ : '--c-ref', shadow: 0 })), run: Array.from({ length: 16 }, () => k.ball({ parent: g, r: 0.08, color: MASS, shadow: 0 })) }));
+    const axes = [k.axis(), k.axis()], x48 = twoTones(48, 5, 12), xb = twoTones(48, 6, 17), D = dftDirect(xb), sweep = samples(0, 15, 301), mag = sweep.map((f) => { let a = 0, b = 0; for (let i = 0; i < 400; i++) { const v = i / 200; a += sig(v) * Math.cos(TAU * f * v) / 200; b += sig(v) * Math.sin(TAU * f * v) / 200; } return Math.hypot(a, b); }), turns = samples(0, 20, 401), wm = turns.map((f) => Math.hypot(...wind(x48, f).com));
+    const spool = (S, x, f, zx, u) => { const C = [2.7, 0, zx], R = 1.05, W = wind(x, f), n = x.length, P = (p) => [C[0] + R * p[0], 0, C[2] + R * p[1]]; S.x.forEach((p, i) => { put(p, -5 + 4.7 * i / (n - 1), zx, zx + 0.62 * x[i]); p.b.glow(Math.abs(i / n - u) < 0.03 ? 1.4 : 0.2); }); S.disc.set(C[0], 0.12, C[2], 1.6 * R, 0); S.disc.knob.show(false); S.path.set(W.pts.flatMap(P)); W.pts.forEach((p, i) => { const q = P(p); S.pts[i].set(q[0], -0.05, q[2]).glow(Math.abs(i / n - u) < 0.03 ? 1.4 : 0.2); }); const c = P(W.com); S.arm.between([C[0], -0.1, C[2]], [c[0], -0.1, c[2] + 1e-4]); S.com.set(c[0], -0.15, c[2]).glow(0.5); const a = -TAU * f * u; S.hand.segments([C[0], -0.06, C[2], C[0] + 1.6 * R * Math.cos(a), -0.06, C[2] + 1.6 * R * Math.sin(a)]); axes[0].set(-5.1, 0, 0, zx, [], ''); return Math.hypot(...W.com); };
 
-    const SWEEP = { f: Array.from({ length: 301 }, (_, i) => i * 0.05) };
-    SWEEP.m = SWEEP.f.map((ff) => { let a = 0, b = 0; for (let i = 0; i < 400; i++) { const v = i / 200; a += sig(v) * Math.cos(2 * Math.PI * ff * v) / 200; b += sig(v) * Math.sin(2 * Math.PI * ff * v) / 200; } return Math.hypot(a, b); });
-    const drawPlane = (x, f) => {
-      const W = wind(x, f), L = 1.6; plane.range([-L, L], [-L * 4.9 / 3.8, L * 4.9 / 3.8]);
-      const r = Math.max(...x.map(Math.abs)), seg = []; for (let i = 0; i < 100; i++) { const a = 2 * Math.PI * i / 100, b = 2 * Math.PI * (i + 1) / 100; seg.push(plane.mx(r * Math.cos(a)), plane.my(r * Math.sin(a)), 0, plane.mx(r * Math.cos(b)), plane.my(r * Math.sin(b)), 0); }
-      ring.segments(seg); ring.object.visible = true;
-      if (state.path) plane.line('path', [...W.pts.map((p) => p[0]), W.pts[0][0]], [...W.pts.map((p) => p[1]), W.pts[0][1]], { color: '--c-ref', width: 1 }); else plane.hide('path');
-      plane.dots('pts', W.pts.map((p) => p[0]), W.pts.map((p) => p[1]), { color: '--c-B', size: 6 });
-      com.segments([plane.mx(0), plane.my(0), 0.003, plane.mx(W.com[0]), plane.my(W.com[1]), 0.003]); com.object.visible = true; plane.dots('com', [W.com[0]], [W.com[1]], { color: '--accent', size: 14 });
-      return W;
+    const draw = {
+      correlate(S, t) {
+        const f = state.auto ? 15 * clamp(t / 15) : state.f, xs = samples(0, 2, 760), X = (v) => -4.7 + 3.9 * v, x = xs.map(sig), p = xs.map((v) => Math.cos(TAU * f * v)), pd = x.map((v, i) => v * p[i]), H = 0.45, px = xs.map(X); S.x.set(px, x.map((v) => H * v), 0.4, 1.8); S.p.set(px, p.map((v) => H * v), 0.2, 0.3); S.pos.set(px, pd.map((v) => H * Math.max(0, v)), 0, -1.3); S.neg.set(px, pd.map((v) => H * Math.min(0, v)), 0, -1.3); S.prod.set(xs.flatMap((v, i) => [X(v), 0, -1.3 + H * pd[i]]));
+        const A = pd.reduce((a, v) => a + v, 0) / pd.length * 2, h = 1.3 * A, near = Math.abs(f - 4) < 0.15 || Math.abs(f - 9) < 0.15; S.tank.set(4.1, 4.9, -0.35, 0.35, -2, 0.6); S.fill.set(0, 4.5, 0, 0.62, Math.abs(h), ctx.cssVar(A >= 0 ? GOOD : BAD), A >= 0 ? -1.3 : -1.3 + h); S.fill.done();
+        k.say('x', 'signal: 4 Hz + 9 Hz', -4, 0.4, 2.65, WAVE); k.say('p', `test wave: ${fmt(f)} Hz`, -4, 0.2, 0.9, PROBE); k.say('d', 'their product', -4.1, 0, -2.1); k.say('t', 'sum', 4.5, 0, 0.85); hud.set('a', `test wave ${fmt(f)} Hz: sum = ${fmt(Math.abs(A) < 0.005 ? 0 : A, 2)}`); hud.set('b', near ? 'the two rise and fall together: this tone is in the signal ✓' : 'green and red cancel: nothing at this frequency', near ? 'good' : ''); plots.a.draw({ xlim: [0, 15], ylim: [0, 1.15], cursor: f, series: [{ x: sweep, y: mag, color: FREQ, label: 'spectrum |X(f)| vs frequency (Hz)' }] });
+      },
+      wind(S, t) {
+        const f = state.auto ? 20 * clamp(t / 19) : state.fw, m = spool(S, x48, f, 0.2, mod(t / 5, 1)); k.say('x', '48 samples', -2.6, 0, 1.55, WAVE); k.say('w', `wound ${fmt(f)} turns`, 2.7, 0, 2.2); k.say('c', 'centre of the weight', 2.7, 0, -1.85, MASS); const on1 = Math.abs(f - 5) < 0.35 || Math.abs(f - 12) < 0.35;
+        hud.set('a', `centre of the weight ${fmt(m, 2)} from the pin → |X| = 48 × ${fmt(m, 2)} = ${fmt(48 * m, 2)}`); hud.set('b', f < 0.05 ? 'no turning: the centre is the plain average of the signal' : on1 ? 'a tone: the crests gather on one side ✓' : 'balanced: the points go all round', on1 ? 'good' : ''); plots.a.draw({ xlim: [0, 20], ylim: [0, 27], cursor: f, series: [{ x: turns, y: wm.map((v) => 48 * v), color: FREQ, label: '|X| vs turns per record' }] });
+      },
+      bins(S, t) {
+        const K = state.auto ? Math.min(47, Math.floor(48 * clamp(t / 22))) : state.kmax, m = spool(S, xb, K, 0.95, mod(t / 3, 1)), z = -2.1; for (let i = 0; i < 48; i++) S.bars.set(i, -4.9 + 0.208 * i, 0, 0.14, i <= K ? 1.05 * Math.hypot(D.re[i], D.im[i]) / 24 : 0, ctx.cssVar(i === K ? MASS : i > 24 ? '--c-ref' : FREQ), z); S.bars.done(48); axes[1].set(-5.1, 5.3, 0, z, [0, 6, 12, 17, 24, 31, 42].map((q) => [-4.9 + 0.208 * q, String(q)]), 'k');
+        k.say('w', `k = ${K} turns`, 2.7, 0, 2.35); if (K > 24) k.say('m', 'mirror of the first half', 2.4, 0, -2.75, '--c-ref'); else k.say('m', ''); const v = Math.hypot(D.re[K], D.im[K]); hud.set('a', `|X[${K}]| = 48 × ${fmt(m, 2)} = ${fmt(v, 2)}`); hud.set('b', K > 24 ? `${K} turns forwards look like ${48 - K} turns backwards: same number as bin ${48 - K}` : v > 1 ? `a tone with ${K} cycles in the record ✓` : 'whole turns: every other tone balances out exactly', v > 1 ? 'good' : '');
+      },
+      bridge(S) {
+        const N = state.Nb, T = 4, dt = T / N, W = state.pw, Zt = 0.7, Zf = -1.6, X = (v) => v * 2.55, F = 8, pf = (f) => f * 5.1 / F, ts = Array.from({ length: N }, (_, i) => -T / 2 + i * dt), x = ts.map((v) => (Math.abs(v) < W / 2 - 1e-9 ? 1 : Math.abs(Math.abs(v) - W / 2) < 1e-9 ? 0.5 : 0)); ts.forEach((v, i) => put(S.x[i], X(v), Zt, Zt + 1.2 * x[i])); rest(S.x, N);
+        const re = Float64Array.from(x), im = new Float64Array(N); fft(re, im); let i = 0; const sc = 1.5 / W, w = x.reduce((a, v) => a + v, 0) * dt; for (let q = -N / 2; q < N / 2; q++) { const f = q / T; if (Math.abs(f) > F) continue; const a = mod(q, N), ph = TAU * f * T / 2; put(S.dots[i++], pf(f), Zf, Zf + sc * (re[a] * Math.cos(ph) - im[a] * Math.sin(ph)) * dt); } rest(S.dots, i); const fx = samples(-F, F, 700); S.line.set(fx.map(pf), fx.map((f) => sc * w * sinc(f * w)), 0.05, Zf);
+        axes[0].set(-5.2, 5.5, 0, Zt, [-2, -1, 0, 1, 2].map((q) => [X(q), fmt(q)]), 't (s)'); axes[1].set(-5.2, 5.5, 0, Zf, [-8, -4, 0, 4, 8].map((q) => [pf(q), fmt(q)]), 'f (Hz)'); k.say('x', `${N} samples in 4 s`, -3.5, 0, Zt + 1.3, WAVE); k.say('d', 'DFT × Δt', 2.2, 0, Zf + 1.45, FREQ); k.say('l', 'true transform', 2.2, 0, Zf + 1.1, '--c-ref'); hud.set('a', `one dot every 1/T = 1/4 s = 0.25 Hz`); hud.set('b', `the dots reach fs/2 = ${fmt(N / 8)} Hz${N / 8 > F ? ', beyond the picture' : ''}; the curve is zero at 1/${fmt(W)} s = ${fmt(1 / W)} Hz`);
+      },
+      fft(S, t) {
+        const st = butterflies(8), X = (s) => -3.9 + 2.6 * s, Y = (i) => 2.05 - 0.56 * i, wires = [], hot = [], u = t / 9 * 3.4, now = Math.min(2, Math.floor(u)), sel = state.stage ? state.stage - 1 : now, v = state.stage ? smooth(mod(t / 3, 1) * 1.25) : smooth((u - now) * 1.15); let j = 0;
+        st.forEach((pairs, s) => { for (const [a, b] of pairs) for (const [p, q] of [[a, a], [b, b], [a, b], [b, a]]) { (s === sel ? hot : wires).push(X(s), 0, Y(p), X(s + 1), 0, Y(q)); if (s === sel) S.run[j++].set(mix(X(s), X(s + 1), v), -0.05, mix(Y(p), Y(q), v)).glow(0.8); } }); S.wires.segments(wires); S.hot.segments(hot); S.nodes.forEach((n, i) => { const s = i >> 3; n.set(X(s), 0, Y(i & 7)).glow(s === sel + 1 && v > 0.9 ? 0.9 : 0.1); });
+        for (let i = 0; i < 8; i++) { k.say(`i${i}`, `x[${bitReverse(i, 3)}]`, X(0) - 0.55, 0, Y(i), WAVE); k.say(`o${i}`, `X[${i}]`, X(3) + 0.6, 0, Y(i), FREQ); } for (let s = 0; s < 3; s++) k.say(`r${s}`, `round ${s + 1}`, X(s) + 1.3, 0, 2.5, s === sel ? FREQ : ''); TIMES ??= measure(); const sp = TIMES.d[6] / TIMES.f[6];
+        hud.set('a', `round ${sel + 1}: ${['pairs of samples', 'the pairs join in fours', 'the two fours join: all eight outputs ready'][sel]}`); hud.set('b', `1024 samples: ${fmt(ops(1024).dft, 7)} products directly, ${ops(1024).fft} with the FFT; measured here ${fmt(sp, 2)} times faster`, 'good'); const L = (a) => a.map((q) => Math.log10(q)); plots.b.draw({ xlim: [1.2, 3.35], series: [{ x: L(TIMES.Ns), y: L(TIMES.d), color: BAD, label: 'direct DFT: log₁₀ of time in ms (measured here) vs log₁₀ N' }, { x: L(TIMES.Ns), y: L(TIMES.f), color: WAVE, label: 'FFT' }] });
+      },
     };
-
     return {
-      changed() {
-        const c = state.case; for (const k of all) k.show(false); for (const o of [ring, com, bfly, hot]) o.object.visible = false; bl8.forEach((l) => { l.visible = false; });
-        if (c === 'correlate') { tl.show(true); bl.show(true); RIGHT.show(true); }
-        else if (c === 'wind' || c === 'bins') { tl.show(true); bl.show(true); plane.show(true); }
-        else if (c === 'bridge') { top.show(true); bot.show(true); }
-        else { tr.show(true); br.show(true); }
-        ctx.setClock(c === 'bridge' || c === 'fft' ? 0 : 12);
-      },
-      update() {
-        const c = state.case, t = time.t;
-        if (c === 'correlate') {
-          const f = state.auto ? 15 * (t % 12) / 12 : state.f, ts = Array.from({ length: 800 }, (_, i) => i / 800 * 2), x = ts.map(sig), p = ts.map((v) => Math.cos(2 * Math.PI * f * v)), prod = x.map((v, i) => v * p[i]);
-          tl.range([0, 2], [-1.8, 1.8]); tl.titles('t (s)', `signal (blue: tones at 4 and 9 Hz) and probe cos 2π·${fmt(f)}·t (orange)`); tl.line('x', ts, x, { color: '--c-B', width: 1.6 }); tl.line('p', ts, p, { color: '--c-I', width: 1.2 });
-          let re = 0, im = 0; for (let i = 0; i < ts.length; i++) { re += prod[i] / 800 * 2; im -= x[i] * Math.sin(2 * Math.PI * f * ts[i]) / 800 * 2; }
-          bl.range([0, 2], [-1.8, 1.8]); bl.titles('t (s)', `x(t)·cos: net area Re X = ${fmt(re)}`);
-          bl.area('pos', ts, prod.map((v) => Math.max(0, v)), { color: '--c-v', opacity: 0.65 });
-          bl.area('neg', ts, prod.map((v) => Math.min(0, v)), { color: '--c-north', opacity: 0.65 }); bl.line('prod', ts, prod, { color: '--c-ref', width: 1.2 });
-          const fs = SWEEP.f, mag = SWEEP.m;
-          RIGHT.range([0, 15], [0, 1.2]); RIGHT.titles('test frequency f (Hz)', '|X(f)| built by sweeping f'); RIGHT.line('m', fs.filter((v) => v <= f), mag.filter((_, i) => fs[i] <= f), { color: '--c-E' }); RIGHT.line('ghost', fs, mag, { color: '--line', width: 1 }); RIGHT.dots('now', [f], [Math.hypot(re, im)], { color: '--accent', size: 12 });
-          const hit = Math.abs(f - 4) < 0.3 || Math.abs(f - 9) < 0.3;
-          hud.set('a', `probe ${fmt(f)} Hz: |X| = ${fmt(Math.hypot(re, im))}`, hit ? 'good' : ''); hud.set('b', hit ? 'probe matches a tone: the product stays mostly positive → area' : 'probe unrelated: the product averages to zero');
-          hud.set('c', 'X(f) = ∫ x(t) cos(2πft) dt − j ∫ x(t) sin(2πft) dt');
-          plots.aux.draw({ xlim: [0, 15], cursor: f, series: [{ x: fs, y: mag, color: '--c-E', label: '|X(f)| of the 2 s record' }] });
-        } else if (c === 'wind' || c === 'bins') {
-          const x = c === 'wind' ? x48 : xb, N = 48, f = c === 'wind' ? (state.auto ? 20 * (t % 12) / 12 : state.fw) : (state.auto ? Math.floor(48 * (t % 12) / 12) : state.kmax);
-          const n = Array.from({ length: N }, (_, i) => i);
-          tl.range([0, N], [-1.8, 1.8]); tl.titles('sample n', c === 'wind' ? 'x[n]: tones at bins 5 and 12' : 'x[n]: tones at bins 6 and 17'); tl.stems('x', n, x, { color: '--c-B', width: 2 });
-          const W = drawPlane(x, f);
-          if (c === 'wind') {
-            const fs = Array.from({ length: 401 }, (_, i) => i * 0.05), m = fs.map((ff) => Math.hypot(...wind(x, ff).com));
-            bl.range([0, 20], [0, 0.6]); bl.titles('winding frequency (cycles per record)', '|centre of mass|: = |X|/N'); bl.line('m', fs, m, { color: '--c-E' }); bl.dots('now', [f], [Math.hypot(...W.com)], { color: '--accent', size: 12 });
-            hud.set('a', `wound at ${fmt(f)} cycles per record`); hud.set('b', `centre of mass (${fmt(W.com[0])}, ${fmt(W.com[1])}) → |X| = N·|com| = ${fmt(N * Math.hypot(...W.com))}`, Math.hypot(...W.com) > 0.1 ? 'good' : '');
-            hud.set('c', Math.abs(f - Math.round(f)) > 0.02 ? 'not an integer: it is between DFT bins' : Number(Math.round(f)) === 5 || Number(Math.round(f)) === 12 ? 'a tone: the points bunch on one side' : 'an integer, no tone: perfectly balanced');
-            plots.aux.draw({ xlim: [0, 20], cursor: f, series: [{ x: fs, y: m.map((v) => v * N), color: '--c-E', label: '|X| vs winding frequency' }] });
-          } else {
-            const D = dftDirect(x), ks = n.filter((k) => k <= f), mg = ks.map((k) => Math.hypot(D.re[k], D.im[k]));
-            bl.range([-0.5, N - 0.5], [0, 26]); bl.titles('bin k', `|X[k]|: filled up to bin ${f}`); bl.stems('X', ks, mg, { color: '--c-E', width: 3 });
-            hud.set('a', `bin k = ${f}: wind exactly ${f} turns per record`); hud.set('b', `|X[${f}]| = ${fmt(Math.hypot(D.re[f], D.im[f]))}`, Math.hypot(D.re[f], D.im[f]) > 1 ? 'good' : '');
-            hud.set('c', f > N / 2 ? `k > N/2: bin ${f} is the mirror of bin ${N - f} (negative frequency)` : 'integer turns: everything except a tone cancels exactly');
-            plots.aux.draw({ xlim: [0, N - 1], cursor: f, series: [{ x: n, y: n.map((k) => Math.hypot(D.re[k], D.im[k])), color: '--c-E', label: '|X[k]| (all bins)' }] });
-          }
-        } else if (c === 'bridge') {
-          const N = state.Nb, T = 4, dt = T / N, ts = Array.from({ length: N }, (_, i) => -T / 2 + i * dt), x = ts.map((v) => (Math.abs(v) <= state.pw / 2 ? 1 : 0));
-          top.range([-2, 2], [-0.2, 1.3]); top.titles('t (s)', `x[n]: rect of width ${state.pw} s, ${N} samples over 4 s`); top.stems('x', ts, x, { color: '--c-B', width: N > 128 ? 1.2 : 2.4 });
-          const re = Float64Array.from(x), im = new Float64Array(N); fft(re, im);
-          const fk = [], Xr = []; for (let i = 0; i < N; i++) { const k = (i + N / 2) % N, f = (k < N / 2 ? k : k - N) / T, ph = 2 * Math.PI * f * T / 2; fk.push(f); Xr.push((re[k] * Math.cos(ph) - im[k] * Math.sin(ph)) * dt); }
-          const F = Math.min(N / (2 * T), 16), fx = Array.from({ length: 1000 }, (_, i) => -F + 2 * F * i / 999), w = Math.round(state.pw / dt) * dt;
-          bot.range([-F, F], [-0.3 * w, 1.15 * w]); bot.titles('f (Hz)', 'continuous transform w·sinc(fw) (line) and DFT·Δt (dots)'); bot.line('c', fx, fx.map((f) => w * sinc(f * w)), { color: '--c-ref', width: 1.6 }); bot.dots('d', fk, Xr, { color: '--c-E', size: 7 });
-          hud.set('a', `bin spacing Δf = 1/T = ${fmt(1 / T)} Hz (record length decides it)`); hud.set('b', `highest frequency fs/2 = ${fmt(N / (2 * T))} Hz (sampling rate decides it)`); hud.set('c', `main lobe ±1/w = ±${fmt(1 / state.pw)} Hz`);
-          plots.aux.draw({ xlim: [-F, F], series: [{ x: fk.filter((f) => Math.abs(f) <= F), y: Xr.filter((_, i) => Math.abs(fk[i]) <= F), color: '--c-E', label: 'DFT × Δt vs f (Hz)' }] });
-        } else {
-          // the 8-point butterfly: inputs in bit-reversed order, three stages of pairs
-          const N = 8, S = butterflies(N), X0 = -3.9, dx = 1.12, y = (i) => 2.1 - i * 0.6, seg = [], hs = [];
-          for (let s = 0; s < 3; s++) for (const [u, v] of S[s]) { const a = X0 + s * dx, b = a + dx; for (const [p, q] of [[u, u], [v, v], [u, v], [v, u]]) (s + 1 === state.stage ? hs : seg).push(a, y(p), 0, b, y(q), 0); }
-          bfly.segments(seg); hot.segments(hs); bfly.object.visible = hot.object.visible = true;
-          for (let i = 0; i < 8; i++) { bl8[i].element.textContent = `x[${bitReverse(i, 3)}]`; bl8[i].position.set(X0 - 0.35, y(i), 0); bl8[i].visible = true; bl8[8 + i].element.textContent = `X[${i}]`; bl8[8 + i].position.set(X0 + 3 * dx + 0.35, y(i), 0); bl8[8 + i].visible = true; }
-          const Ns = Array.from({ length: 12 }, (_, i) => 2 ** (i + 2));
-          tr.range([0.5, 4.5], [0, 7.5]); tr.titles('log₁₀ N', 'log₁₀ multiplications: DFT N² (red), FFT (N/2)log₂N (blue)');
-          tr.line('d', Ns.map(Math.log10), Ns.map((n) => Math.log10(ops(n).dft)), { color: '--c-north' }); tr.line('f', Ns.map(Math.log10), Ns.map((n) => Math.log10(ops(n).fft)), { color: '--c-B' });
-          TIMES ??= measure();
-          const lo = Math.log10(Math.min(...TIMES.f)) - 0.3, hi = Math.log10(Math.max(...TIMES.d)) + 0.3;
-          br.range([1, 3.5], [lo, hi]); br.titles('log₁₀ N', 'log₁₀ time (ms), measured in this browser'); br.line('d', TIMES.Ns.map(Math.log10), TIMES.d.map(Math.log10), { color: '--c-north' }); br.line('f', TIMES.Ns.map(Math.log10), TIMES.f.map(Math.log10), { color: '--c-B' });
-          br.dots('dd', TIMES.Ns.map(Math.log10), TIMES.d.map(Math.log10), { color: '--c-north', size: 7 }); br.dots('fd', TIMES.Ns.map(Math.log10), TIMES.f.map(Math.log10), { color: '--c-B', size: 7 });
-          const n = 1024, sp = TIMES.d[6] / TIMES.f[6];
-          hud.set('a', `stage ${state.stage}: ${['pairs of 2-point DFTs', 'two 4-point DFTs from the pairs', 'one 8-point DFT from two halves'][state.stage - 1]}`);
-          hud.set('b', `N = ${n}: DFT ${fmt(ops(n).dft)} products, FFT ${fmt(ops(n).fft)} → ${fmt(ops(n).dft / ops(n).fft)}× fewer`); hud.set('c', `measured here at N = 1024: ${fmt(sp)}× faster`, 'good');
-          plots.aux.draw({ xlim: [4, 8192], series: [{ x: Ns, y: Ns.map((m) => ops(m).dft / ops(m).fft), color: '--c-B', label: 'speed-up N²/((N/2)log₂N) vs N' }] });
-        }
-      },
-      theme() { for (const k of all) k.theme(); for (const o of [ring, com, bfly, hot]) o.theme(); },
+      changed(id) { if (id !== '*') return; k.clear(); axes.forEach((a) => a.show(false)); for (const [c, S] of Object.entries(sets)) S.g.visible = c === state.case; ctx.setClock(DUR[state.case]); },
+      update() { draw[state.case](sets[state.case], time.t); },
+      theme() { k.theme(); },
     };
   },
 };

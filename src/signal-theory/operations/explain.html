@@ -1,0 +1,48 @@
+<section data-case="shift">
+  <h3>Shift in time</h3>
+  <div class="look"><h4>What you are looking at</h4>Grey: the original signal, with its peak at 0.6 s. Blue: the new one, moving away from it. The yellow arrow shows where the peak goes.</div>
+  <div class="eq">$$y(t) = x(t - t_0)$$</div>
+  <div class="worked"><h4>Worked example</h4>\(y(t) = x(t-2)\). At \(t = 2.6\) s: \(y(2.6) = x(0.6)\), the peak. So the peak moves from 0.6 s to 2.6 s: later, to the right.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Reading the minus as "to the left". Check with one point, as in the example: the minus means <i>delay</i>.</div>
+  <div class="try"><h4>Try it</h4>Make t₀ negative: \(x(t+2)\) happens earlier.</div>
+</section>
+<section data-case="shift" data-example="early">
+  <h3>Earlier</h3>
+  <p>\(x(t+2)\): the peak is where \(t+2 = 0.6\), at \(t = -1.4\) s.</p>
+</section>
+<section data-case="scale">
+  <h3>Scale in time</h3>
+  <div class="look"><h4>What you are looking at</h4>Blue: the same signal played faster or slower.</div>
+  <div class="eq">$$y(t) = x(a\,t)$$</div>
+  <div class="worked"><h4>Worked example</h4>\(y(t) = x(2t)\): the peak is where \(2t = 0.6\), at 0.3 s. The signal lasted 3 s, now 1.5 s.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Expecting \(x(2t)\) to be twice as wide. It runs at double speed, so it lasts half as long.</div>
+  <div class="predict"><h4>Predict first</h4><p>\(x(t)\) lasts 3 s. How long does \(x(t/3)\) last?</p><ul class="choices"><li>1 s</li><li>3 s</li><li data-correct>9 s</li></ul><div class="answer">It is played three times slower, so it lasts three times longer.</div></div><div class="try"><h4>Try it</h4>Find the speed at which the peak falls at 1.2 s (it is 0.5).</div>
+</section>
+<section data-case="scale" data-example="slow">
+  <h3>Slow motion</h3>
+  <p>\(x(t/2)\): everything takes twice as long. The peak goes from 0.6 to 1.2 s.</p>
+</section>
+<section data-case="flip">
+  <h3>Flip</h3>
+  <div class="look"><h4>What you are looking at</h4>Blue: the signal turned over around \(t = 0\), like a page.</div>
+  <div class="eq">$$y(t) = x(-t)$$</div>
+  <div class="worked"><h4>Worked example</h4>The peak was at 0.6 s; in \(x(-t)\) it is where \(-t = 0.6\), at −0.6 s. The original rises fast and falls slowly; flipped, it rises slowly and falls fast.</div>
+  <div class="pitfall"><h4>Common mistake</h4>For \(x(2-t)\), flipping and then moving to the <i>left</i> by 2. Check the peak: \(2-t=0.6\) gives \(t = 1.4\) s, so after the flip it moves to the right.</div>
+  <div class="try"><h4>Try it</h4>Flip and shift is exactly what convolution does: drag the shift and watch the flipped signal slide.</div>
+</section>
+<section data-case="flip" data-example="both">
+  <h3>Flip, then shift</h3>
+  <p>\(x(2-t)\): flipped, then moved 2 s to the right.</p>
+</section>
+<section data-case="sum">
+  <h3>Sum</h3>
+  <div class="look"><h4>What you are looking at</h4>Grey: the first signal. Orange, above: the second one. Blue: their sum. The orange posts carry the height of the second signal on top of the first, instant by instant.</div>
+  <div class="eq">$$y(t) = x(t) + g\,z(t)$$</div>
+  <div class="worked"><h4>Worked example</h4>At \(t = 0.6\) s the first is 1 and the second −0.13: the sum is 0.87.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Adding the peaks. The peaks of the two signals fall at different instants: you add values at the <i>same</i> instant.</div>
+  <div class="try"><h4>Try it</h4>Set the amount to −1: the posts change direction. Every spectrum starts from here: a complicated signal is a sum of simple ones.</div>
+</section>
+<section data-case="sum" data-example="minus">
+  <h3>Subtract</h3>
+  <p>Same posts, opposite direction: where the second signal is positive, the result goes down.</p>
+</section>

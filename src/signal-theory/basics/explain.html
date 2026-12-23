@@ -1,0 +1,79 @@
+<section data-case="sine">
+  <h3>The sinusoid</h3>
+  <div class="look"><h4>What you are looking at</h4>A knob on a wheel that turns at constant speed. The dashed line carries its height to a strip of paper that slides to the right: the ink draws a sinusoid. The newest value is on the left, the oldest on the right.</div>
+  <p>Three numbers say everything: how big the wheel is, how fast it turns, where it starts.</p>
+  <div class="eq">$$x(t) = A\,\sin(2\pi f t + \varphi), \qquad T = \frac{1}{f}$$</div>
+  <div class="worked"><h4>Worked example</h4>A wheel of radius 1 that makes a quarter of a turn per second: \(f = 0.25\) Hz, so one turn takes \(T = 1/0.25 = 4\) s. After 1 s it is at the top: \(\sin(2\pi\cdot 0.25\cdot 1) = 1\).</div>
+  <div class="pitfall"><h4>Common mistake</h4>Mixing up frequency and period. Twice the frequency means <i>half</i> the period: the waves get closer together.</div>
+  <div class="predict"><h4>Predict first</h4><p>The wheel turns twice as fast. The distance between two crests on the paper…</p><ul class="choices"><li>doubles</li><li data-correct>halves</li><li>stays the same</li></ul><div class="answer">The paper slides at the same speed, but one turn now takes half the time.</div></div><div class="try"><h4>Try it</h4>Change one slider at a time: radius changes the height, frequency the spacing, angle shifts the whole wave.</div>
+</section>
+<section data-case="sine" data-example="big">
+  <h3>A bigger wheel</h3>
+  <p>The radius is the amplitude A. The rhythm does not change.</p>
+</section>
+<section data-case="sine" data-example="fast">
+  <h3>Twice as fast</h3>
+  <p>\(f = 0.5\) Hz: one turn every 2 s.</p>
+</section>
+<section data-case="sine" data-example="late">
+  <h3>A quarter turn ahead</h3>
+  <p>\(\varphi = 90°\): the knob starts from the top. A sine that starts a quarter turn ahead is a cosine.</p>
+</section>
+<section data-case="steps">
+  <h3>Step and ramp</h3>
+  <div class="look"><h4>What you are looking at</h4>A tap over a glass. The blue strip records the flow, the orange one the water in the glass. The newest value is on the left.</div>
+  <p>The tap opens at \(t = 1\) s and stays open: the flow is a <span class="key">step</span>. The water adds up at a constant rate: its level is a <span class="key">ramp</span>. The ramp is the accumulated step (its integral); the step is the slope of the ramp (its derivative).</p>
+  <div class="eq">$$u(t) = \begin{cases}0 & t<0\\ 1 & t\ge 0\end{cases} \qquad r(t) = \int_{-\infty}^{t} u(\theta)\,d\theta = t\,u(t)$$</div>
+  <div class="worked"><h4>Worked example</h4>0.5 litres per second, opened at 1 s. At 3 s it has run for 2 s: \(0.5 \cdot 2 = 1\) litre.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Thinking the ramp starts from the value of the step. At the moment the tap opens the glass is still empty: the flow jumps, the water does not.</div>
+  <div class="try"><h4>Try it</h4>Open the tap more: a taller step gives a steeper ramp.</div>
+</section>
+<section data-case="steps" data-example="more">
+  <h3>A steeper ramp</h3>
+  <p>0.8 litres per second: every second the level grows by 0.8 litres.</p>
+</section>
+<section data-case="pulses">
+  <h3>Rectangle and triangle</h3>
+  <div class="look"><h4>What you are looking at</h4>The tap opens for a while, then the glass is drained at the same rate. The flow is a rectangle followed by one upside down; the water goes up and comes down: a triangle.</div>
+  <div class="eq">$$\text{rect}\!\left(\tfrac{t}{w}\right)=\begin{cases}1 & |t|\le w/2\\0&\text{otherwise}\end{cases} \qquad \text{height of the triangle} = \text{flow}\times\text{time}$$</div>
+  <div class="worked"><h4>Worked example</h4>0.5 litres/s for 2 s: the area of the rectangle is \(0.5\cdot 2 = 1\) litre, and 1 litre is the height of the triangle.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Looking only at the height of a pulse. What has been delivered is its <i>area</i>: height times duration.</div>
+  <div class="try"><h4>Try it</h4>Halve the time and double the flow: a different rectangle, the same height of water.</div>
+</section>
+<section data-case="pulses" data-example="short">
+  <h3>Half the time</h3>
+  <p>\(0.5\cdot 1 = 0.5\) litres: half the area, half the height.</p>
+</section>
+<section data-case="pulses" data-example="same">
+  <h3>Shorter but stronger</h3>
+  <p>\(1\cdot 1 = 1\) litre, as before. The idea comes back with the Dirac delta: shorter and shorter, stronger and stronger, same area.</p>
+</section>
+<section data-case="shapes">
+  <h3>Exponential, Gaussian, sinc</h3>
+  <div class="look"><h4>What you are looking at</h4>Three signals that come out of simple situations. Choose one with <i>Shape</i>.</div>
+  <p>Unlike the rectangle, these are smooth, and they come back in every subject: circuits, probability, filters.</p>
+  <div class="try"><h4>Try it</h4>Go through the three examples, then change the only slider of each.</div>
+</section>
+<section data-case="shapes" data-example="exp">
+  <h3>Exponential: a glass with a hole</h3>
+  <p>The flow out of the hole is proportional to the water that is left (as through a porous plug). Less water, slower flow: the level never quite reaches zero.</p>
+  <div class="eq">$$x(t) = e^{-t/\tau}$$</div>
+  <div class="worked"><h4>Worked example</h4>\(\tau = 2\) s. After 2 s, \(e^{-1} = 37\,\%\) is left. After 4 s, \(37\,\%\) of \(37\,\%\), that is \(14\,\%\).</div>
+  <div class="pitfall"><h4>Common mistake</h4>Thinking that after τ it is all over. After one τ more than a third is still there; it takes about 5τ to go below 1 %.</div>
+  
+</section>
+<section data-case="shapes" data-example="gauss">
+  <h3>Gaussian: a drop of ink spreads</h3>
+  <p>Ink in a tube of still water. Every grain is pushed at random, left or right; together they form a bell. It gets lower and wider, and its area, the quantity of ink, stays the same.</p>
+  <div class="eq">$$x = \frac{1}{\sigma\sqrt{2\pi}}\,e^{-x^2/2\sigma^2}, \qquad \sigma = \sqrt{2Dt}$$</div>
+  <div class="worked"><h4>Worked example</h4>\(D = 0.12\) cm²/s after 4 s: \(\sigma = \sqrt{2\cdot0.12\cdot4} \approx 0.98\) cm. To double the width you must wait four times as long.</div>
+  
+</section>
+<section data-case="shapes" data-example="sinc">
+  <h3>Sinc: many cosines meet</h3>
+  <p>Take cosines of all frequencies from 0 to W, all at their crest at \(t = 0\). There they agree; elsewhere some are up and some are down, and the average is almost zero.</p>
+  <div class="eq">$$\text{sinc}(2Wt) = \frac{\sin(2\pi W t)}{2\pi W t}$$</div>
+  <div class="worked"><h4>Worked example</h4>\(W = 1\) Hz: the first zero is at \(1/(2W) = 0.5\) s, then at 1 s, 1.5 s…</div>
+  <div class="pitfall"><h4>Common mistake</h4>Forgetting the ripples. The sinc never stops: it gets smaller only as \(1/t\).</div>
+  
+</section>

@@ -1,7 +1,7 @@
 // Loads every topic page from file:// in headless Chrome and runs every animation and every scenario.
 // Fails on a console error, an uncaught exception, any network request, a WebGL context loss, a
 // blank scene or a case/example without its explanation; checks that both catalogues link every built animation. Prints frame times.
-// Usage: node tools/smoke.mjs [topic]
+// Usage: node tools/smoke.mjs [topic] [k/n]   (k/n: only part k of n of its pages, to run the parts side by side)
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -13,6 +13,7 @@ const web = join(dirname(fileURLToPath(import.meta.url)), '..', 'web');
 const catalog = JSON.parse(readFileSync(join(web, '..', 'catalog.json'), 'utf8')), subjects = new Set(catalog.map((S) => S.subject));
 const topics = readdirSync(web).filter((f) => f.endsWith('.html') && f !== 'index.html').map((f) => f.slice(0, -5))
   .filter((t) => subjects.has(t) && (!process.argv[2] || t === process.argv[2]));   // only subject pages (not redirect stubs)
+const [part, parts] = (process.argv[3] || '1/1').split('/').map(Number), mine = (_, i) => i % parts === part - 1;
 const browser = await launch();
 if (!browser) { console.log('chrome not found: skipping smoke test'); process.exit(0); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -41,7 +42,7 @@ for (const topic of topics) {
   const w = watch(p);
   await p.goto(pathToFileURL(join(web, `${topic}.html`)).href, { waitUntil: 'load' });
   await p.waitForFunction(() => window.__topic && window.__lab, { timeout: 10000 });
-  const labs = await p.evaluate(() => window.__topic.labs);
+  const labs = (await p.evaluate(() => window.__topic.labs)).filter(mine);
   console.log(`${topic}.html  (${labs.length} animation(s))`);
   for (const id of labs) {
     built.push({ topic, id });
@@ -79,7 +80,7 @@ for (const topic of topics) {
   }
   // old links open the topic, case and example they were moved to
   const moved = catalog.find((S) => S.subject === topic).moved || {};
-  for (const [from, to] of Object.entries(moved)) {
+  for (const [from, to] of Object.entries(moved).filter(mine)) {
     const [lab, c, ex] = from.split('/'), old = `?${new URLSearchParams({ lab, ...(c && { case: c }), ...(ex && { ex }) })}`, want = new URLSearchParams(resolveMoved(old, moved).search);
     await p.goto(pathToFileURL(join(web, `${topic}.html`)).href + old, { waitUntil: 'load' });
     const got = await p.waitForFunction((id) => window.__lab?.def.id === id && { case: window.__lab.state?.case, ex: window.__lab.state?.example }, { timeout: 5000 }, want.get('lab')).then((h) => h.jsonValue(), () => null);

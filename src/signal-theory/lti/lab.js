@@ -1,170 +1,116 @@
-// LTI systems: linearity and time invariance checked numerically, the impulse as a limit of narrow pulses,
-// any input as a sum of impulses (each answered by a shifted h), poles in the s-plane against the time
-// response, the Bode plot, and the sinusoidal steady state emerging from the transient.
-import { createChart } from '../../lib/viz/chart.js';
-import { thin } from '../../lib/ui/schema.js';
+// A linear time-invariant system you can hold: a weight on a spring in oil. The hand moves the top of the spring (the
+// input), the weight follows (the output). Two inputs added, a push repeated later, a tap, an input cut into taps, the
+// poles on their plane, a slow sweep of frequencies that draws the Bode plot, and a sine from the moment it starts.
+import * as THREE from 'three';
+import { createKit, KITCAMS, clamp, fmt, samples } from '../../lib/viz/kit.js';
 import { rc, rcImpulse, second, poles, H2, H1, stepInfo } from './model.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? (Math.abs(v) < 1e-12 ? '0' : String(Number(v.toPrecision(d)))) : '∞');
-const TL = [-4.3, 0.55, 4.0, 2.0], TR = [0.55, 0.55, 4.0, 2.0], BL = [-4.3, -2.35, 4.0, 2.0], BR = [0.55, -2.35, 4.0, 2.0];
-const TOP = [-4.3, 0.55, 8.85, 2.0], BOT = [-4.3, -2.35, 8.85, 2.0], PLANE = [-4.3, -2.35, 4.2, 4.9];
-const dt = 2e-3, T = 10, N = Math.round(T / dt), ts = Array.from({ length: N }, (_, i) => i * dt);
-const every = (a, k = 5) => a.filter((_, i) => i % k === 0);
+const IN = '--c-I', OUT = '--c-B', SUM = '--c-v', PRED = '--c-ref', POLE = '--c-E', BAD = '--c-north', dt = 4e-3, T = 10, N = Math.round(T / dt) + 1, ts = Array.from({ length: N }, (_, i) => i * dt);
+const X0 = -2, X1 = 5.2, tx = (t) => X0 + (X1 - X0) * t / T, at = (y, t) => y[Math.min(N - 1, Math.max(0, Math.round(t / dt)))], ALWAYS2 = ['poles', 'steady'];
+const isRC = (s) => s.sys === 'rc' && !ALWAYS2.includes(s.case);
 
 export default {
-  id: 'lti', title: 'LTI systems', size: 4.4, ortho: true, plain: true, cam: 'top', timeless: true,
-  defaults: { sys: 'second', zeta: 0.3, wn: 2, tau: 1, a: 1, b: 0.5, d: 2, w: 0.5, strips: 8, reveal: 8, om: 1 },
+  id: 'lti', title: 'LTI systems', size: 6, plain: true, cam: 'front', cameras: { ...KITCAMS, depth: { pos: [5, -14, 7], target: [0, 1, 0] } }, duration: 12,
+  defaults: { sys: 'second', zeta: 0.3, wn: 2, tau: 1, a: 1, b: 0.5, d: 3, w: 0.5, strips: 8, om: 1 },
   cases: [
-    { id: 'linear', label: 'Linearity', set: {}, examples: [
-      { id: 'neg', label: 'Negative weights', controls: ['a', 'b'], set: { a: -1, b: 1.5 } },
-      { id: 'rc', label: 'Same test on an RC', controls: ['sys', 'a', 'b'], set: { sys: 'rc' } },
+    { id: 'linear', label: 'Linearity', idea: 'Move two springs, each with its own hand. A third one, moved with the sum of the two, answers with the sum of the two answers.', plots: [], examples: [
+      { id: 'neg', label: 'With a minus sign too', controls: ['a', 'b'], set: { a: -1, b: 1.5 } },
+      { id: 'rc', label: 'A light plate in thick oil', controls: ['sys', 'a', 'b'], set: { sys: 'rc' } },
     ] },
-    { id: 'invariant', label: 'Time invariance', set: {}, examples: [
-      { id: 'late', label: 'Delay the input 4 s', controls: ['d'], set: { d: 4 } },
+    { id: 'invariant', label: 'Time invariance', idea: 'Give the same push three seconds later and you get the same movement, three seconds later.', plots: [], examples: [
+      { id: 'late', label: 'Five seconds later', controls: ['d'], set: { d: 5 } },
     ] },
-    { id: 'impulse', label: 'Impulse response', set: {}, examples: [
-      { id: 'wide', label: 'Wide pulse: not yet h(t)', controls: ['w'], set: { w: 1.5 } },
-      { id: 'narrow', label: 'Narrow pulse: almost h(t)', controls: ['w'], set: { w: 0.05 } },
+    { id: 'impulse', label: 'Impulse response', idea: 'Tap it and watch. If the tap is short enough its shape no longer matters: what you see is the character of the system itself, h(t).', plots: ['a'], examples: [
+      { id: 'wide', label: 'A long push: not h(t) yet', controls: ['w'], set: { w: 1.5 } },
+      { id: 'narrow', label: 'A tap: h(t)', controls: ['w'], set: { w: 0.05 } },
     ] },
-    { id: 'decompose', label: 'Input = sum of impulses', set: {}, examples: [
-      { id: 'few', label: '4 slices: rough', controls: ['strips'], set: { strips: 4, reveal: 4 } },
-      { id: 'many', label: '40 slices: the convolution', controls: ['strips'], set: { strips: 40, reveal: 40 } },
-      { id: 'one', label: 'Slices one at a time', controls: ['reveal'], set: { strips: 8, reveal: 2 } },
+    { id: 'decompose', label: 'Input = sum of taps', cam: 'depth', idea: 'Cut any input into short taps. Each one starts its own small answer; add the answers and you have the output. This is convolution.', plots: [], examples: [
+      { id: 'few', label: '4 taps: rough', controls: ['strips'], set: { strips: 4 } },
+      { id: 'many', label: '40 taps: the true output', controls: ['strips'], set: { strips: 40 } },
     ] },
-    { id: 'poles', label: 'Poles', set: {}, examples: [
-      { id: 'under', label: 'ζ = 0.1: poles near the axis, long ringing', controls: ['zeta'], set: { zeta: 0.1 } },
-      { id: 'crit', label: 'ζ = 1: critically damped', controls: ['zeta'], set: { zeta: 1 } },
-      { id: 'over', label: 'ζ = 2: two real poles, sluggish', controls: ['zeta'], set: { zeta: 2 } },
-      { id: 'unstable', label: 'ζ < 0: right half-plane, it grows', controls: ['zeta'], set: { zeta: -0.1 } },
+    { id: 'poles', label: 'Poles', idea: 'Two points on a map tell you how the system moves: farther left it calms down sooner, higher up it swings faster, on the right side it never stops growing.', plots: ['b'], examples: [
+      { id: 'under', label: 'ζ = 0.1: swings for a long time', controls: ['zeta'], set: { zeta: 0.1 } },
+      { id: 'crit', label: 'ζ = 1: as fast as possible, no swing', controls: ['zeta'], set: { zeta: 1 } },
+      { id: 'over', label: 'ζ = 2: slow', controls: ['zeta'], set: { zeta: 2 } },
+      { id: 'unstable', label: 'ζ < 0: it grows', controls: ['zeta'], set: { zeta: -0.1 } },
     ] },
-    { id: 'bode', label: 'Bode plot', set: {}, examples: [
-      { id: 'peak', label: 'ζ = 0.1: resonance peak', controls: ['zeta'], set: { zeta: 0.1 } },
-      { id: 'rc', label: 'First order: −20 dB/decade', controls: ['sys', 'tau'], set: { sys: 'rc' } },
+    { id: 'bode', label: 'Bode plot', idea: 'Shake the hand slowly and the weight follows; near its own rhythm it exaggerates; faster, it can no longer keep up. The Bode plot writes this down.', plots: ['m', 'p'], examples: [
+      { id: 'peak', label: 'Little oil: a big resonance', controls: ['zeta'], set: { zeta: 0.1 } },
+      { id: 'rc', label: 'Thick oil: no resonance', controls: ['sys', 'tau'], set: { sys: 'rc' } },
     ] },
-    { id: 'steady', label: 'Sinusoidal steady state', set: {}, examples: [
-      { id: 'resonance', label: 'ω = ωn: amplified, −90°', controls: ['om'], set: { om: 2, zeta: 0.15 } },
-      { id: 'high', label: 'ω ≫ ωn: small and lagging', controls: ['om'], set: { om: 6 } },
+    { id: 'steady', label: 'Sinusoidal steady state', idea: 'Start shaking: at first the weight does what it likes, then it settles on your rhythm, with its own size and delay.', plots: ['r'], examples: [
+      { id: 'resonance', label: 'At its own rhythm: large, late by a quarter', controls: ['om'], set: { om: 2, zeta: 0.15 } },
+      { id: 'high', label: 'Too fast: it hardly moves', controls: ['om'], set: { om: 6 } },
     ] },
   ],
   controls: [
-    { title: 'System', items: [
-      { id: 'sys', label: 'System', type: 'segmented', options: [['rc', 'RC (1st order)'], ['second', '2nd order']], show: (s) => !['poles', 'steady'].includes(s.case) },
-      { id: 'tau', label: 'Time constant τ', unit: 's', min: 0.1, max: 4, step: 0.05, show: (s) => s.sys === 'rc' && !['poles', 'steady'].includes(s.case) },
-      { id: 'zeta', label: 'Damping ζ', unit: '', min: -0.3, max: 2.5, step: 0.01, show: (s) => s.sys === 'second' || ['poles', 'steady'].includes(s.case) },
-      { id: 'wn', label: 'Natural frequency ωn', unit: 'rad/s', min: 0.5, max: 6, step: 0.1, show: (s) => s.sys === 'second' || ['poles', 'steady'].includes(s.case) },
+    { title: 'Input', show: (s) => !['poles', 'bode'].includes(s.case), items: [
+      { id: 'a', label: 'How much of the step', unit: '×', min: -2, max: 2, step: 0.1, show: (s) => s.case === 'linear' }, { id: 'b', label: 'How much of the sine', unit: '×', min: -2, max: 2, step: 0.1, show: (s) => s.case === 'linear' },
+      { id: 'd', label: 'Delay', unit: 's', min: 0, max: 6, step: 0.1, show: (s) => s.case === 'invariant' }, { id: 'w', label: 'Length of the push (area 1)', unit: 's', min: 0.02, max: 2, step: 0.01, show: (s) => s.case === 'impulse' },
+      { id: 'strips', label: 'Number of taps', unit: '', min: 2, max: 40, step: 1, show: (s) => s.case === 'decompose' }, { id: 'om', label: 'Shaking frequency ω', unit: 'rad/s', min: 0.2, max: 8, step: 0.05, show: (s) => s.case === 'steady' },
     ] },
-    { title: 'Test', items: [
-      { id: 'a', label: 'Weight a (on the step)', unit: '', min: -2, max: 2, step: 0.1, show: (s) => s.case === 'linear' },
-      { id: 'b', label: 'Weight b (on the sine)', unit: '', min: -2, max: 2, step: 0.1, show: (s) => s.case === 'linear' },
-      { id: 'd', label: 'Delay', unit: 's', min: 0, max: 6, step: 0.1, show: (s) => s.case === 'invariant' },
-      { id: 'w', label: 'Pulse width (area 1)', unit: 's', min: 0.02, max: 2, step: 0.01, show: (s) => s.case === 'impulse' },
-      { id: 'strips', label: 'Slices', unit: '', min: 2, max: 60, step: 1, show: (s) => s.case === 'decompose' },
-      { id: 'reveal', label: 'Slices added', unit: '', min: 1, max: 60, step: 1, show: (s) => s.case === 'decompose' },
-      { id: 'om', label: 'Input frequency ω', unit: 'rad/s', min: 0.1, max: 10, step: 0.05, show: (s) => s.case === 'steady' || s.case === 'bode' },
+    { title: 'System', items: [
+      { id: 'zeta', label: 'Damping ζ (the oil)', unit: '', min: -0.2, max: 2.5, step: 0.01, show: (s) => !isRC(s) }, { id: 'wn', label: 'Own rhythm ωn', unit: 'rad/s', min: 0.5, max: 6, step: 0.1, show: (s) => !isRC(s) }, { id: 'tau', label: 'Time constant τ', unit: 's', min: 0.1, max: 4, step: 0.05, show: isRC },
+      { id: 'sys', label: 'Type', type: 'segmented', options: [['second', 'Weight on a spring'], ['rc', 'Light plate, thick oil']], show: (s) => !ALWAYS2.includes(s.case) },
     ] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: ['a', 'b', 'm', 'p', 'r'].map((id) => ({ id, title: '', xLabel: '', xUnit: '', yUnit: '' })),
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, hud, plots, stage } = ctx;
-    stage.controls.enableRotate = false;
-    const tl = createChart(ctx, { box: TL }), tr = createChart(ctx, { box: TR }), bl = createChart(ctx, { box: BL }), br = createChart(ctx, { box: BR });
-    const top = createChart(ctx, { box: TOP }), bot = createChart(ctx, { box: BOT }), plane = createChart(ctx, { box: PLANE }), all = [tl, tr, bl, br, top, bot, plane];
-    const sch = ctx.schema({ title: 'a linear time-invariant system', items: [{ id: 'x', kind: 'node', c: 0 }, { id: 'h', kind: 'box', t: 'LTI: h(t)', c: 1, label: '' }, { id: 'y', kind: 'node', c: 2 }], wires: [['x', 'h'], ['h', 'y']], tiles: [{ id: 'x', wire: 0, cap: 'input x(t)' }, { id: 'y', wire: 1, cap: 'output y = h ∗ x' }] });
-    const io = (x, y) => sch.update({ text: { 'h:label': name() }, tiles: { x: x && [{ y: thin(x, 120), color: '--c-B' }], y: y && [{ y: thin(y, 120), color: '--c-v' }] } });
-    const sim = (x) => (state.sys === 'rc' && !['poles', 'steady'].includes(state.case) ? rc(x, dt, state.tau) : second(x, dt, state.zeta, state.wn));
-    const hOf = (t) => (state.sys === 'rc' && !['poles', 'steady'].includes(state.case) ? rcImpulse(t, state.tau) : (() => { const z = state.zeta, w = state.wn; if (t < 0) return 0; if (Math.abs(z) < 1) { const wd = w * Math.sqrt(1 - z * z); return w * w / wd * Math.exp(-z * w * t) * Math.sin(wd * t); } if (z === 1) return w * w * t * Math.exp(-w * t); const r = w * Math.sqrt(z * z - 1), p1 = -z * w + r, p2 = -z * w - r; return w * w / (p1 - p2) * (Math.exp(p1 * t) - Math.exp(p2 * t)); })());
-    const name = () => (state.sys === 'rc' && !['poles', 'steady'].includes(state.case) ? `RC, τ = ${state.tau} s` : `2nd order, ζ = ${state.zeta}, ωn = ${state.wn} rad/s`);
+    const { state, time, hud, plots } = ctx, k = createKit(ctx, { floor: -2.6 }), F = -2.6;
+    // one spring with its hand, weight and oil pot; displacements in scene units
+    const rig = () => { const g = k.group(), hand = k.block({ parent: g, size: [0.72, 0.4, 0.14], color: IN }), sp = k.spring({ parent: g, turns: 8, r: 0.17, color: '--c-south' }), m = k.block({ parent: g, size: [0.62, 0.5, 0.42], color: OUT }), rod = k.rod({ parent: g, r: 0.035 }), pot = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.75, 32, 1, true).rotateX(Math.PI / 2), k.mat('--ink-dim', 0.2)), oil = k.solid(new THREE.CylinderGeometry(0.28, 0.28, 0.5, 32).rotateX(Math.PI / 2), { parent: g, color: POLE }); g.add(pot); pot.renderOrder = 2; oil.fade(0.35);
+      return { g, show(on) { g.visible = on; }, set(x, u, y, light) { g.visible = true; const zu = 1.75 + clamp(u, -0.75, 0.75), zm = -0.45 + clamp(y, -0.85, 1.2); hand.set(x, 0, zu); sp.between([x, 0, zu - 0.07], [x, 0, zm + (light ? 0.06 : 0.21)]); m.mesh.scale.z = light ? 0.28 : 1; m.set(x, 0, zm); rod.between([x, 0, zm - 0.1], [x, 0, F + 0.3]); pot.position.set(x, 0, F + 0.38); oil.set(x, 0, F + 0.26); } }; };
+    const rigs = [rig(), rig(), rig()], tr = (color, o = {}) => k.trace({ color, max: 900, width: 3, opacity: 0.14, y: 0, z: 0, ...o }), A = tr(IN), B = tr(OUT), C = tr(SUM), d1 = k.curve({ max: 900, width: 1.8, color: PRED, dashed: true }), d2 = k.curve({ max: 900, width: 1.6, color: PRED, dashed: true }), rows = Array.from({ length: 40 }, () => tr(POLE, { width: 1.5, opacity: 0.1, max: 300 })), slab = k.bars({ n: 40, depth: 0.25 }), axes = [k.axis(), k.axis()], pin = k.curve({ max: 2, width: 1.2, color: PRED, dashed: true });
+    const map = k.group(), pl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(Math.PI / 2), k.mat(SUM, 0.13)), pr = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(Math.PI / 2), k.mat(BAD, 0.2)), cross = k.curve({ parent: map, max: 120, width: 1.6, color: '--ink-dim' }), arc = k.curve({ parent: map, max: 90, width: 1.4, color: '--ink-dim', dashed: true }), P = [0, 1].map(() => k.ball({ parent: map, r: 0.15, color: POLE, shadow: 0 })); map.add(pl, pr);
+    const sim = (x) => (isRC(state) ? rc(x, dt, state.tau) : second(x, dt, state.zeta, state.wn));
+    const hOf = (t) => { if (isRC(state)) return rcImpulse(t, state.tau); const z = state.zeta, w = state.wn; if (t < 0) return 0; if (Math.abs(z) < 1) { const q = w * Math.sqrt(1 - z * z); return w * w / q * Math.exp(-z * w * t) * Math.sin(q * t); } if (z === 1) return w * w * t * Math.exp(-w * t); const r = w * Math.sqrt(z * z - 1), a = -z * w + r, b = -z * w - r; return w * w / (a - b) * (Math.exp(a * t) - Math.exp(b * t)); };
+    const S = 4, idx = Array.from({ length: Math.floor((N - 1) / S) + 1 }, (_, i) => i * S), xs = idx.map((i) => tx(ts[i])), upto = (t) => Math.max(2, Math.floor(t / dt / S) + 1), pick = (y, n, s) => idx.slice(0, n).map((i) => clamp(s * y[i], -1.6, 1.6)), max = (...a) => Math.max(1e-6, ...a.map((y) => y.reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
+    const tick = [0, 2, 4, 6, 8, 10].map((q) => [tx(q), String(q)]), off = () => { k.clear(); rigs.forEach((r) => r.show(false)); [A, B, C, ...rows].forEach((q) => q.show(false)); d1.set([]); d2.set([]); pin.segments([]); slab.show(false); map.visible = false; axes.forEach((a) => a.show(false)); }, dash = (c, y, z, s, n = idx.length) => c.set(idx.slice(0, n).flatMap((i, q) => [xs[q], -0.03, z + clamp(s * y[i], -1.6, 1.6)]));
+    let memo = {}; const run = (key, f) => (memo.key === key ? memo.v : ((memo = { key, v: f() }).v));
+    const key = () => JSON.stringify([state.case, state.sys, state.zeta, state.wn, state.tau, state.a, state.b, state.d, state.w, state.strips, state.om]);
 
+    const draw = {
+      linear(t) {
+        const { a, b } = state, R = run(key(), () => { const x1 = ts.map((q) => (q >= 1 ? a : 0)), x2 = ts.map((q) => b * Math.sin(2 * q)), x = x1.map((v, i) => v + x2[i]), y1 = sim(x1), y2 = sim(x2), y = sim(x); return { x1, x2, x, y1, y2, y, m: max(y1, y2, y), e: y.reduce((m, v, i) => Math.max(m, Math.abs(v - y1[i] - y2[i])), 0) }; }), s = 0.85 / R.m, n = upto(t), l = isRC(state); [[R.x1, R.y1, -5], [R.x2, R.y2, -4], [R.x, R.y, -3]].forEach(([u, y, x], i) => rigs[i].set(x, 0.6 * s * at(u, t), 0.8 * s * at(y, t), l));
+        A.set(xs.slice(0, n), pick(R.y1, n, s), 0.2, 1.5); B.set(xs.slice(0, n), pick(R.y2, n, s), 0.2, 0); C.set(xs.slice(0, n), pick(R.y, n, s), 0, -1.6); dash(d1, R.y1.map((v, i) => v + R.y2[i]), -1.6, s, n); axes[0].set(X0, X1, 0, -1.6, tick, 't (s)');
+        k.say('1', 'step', -5, 0, 2.65); k.say('2', 'sine', -4, 0, 2.65); k.say('3', 'both', -3, 0, 2.65); k.say('a', 'answer to the step', 4.4, 0, 2.15 + (a < 0 ? 0.3 : 0.25), IN); k.say('b', 'answer to the sine', 4.4, 0, 0.55, OUT); k.say('c', 'answer to both = sum of the two (dashed)', 3.2, 0, -2.75, SUM); hud.set('a', `${fmt(a)} × step ${b < 0 ? '−' : '+'} ${fmt(Math.abs(b))} × sine`); hud.set('b', `largest difference between answer and sum: ${R.e < 1e-9 ? '0' : fmt(R.e, 1)} ✓`, 'good');
+      },
+      invariant(t) {
+        const d = state.d, R = run(key(), () => { const p = (o) => ts.map((q) => (q >= 0.5 + o && q < 1.1 + o ? 1 : 0)), x = p(0), z = p(d); return { x, z, y: sim(x), v: sim(z) }; }), s = 0.9 / max(R.y), n = upto(t), l = isRC(state); rigs[0].set(-4.7, 0.6 * at(R.x, t), at(R.y, t) * s, l); rigs[1].set(-3.2, 0.6 * at(R.z, t), at(R.v, t) * s, l); A.set(xs.slice(0, n), pick(R.y, n, s), 0, 0.9); B.set(xs.slice(0, n), pick(R.v, n, s), 0, -1.5); axes[0].set(X0, X1, 0, 0.9, [], ''); axes[1].set(X0, X1, 0, -1.5, tick, 't (s)');
+        pin.segments([tx(0.5), 0, 0.9, tx(0.5), 0, 2.1, tx(0.5 + d), 0, -1.5, tx(0.5 + d), 0, -0.3]); k.say('a', 'pushed at 0.5 s', tx(0.5) + 0.9, 0, 2.2, IN); k.say('b', `pushed at ${fmt(0.5 + d)} s`, Math.min(4.6, tx(0.5 + d) + 0.9), 0, -0.2, OUT); hud.set('a', `x(t − ${fmt(d)}) → y(t − ${fmt(d)})`); hud.set('b', 'the system does not know what time it is', 'good');
+      },
+      impulse(t) {
+        const w = state.w, R = run(key(), () => { const x = ts.map((q) => clamp((q + dt / 2 - 0.5) / dt) * clamp((0.5 + w - q + dt / 2) / dt) / w), y = sim(x), h = ts.map((q) => hOf(q - 0.5)); return { x, y, h, m: max(h), e: y.reduce((m, v, i) => Math.max(m, Math.abs(v - h[i])), 0) }; }), s = 0.95 / R.m, n = upto(t), H = Math.min(1.35, 0.42 * Math.sqrt(1 / w)); rigs[0].set(-4, at(R.x, t) * w * 0.65, 0.85 * s * at(R.y, t), isRC(state)); A.set(xs.slice(0, n), pick(R.x, n, w * H), 0, 1); B.set(xs.slice(0, n), pick(R.y, n, s), 0, -1.3); dash(d1, R.h, -1.3, s); axes[0].set(X0, X1, 0, 1, [], ''); axes[1].set(X0, X1, 0, -1.3, tick, 't (s)');
+        k.say('a', `push: ${fmt(w)} s long, ${fmt(1 / w)} high (height not to scale), area 1`, 2, 0, 1.75, IN); k.say('b', 'the weight', 4.3, 0, -0.45, OUT); k.say('c', 'h(t), dashed', 4.3, 0, -0.1, PRED); hud.set('a', `farthest from h(t): ${fmt(100 * R.e / R.m, 2)} % of its peak`, R.e / R.m < 0.06 ? 'good' : ''); hud.set('b', isRC(state) ? `h(t) = e^(−t/τ)/τ, τ = ${fmt(state.tau)} s` : `h(t) swings at ω = ${fmt(state.wn * Math.sqrt(Math.max(0, 1 - state.zeta ** 2)))} rad/s and fades as e^(−${fmt(state.zeta * state.wn)}t)`);
+        plots.a.draw({ xlim: [0, T], series: [{ x: idx.map((i) => ts[i]), y: idx.map((i) => 100 * Math.abs(R.y[i] - R.h[i]) / R.m), color: BAD, label: 'distance from h(t) (% of its peak) vs t (s)' }] });
+      },
+      decompose(t) {
+        const K = state.strips, W = 4 / K, X = (q) => (q > 0 && q < 4 ? Math.sin(Math.PI * q / 4) ** 2 * (1 + 0.5 * Math.sin(3 * q)) : 0), R = run(key(), () => { const x = ts.map(X), y = sim(x), p = Array.from({ length: K }, (_, i) => { const c = (i + 0.5) * W, a = X(c) * W; return ts.map((q) => a * hOf(q - c)); }), sum = ts.map((_, i) => p.reduce((v, q) => v + q[i], 0)); return { x, y, p, sum, m: max(y), e: sum.reduce((m, v, i) => Math.max(m, Math.abs(v - y[i])), 0) }; }), s = 1 / R.m, n = upto(t); const j = idx.filter((_, i) => i % 3 === 0), xr = j.map((i) => tx(ts[i]));
+        for (let i = 0; i < 40; i++) { const c = (i + 0.5) * W, on = i < K && c <= t; slab.set(i, tx(c), 0, 0.9 * W * (X1 - X0) / T, on ? 0.85 * X(c) : 0, ctx.cssVar(IN), 1); if (on) rows[i].set(xr, j.map((q) => Math.max(-1.6, 1.15 * s * R.p[i][q])), 0.5 + 3 * i / K, -1.1); else rows[i].show(false); } slab.done(K); d2.set(ts.flatMap((q, i) => (i % 4 || q > 4.05 ? [] : [tx(q), -0.15, 1 + 0.85 * X(q)]))); B.set(xs.slice(0, n), pick(R.sum, n, 1.15 * s), 0, -1.1); dash(d1, R.y, -1.1, 1.15 * s); axes[0].set(X0, X1, 0, 1, [], ''); axes[1].set(X0, X1, 0, -1.1, tick, 't (s)'); rigs[0].set(-4, 0.5 * (t < 4 ? X((Math.floor(t / W) + 0.5) * W) : 0), 0.85 * s * at(R.sum, t), isRC(state));
+        k.say('a', `the input as ${K} taps`, 2.3, 0, 1.9, IN); k.say('b', 'one answer for each tap', 4.2, 3, 0.2, POLE); k.say('c', 'their sum', X0 - 0.45, 0, -0.75, OUT); hud.set('a', 'y(t) = Σ x(tₖ) Δt · h(t − tₖ) → ∫ x(τ) h(t − τ) dτ'); hud.set('b', `with ${K} taps the sum is within ${fmt(100 * R.e / R.m, 2)} % of the true output (dashed)`, R.e / R.m < 0.05 ? 'good' : '');
+      },
+      poles(t) {
+        const { zeta: z, wn: w } = state, p = poles(z, w), L = Math.max(4, 1.5 * w, z > 1 ? 1.15 * w * (z + Math.sqrt(z * z - 1)) : 0), R = run(key(), () => { const y = second(ts.map((q) => (q >= 0.5 ? 1 : 0)), dt, z, w); return { y }; }), cx = -0.55, sc = 3.0 / L, cz = 0.05, px = (re, im) => [cx + sc * re, 0, cz + sc * im]; map.visible = true; pl.position.set(cx - 1.5, 0.05, cz); pl.scale.set(3, 1, 4); pr.position.set(cx + 0.5, 0.05, cz); pr.scale.set(1, 1, 4);
+        cross.segments([cx - 3, 0, cz, cx + 1, 0, cz, cx, 0, cz - 2, cx, 0, cz + 2]); arc.set(samples(Math.PI / 2, 1.5 * Math.PI, 60).flatMap((q) => (Math.abs(w * Math.sin(q)) * sc < 2 ? px(w * Math.cos(q), w * Math.sin(q)) : []))); P.forEach((b, i) => { const q = px(...p[i]); b.color(z < 0 ? BAD : POLE).set(q[0], -0.05, clamp(q[2], -2, 2)).glow(0.4); }); rigs[0].set(-4.7, (t >= 0.5 ? 0.42 : 0), 0.42 * clamp(at(R.y, t), -2, 2.8), false);
+        const n = upto(t), x2 = (q) => 1 + 4.2 * q / T; B.set(idx.slice(0, n).map((i) => x2(ts[i])), pick(R.y, n, 0.9), 0, -0.75); d1.segments([1, 0, 0.15, 5.2, 0, 0.15]); axes[0].set(1, 5.3, 0, -0.75, [0, 2, 4, 6, 8, 10].map((q) => [x2(q), String(q)]), 't (s)'); k.say('l', 'calms down', cx - 1.9, 0, cz + 1.75, SUM); k.say('r', 'grows', cx + 0.5, 0, cz + 1.75, BAD); k.say('re', 'Re s', cx - 2.75, 0, cz - 0.2); k.say('im', 'Im s', cx + 0.35, 0, cz - 1.8); k.say('y', 'where the weight is', 3.6, 0, 1.15, OUT);
+        const o = stepInfo(z, w).os; hud.set('a', `poles at ${z < 1 ? `${fmt(-z * w, 2)} ± j${fmt(p[0][1], 3)}` : `${fmt(p[0][0], 2)} and ${fmt(p[1][0], 2)}`}`); hud.set('b', z < 0 ? 'on the right side: every swing is larger than the one before' : z < 1 ? `goes ${fmt(100 * o, 2)} % too far, then swings every ${fmt(2 * Math.PI / p[0][1], 2)} s` : 'both on the real axis: no swinging', z < 0 ? 'bad' : ''); const q = samples(0.01, 1, 100); plots.b.draw({ xlim: [0, 1], ylim: [0, 100], cursor: clamp(z), series: [{ x: q, y: q.map((v) => 100 * stepInfo(v, 1).os), color: POLE, label: 'how far it overshoots (%) vs damping ζ' }] });
+      },
+      bode(t) {
+        const D = time.D, lw = -0.7 + 2 * clamp(t / (D - 0.5)), w = 10 ** lw, H = (q) => (isRC(state) ? H1(q, state.tau) : H2(q, Math.max(0.02, state.zeta), state.wn)), h = H(w), c = 2 * Math.LN10 / (D - 0.5), th = (q) => (10 ** (-0.7 + 2 * clamp(q / (D - 0.5)))) / c, a = 0.42, u = Math.sin(th(t)), y = h.mag * Math.sin(th(t) + h.ph); rigs[0].set(-4, a * u, a * Math.min(2.6, h.mag) * Math.sin(th(t) + h.ph), isRC(state));
+        const q = samples(Math.max(0, t - 5), t, 700), px = (v) => 5.2 - (t - v) * 1.4, G = q.map((v) => H(10 ** (-0.7 + 2 * clamp(v / (D - 0.5))))); A.set(q.map(px), q.map((v) => a * Math.sin(th(v))), 0.1, 1.55); B.set(q.map(px), q.map((v, i) => clamp(a * G[i].mag * Math.sin(th(v) + G[i].ph), -1.6, 1.6)), 0, -0.6); axes[0].set(X0, 5.3, 0, 1.55, [], ''); axes[1].set(X0, 5.3, 0, -0.6, [], ''); k.say('a', 'the hand', -1.3, 0, 2.25, IN); k.say('b', 'the weight', -1.3, 0, 0.5, OUT); k.say('n', 'now', 5.2, 0, -2.4);
+        hud.set('a', `shaking at ω = ${fmt(w, 2)} rad/s: the weight moves ${fmt(h.mag, 2)} times as much, ${fmt(-h.ph * 180 / Math.PI, 2)}° late`); hud.set('b', h.mag > 1.3 ? 'near its own rhythm: it exaggerates' : h.mag > 0.7 ? 'slow: it follows the hand' : 'too fast for it: it cannot keep up'); const x = samples(-0.7, 1.3, 240), W = x.map((v) => H(10 ** v)); plots.m.draw({ xlim: [-0.7, 1.3], cursor: lw, series: [{ x, y: W.map((v) => 20 * Math.log10(v.mag)), color: OUT, label: 'size |H| (dB) vs log₁₀ ω' }] }); plots.p.draw({ xlim: [-0.7, 1.3], ylim: [-190, 10], cursor: lw, series: [{ x, y: W.map((v) => v.ph * 180 / Math.PI), color: IN, label: 'delay ∠H (°) vs log₁₀ ω' }] });
+      },
+      steady(t) {
+        const w = state.om, z = state.zeta, H = H2(w, z, state.wn), R = run(key(), () => { const x = ts.map((q) => Math.sin(w * q)), y = second(x, dt, z, state.wn), p = ts.map((q) => H.mag * Math.sin(w * q + H.ph)); return { x, y, p, m: max(x, y) }; }), s = 1 / R.m, n = upto(t); rigs[0].set(-4, 0.6 * s * at(R.x, t), 0.85 * s * at(R.y, t), false); A.set(xs.slice(0, n), pick(R.x, n, 0.7 * s), 0.1, 1.5); B.set(xs.slice(0, n), pick(R.y, n, s), 0, -0.9); dash(d1, R.p, -0.9, s); axes[0].set(X0, X1, 0, 1.5, [], ''); axes[1].set(X0, X1, 0, -0.9, [], ''); k.say('a', 'the hand', X0 + 0.6, 0, 2.45, IN); k.say('b', 'the weight', X0 + 0.6, 0, 0.35, OUT); k.say('c', 'what the Bode plot says (dashed)', 3.6, 0, 0.35, PRED);
+        hud.set('a', `in the end: ${fmt(H.mag, 2)} times the hand, ${fmt(-H.ph * 180 / Math.PI, 2)}° late, same rhythm`); hud.set('b', z > 0 ? `its own swinging is gone after about 4/(ζωn) = ${fmt(4 / (z * state.wn), 2)} s` : 'with ζ ≤ 0 its own swinging never dies', z > 0 ? '' : 'bad'); plots.r.draw({ xlim: [0, T], cursor: t, series: [{ x: idx.map((i) => ts[i]), y: idx.map((i) => R.y[i] - R.p[i]), color: POLE, label: 'its own swinging, dying out vs t (s)' }] });
+      },
+    };
     return {
-      changed() {
-        const c = state.case; for (const k of all) k.show(false);
-        if (c === 'linear') for (const k of [tl, tr, bl, br]) k.show(true);
-        else if (c === 'poles') { plane.show(true); tr.show(true); br.show(true); }
-        else { top.show(true); bot.show(true); }
-      },
-      update() {
-        const c = state.case; io(null, null);
-        if (c === 'linear') {
-          const x1 = ts.map((t) => (t >= 1 ? 1 : 0)), x2 = ts.map((t) => Math.sin(2 * t)), x = x1.map((v, i) => state.a * v + state.b * x2[i]);
-          const y1 = sim(x1), y2 = sim(x2), y = sim(x), sup = y1.map((v, i) => state.a * v + state.b * y2[i]), e = y.map((v, i) => Math.abs(v - sup[i])); io(x, y);
-          const s = every(ts), lim = (...a) => Math.max(1.2, ...a.map((q) => Math.max(...q.map(Math.abs)))) * 1.1;
-          tl.range([0, T], [-lim(x), lim(x)]); tl.titles('t (s)', `x(t): x₁ step (blue), x₂ sine (orange), a·x₁ + b·x₂ (grey)`); tl.line('x1', s, every(x1), { color: '--c-B', width: 1.2 }); tl.line('x2', s, every(x2), { color: '--c-I', width: 1.2 }); tl.line('x', s, every(x), { color: '--c-ref' });
-          tr.range([0, T], [-lim(y1, y2), lim(y1, y2)]); tr.titles('t (s)', 'responses y₁ (blue) and y₂ (orange), separately'); tr.line('y1', s, every(y1), { color: '--c-B' }); tr.line('y2', s, every(y2), { color: '--c-I' });
-          bl.range([0, T], [-lim(y, sup), lim(y, sup)]); bl.titles('t (s)', 'response to the sum (solid) vs a·y₁ + b·y₂ (dashed)'); bl.line('y', s, every(y), { color: '--c-v', width: 3 }); bl.line('s', s, every(sup), { color: '--c-north', dashed: true, width: 1.6 });
-          const le = e.map((v) => Math.log10(v + 1e-18)); br.range([0, T], [-18, 0]); br.titles('t (s)', 'log₁₀ |difference|: rounding errors only'); br.line('e', s, every(le), { color: '--c-E', width: 1.2 });
-          hud.set('a', name()); hud.set('b', `max difference ${Math.max(...e).toExponential(1)}: superposition holds exactly`, 'good'); hud.set('c', 'linear: scale or add inputs → the outputs scale or add the same way');
-          plots.aux.draw({ xlim: [0, T], series: [{ x: s, y: every(y), color: '--c-v', label: 'y for a·x₁ + b·x₂' }] });
-        } else if (c === 'invariant') {
-          const p = (t, d) => (t >= d && t < d + 0.6 ? 1 : 0), x0 = ts.map((t) => p(t, 0.5)), xd = ts.map((t) => p(t, 0.5 + state.d)), y0 = sim(x0), yd = sim(xd), s = every(ts); io(xd, yd);
-          const shifted = ts.map((t) => { const i = Math.round((t - state.d) / dt); return i >= 0 ? y0[i] : 0; });
-          top.range([0, T], [-0.2, 1.3]); top.titles('t (s)', `input pulse (blue) and the same pulse ${state.d} s later (orange)`); top.line('a', s, every(x0), { color: '--c-B' }); top.line('b', s, every(xd), { color: '--c-I' });
-          const m = Math.max(...y0.map(Math.abs)) * 1.3; bot.range([0, T], [-m, m]); bot.titles('t (s)', 'y(t): blue, response to the late pulse orange, y(t − d) dashed');
-          bot.line('a', s, every(y0), { color: '--c-B' }); bot.line('b', s, every(yd), { color: '--c-I', width: 3 }); bot.line('c', s, every(shifted), { color: '--c-north', dashed: true, width: 1.6 });
-          const err = Math.max(...yd.map((v, i) => Math.abs(v - shifted[i])));
-          hud.set('a', name()); hud.set('b', `delay the input by ${state.d} s → the output is the same, ${state.d} s later (max diff ${err.toExponential(1)})`, 'good'); hud.set('c', 'time-invariant: the system does not care what time it is');
-          plots.aux.draw({ xlim: [0, T], series: [{ x: s, y: every(yd), color: '--c-I', label: 'response to the delayed pulse' }] });
-        } else if (c === 'impulse') {
-          const w = state.w, x = ts.map((t) => (t >= 0.5 && t < 0.5 + w ? 1 / w : 0)), y = sim(x), h = ts.map((t) => hOf(t - 0.5)), s = every(ts, 2); io(x, y);
-          top.range([0, T], [-0.1 * Math.min(1 / w, 30), Math.min(1 / w, 30) * 1.1]); top.titles('t (s)', `x(t): a pulse ${w} s wide and ${fmt(1 / w)} tall — area always 1`); top.line('x', s, every(x, 2), { color: '--c-B' });
-          const m = Math.max(...h.map(Math.abs)) * 1.3; bot.range([0, T], [-m, m]); bot.titles('t (s)', 'output (blue) and the impulse response h(t) (dashed)'); bot.line('y', s, every(y, 2), { color: '--c-B' }); bot.line('h', s, every(h, 2), { color: '--c-north', dashed: true, width: 1.6 });
-          const err = Math.max(...y.map((v, i) => Math.abs(v - h[i]))) / (m / 1.3);
-          hud.set('a', name()); hud.set('b', `difference from h(t): ${fmt(100 * err)} % of its peak`, err < 0.05 ? 'good' : ''); hud.set('c', 'δ(t) = the limit of narrower and taller pulses of area 1');
-          const ws = [2, 1.5, 1, 0.7, 0.5, 0.3, 0.2, 0.1, 0.05, 0.02]; plots.aux.draw({ xlim: [0.02, 2], cursor: w, series: [{ x: ws, y: ws.map((q) => { const xx = ts.map((t) => (t >= 0.5 && t < 0.5 + q ? 1 / q : 0)), yy = sim(xx); return 100 * Math.max(...yy.map((v, i) => Math.abs(v - h[i]))) / (m / 1.3); }), color: '--c-E', label: 'error (% of peak) vs pulse width (s)' }] });
-        } else if (c === 'decompose') {
-          // a smooth input cut into slices; each slice is a short pulse → a scaled, delayed copy of h
-          const X = (t) => (t > 0 && t < 4 ? Math.sin(Math.PI * t / 4) ** 2 * (1 + 0.5 * Math.sin(3 * t)) : 0), K = state.strips, W = 4 / K, R = Math.min(state.reveal, K), s = every(ts, 4);
-          top.range([0, T], [-0.1, 1.6]); top.titles('t (s)', `x(t) in ${K} slices of ${fmt(W)} s · ${R} added`);
-          top.line('x', s, every(ts.map(X), 4), { color: '--c-ref', width: 1.4 });
-          const stair = ts.map((t) => { const k = Math.floor(t / W); return k >= 0 && k < R ? X((k + 0.5) * W) : 0; }); top.line('st', s, every(stair, 4), { color: '--c-B' });
-          const xs = ts.map(X), yTrue = sim(xs), parts = []; let sum = new Float64Array(N); io(xs, yTrue);
-          for (let k = 0; k < R; k++) { const a = X((k + 0.5) * W) * W, yk = ts.map((t) => a * hOf(t - (k + 0.5) * W)); parts.push(yk); for (let i = 0; i < N; i++) sum[i] += yk[i]; }
-          const m = Math.max(...yTrue.map(Math.abs), ...sum.map(Math.abs)) * 1.2 || 1;
-          bot.range([0, T], [-m * 0.6, m]); bot.titles('t (s)', 'slice k → area·h(t − tₖ) orange · sum blue · true dashed');
-          for (let k = 0; k < 60; k++) { if (k < parts.length && k < 24) bot.line(`p${k}`, s, every(parts[k], 4), { color: '--c-I', width: 1 }); else bot.hide(`p${k}`); }
-          bot.line('sum', s, every(Array.from(sum), 4), { color: '--c-B', width: 2.6 }); bot.line('true', s, every(Array.from(yTrue), 4), { color: '--c-north', dashed: true, width: 1.6 });
-          const err = Math.max(...yTrue.map((v, i) => Math.abs(v - sum[i]))) / (m / 1.2);
-          hud.set('a', name()); hud.set('b', R < K ? `${R} of ${K} slices: the sum is building up` : `all ${K} slices: error ${fmt(100 * err)} % of the peak`, R === K && err < 0.03 ? 'good' : '');
-          hud.set('c', 'y(t) = Σ x(tₖ)·Δ·h(t − tₖ) → ∫ x(τ) h(t − τ) dτ as Δ → 0');
-          plots.aux.draw({ xlim: [0, T], series: [{ x: s, y: every(Array.from(yTrue), 4), color: '--c-north', label: 'x * h' }] });
-        } else if (c === 'poles') {
-          const P = poles(state.zeta, state.wn), L = Math.max(3, state.wn * 1.4);
-          plane.range([-L, L * 0.5], [-0.875 * L, 0.875 * L]); plane.titles('Re s (decay rate, 1/s)', 'Im s (oscillation, rad/s)');
-          plane.line('jw', [0, 0], [-L, L], { color: '--c-north', width: 1.6 });
-          const circ = Array.from({ length: 121 }, (_, i) => Math.PI / 2 + Math.PI * i / 120); plane.line('wn', circ.map((a) => state.wn * Math.cos(a)), circ.map((a) => state.wn * Math.sin(a)), { color: '--line', dashed: true, width: 1 });
-          plane.dots('p', P.map((p) => p[0]), P.map((p) => p[1]), { color: state.zeta < 0 ? '--c-north' : '--c-E', size: 16 });
-          const step = ts.map(() => 1), y = second(step, dt, state.zeta, state.wn), h = ts.map(hOf), s = every(ts), env = ts.map((t) => Math.exp(-state.zeta * state.wn * t));
-          const mh = Math.min(20, Math.max(...h.map(Math.abs)) * 1.2); tr.range([0, T], [-mh, mh]); tr.titles('t (s)', 'impulse response h(t), envelope e^(−ζωn·t)'); tr.line('h', s, every(h), { color: '--c-B' });
-          tr.line('e1', s, every(env.map((v) => Math.min(mh, v * state.wn))), { color: '--c-ref', dashed: true, width: 1 }); tr.line('e2', s, every(env.map((v) => Math.max(-mh, -v * state.wn))), { color: '--c-ref', dashed: true, width: 1 });
-          const my = Math.min(6, Math.max(1.6, ...y.map(Math.abs)) * 1.1); br.range([0, T], [state.zeta < 0 ? -my : 0, my]); br.titles('t (s)', 'y(t): step response'); br.line('y', s, every(y), { color: '--c-v' }); br.line('one', [0, T], [1, 1], { color: '--ink-dim', dashed: true, width: 1 });
-          const si = stepInfo(state.zeta, state.wn);
-          hud.set('a', `poles ${P.map((p) => `${fmt(p[0])} ${p[1] >= 0 ? '+' : '−'} j${fmt(Math.abs(p[1]))}`).join(', ')}`);
-          hud.set('b', state.zeta < 0 ? 'right half-plane: the response grows without bound ✗' : state.zeta < 1 ? `complex poles: rings at ω_d = ${fmt(state.wn * Math.sqrt(1 - state.zeta ** 2))} rad/s, overshoot ${fmt(100 * si.os)} %` : 'real poles: no oscillation', state.zeta < 0 ? 'bad' : 'good');
-          hud.set('c', 'left = how fast it dies, up = how fast it oscillates');
-          const zs = Array.from({ length: 100 }, (_, i) => 0.01 + i * 0.01); plots.aux.draw({ xlim: [0, 1], cursor: state.zeta, series: [{ x: zs, y: zs.map((z) => 100 * stepInfo(z, 1).os), color: '--c-E', label: 'overshoot (%) vs ζ' }] });
-        } else if (c === 'bode') {
-          const ws = Array.from({ length: 400 }, (_, i) => 10 ** (-2 + 4 * i / 399)), Hf = (w) => (state.sys === 'rc' ? H1(w, state.tau) : H2(w, state.zeta, state.wn)), lw = ws.map(Math.log10);
-          const mag = ws.map((w) => 20 * Math.log10(Hf(w).mag)), ph = ws.map((w) => Hf(w).ph * 180 / Math.PI), lo = Math.max(-80, Math.min(...mag)), hi = Math.max(5, ...mag) + 5;
-          top.range([-2, 2], [lo, hi]); top.titles('log₁₀ ω (rad/s)', '|H(jω)| (dB)'); top.line('m', lw, mag, { color: '--c-B' }); top.line('m3', [-2, 2], [-3, -3], { color: '--c-north', dashed: true, width: 1 }); top.dots('om', [Math.log10(state.om)], [20 * Math.log10(Hf(state.om).mag)], { color: '--accent', size: 11 });
-          bot.range([-2, 2], [-190, 10]); bot.titles('log₁₀ ω (rad/s)', '∠H(jω) (degrees)'); bot.line('p', lw, ph, { color: '--c-I' }); bot.dots('om', [Math.log10(state.om)], [Hf(state.om).ph * 180 / Math.PI], { color: '--accent', size: 11 });
-          const corner = state.sys === 'rc' ? 1 / state.tau : state.wn; top.line('c', [Math.log10(corner), Math.log10(corner)], [lo, hi], { color: '--ink-dim', dashed: true, width: 1 }); bot.line('c', [Math.log10(corner), Math.log10(corner)], [-190, 10], { color: '--ink-dim', dashed: true, width: 1 });
-          const pk = Math.max(...mag);
-          hud.set('a', name()); hud.set('b', state.sys === 'rc' ? `corner 1/τ = ${fmt(1 / state.tau)} rad/s: −3 dB, −45°; then −20 dB/decade` : `at ωn: ${fmt(20 * Math.log10(1 / (2 * Math.abs(state.zeta))))} dB, −90°; peak ${fmt(pk)} dB; then −40 dB/decade`);
-          hud.set('c', `at ω = ${state.om} rad/s: gain ${fmt(Hf(state.om).mag)}, phase ${fmt(Hf(state.om).ph * 180 / Math.PI)}°`);
-          plots.aux.draw({ xlim: [-2, 2], cursor: Math.log10(state.om), series: [{ x: lw, y: ws.map((w) => Hf(w).mag), color: '--c-B', label: '|H| (linear) vs log₁₀ ω' }] });
-        } else {
-          const w = state.om, x = ts.map((t) => Math.sin(w * t)), y = second(x, dt, state.zeta, state.wn), Hs = H2(w, state.zeta, state.wn), yss = ts.map((t) => Hs.mag * Math.sin(w * t + Hs.ph)), s = every(ts, 2);
-          const m = Math.max(1.2, Hs.mag * 1.3, ...y.map(Math.abs)); top.range([0, T], [-m, m]); top.titles('t (s)', 'input sin ωt (grey), output (blue), predicted |H| sin(ωt + ∠H) (dashed)');
-          top.line('x', s, every(x, 2), { color: '--c-ref', width: 1.2 }); top.line('y', s, every(y, 2), { color: '--c-B' }); top.line('ss', s, every(yss, 2), { color: '--c-north', dashed: true, width: 1.4 });
-          const res = y.map((v, i) => v - yss[i]), mr = Math.max(0.05, ...res.map(Math.abs)) * 1.2; bot.range([0, T], [-mr, mr]); bot.titles('t (s)', 'output − steady state: the transient, dies as e^(−ζωn·t)'); bot.line('r', s, every(res, 2), { color: '--c-E' });
-          bot.line('e1', s, every(ts.map((t) => Math.min(mr, mr / 1.2 * Math.exp(-state.zeta * state.wn * t))), 2), { color: '--c-ref', dashed: true, width: 1 }); bot.line('e2', s, every(ts.map((t) => Math.max(-mr, -mr / 1.2 * Math.exp(-state.zeta * state.wn * t))), 2), { color: '--c-ref', dashed: true, width: 1 });
-          hud.set('a', `ω = ${w} rad/s: |H| = ${fmt(Hs.mag)} (${fmt(20 * Math.log10(Hs.mag))} dB), ∠H = ${fmt(Hs.ph * 180 / Math.PI)}°`);
-          hud.set('b', `after ≈ ${fmt(4 / (state.zeta * state.wn))} s (4/ζωn) only the steady state is left`); hud.set('c', 'same frequency out as in: only amplitude and phase change');
-          const ws = Array.from({ length: 200 }, (_, i) => 0.05 * (i + 1)); plots.aux.draw({ xlim: [0, 10], cursor: w, series: [{ x: ws, y: ws.map((q) => H2(q, state.zeta, state.wn).mag), color: '--c-B', label: '|H(jω)| vs ω (rad/s)' }] });
-        }
-      },
-      theme() { for (const k of all) k.theme(); },
+      changed(id) { if (id === '*') { off(); ctx.setClock(state.case === 'bode' ? 24 : 12); } },
+      update() { draw[state.case](state.case === 'bode' ? time.t : Math.min(T, time.t)); },
+      theme() { k.theme(); },
     };
   },
 };

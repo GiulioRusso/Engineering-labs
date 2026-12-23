@@ -44,6 +44,7 @@ export function createCurve(stage, { max = 2048, width = 2, color = '--c-B', opa
       return api;
     },
     theme() { mat.color.set(cssVar(color)); },
+    color(c) { color = c; api.theme(); return api; },
   };
   api.theme();
   return api;

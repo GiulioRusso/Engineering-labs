@@ -1,0 +1,34 @@
+<section data-case="squeeze">
+  <h3>The Dirac delta: shorter and stronger</h3>
+  <div class="look"><h4>What you are looking at</h4>A cart is pushed by a force shown as an orange rectangle: height = force, width = duration. The green curve is its speed. Force × duration is always 1, and so is the final speed (the cart has a mass of 1 kg).</div>
+  <p>Make the push shorter and shorter, and stronger to compensate. The rectangle gets narrower and taller, its area stays 1, and the cart always leaves at 1 m/s. In the limit there is no duration left, only a kick: that is the <span class="key">Dirac delta</span> \(\delta(t)\).</p>
+  <div class="eq">$$\delta(t) = \lim_{w\to 0}\frac{1}{w}\,\text{rect}\!\left(\frac{t}{w}\right), \qquad \int_{-\infty}^{\infty}\delta(t)\,dt = 1$$</div>
+  <div class="worked"><h4>Worked example</h4>Width 0.5 s → height \(1/0.5 = 2\) N. Width 0.05 s → 20 N. Area in both cases: 1 N·s, so the speed changes by 1 m/s.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Saying that δ(0) = ∞ and stopping there. What defines it is the area. \(3\,\delta(t)\) is three times as strong, although both are "infinitely high".</div>
+  <div class="predict"><h4>Predict first</h4><p>The push lasts 0.01 s and has area 1. How strong is it?</p><ul class="choices"><li>1 N</li><li>10 N</li><li data-correct>100 N</li></ul><div class="answer">Height = area / width = 1 / 0.01 = 100 N. Shorter means stronger, in the same proportion.</div></div><div class="try"><h4>Try it</h4>Drag the width to its minimum: the ramp of the speed becomes a step. The accumulated delta is the step.</div>
+</section>
+<section data-case="squeeze" data-example="long">
+  <h3>A long gentle push</h3>
+  <p>2 s at 0.5 N: the speed grows slowly, up to the same 1 m/s.</p>
+</section>
+<section data-case="squeeze" data-example="kick">
+  <h3>Almost a delta</h3>
+  <p>0.05 s at 20 N: like a hammer blow. The speed jumps.</p>
+</section>
+<section data-case="pick">
+  <h3>The delta reads one value</h3>
+  <div class="look"><h4>What you are looking at</h4>A signal (blue) and a rectangle of area 1 centred on \(t_0\). The green piece is the signal under the rectangle; the green line is the number that comes out of the integral.</div>
+  <p>Multiply the signal by the rectangle and add up: you get the average of the signal over the width of the rectangle. If it is very narrow, the average is simply the value at that instant.</p>
+  <div class="eq">$$\int_{-\infty}^{\infty} x(t)\,\delta(t - t_0)\,dt = x(t_0)$$</div>
+  <div class="worked"><h4>Worked example</h4>Suppose the signal is 1.4 all along a rectangle 0.1 s wide and 10 tall: \(1.4\cdot10\cdot0.1 = 1.4\). The width and the height cancel out, the value of the signal remains.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Writing \(x(t)\,\delta(t-t_0) = x(t_0)\) without the integral. The product is still a delta, \(x(t_0)\,\delta(t-t_0)\); it becomes a number only when you integrate.</div>
+  <div class="try"><h4>Try it</h4>Make the rectangle wide, then narrow: the green line follows the bumps of the signal only when the rectangle is narrower than they are. This is also how a real sampler works.</div>
+</section>
+<section data-case="pick" data-example="wide">
+  <h3>Too wide</h3>
+  <p>2.4 s: the result is an average, and the bumps are lost.</p>
+</section>
+<section data-case="pick" data-example="thin">
+  <h3>Very thin</h3>
+  <p>0.06 s: the result is the value of the signal, to three digits.</p>
+</section>

@@ -1,5 +1,5 @@
-<section data-case="rect tri gauss sinc exp chirp">
-  <div class="look"><h4>What you are looking at</h4>Four views of the same pulse. Top left: the pulse in time. Top right: how much of each frequency it contains, \(|X(f)|\) — computed numerically (solid) and from the formula (dashed): they agree. Bottom left: the same spectrum in decibels against log frequency, so you can see how <i>fast</i> it falls (the red dashed guide). Bottom right: the phase of \(X(f)\).</div>
+<section data-case="spectra chirp">
+  <div class="look"><h4>What you are looking at</h4>Left: the pulse in time. Right: how much of each frequency it contains, \(|X(f)|\), computed (solid) and from the formula (dashed). The chart below adds up the energy from 0 outwards. In <i>More</i> you can also open the spectrum in decibels, to see how fast it falls, and its phase.</div>
   <p>The Fourier transform asks one question for every frequency \(f\): <i>how much does the signal look like a rotating phasor \(e^{j2\pi ft}\)?</i></p>
   <div class="eq">$$X(f) = \int_{-\infty}^{\infty} x(t)\,e^{-j2\pi f t}\,dt$$</div>
   <p>Three rules explain almost everything you will see here:</p>
@@ -10,56 +10,44 @@
   </ol>
   <div class="pitfall"><h4>Common mistakes</h4>Thinking a shift changes the spectrum: |X| does not move at all. Reading the negative frequencies as "extra": for a real signal they are the mirror image of the positive ones, \(X(-f) = X^*(f)\). Confusing amplitude and energy: |X|² is the energy per hertz.</div>
 </section>
-<section data-case="rect">
+<section data-case="spectra" data-example="rect">
   <h3>The rectangular pulse</h3>
   <div class="eq">$$x(t) = A\,\text{rect}\!\left(\frac{t-t_0}{\tau}\right) \;\longleftrightarrow\; X(f) = A\tau\,\text{sinc}(f\tau)\,e^{-j2\pi f t_0}, \qquad \text{sinc}(u) = \frac{\sin \pi u}{\pi u}$$</div>
   <p>Why a sinc? At \(f = 0\) the integral is just the area, \(A\tau\). At \(f = 1/\tau\) the phasor makes exactly one full turn during the pulse: positive and negative halves cancel, a zero. At \(1.5/\tau\) one and a half turns: one half-turn is left over, a sidelobe. So the zeros sit at every multiple of \(1/\tau\).</p>
   <div class="worked"><h4>Worked example</h4>τ = 1 s: main lobe from −1 to +1 Hz, first sidelobe at 1.43 Hz, 13.3 dB down (21 % of the peak). τ = 0.25 s: the lobe is four times wider (±4 Hz) and four times lower.</div>
   <div class="predict"><h4>Predict first</h4><p>You make a rectangular pulse twice as short. Its spectrum…</p><ul class="choices"><li>narrows by half</li><li data-correct>widens by two (first null twice as far)</li><li>is unchanged</li><li>shifts up in frequency</li></ul><div class="answer">rect(t/T) ↔ T sinc(fT): first null at 1/T. Shorter in time means wider in frequency; the time–bandwidth product is fixed.</div></div>
-  <div class="try"><h4>Try it</h4>Change τ and watch the zeros move as 1/τ. Shift t₀: the top two panels stay still while the phase panel tilts.</div>
-</section>
-<section data-case="rect" data-example="wide"><h3>A wider pulse</h3><p>τ = 3 s: zeros every 1/3 Hz, a peak three times higher. Energy is concentrated near zero frequency.</p></section>
-<section data-case="rect" data-example="narrow"><h3>A narrow pulse</h3><p>τ = 0.25 s: the main lobe now reaches ±4 Hz. This is why radars use short pulses for fine range resolution — and why short pulses need wide receivers.</p></section>
-<section data-case="rect" data-example="shift"><h3>A shifted pulse</h3><p>t₀ = 2 s: |X(f)| is exactly the same; the phase now rotates by 2π every 0.5 Hz. Delay is encoded only in phase — that is how an echo's delay can be measured from its spectrum.</p></section>
-<section data-case="rect" data-example="tall"><h3>Twice as tall</h3><p>The transform is linear: \(2x \leftrightarrow 2X\). Every value doubles, the shape does not change, and the dB plot (normalised) does not move at all.</p></section>
-<section data-case="tri">
+  <div class="try"><h4>Try it</h4>Change τ and watch the zeros move as 1/τ. Shift t₀: the two pictures of the spectrum stay still while the phase tilts.</div>
+<p><b>A wider pulse.</b> τ = 3 s: zeros every 1/3 Hz, a peak three times higher. Energy is concentrated near zero frequency.</p><p><b>A narrow pulse.</b> τ = 0.25 s: the main lobe now reaches ±4 Hz. This is why radars use short pulses for fine range resolution — and why short pulses need wide receivers.</p><p><b>A shifted pulse.</b> t₀ = 2 s: |X(f)| is exactly the same; the phase now rotates by 2π every 0.5 Hz. Delay is encoded only in phase — that is how an echo's delay can be measured from its spectrum.</p><p><b>Twice as tall.</b> The transform is linear: \(2x \leftrightarrow 2X\). Every value doubles, the shape does not change, and the dB plot (normalised) does not move at all.</p></section>
+<section data-case="spectra" data-example="tri">
   <h3>The triangular pulse</h3>
   <div class="eq">$$x(t) = A\,\max\!\left(0, 1-\frac{|t-t_0|}{\tau}\right) \;\longleftrightarrow\; X(f) = A\tau\,\text{sinc}^2(f\tau)\,e^{-j2\pi f t_0}$$</div>
   <p>A triangle is a rectangle convolved with itself (slide one rectangle across another and measure the overlap: it grows, peaks, shrinks linearly). Convolution in time is multiplication in frequency, so the spectrum is the sinc <i>squared</i>: always positive, and its sidelobes fall twice as fast in dB.</p>
   <div class="worked"><h4>Worked example</h4>A triangle of half-width 0.5 s has the same total width as the 1 s rectangle. First sidelobe: −26.5 dB instead of −13.3 dB. In the dB panel the slope is −40 dB/decade: the triangle has no jumps, only kinks.</div>
-  <div class="try"><h4>Try it</h4>Look at the bottom-left panel and compare with the rectangle: same width, much less energy far from zero.</div>
-</section>
-<section data-case="tri" data-example="same"><h3>Same width as the rectangle</h3><p>Half-width 0.5 s, total 1 s: zeros at multiples of 2 Hz, sidelobes squared. Smoother edges buy lower leakage — the principle behind every window function.</p></section>
-<section data-case="tri" data-example="wide"><h3>A wider triangle</h3><p>Half-width 1.5 s: zeros every 0.67 Hz. The scaling rule works for every shape.</p></section>
-<section data-case="gauss">
+  <div class="try"><h4>Try it</h4>Open the roll-off panel and compare with the rectangle: same width, much less energy far from zero.</div>
+<p><b>Same width as the rectangle.</b> Half-width 0.5 s, total 1 s: zeros at multiples of 2 Hz, sidelobes squared. Smoother edges buy lower leakage — the principle behind every window function.</p><p><b>A wider triangle.</b> Half-width 1.5 s: zeros every 0.67 Hz. The scaling rule works for every shape.</p></section>
+<section data-case="spectra" data-example="gauss">
   <h3>The Gaussian pulse</h3>
   <div class="eq">$$x(t) = A\,e^{-(t-t_0)^2/2\sigma^2} \;\longleftrightarrow\; X(f) = A\sigma\sqrt{2\pi}\,e^{-2\pi^2\sigma^2 f^2}\,e^{-j2\pi f t_0}$$</div>
   <p>The Gaussian transforms into a Gaussian. Its time spread is \(\sigma_t = \sigma\) and its frequency spread \(\sigma_f = 1/(2\pi\sigma)\): their product is \(1/4\pi\), the smallest possible for any signal. It has no jumps, no kinks, no sidelobes: in dB it falls as a parabola, faster than any power of f.</p>
   <div class="worked"><h4>Worked example</h4>σ = 0.5 s → σ_f = 0.318 Hz. Halve σ to 0.25 s → σ_f = 0.637 Hz. The product stays 0.0796 whatever σ you choose.</div>
   <div class="pitfall"><h4>Common mistake</h4>Mixing up σ (of the amplitude) with the width at half height: FWHM = 2.355 σ.</div>
   <div class="try"><h4>Try it</h4>Move σ and read the HUD: σt·σf stays exactly at the bound.</div>
-</section>
-<section data-case="gauss" data-example="narrow"><h3>A narrow Gaussian</h3><p>σ = 0.15 s: the spectrum widens to σ_f ≈ 1.06 Hz but stays a clean Gaussian with no ripples.</p></section>
-<section data-case="gauss" data-example="wide"><h3>A wide Gaussian</h3><p>σ = 1.5 s: the spectrum is a thin spike near zero, σ_f ≈ 0.1 Hz.</p></section>
-<section data-case="sinc">
+<p><b>A narrow Gaussian.</b> σ = 0.15 s: the spectrum widens to σ_f ≈ 1.06 Hz but stays a clean Gaussian with no ripples.</p><p><b>A wide Gaussian.</b> σ = 1.5 s: the spectrum is a thin spike near zero, σ_f ≈ 0.1 Hz.</p></section>
+<section data-case="spectra" data-example="sinc">
   <h3>The sinc</h3>
   <div class="eq">$$x(t) = A\,\text{sinc}\big(2W(t-t_0)\big) \;\longleftrightarrow\; X(f) = \frac{A}{2W}\,\text{rect}\!\left(\frac{f}{2W}\right)$$</div>
   <p>This is the rectangle turned around: a hard-edged band in frequency gives an oscillating pulse in time. It is the impulse response of the ideal low-pass filter, and the interpolating function of the sampling theorem.</p>
   <div class="worked"><h4>Worked example</h4>W = 1 Hz: zero crossings every 0.5 s (= 1/2W) and 100 % of the energy below 1 Hz. The price: the sinc never ends — its tails decay only as 1/t. Any real implementation must cut them, and the cliff in the spectrum then gets ripples.</div>
   <div class="pitfall"><h4>Common mistake</h4>Believing a perfectly band-limited signal can also be time-limited. It cannot: a signal cannot be finite in both domains.</div>
   <div class="try"><h4>Try it</h4>Increase W: the zero crossings crowd together, the flat band widens.</div>
-</section>
-<section data-case="sinc" data-example="wide"><h3>A wider band</h3><p>W = 3 Hz: zero crossings every 1/6 s. More bandwidth, sharper features in time.</p></section>
-<section data-case="sinc" data-example="narrow"><h3>A narrow band</h3><p>W = 0.3 Hz: the sinc spreads over many seconds. A narrow filter rings for a long time.</p></section>
-<section data-case="exp">
+<p><b>A wider band.</b> W = 3 Hz: zero crossings every 1/6 s. More bandwidth, sharper features in time.</p><p><b>A narrow band.</b> W = 0.3 Hz: the sinc spreads over many seconds. A narrow filter rings for a long time.</p></section>
+<section data-case="spectra" data-example="exp">
   <h3>The one-sided exponential</h3>
   <div class="eq">$$x(t) = A\,e^{-\lambda (t-t_0)}\,u(t-t_0) \;\longleftrightarrow\; X(f) = \frac{A\,e^{-j2\pi f t_0}}{\lambda + j2\pi f}, \qquad |X(f)| = \frac{A}{\sqrt{\lambda^2 + (2\pi f)^2}}$$</div>
   <p>This is the impulse response of every first-order system (an RC circuit, a cooling cup of coffee). Its spectrum is flat up to \(f_{3\text{dB}} = \lambda/2\pi\), then falls at −20 dB per decade because of the jump at \(t_0\). Unlike the symmetric pulses, its phase is not linear: it bends from 0 to −90°.</p>
   <div class="worked"><h4>Worked example</h4>λ = 1/s: f₃dB = 0.16 Hz. A 1 kΩ, 1 µF RC circuit has λ = 1000/s → 159 Hz.</div>
   <div class="try"><h4>Try it</h4>Increase λ: a faster decay pushes the corner to higher frequency.</div>
-</section>
-<section data-case="exp" data-example="fast"><h3>A fast decay</h3><p>λ = 5/s: corner at 0.8 Hz. Fast response = wide bandwidth.</p></section>
-<section data-case="exp" data-example="slow"><h3>A slow decay</h3><p>λ = 0.4/s: corner at 0.064 Hz. A slow system only passes slow signals.</p></section>
+<p><b>A fast decay.</b> λ = 5/s: corner at 0.8 Hz. Fast response = wide bandwidth.</p><p><b>A slow decay.</b> λ = 0.4/s: corner at 0.064 Hz. A slow system only passes slow signals.</p></section>
 <section data-case="chirp">
   <h3>The chirp</h3>
   <div class="eq">$$x(t) = A\,\text{rect}\!\left(\frac{t}{T}\right)\cos\!\big(2\pi(\bar f\,t + \tfrac{\mu}{2}t^2)\big), \qquad f_i(t) = \bar f + \mu t, \quad \mu = \frac{f_1-f_0}{T}$$</div>

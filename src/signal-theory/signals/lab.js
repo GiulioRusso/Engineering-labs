@@ -5,7 +5,7 @@ import { createChart } from '../../lib/viz/chart.js';
 import { PULSES, pair, rmsWidths, energyWithin } from './model.js';
 
 const fmt = (v, d = 3) => (Number.isFinite(v) ? String(Number(v.toPrecision(d))) : '∞');
-const TL = [-4.3, 0.55, 4.0, 2.0], TR = [0.55, 0.55, 4.0, 2.0], BL = [-4.3, -2.35, 4.0, 2.0], BR = [0.55, -2.35, 4.0, 2.0];
+const TL = [-4.3, 0.55, 4.0, 2.0], TR = [0.55, 0.55, 4.0, 2.0], BL = [-4.3, -2.35, 4.0, 2.0], BR = [0.55, -2.35, 4.0, 2.0], BIG = [[-4.3, -1.6, 4.0, 3.4], [0.55, -1.6, 4.0, 3.4]];
 const KINDS = ['rect', 'tri', 'gauss', 'sinc', 'exp', 'chirp'], COL = { rect: '--c-B', tri: '--c-I', gauss: '--c-v', sinc: '--c-north', exp: '--c-E', chirp: '--c-F' };
 // roll-off guide: an envelope of |X|/|X(0)| that shows how fast each spectrum falls
 const ENV = {
@@ -18,43 +18,28 @@ const BAND = { rect: (p) => 1 / p.tau, tri: (p) => 1 / p.tau, gauss: (p) => 0.46
 
 export default {
   id: 'signals', title: 'Signals', size: 4.4, ortho: true, plain: true, cam: 'top', timeless: true,
-  defaults: { kind: 'rect', A: 1, tau: 1, half: 0.5, T: 4, sigma: 0.5, W: 1, lam: 1, f0: 1, f1: 5, t0: 0, scale: 1 },
+  defaults: { kind: 'rect', A: 1, tau: 1, half: 0.5, T: 4, sigma: 0.5, W: 1, lam: 1, f0: 1, f1: 5, t0: 0, scale: 1, deep: false },
   cases: [
-    { id: 'rect', label: 'Rectangle', set: { kind: 'rect', tau: 1 }, examples: [
-      { id: 'wide', label: 'Wider pulse: narrower spectrum', controls: ['tau'], set: { tau: 3 } },
-      { id: 'narrow', label: 'Narrow pulse: wide spectrum', controls: ['tau'], set: { tau: 0.25 } },
-      { id: 'shift', label: 'Shift it: only the phase changes', controls: ['t0'], set: { t0: 2 } },
-      { id: 'tall', label: 'Twice as tall: twice the spectrum', controls: ['A'], set: { A: 2 } },
+    { id: 'spectra', label: 'Five pulses', set: { kind: 'rect', tau: 1 }, idea: 'Short in time means wide in frequency. And the sharper the corners, the farther the spectrum reaches.', examples: [
+      { id: 'rect', label: 'Rectangle: jumps, slow roll-off', controls: ['tau'], set: { kind: 'rect', tau: 0.5 } },
+      { id: 'tri', label: 'Triangle: no jumps, falls faster', controls: ['half'], set: { kind: 'tri' } },
+      { id: 'gauss', label: 'Gaussian: the most compact', controls: ['sigma'], set: { kind: 'gauss' } },
+      { id: 'sinc', label: 'Sinc: a spectrum with an end', controls: ['W'], set: { kind: 'sinc' } },
+      { id: 'exp', label: 'Exponential: one jump', controls: ['lam'], set: { kind: 'exp' } },
     ] },
-    { id: 'tri', label: 'Triangle', set: { kind: 'tri' }, examples: [
-      { id: 'same', label: 'Same width as the rectangle', controls: ['half'], set: { half: 0.5 } },
-      { id: 'wide', label: 'Wider triangle', controls: ['half'], set: { half: 1.5 } },
-    ] },
-    { id: 'gauss', label: 'Gaussian', set: { kind: 'gauss', sigma: 0.5 }, examples: [
-      { id: 'narrow', label: 'Narrow: a wide Gaussian spectrum', controls: ['sigma'], set: { sigma: 0.15 } },
-      { id: 'wide', label: 'Wide: a narrow Gaussian spectrum', controls: ['sigma'], set: { sigma: 1.5 } },
-    ] },
-    { id: 'sinc', label: 'Sinc', set: { kind: 'sinc', W: 1 }, examples: [
-      { id: 'wide', label: 'Wider band: tighter sinc', controls: ['W'], set: { W: 3 } },
-      { id: 'narrow', label: 'Narrow band: slow, long sinc', controls: ['W'], set: { W: 0.3 } },
-    ] },
-    { id: 'exp', label: 'Exponential', set: { kind: 'exp', lam: 1 }, examples: [
-      { id: 'fast', label: 'Fast decay: wide spectrum', controls: ['lam'], set: { lam: 5 } },
-      { id: 'slow', label: 'Slow decay: narrow spectrum', controls: ['lam'], set: { lam: 0.4 } },
-    ] },
-    { id: 'chirp', label: 'Chirp', set: { kind: 'chirp', f0: 1, f1: 5 }, examples: [
+    { id: 'chirp', label: 'Chirp', set: { kind: 'chirp', f0: 1, f1: 5 }, idea: 'A tone that rises while it lasts visits many frequencies: it can be long and wide at the same time.', examples: [
       { id: 'wide', label: 'Sweep 1 → 7 Hz: wide flat band', controls: ['f0', 'f1'], set: { f1: 7 } },
       { id: 'short', label: 'Too short: not flat any more', controls: ['T'], set: { T: 0.6 } },
       { id: 'down', label: 'Sweep down: same |X|', controls: ['f0', 'f1'], set: { f0: 5, f1: 1 } },
     ] },
-    { id: 'tbp', label: 'Time–bandwidth', set: {}, examples: [
+    { id: 'tbp', label: 'Time–bandwidth', idea: 'Squeeze a pulse in time and it swells in frequency. The product of the two widths never goes below 1/4π.', examples: [
       { id: 'narrow', label: 'All narrower: all spectra wider', controls: ['scale'], set: { scale: 0.4 } },
       { id: 'wide', label: 'All wider: all spectra narrower', controls: ['scale'], set: { scale: 2.5 } },
     ] },
   ],
   controls: [
     { title: 'Pulse', show: (s) => s.case !== 'tbp', items: [
-      { id: 'A', label: 'Amplitude A', unit: '', min: 0.1, max: 3, step: 0.1 },
+      { id: 'kind', label: 'Shape', type: 'segmented', options: [['rect', 'Rect.'], ['tri', 'Triangle'], ['gauss', 'Gauss'], ['sinc', 'Sinc'], ['exp', 'Exp.']], show: (s) => s.case === 'spectra' },
       { id: 'tau', label: 'Width τ', unit: 's', min: 0.1, max: 4, step: 0.05, show: (s) => s.kind === 'rect' },
       { id: 'half', label: 'Half-width τ', unit: 's', min: 0.1, max: 3, step: 0.05, show: (s) => s.kind === 'tri' },
       { id: 'T', label: 'Duration T', unit: 's', min: 0.3, max: 8, step: 0.1, show: (s) => s.kind === 'chirp' },
@@ -63,7 +48,11 @@ export default {
       { id: 'lam', label: 'Decay rate λ', unit: '1/s', min: 0.2, max: 8, step: 0.1, show: (s) => s.kind === 'exp' },
       { id: 'f0', label: 'Start frequency f₀', unit: 'Hz', min: 0.5, max: 8, step: 0.5, show: (s) => s.kind === 'chirp' },
       { id: 'f1', label: 'End frequency f₁', unit: 'Hz', min: 0.5, max: 8, step: 0.5, show: (s) => s.kind === 'chirp' },
+    ] },
+    { title: 'More', fold: true, show: (s) => s.case !== 'tbp', items: [
+      { id: 'A', label: 'Amplitude A', unit: '', min: 0.1, max: 3, step: 0.1 },
       { id: 't0', label: 'Shift t₀', unit: 's', min: -3, max: 3, step: 0.1 },
+      { id: 'deep', label: 'Show roll-off in dB and phase', type: 'check' },
     ] },
     { title: 'Scale', show: (s) => s.case === 'tbp', items: [{ id: 'scale', label: 'Common width τ', unit: 's', min: 0.2, max: 4, step: 0.05 }] },
   ],
@@ -73,10 +62,10 @@ export default {
   setup(ctx) {
     const { state, hud, plots, stage } = ctx;
     stage.controls.enableRotate = false;
-    const tl = createChart(ctx, { box: TL }), tr = createChart(ctx, { box: TR }), bl = createChart(ctx, { box: BL }), br = createChart(ctx, { box: BR });
-    const all = [tl, tr, bl, br];
+    const small = [createChart(ctx, { box: TL }), createChart(ctx, { box: TR })], big = BIG.map((box) => createChart(ctx, { box })), bl = createChart(ctx, { box: BL }), br = createChart(ctx, { box: BR });
+    const all = [...small, ...big, bl, br]; let tl, tr;
     return {
-      changed() { for (const k of all) { k.show(false); k.show(true); } },
+      changed() { const four = state.case === 'tbp' || state.deep; [tl, tr] = four ? small : big; for (const k of all) k.show(false); for (const k of four ? [tl, tr, bl, br] : [tl, tr]) k.show(true); hud.show('c', state.case === 'tbp' || state.kind === 'gauss'); },
       update() {
         if (state.case === 'tbp') return tbp();
         const k = state.kind, p = { A: state.A, tau: k === 'tri' ? state.half : k === 'chirp' ? state.T : state.tau, sigma: state.sigma, W: state.W, lam: state.lam, f0: state.f0, f1: state.f1, t0: state.t0 };
@@ -88,6 +77,8 @@ export default {
         const peak = Math.max(...fm);
         tr.range([-fmax, fmax], [0, peak * 1.15]); tr.titles('f (Hz)', PULSES[k].X ? '|X(f)|: computed (solid), formula (dashed)' : '|X(f)|: peaks at ±f, the cosine’s two halves');
         tr.line('X', fi, fm, { color: '--c-E' }); if (PULSES[k].X) tr.line('F', fi, fi.map((f) => PULSES[k].X(f, p)), { color: '--ink-dim', dashed: true, width: 1.4 }); else tr.hide('F');
+        if (state.deep) deep(); wrap();
+        function deep() {
         // dB on a log-frequency axis, normalised to the peak
         const lf = [], ld = [], X0 = Math.max(...S.mag); for (let i = 0; i < S.f.length; i++) if (S.f[i] > 0.05 && S.f[i] <= 40) { lf.push(Math.log10(S.f[i])); ld.push(Math.max(-90, 20 * Math.log10(S.mag[i] / X0 + 1e-12))); }
         bl.range([-1, 1.6], [-90, 5]); bl.titles('log₁₀ f (Hz)', `|X| (dB): ${ROLL[k]}`); bl.line('d', lf, ld, { color: '--c-E', width: 1.6 });
@@ -97,11 +88,14 @@ export default {
         const i0 = S.f.findIndex((v) => v >= 0), unwrap = (dir) => { const out = []; let prev = 0, off = 0; for (let i = i0; i >= 0 && i < S.f.length && Math.abs(S.f[i]) <= fmax; i += dir) { let a = Math.atan2(S.im[i], S.re[i]) + off; while (a - prev > Math.PI) { a -= 2 * Math.PI; off -= 2 * Math.PI; } while (a - prev < -Math.PI) { a += 2 * Math.PI; off += 2 * Math.PI; } prev = a; if (S.mag[i] > 1e-3 * X0) out.push([S.f[i], a]); } return out; };
         const P = [...unwrap(-1).reverse(), ...unwrap(1)], pmax = Math.max(3.3, ...P.map((q) => Math.abs(q[1])));
         br.range([-fmax, fmax], [-pmax, pmax]); br.titles('f (Hz)', state.t0 ? `phase ∠X (rad, unwrapped): slope −2πt₀ = ${fmt(-2 * Math.PI * state.t0)} rad/Hz` : 'phase ∠X (rad, unwrapped)'); br.dots('p', P.map((q) => q[0]), P.map((q) => q[1]), { color: '--c-I', size: 3 });
+        }
+        function wrap() {
         const w = rmsWidths(S.t, S.x, S.f, S.mag), B = BAND[k](p), F90 = (() => { for (let F = 0.01; F < 40; F *= 1.02) if (energyWithin(S.f, S.mag, F) >= 0.9) return F; return Infinity; })();
         hud.set('a', `duration ≈ ${fmt(WIDTH[k](p))} s · bandwidth ≈ ${fmt(B)} Hz · product ≈ ${fmt(WIDTH[k](p) * B)}`);
         hud.set('b', `90 % of the energy lies below ${fmt(F90)} Hz${k === 'sinc' ? ' — and 100 % below W' : ''}`);
         hud.set('c', `σt·σf = ${fmt(w.st * w.sf)} = ${fmt(w.st * w.sf * 4 * Math.PI)} × the bound 1/4π${k === 'gauss' ? ' ✓ the minimum' : ''}`, k === 'gauss' ? 'good' : '');
         const Fs = Array.from({ length: 120 }, (_, i) => 0.05 * 1.045 ** i); plots.aux.draw({ xlim: [0, 8], cursor: F90, series: [{ x: Fs, y: Fs.map((F) => 100 * energyWithin(S.f, S.mag, F)), color: COL[k], label: 'energy (%) inside ±F vs F (Hz)' }] });
+        }
       },
       theme() { for (const k of all) k.theme(); },
     };
