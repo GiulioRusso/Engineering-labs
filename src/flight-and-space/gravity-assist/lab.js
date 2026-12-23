@@ -1,78 +1,45 @@
-// Gravity assist: the flyby in the planet's frame (a hyperbola, same speed in and out), the same flyby seen
-// from the Sun (the planet's velocity added: faster or slower), and the velocity triangle that explains it.
-import { createChart } from '../../lib/viz/chart.js';
+// Gravity assist: a craft swings past a moving planet. Its speed is the planet's speed plus its own speed round the
+// planet: the flyby only turns the second one.
+import { createKit, KITCAMS, fmt, samples } from '../../lib/viz/kit.js';
+import { createStars, createSatellite } from '../models.js';
 import { PLANETS, flyby, hyperPos, sideFor, timeTo } from './model.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? (Math.abs(v) < 1e-9 ? '0' : String(Number(v.toPrecision(d)))) : '—');
-const SQ = [-4.6, -2.35, 4.6, 4.6], TR = [1.0, 0.55, 3.5, 1.9], BR = [1.0, -2.35, 3.5, 1.9], D = 10;
-const lin = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
-const POPT = Object.entries(PLANETS).map(([k, v]) => [k, v.label]);
+const MAIN = '--c-I', REL = '--c-B', PLAN = '--c-F', GOOD = '--c-v', DIM = '--c-ref', D = 12, LOOK = { jupiter: '--copper', venus: '--c-E', earth: '--c-B' };
 
 export default {
-  id: 'gravity-assist', title: 'Gravity assist', size: 4.4, ortho: true, plain: true, cam: 'top', duration: D, loop: false,
+  id: 'gravity-assist', title: 'Gravity assist', size: 6, plain: true, cam: 'map', cameras: KITCAMS, duration: D,
   defaults: { planet: 'jupiter', vinf: 6000, rp: 5, th: 100, pass: 'behind', frame: 'planet' },
   cases: [
-    { id: 'assist', label: 'Flyby', controls: ['planet', 'vinf', 'rp', 'th', 'pass', 'frame'], set: { planet: 'jupiter', vinf: 6000, rp: 5, th: 100, pass: 'behind', frame: 'planet' }, examples: [
-      { id: 'sun', label: 'Seen from the Sun: faster', set: { frame: 'sun' } },
-      { id: 'front', label: 'Pass in front: slower', set: { pass: 'front' } },
-      { id: 'close', label: 'Skim the cloud tops', set: { rp: 1.1 } },
-      { id: 'far', label: 'Far pass: small turn', set: { rp: 30 } },
-      { id: 'earth', label: 'An Earth flyby', set: { planet: 'earth', vinf: 9000, rp: 1.1 } },
-      { id: 'venus', label: 'Braking at Venus', set: { planet: 'venus', vinf: 5000, rp: 1.1, pass: 'front' } },
+    { id: 'assist', label: 'Flyby', idea: 'The planet only turns the craft: seen from the planet it leaves as fast as it came. But the planet itself is moving, and seen from the Sun the craft steals some of that motion.', plots: ['speed'], examples: [
+      { id: 'sun', label: 'Seen from the Sun: faster', controls: ['frame'], set: { frame: 'sun' } },
+      { id: 'front', label: 'Pass in front: slower', controls: ['pass', 'frame'], set: { pass: 'front' } },
+      { id: 'close', label: 'Skim the cloud tops', controls: ['rp'], set: { rp: 1.1 } },
+      { id: 'far', label: 'Far pass: small turn', controls: ['rp'], set: { rp: 30 } },
+      { id: 'earth', label: 'An Earth flyby', controls: ['vinf'], set: { planet: 'earth', vinf: 9000, rp: 1.1 } },
+      { id: 'venus', label: 'Braking at Venus', controls: ['vinf'], set: { planet: 'venus', vinf: 5000, rp: 1.1, pass: 'front' } },
     ] },
   ],
-  controls: [{ title: 'Flyby', items: [
-    { id: 'planet', label: 'Planet', type: 'select', options: POPT },
-    { id: 'vinf', label: 'Approach speed v∞ (relative to the planet)', unit: 'km/s', k: 1e-3, min: 1000, max: 20000, step: 100 },
-    { id: 'rp', label: 'Closest approach', unit: 'planet radii', min: 1.05, max: 40, log: true },
-    { id: 'th', label: 'Arrival direction (0° = along the planet’s motion)', unit: '°', min: 10, max: 170, step: 1 },
-    { id: 'pass', label: 'Pass', type: 'segmented', options: [['behind', 'Behind the planet'], ['front', 'In front']] },
-    { id: 'frame', label: 'Seen from', type: 'segmented', options: [['planet', 'The planet'], ['sun', 'The Sun']] },
-  ] }],
-  plots: [{ id: 'aux', title: '', xLabel: 't', xUnit: 'days', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  controls: [
+    { title: 'Flyby', items: [{ id: 'frame', label: 'Seen from', type: 'segmented', options: [['planet', 'The planet'], ['sun', 'The Sun']] }, { id: 'pass', label: 'Pass', type: 'segmented', options: [['behind', 'Behind the planet'], ['front', 'In front']] }, { id: 'rp', label: 'Closest approach', unit: 'planet radii', min: 1.05, max: 40, log: true }] },
+    { title: 'More: planet and approach', fold: true, items: [{ id: 'planet', label: 'Planet', type: 'select', options: Object.entries(PLANETS).map(([k, v]) => [k, v.label]) }, { id: 'vinf', label: 'Approach speed, seen from the planet', unit: 'km/s', k: 1e-3, min: 1000, max: 20000, step: 100 }, { id: 'th', label: 'Arrival direction (0° = along the planet’s motion)', unit: '°', min: 10, max: 170, step: 1 }] },
+  ],
+  plots: [{ id: 'speed', title: '', xLabel: '', xUnit: '', yUnit: '' }],
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, hud, plots, stage, scene, time } = ctx;
-    stage.controls.enableRotate = false;
-    const sq = createChart(ctx, { box: SQ, grid: false }), tr = createChart(ctx, { box: TR }), br = createChart(ctx, { box: BR, xTicks: false }), charts = [sq, tr, br];
-    const pool = Array.from({ length: 10 }, () => { const l = ctx.label('', 'tick'); scene.add(l); return l; });
-    let used = 0; const put = (t, x, y) => { const l = pool[used++]; l.element.textContent = t; l.position.set(x, y, 0.02); l.visible = true; };
-    return {
-      changed() { charts.forEach((c) => { c.clear(); c.show(false); c.show(true); }); },
-      update() {
-        used = 0; pool.forEach((l) => { l.visible = false; });
-        const P = PLANETS[state.planet], th = state.th * Math.PI / 180, s = sideFor(state.pass), rp = state.rp * P.R, f = flyby(P, state.vinf, rp, th, s);
-        const L = 6 * rp + 10 * P.R, tw = timeTo(P, f, L), ts = lin(-tw, tw, 400), t = -tw + 2 * tw * time.t / D, sun = state.frame === 'sun', V = sun ? P.V : 0;
-        const pos = (q) => { const p = hyperPos(P, f, th, s, q); return [(p.x + V * q) / P.R, (p.y) / P.R]; };
-        const path = ts.map(pos), now = path.filter((_, i) => ts[i] <= t), c = pos(t), pl = [V * t / P.R, 0];
-        const ext = Math.max(L / P.R, ...path.map((p) => Math.max(Math.abs(p[0]), Math.abs(p[1])))) * 1.05;
-        sq.range([-ext, ext], [-ext, ext]); sq.titles('planet radii', sun ? 'seen from the Sun: the planet moves right; the craft leaves faster or slower' : 'seen from the planet: a hyperbola, same speed in and out');
-        sq.line('all', path.map((p) => p[0]), path.map((p) => p[1]), { color: '--ink-dim', width: 1.2, dashed: true });
-        sq.line('now', now.map((p) => p[0]), now.map((p) => p[1]), { color: '--c-I', width: 2.6 });
-        const pr = Math.max(1, ext * 0.02), disc = lin(0, 2 * Math.PI, 60).map((a) => [pl[0] + pr * Math.cos(a), pl[1] + pr * Math.sin(a)]); // drawn at least 2 % of the view
-        sq.line('pl', disc.map((p) => p[0]), disc.map((p) => p[1]), { color: '--c-F', width: 2.2 });
-        sq.dots('craft', [c[0]], [c[1]], { color: '--accent', size: 11 });
-        put(`${P.label} →`, sq.mx(pl[0]), sq.my(pl[1]) - 0.22);
-        // the velocity triangle (km/s): planet velocity, v∞ in and out on a circle, heliocentric in and out
-        const k = 1e-3, Vp = P.V * k, vi = state.vinf * k, ring = lin(0, 2 * Math.PI, 80);
-        const R0 = Math.max(Vp + vi, Math.hypot(...f.hout) * k) * 1.1;
-        tr.range([-0.15 * R0, R0], [-0.6 * R0, 0.6 * R0]); tr.titles('km/s', 'velocities: planet (grey), v∞ in/out, Sun frame in (blue), out (orange)');
-        tr.line('ring', ring.map((a) => Vp + vi * Math.cos(a)), ring.map((a) => vi * Math.sin(a)), { color: '--line', width: 1, dashed: true });
-        tr.line('V', [0, Vp], [0, 0], { color: '--ink-dim', width: 2.4 });
-        tr.line('hin', [0, f.hin[0] * k], [0, f.hin[1] * k], { color: '--c-B', width: 2.4 }); tr.line('hout', [0, f.hout[0] * k], [0, f.hout[1] * k], { color: '--c-I', width: 2.4 });
-        tr.line('vin', [Vp, f.hin[0] * k], [0, f.hin[1] * k], { color: '--c-B', width: 1.2, dashed: true }); tr.line('vout', [Vp, f.hout[0] * k], [0, f.hout[1] * k], { color: '--c-I', width: 1.2, dashed: true });
-        tr.dots('tips', [f.hin[0] * k, f.hout[0] * k], [f.hin[1] * k, f.hout[1] * k], { color: '--accent', size: 7 });
-        const hi = Math.hypot(...f.hin) * k, ho = Math.hypot(...f.hout) * k;
-        br.range([0.4, 4.6], [0, Math.max(hi, ho, state.vinf * k) * 1.25]); br.titles('', 'speed (km/s): from the Sun in, out; from the planet in, out');
-        [['a', hi, '--c-B', 'Sun in'], ['b', ho, '--c-I', 'Sun out'], ['c', state.vinf * k, '--ink-dim', 'planet in'], ['d', state.vinf * k, '--ink-dim', 'planet out']].forEach(([key, v, col, l], i) => { br.stems(key, [i + 1], [v], { color: col, width: 14 }); put(l, br.mx(i + 1), BR[1] - 0.18); });
-        const day = 86400, sp = ts.map((q) => { const p = hyperPos(P, f, th, s, q); return [Math.hypot(p.vx, p.vy) * k, Math.hypot(p.vx + P.V, p.vy) * k]; });
-        plots.aux.draw({ xlim: [-tw / day, tw / day], cursor: t / day, series: [{ x: ts.map((q) => q / day), y: sp.map((q) => q[1]), color: '--c-I', label: 'speed seen from the Sun (km/s)' }, { x: ts.map((q) => q / day), y: sp.map((q) => q[0]), color: '--ink-dim', label: 'speed seen from the planet' }] });
-        hud.set('a', `turned by δ = 2 asin(1/(1 + r_p v∞²/μ)) = ${fmt(f.d * 180 / Math.PI)}°; ${fmt(f.vp * k)} km/s at closest approach, ${fmt(state.rp)} radii`);
-        hud.set('b', `from the Sun: ${fmt(hi)} → ${fmt(ho)} km/s (${f.gain >= 0 ? '+' : ''}${fmt(f.gain * k)} km/s) without burning any fuel`, f.gain >= 0 ? 'good' : 'bad');
-        hud.set('c', `from ${P.label}: ${fmt(state.vinf * k)} km/s in and out; the planet ${f.gain >= 0 ? 'loses' : 'gains'} the same momentum, a negligible change to its orbit`);
+    const { state, hud, plots } = ctx, k = createKit(ctx, { ground: false }), C = k.cases();
+    C.on('assist', (g) => ({ stars: createStars(k, { parent: g }), pl: k.ball({ parent: g, r: 1, shadow: 0 }), sat: k.keep(createSatellite(g)), all: k.curve({ parent: g, max: 404, width: 1.4, color: DIM }), done: k.curve({ parent: g, max: 404, width: 3, color: MAIN }), track: k.curve({ parent: g, max: 2, width: 1.4, color: PLAN }), V: k.vector(PLAN, 0.05, g), r: k.vector(REL, 0.05, g), s: k.vector(MAIN, 0.06, g), Vp: k.vector(PLAN, 0.05, g) }));
+    return C.run({
+      assist(S, t) {
+        const P = PLANETS[state.planet], th = state.th * Math.PI / 180, s = sideFor(state.pass), rp = state.rp * P.R, f = flyby(P, state.vinf, rp, th, s), L = 6 * rp + 10 * P.R, tw = timeTo(P, f, L), ts = samples(-tw, tw, 400), q = -tw + 2 * tw * t / D, sun = state.frame === 'sun', V = sun ? P.V : 0;
+        const pos = (u) => { const p = hyperPos(P, f, th, s, u); return [p.x + V * u, p.y]; }, path = ts.map(pos), X = [...path.map((p) => p[0]), -V * tw, V * tw], Y = [...path.map((p) => p[1]), 0], cx = (Math.min(...X) + Math.max(...X)) / 2, cy = (Math.min(...Y) + Math.max(...Y)) / 2, U = Math.min(9.6 / (Math.max(...X) - Math.min(...X)), 4.7 / (Math.max(...Y) - Math.min(...Y))), at = (p, z = 0.1) => [(p[0] - cx) * U, (p[1] - cy) * U, z];
+        S.all.set(path.flatMap((p) => at(p))); const now = path.filter((_, i) => ts[i] <= q); S.done.set([...(now.length ? now : [path[0]]), pos(q)].flatMap((p) => at(p, 0.15))); const c = at(pos(q), 0.4), pl = at([V * q, 0]), R = Math.max(0.24, P.R * U); S.pl.mesh.scale.setScalar(R); S.pl.set(...pl).color(LOOK[state.planet]); k.say('p', P.label, pl[0], pl[1] - R - 0.22, 0.4); S.track.object.visible = sun; if (sun) S.track.set([...at([-V * tw, 0], 0), ...at([V * tw, 0], 0)]);
+        const h = hyperPos(P, f, th, s, q), u = 1.7 / Math.max(P.V + state.vinf, f.vp) * (state.planet === 'jupiter' ? 1.15 : 1.5), vr = Math.hypot(h.vx, h.vy), tot = [h.vx + P.V, h.vy], vt = Math.hypot(...tot); S.sat.set(c[0], c[1], 0.3, 0.3, Math.atan2(sun ? tot[1] : h.vy, sun ? tot[0] : h.vx)); S.Vp.set([pl[0], pl[1], 0.6], [1, 0, 0], sun ? P.V * u : 0);
+        // tip to tail: the planet's velocity, then the craft's own; together, the speed seen from the Sun
+        if (sun) { S.V.set(c, [1, 0, 0], P.V * u); S.r.set([c[0] + P.V * u, c[1], c[2]], [h.vx, h.vy, 0], vr * u); S.s.set([c[0], c[1], c[2] + 0.1], [...tot, 0], vt * u); k.say('v', `${fmt(vt / 1e3)} km/s`, c[0] + tot[0] * u + 0.35, c[1] + tot[1] * u + (tot[1] < 0 ? -0.25 : 0.25), 0.6, MAIN); } else { S.V.set(c, [1, 0, 0], 0); S.s.set(c, [1, 0, 0], 0); S.r.set(c, [h.vx, h.vy, 0], vr * u * 1.4); k.say('v', `${fmt(vr / 1e3)} km/s`, c[0] + h.vx * u * 1.4 + 0.5, c[1] + h.vy * u * 1.4 + 0.2, 0.6, REL); }
+        const day = 86400, sp = ts.map((w) => { const p = hyperPos(P, f, th, s, w); return [Math.hypot(p.vx, p.vy) / 1e3, Math.hypot(p.vx + P.V, p.vy) / 1e3]; }), hi = Math.hypot(...f.hin) / 1e3, ho = Math.hypot(...f.hout) / 1e3; plots.speed.draw({ xlim: [-tw / day, tw / day], cursor: q / day, series: [{ x: ts.map((w) => w / day), y: sp.map((w) => w[1]), color: MAIN, label: 'speed seen from the Sun (km/s) vs days from the closest point' }, { x: ts.map((w) => w / day), y: sp.map((w) => w[0]), color: REL, label: 'speed seen from the planet' }] });
+        hud.set('a', `Seen from the Sun: ${fmt(hi)} km/s before, ${fmt(ho)} km/s after: ${f.gain >= 0 ? 'faster by' : 'slower by'} ${fmt(Math.abs(f.gain) / 1e3)} km/s, with no fuel`, f.gain >= 0 ? 'good' : 'bad'); hud.set('b', `Seen from ${P.label}: ${fmt(state.vinf / 1e3)} km/s before and after (far away), only turned by ${fmt(f.d * 180 / Math.PI)}°.${sun ? ' Arrows: planet purple + craft round the planet blue = craft round the Sun orange.' : ` ${P.label} itself moves right at ${fmt(P.V / 1e3)} km/s.`}`);
       },
-      theme() { charts.forEach((k) => k.theme()); },
-    };
+    }, { assist: D });
   },
 };

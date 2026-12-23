@@ -4,10 +4,10 @@ import * as THREE from 'three';
 import { cssVar } from '../ui/theme.js';
 
 const Z = new THREE.Vector3(0, 0, 1);
-const paint = (v, o = {}) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0.08, side: THREE.DoubleSide, transparent: true, ...o }); m.userData.v = v; return m; };
-const plate = (pts, depth = 0.035) => new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.012, bevelSegments: 2 }).translate(0, 0, -depth / 2);
-const lathe = (pts, n = 28) => new THREE.LatheGeometry(pts.map(([x, r]) => new THREE.Vector2(r, x)), n).rotateZ(-Math.PI / 2); // profile along +x
-function model(parent, parts, mats) {
+export const paint = (v, o = {}) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0.08, side: THREE.DoubleSide, transparent: true, ...o }); m.userData.v = v; return m; };
+export const plate = (pts, depth = 0.035) => new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.012, bevelSegments: 2 }).translate(0, 0, -depth / 2);
+export const lathe = (pts, n = 28) => new THREE.LatheGeometry(pts.map(([x, r]) => new THREE.Vector2(r, x)), n).rotateZ(-Math.PI / 2); // profile along +x
+export function model(parent, parts, mats) {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body); parent.add(g);
   const add = (geo, mat, to = body) => { const m = new THREE.Mesh(geo, mat); to.add(m); return m; }; parts(add, body);
   const api = { group: g, body, opacity(o) { for (const m of mats) { m.opacity = o * (m.userData.o ?? 1); m.depthWrite = o > 0.6; } }, theme() { for (const m of mats) { m.color.set(cssVar(m.userData.v)); if (m.userData.glow) m.emissive.set(cssVar(m.userData.v)).multiplyScalar(m.userData.glow); } } };

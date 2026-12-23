@@ -1,6 +1,6 @@
 <section data-case="bielliptic">
   <h3>Hohmann against bi-elliptic</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: the total Δv to go from a circular orbit of radius r₁ to one of radius r₂, in units of the starting circular speed, against the ratio r₂/r₁. The curves are the Hohmann transfer (blue), the bi-elliptic transfer with your apoapsis r_b (orange), and the bi-elliptic limit as r_b → ∞ (green dashed). Top right: the orbits, radius on a square-root scale. Bottom right: the Δv of each burn. Below: the transfer times.</div>
+  <div class="look"><h4>What you are looking at</h4>Two ships leave the same low orbit for the green one. Blue takes the short way with two burns, orange flies far beyond and comes back with three. The columns add up the push of each burn. Distances are drawn as square roots, to fit; both trips are shown in the same time, but the long one really takes many times longer. Below: the push each route needs against the size of the target orbit.</div>
   <p>The Hohmann transfer uses two burns: raise the far end of the orbit to r₂, then circularise there. The bi-elliptic transfer uses three. It goes out <i>beyond</i> the target to r_b, raises the near end to r₂ while it is crawling slowly far out, then comes back in and brakes at r₂. Burns far from the planet are cheap, and for large enough ratios the detour costs less Δv overall. Two classic numbers bound it. Below r₂/r₁ = 11.94 the Hohmann always wins. Above 15.58 the bi-elliptic wins for any r_b beyond r₂. In between it depends on r_b. The price is time: the detour can take tens of times longer.</p>
   <div class="eq">$$\Delta v_{H} = \Big(\sqrt{\tfrac{2R}{1+R}} - 1\Big) + \sqrt{\tfrac1R}\Big(1 - \sqrt{\tfrac{2}{1+R}}\Big), \qquad \Delta v_{bi}\xrightarrow{r_b\to\infty} (\sqrt2 - 1)\Big(1 + \tfrac{1}{\sqrt R}\Big) \qquad (v_1 = 1,\ R = r_2/r_1)$$</div>
   <ol class="steps">
@@ -8,9 +8,9 @@
     <li>Add the magnitudes of the burns.</li>
     <li>Compare the totals, then the times.</li>
   </ol>
-  <div class="worked"><h4>Worked example</h4>R = 15, r_b = 3 r₂: Hohmann 0.369 + 0.167 = 0.536 v₁; bi-elliptic 0.399 + 0.074 + 0.058 = 0.531 v₁. That saves 1 %, about 40 m/s from low Earth orbit, but takes 12 times longer. For this r_b the curves cross at R = 13.3.</div>
+  <div class="worked"><h4>Worked example</h4>R = 15, r_b = 3 r₂: Hohmann 0.369 + 0.167 = 0.536 v₁; bi-elliptic 0.399 + 0.074 + 0.058 = 0.531 v₁. That saves 1 %, about 40 m/s from low Earth orbit, but takes 12 times longer. For this r_b the two routes cost the same at R = 13.3.</div>
   <div class="pitfall"><h4>Common mistake</h4>Assuming the Hohmann transfer is always optimal. It is the cheapest <i>two-burn</i> transfer between coplanar circles; with three burns and large ratios, the bi-elliptic can do better.</div>
-  <div class="try"><h4>Try it</h4>Raise r_b/r₂ to 100: the orange curve approaches the green limit and the crossover slides down towards 11.94.</div>
+  <div class="try"><h4>Try it</h4>Set the radius ratio to 5, then 15, then 40: the orange column starts taller and ends shorter.</div>
 </section>
 <section data-case="bielliptic" data-example="near"><h3>R = 5</h3><p>Hohmann 0.480 against bi-elliptic 0.561: for nearby targets, going out and back is pure waste.</p></section>
 <section data-case="bielliptic" data-example="far"><h3>R = 40, r_b = 10 r₂</h3><p>Bi-elliptic 0.485 against Hohmann 0.520: 7 % less Δv, and the middle burn far out is only 0.018 v₁. It takes 66 times as long.</p></section>
@@ -18,7 +18,7 @@
 
 <section data-case="plane">
   <h3>Plane changes</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: the total Δv from a 300 km orbit to the target orbit with an inclination change, against the share of it done at the first burn (green dot: the best; orange: your choice); the dashed curves are the two burns. Top right: the second burn as vectors, with arrival speed v_a, circular speed v_c turned by the rest of the plane change, and Δv between them. Bottom right: the cost of turning an orbit alone against the angle, at LEO speed and at the slow apogee speed. Below: the best total against the angle.</div>
+  <div class="look"><h4>What you are looking at</h4>A ship climbs from a tilted low orbit to a high one in the plane of the equator. At each burn: the speed before (blue), after (green) and the push between their tips (red). Below: the total push against the share of the turn done at the low burn; the green dot is the best.</div>
   <p>Turning an orbit's plane means turning its velocity vector, and that costs Δv in proportion to the speed: 2v sin(Δi/2). At low orbit speed, 7.7 km/s, a 28.5° change alone costs 3.8 km/s, as much as the whole trip to GEO. Two tricks reduce it. Turn where the orbit is slow: at the apogee of the transfer the speed is only 1.6 km/s. And combine the turn with a burn you need anyway: by the law of cosines, a speed change and a turn done together cost less than done separately. The optimum puts most of the turn at the second burn, and a little at the first.</p>
   <div class="eq">$$\Delta v_{plane} = 2v\sin\frac{\Delta i}{2}, \qquad \Delta v_{comb} = \sqrt{v_1^2 + v_2^2 - 2v_1v_2\cos\Delta i}$$</div>
   <ol class="steps">
@@ -29,7 +29,7 @@
   <div class="worked"><h4>Worked example</h4>Cape Canaveral (28.5°) to GEO with the whole turn at apogee: 2430 + 1830 = 4260 m/s, against 3890 m/s with no turn. The best split (8 % at perigee) gives 4230 m/s: the 28.5° turn costs only 340 m/s extra, against 3800 m/s if done alone at LEO.</div>
   <div class="pitfall"><h4>Common mistake</h4>Treating Δv for a turn and for a speed change as separate additions. Done in one burn, the two partly cancel, and the combined burn is often barely more than the speed change alone.</div>
   <div class="predict"><h4>Predict first</h4><p>A plane change of 30° at speed v costs a Δv of…</p><ul class="choices"><li>30 % of v</li><li data-correct>2v sin 15° ≈ 0.52 v</li><li>v</li><li>0.15 v</li></ul><div class="answer">Δv = 2v sin(Δi/2): the velocity vector rotates without changing length. At orbital speeds this is very expensive, so plane changes are done where v is smallest (at apoapsis).</div></div>
-  <div class="try"><h4>Try it</h4>Slide the share from 0 to 100 %: the total climbs by 2.2 km/s, because the turn moves to where the spacecraft is fast.</div>
+  <div class="try"><h4>Try it</h4>Slide the share from 0 to 100 %: the red arrow moves to the low burn, where the ship is fast, and the total climbs by 2.2 km/s.</div>
 </section>
 <section data-case="plane" data-example="leo"><h3>All at the first burn</h3><p>The full 28.5° at LEO speed: 4990 + 1470 = 6460 m/s, 2.2 km/s more than the best. No real mission does this.</p></section>
 <section data-case="plane" data-example="best"><h3>The best split</h3><p>About 2.2° of the turn at perigee, the rest at apogee: 4230 m/s. A small turn at the fast burn is cheap because it is combined with a large speed change.</p></section>
@@ -38,7 +38,7 @@
 
 <section data-case="rendezvous">
   <h3>Rendezvous</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: the chaser's path relative to a target on the ISS's orbit (green, at the origin). The horizontal axis is distance ahead along the track; the vertical is height above the target, stretched to be visible. The faint line is the whole path, the orange part the path so far. Top right: height against time. Bottom right: distance ahead against time. Below: the distance to the target.</div>
+  <div class="look"><h4>What you are looking at</h4>You and the station, seen from the side while flying along with them: the station stands still at the middle of its orbit line. Orange: your path, drawn to scale. Red: your pushes. Up is away from the Earth, right is the direction of flight. Below: how far ahead and how high you are.</div>
   <p>Close to a target in a circular orbit, the chaser's motion relative to it follows the Clohessy–Wiltshire equations: linear, and solvable exactly. They hold some surprises. Burn forward (prograde) and you raise your orbit; a higher orbit is slower, so after one orbit you are <i>behind</i>, by 6π Δv/n. Burn backward and you drop and pull ahead. A radial burn makes a closed loop that returns to the start after one orbit. A lower orbit simply drifts ahead, 3π times the height difference per orbit. Real rendezvous combines these: phasing in a lower orbit, then a final two-burn approach.</p>
   <div class="eq">$$\ddot x - 3n^2x - 2n\dot y = 0, \qquad \ddot y + 2n\dot x = 0, \qquad \Delta y_{orbit} = -\frac{6\pi}{n}\Delta v_y, \qquad \Delta y_{orbit} = 6\pi x_0 \ \text{(circular, lower)}$$</div>
   <ol class="steps">
@@ -49,7 +49,7 @@
   <div class="worked"><h4>Worked example</h4>10 km behind, a 1 m/s prograde burn: the chaser climbs 3.6 km and after one orbit is 26.7 km behind (16.7 km more), the speed-up having slowed it down. A 1 m/s retrograde burn instead brings it 16.7 km forward per orbit: past the target in the first orbit.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thrusting towards the target. Orbital mechanics is not driving: pointing at the target and burning sends you on a curve that misses it. Approaches are planned with exactly these equations.</div>
   <div class="predict"><h4>Predict first</h4><p>You are behind a target in the same circular orbit and want to catch up. You should first…</p><ul class="choices"><li>burn prograde (forward)</li><li data-correct>burn retrograde, dropping to a lower, faster orbit</li><li>burn towards the Earth</li><li>burn sideways</li></ul><div class="answer">A retrograde burn lowers the orbit and shortens the period, so after one lap you have gained on the target; a second burn raises you back. Pushing forward raises the orbit and makes you fall further behind.</div></div>
-  <div class="try"><h4>Try it</h4>In “One burn”, switch the along-track burn between +1 and −1 m/s and watch the loops reverse direction.</div>
+  <div class="try"><h4>Try it</h4>Switch the push between +1 and −1 m/s and watch the loops change direction.</div>
 </section>
 <section data-case="rendezvous" data-example="retro"><h3>Brake 1 m/s</h3><p>The chaser dips 3.6 km below and moves 16.7 km forward each orbit, overtaking the target from below.</p></section>
 <section data-case="rendezvous" data-example="radial"><h3>A radial burn</h3><p>1 m/s straight up: the chaser traces a 1.8 km by 3.6 km loop (rising, falling behind, dropping, catching up) and is back at the start after each orbit, with no drift. A useful safety property: a radial mistake comes back.</p></section>
@@ -59,7 +59,7 @@
 
 <section data-case="escape">
   <h3>Escape to the planets</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: the Sun, the Earth's orbit (blue), the target's orbit (grey) and the Hohmann transfer (orange), with the spacecraft (orange dot), the Earth and the planet moving through the transfer. Top right: the Δv needed to leave a circular parking orbit with the required v∞, against the parking radius, compared with v∞ itself. Bottom right: speeds at the parking orbit: circular, escape, needed at departure, and the burn. Below: Hohmann transfer time against the target's distance from the Sun.</div>
+  <div class="look"><h4>What you are looking at</h4>Left: the ship burns in a low orbit and leaves the Earth. Right: the same trip seen from above the Sun, with the Earth (blue) and the target planet (red) moving on their orbits. Below: the burn needed from each altitude, and (dashed) the same plus the climb up to that altitude.</div>
   <p>Interplanetary trajectories are designed with <b>patched conics</b>. Near the Earth, only the Earth's gravity counts: a hyperbola that leaves with a speed v∞ relative to the Earth. Far away, only the Sun's counts: an ellipse round the Sun. The two are matched at the edge of the Earth's sphere of influence, about 925 000 km out. A Hohmann ellipse to Mars must leave 2.94 km/s faster than the Earth's 29.8 km/s round the Sun; to Venus, 2.50 km/s slower. Launchers quote this as C3 = v∞². The escape burn is far cheaper from low orbit than from high orbit. Deep in the gravity well the spacecraft is already fast, and the same Δv adds more kinetic energy there: the <b>Oberth effect</b>.</p>
   <div class="eq">$$v_\infty = \big|v_{peri/apo} - v_\oplus\big|, \qquad C_3 = v_\infty^2, \qquad \Delta v = \sqrt{v_\infty^2 + \frac{2\mu}{r_p}} - \sqrt{\frac{\mu}{r_p}}, \qquad t = \pi\sqrt{\frac{a_t^3}{\mu_\odot}}$$</div>
   <ol class="steps">
@@ -69,7 +69,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>Mars from a 200 km orbit: v∞ = 2.95 km/s (C3 = 8.7 km²/s²). At 200 km the circular speed is 7.78 km/s and escape 11.0 km/s, so the spacecraft needs 11.4 km/s: a burn of 3.61 km/s. The trip takes 259 days, launching when Mars is 44° ahead of the Earth.</div>
   <div class="pitfall"><h4>Common mistake</h4>Adding the escape speed and v∞: 11.0 + 2.95 = 14 km/s. Speeds don't add like that; energies do, ½v² = ½v_esc² + ½v∞², giving 11.4 km/s.</div>
-  <div class="try"><h4>Try it</h4>Raise the parking orbit to GEO: v∞ stays the same, but the burn from there (2.18 km/s) is a far bigger share of the speed you already have. Starting from LEO, the Δv to reach that orbit and leave would be much more.</div>
+  <div class="try"><h4>Try it</h4>Raise the altitude of the burn: the burn itself shrinks, but the dashed line, which includes getting up there, only grows. Low down is best.</div>
 </section>
 <section data-case="escape" data-example="venus"><h3>Venus</h3><p>Inward: leave 2.50 km/s <i>slower</i> than the Earth (burn retrograde relative to the Earth's orbit), to fall onto an ellipse whose perihelion touches Venus. 146 days, launching when Venus is 54° behind the Earth.</p></section>
 <section data-case="escape" data-example="jupiter"><h3>Jupiter</h3><p>v∞ = 8.79 km/s, C3 = 77 km²/s², a 6.30 km/s burn and 2.7 years of flight. Real missions add gravity assists (Venus, Earth) to cut the burn.</p></section>

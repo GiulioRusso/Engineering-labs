@@ -1,137 +1,80 @@
-// Rockets: Tsiolkovsky's equation during a burn, why rockets have stages, and a gravity-turn launch with the
-// speed lost to gravity and drag on the way up.
-import { createChart } from '../../lib/viz/chart.js';
-import { deltaV, burn, staging, ascent, ROCKET, G0 } from './model.js';
+// Rockets: the tank that empties and the speed it buys, a rocket that drops its empty stages beside one that does not,
+// and a launch bent by gravity.
+import * as THREE from 'three';
+import { createKit, KITCAMS, clamp, fmt, samples } from '../../lib/viz/kit.js';
+import { createFlame, createRocket, createAir } from '../models.js';
+import { deltaV, burn, staging, ascent, maxDv, ROCKET, G0 } from './model.js';
+import { RE } from '../orbits/model.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? (Math.abs(v) < 1e-9 ? '0' : String(Number(v.toPrecision(d)))) : '—');
-const SQ = [-4.6, -2.35, 4.6, 4.6], TR = [1.0, 0.55, 3.5, 1.9], BR = [1.0, -2.35, 3.5, 1.9], D = 10, TB = 120;
-const lin = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
-const box = (ch, key, x, w, y0, y1, color) => ch.rect(key, x - w / 2, x + w / 2, y0, y1, color);
+const FUEL = '--c-I', ALT = '--c-E', GOOD = '--c-v', BAD = '--c-north', DIM = '--c-ref', GRAV = '--c-F', deg = Math.PI / 180;
 
 export default {
-  id: 'rocket', title: 'Rockets', size: 4.4, ortho: true, plain: true, cam: 'top', duration: D, loop: false,
+  id: 'rocket', title: 'Rockets', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: 10,
   defaults: { isp: 300, zeta: 0.9, n: 2, eps: 0.1, dv: 9400, TW: 1.5, kick: 2 },
   cases: [
-    { id: 'equation', label: 'The rocket equation', controls: ['isp', 'zeta'], set: { isp: 300, zeta: 0.9 }, examples: [
-      { id: 'hydrogen', label: 'Hydrogen engine: Isp 450 s', set: { isp: 450 } },
-      { id: 'heavy', label: 'Heavier tanks: 80 % propellant', set: { zeta: 0.8 } },
-      { id: 'r20', label: '95 % propellant', set: { zeta: 0.95 } },
+    { id: 'equation', label: 'The rocket equation', idea: 'A rocket moves by throwing mass backwards. The first fuel must also push all the fuel still in the tank; the last pushes a nearly empty rocket, and gives far more speed.', plots: ['dv'], examples: [
+      { id: 'hydrogen', label: 'Hydrogen engine: Isp 450 s', controls: ['isp'], set: { isp: 450 } },
+      { id: 'heavy', label: 'Heavier tanks: 80 % propellant', controls: ['zeta'], set: { zeta: 0.8 } },
+      { id: 'r20', label: '95 % propellant', controls: ['zeta'], set: { zeta: 0.95 } },
     ] },
-    { id: 'staging', label: 'Staging', controls: ['n', 'eps', 'isp', 'dv'], set: { n: 2, eps: 0.1, isp: 330, dv: 9400 }, examples: [
-      { id: 'one', label: 'One stage: cannot reach orbit', set: { n: 1 } },
-      { id: 'three', label: 'Three stages', set: { n: 3 } },
-      { id: 'light', label: 'Lighter structure: ε = 0.05', set: { eps: 0.05 } },
-      { id: 'moon', label: 'To the Moon: 12 km/s', set: { dv: 12000, n: 3 } },
+    { id: 'staging', label: 'Staging', idea: 'An empty tank is dead weight. Two rockets leave with the same mass and the same fuel: the one that drops its empty stages leaps ahead.', plots: ['pay'], set: { isp: 330 }, examples: [
+      { id: 'one', label: 'One stage: cannot reach orbit', controls: ['n'], set: { n: 1 } },
+      { id: 'three', label: 'Three stages', controls: ['n'], set: { n: 3 } },
+      { id: 'light', label: 'Lighter structure: ε = 0.05', controls: ['eps'], set: { eps: 0.05 } },
+      { id: 'moon', label: 'To the Moon: 12 km/s', controls: ['dv'], set: { dv: 12000, n: 3 } },
     ] },
-    { id: 'ascent', label: 'Launch: gravity turn', controls: ['TW', 'kick'], set: { TW: 1.5, kick: 2 }, examples: [
-      { id: 'vertical', label: 'Straight up: no kick', set: { kick: 0 } },
-      { id: 'good', label: 'A good turn: 2.2°', set: { kick: 2.2 } },
-      { id: 'flat', label: 'Too flat: 3°', set: { kick: 3 } },
-      { id: 'punchy', label: 'T/W = 3', set: { TW: 3, kick: 18 } },
+    { id: 'ascent', label: 'Launch: gravity turn', idea: 'To stay in orbit a rocket must end up flying sideways. It leans over a little after lift-off, and gravity itself bends the rest of the path.', plots: ['v'], examples: [
+      { id: 'vertical', label: 'Straight up: no kick', controls: ['kick'], set: { kick: 0 } },
+      { id: 'good', label: 'A good turn: 2.2°', controls: ['kick'], set: { kick: 2.2 } },
+      { id: 'flat', label: 'Too flat: 3°', controls: ['kick'], set: { kick: 3 } },
+      { id: 'punchy', label: 'T/W = 3', controls: ['TW', 'kick'], set: { TW: 3, kick: 18 } },
     ] },
   ],
   controls: [
-    { title: 'Engine and tanks', show: (s) => s.case !== 'ascent', items: [
-      { id: 'isp', label: 'Specific impulse Isp', unit: 's', min: 200, max: 460, step: 5 },
-      { id: 'zeta', label: 'Propellant share of lift-off mass', unit: '%', k: 100, min: 0.5, max: 0.96, step: 0.005, show: (s) => s.case === 'equation' },
-    ] },
-    { title: 'Stages', show: (s) => s.case === 'staging', items: [
-      { id: 'n', label: 'Stages', unit: '', min: 1, max: 4, step: 1 },
-      { id: 'eps', label: 'Structure share of each stage ε', unit: '%', k: 100, min: 0.04, max: 0.2, step: 0.005 },
-      { id: 'dv', label: 'Δv needed', unit: 'km/s', k: 1e-3, min: 4000, max: 13000, step: 100 },
-    ] },
-    { title: 'Launch (one stage, Isp 350 s, 92 % propellant)', show: (s) => s.case === 'ascent', items: [
-      { id: 'TW', label: 'Thrust / weight at lift-off', unit: '', min: 1.15, max: 3.5, step: 0.05 },
-      { id: 'kick', label: 'Pitch kick at 60 m/s', unit: '°', min: 0, max: 25, step: 0.1 },
-    ] },
+    { title: 'Rocket', show: (s) => s.case === 'equation', items: [{ id: 'zeta', label: 'Fuel share of lift-off mass', unit: '%', k: 100, min: 0.5, max: 0.96, step: 0.005 }, { id: 'isp', label: 'Engine: specific impulse', unit: 's', min: 200, max: 460, step: 5 }] },
+    { title: 'Stages', show: (s) => s.case === 'staging', items: [{ id: 'n', label: 'Stages', unit: '', min: 1, max: 4, step: 1 }] },
+    { title: 'More: mission and structure', fold: true, show: (s) => s.case === 'staging', items: [{ id: 'dv', label: 'Speed needed', unit: 'km/s', k: 1e-3, min: 4000, max: 13000, step: 100 }, { id: 'eps', label: 'Structure share of each stage ε', unit: '%', k: 100, min: 0.04, max: 0.2, step: 0.005 }, { id: 'isp', label: 'Engine: specific impulse', unit: 's', min: 200, max: 460, step: 5 }] },
+    { title: 'Launch', show: (s) => s.case === 'ascent', items: [{ id: 'kick', label: 'Lean at 60 m/s', unit: '°', min: 0, max: 25, step: 0.1 }, { id: 'TW', label: 'Thrust / weight at lift-off', unit: '', min: 1.15, max: 3.5, step: 0.05 }] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: 't', xUnit: 's', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: ['dv', 'pay', 'v'].map((id) => ({ id, title: '', xLabel: '', xUnit: '', yUnit: '' })),
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, hud, plots, stage, scene, time } = ctx;
-    stage.controls.enableRotate = false;
-    const sq = createChart(ctx, { box: SQ }), tr = createChart(ctx, { box: TR }), br = createChart(ctx, { box: BR, xTicks: false }), charts = [sq, tr, br];
-    const pool = Array.from({ length: 16 }, () => { const l = ctx.label('', 'tick'); scene.add(l); return l; });
-    let used = 0; const put = (t, x, y) => { const l = pool[used++]; l.element.textContent = t; l.position.set(x, y, 0.02); l.visible = true; };
-    let cache = {};
-
-    function equation() {
-      const { isp, zeta } = state, R = 1 / (1 - zeta), t = TB * time.t / D, ts = lin(0, TB, 200), b = burn(isp, zeta, TB, t), ve = isp * G0;
-      const vs = ts.map((q) => burn(isp, zeta, TB, q).v / 1000), top = Math.max(12, vs.at(-1) * 1.15);
-      sq.range([0, TB], [0, top]); sq.titles('time (s), constant thrust in empty space', 'speed (km/s)');
-      sq.line('all', ts, vs, { color: '--ink-dim', width: 1.2, dashed: true }); sq.line('now', ts.filter((q) => q <= t), vs.filter((_, i) => ts[i] <= t), { color: '--c-I', width: 2.6 });
-      sq.dots('q', [t], [b.v / 1000], { color: '--accent', size: 11 });
-      for (const [k, v, txt] of [['o', 7.8, 'orbit 7.8'], ['e', 11.2, 'escape 11.2']]) { sq.line(k, [0, TB], [v, v], { color: '--c-v', width: 1, dashed: true }); put(txt, sq.mx(TB * 0.12), sq.my(v) + 0.12); }
-      const Rs = lin(1, 25, 200);
-      tr.range([1, 25], [0, 15]); tr.titles('mass ratio R = m₀/m_f', 'Δv (km/s): Isp 300 (grey), 450 (dashed), yours');
-      tr.line('a', Rs, Rs.map((r) => deltaV(300, r) / 1000), { color: '--ink-dim', width: 1.2 }); tr.line('b', Rs, Rs.map((r) => deltaV(450, r) / 1000), { color: '--ink-dim', width: 1.2, dashed: true });
-      tr.line('c', Rs, Rs.map((r) => deltaV(isp, r) / 1000), { color: '--c-I', width: 2.2 }); tr.dots('q', [R], [deltaV(isp, R) / 1000], { color: '--accent', size: 10 });
-      br.range([0, 4], [0, 1]); br.titles('', 'mass now, share of lift-off: propellant (orange), the rest');
-      box(br, 'dry', 2, 1, 0, 1 - zeta, '--ink-dim'); box(br, 'prop', 2, 1, 1 - zeta, b.mass, '--c-I');
-      plots.aux.draw({ xlim: [0, TB], cursor: t, series: [{ x: ts, y: ts.map((q) => burn(isp, zeta, TB, q).a / G0), color: '--c-E', label: 'acceleration (g): same thrust, less and less mass' }] });
-      hud.set('a', `exhaust speed vₑ = Isp·g₀ = ${fmt(ve)} m/s; mass ratio R = 1/(1 − ${fmt(zeta)}) = ${fmt(R)}`);
-      hud.set('b', `Δv = vₑ ln R = ${fmt(deltaV(isp, R) / 1000)} km/s; now ${fmt(b.v / 1000)} km/s, ${fmt(100 * b.mass)} % of the lift-off mass left`, 'good');
-      hud.set('c', 'ln: doubling the mass ratio adds only vₑ·ln 2 = 0.69 vₑ; most of a rocket is propellant to push propellant');
-    }
-
-    function stagingCase() {
-      const { eps, isp, dv } = state, N = Math.round(state.n), all = [1, 2, 3, 4].map((n) => staging(n, eps, isp, dv));
-      const fin = all.filter((s) => Number.isFinite(s.lift)), top = Math.min(250, Math.max(10, ...fin.map((s) => s.lift)) * 1.12);
-      sq.range([0.3, 4.7], [0, top]); sq.titles('number of stages', 'lift-off mass for 1 t of payload (t)');
-      sq.clear();
-      all.forEach((s, c) => {
-        const x = c + 1;
-        if (!s.stages.length) { put('impossible', sq.mx(x), sq.my(top * 0.5)); return; }
-        let y = 0; [...s.stages].reverse().forEach((st, i) => {
-          box(sq, `p${c}${i}`, x, c + 1 === N ? 0.6 : 0.4, y, y + st.prop, i % 2 ? '--c-E' : '--c-I'); y += st.prop;
-          box(sq, `s${c}${i}`, x, c + 1 === N ? 0.6 : 0.4, y, y + st.struct, '--ink-dim'); y += st.struct;
-        });
-        box(sq, `pl${c}`, x, c + 1 === N ? 0.6 : 0.4, y, y + 1, '--c-v'); put(`${c + 1 === N ? '▶ ' : ''}${fmt(s.lift)} t`, sq.mx(x), sq.my(Math.min(top, y + 1)) + 0.16);
-      });
-      const dvs = lin(3000, 13000, 200);
-      tr.range([3, 13], [0, 20]); tr.titles('Δv needed (km/s)', 'payload share of lift-off (%): 1, 2, 3, 4 stages');
-      [1, 2, 3, 4].forEach((n) => { const on = n === N; tr.line(`n${n}${on}`, dvs.map((v) => v / 1000), dvs.map((v) => 100 * staging(n, eps, isp, v).payload), { color: on ? '--c-I' : '--ink-dim', width: on ? 2.4 : 1.2 }); tr.hide(`n${n}${!on}`); });
-      tr.dots('q', [dv / 1000], [100 * all[N - 1].payload], { color: '--accent', size: 10 });
-      const es = lin(0.04, 0.2, 100);
-      br.range([0.04, 0.2], [0, 10]); br.titles('structure share ε', `payload (%) with ${N} stage${N > 1 ? 's' : ''}`);
-      br.line('e', es, es.map((e) => 100 * staging(N, e, isp, dv).payload), { color: '--c-B', width: 2 }); br.dots('q', [eps], [100 * all[N - 1].payload], { color: '--accent', size: 10 });
-      plots.aux.draw({ xlim: [3, 13], cursor: dv / 1000, series: [1, 2, 3, 4].map((n) => ({ x: dvs.map((v) => v / 1000), y: dvs.map((v) => staging(n, eps, isp, v).lift), color: n === N ? '--c-I' : '--ink-dim', label: n === N ? `lift-off tonnes per tonne of payload, ${n} stages` : '' })), ylim: [0, 200] });
-      const s = all[N - 1];
-      hud.set('a', `${N} stage${N > 1 ? 's' : ''}: each gives ${fmt(dv / N / 1000)} km/s with mass ratio ${fmt(s.R)}; ${s.stages.length ? `payload ${fmt(100 * s.payload)} % of ${fmt(s.lift)} t` : 'impossible'}`, s.stages.length ? 'good' : 'bad');
-      hud.set('b', `one stage alone, even empty, reaches at most Isp·g₀·ln(1/ε) = ${fmt(isp * G0 * Math.log(1 / eps) / 1000)} km/s`);
-      hud.set('c', 'dropping empty tanks means later engines no longer push dead weight');
-    }
-
-    function ascentCase() {
-      const k = `${state.TW}|${state.kick}`;
-      if (cache.k !== k) cache = { k, A: ascent({ TW: state.TW, kick: state.kick }) };
-      const { out, bo, tb } = cache.A, tEnd = Math.min(out.at(-1).t, tb * 1.6), t = tEnd * time.t / D;
-      const shown = out.filter((o) => o.t <= tEnd), maxD = Math.max(100, ...shown.map((o) => o.down / 1000)), maxH = Math.max(100, ...shown.map((o) => o.h / 1000));
-      sq.range([-maxD * 0.03, maxD * 1.05], [0, maxH * 1.1]); sq.titles('downrange (km)', 'altitude (km): burn (orange), coasting (dashed)');
-      const on = shown.filter((o) => o.on), off = shown.filter((o) => !o.on), now = shown.filter((o) => o.t <= t);
-      sq.line('on', on.map((o) => o.down / 1000), on.map((o) => o.h / 1000), { color: '--c-I', width: 1.4, dashed: true }); sq.line('off', off.map((o) => o.down / 1000), off.map((o) => o.h / 1000), { color: '--ink-dim', width: 1.2, dashed: true });
-      sq.line('now', now.map((o) => o.down / 1000), now.map((o) => o.h / 1000), { color: '--c-I', width: 2.6 });
-      const p = now.at(-1) || out[0]; sq.dots('q', [p.down / 1000], [p.h / 1000], { color: '--accent', size: 11 });
-      const ts = out.filter((o) => o.t <= tb), ve = ROCKET.isp * G0, mdot = state.TW * G0 / ve;
-      tr.range([0, tb], [0, 9.5]); tr.titles('time (s)', 'speed (km/s): real (orange), without losses (dashed)');
-      tr.line('id', ts.map((o) => o.t), ts.map((o) => -ve * Math.log(1 - mdot * o.t) / 1000), { color: '--ink-dim', width: 1.2, dashed: true }); tr.line('v', ts.map((o) => o.t), ts.map((o) => o.v / 1000), { color: '--c-I', width: 2.2 });
-      tr.dots('q', [Math.min(t, tb)], [(t <= tb ? p : bo).v / 1000], { color: '--accent', size: 9 });
-      br.range([0.4, 4.6], [0, 9.5]); br.titles('', 'at burnout (km/s): ideal Δv, lost to gravity, to drag, speed left');
-      [['i', bo.ideal, '--ink-dim', 'ideal'], ['g', bo.grav, '--c-B', 'gravity'], ['d', bo.drag, '--c-E', 'drag'], ['v', bo.v, '--c-v', 'speed']].forEach(([key, v, c, l], i) => { br.stems(key, [i + 1], [v / 1000], { color: c, width: 14 }); put(l, br.mx(i + 1), BR[1] - 0.18); });
-      plots.aux.draw({ xlim: [0, tEnd], cursor: t, series: [{ x: shown.map((o) => o.t), y: shown.map((o) => o.q / 1000), color: '--c-E', label: 'dynamic pressure q = ½ρv² (kPa): the aerodynamic load, peaking at max-Q' }] });
-      hud.set('a', bo.crashed ? `hit the ground at ${fmt(bo.t)} s, still burning: the turn was far too flat` : `burnout after ${fmt(tb)} s: ${fmt(bo.h / 1000)} km high, ${fmt(bo.v / 1000)} km/s, climbing at ${fmt(bo.gam)}° above horizontal`, bo.crashed ? 'bad' : '');
-      hud.set('b', `ideal ${fmt(bo.ideal / 1000)} km/s − gravity ${fmt(bo.grav)} m/s − drag ${fmt(bo.drag)} m/s = ${fmt(bo.v / 1000)} km/s; max-Q ${fmt(bo.qmax / 1000)} kPa`);
-      hud.set('c', 'orbit at 200 km needs 7.8 km/s, horizontal: steep and slow wastes thrust on gravity, flat and low on drag', !bo.crashed && bo.gam < 15 && bo.v > 7300 ? 'good' : '');
-    }
-
-    return {
-      changed() { charts.forEach((c) => { c.clear(); c.show(false); c.show(true); }); cache = {}; },
-      update() {
-        used = 0; pool.forEach((l) => { l.visible = false; });
-        if (state.case === 'equation') equation(); else if (state.case === 'staging') stagingCase(); else ascentCase();
+    const { state, hud, plots } = ctx, k = createKit(ctx, { floor: -3 }), C = k.cases(), css = (v) => ctx.cssVar(v); let memo = {};
+    const tube = (g, color) => k.solid(new THREE.CylinderGeometry(1, 1, 1, 40).rotateX(Math.PI / 2), { parent: g, color }), cone = (g, color) => k.solid(new THREE.ConeGeometry(1, 1, 40).rotateX(Math.PI / 2), { parent: g, color });
+    C.on('equation', (g) => ({ shell: tube(g, '--ink-dim'), fuel: tube(g, FUEL), nose: cone(g, GOOD), noz: k.solid(new THREE.CylinderGeometry(0.16, 0.34, 0.45, 32, 1, true).rotateZ(-Math.PI / 2), { parent: g, color: '--c-south', metal: 0.5 }), fl: createFlame(k, { parent: g }), stars: k.curve({ parent: g, max: 120, width: 1.6, color: DIM }), gain: k.bars({ parent: g, n: 20, depth: 0.05 }), now: k.ball({ parent: g, r: 0.13, color: '--accent', shadow: 0 }), marks: k.curve({ parent: g, max: 8, width: 1.8, color: GOOD }) }));
+    C.on('staging', (g) => { const set = (c) => Array.from({ length: 4 }, () => ({ shell: tube(g, '--ink-dim'), fuel: tube(g, c) })); return { a: set(FUEL), b: set(FUEL), na: cone(g, GOOD), nb: cone(g, GOOD), fa: createFlame(k, { parent: g }), fb: createFlame(k, { parent: g }), rule: k.curve({ parent: g, max: 40, width: 1.6, color: DIM }), goal: k.curve({ parent: g, max: 2, width: 2.2, color: GOOD }) }; });
+    C.on('ascent', (g) => ({ air: createAir(k, { parent: g, H: 8500 }), r: k.keep(createRocket(g)), fl: createFlame(k, { parent: g }), all: k.curve({ parent: g, max: 520, width: 1.4, color: DIM }), done: k.curve({ parent: g, max: 520, width: 3, color: FUEL }), v: k.vector(GOOD, 0.06, g), w: k.vector(GRAV, 0.06, g), orbit: k.curve({ parent: g, max: 200, width: 1.6, color: GOOD }) }));
+    const draw = {
+      equation(S, t) {
+        const { isp, zeta } = state, u = clamp((t - 0.7) / 7.6), b = burn(isp, zeta, 1, u), R = 1 / (1 - zeta), L = 4.6, x0 = -2.2, z = 1.1, r = 0.62, left = zeta * (1 - u), len = Math.max(0.001, L * left), on = u > 0 && u < 1, X = (v) => -5 + v / 1500, zz = -1.75;
+        // the tank is as long as the lift-off mass: fuel orange, what stays is the front end
+        const LT = L * zeta, dry = L * (1 - zeta); S.shell.mesh.rotation.y = S.fuel.mesh.rotation.y = S.nose.mesh.rotation.y = Math.PI / 2; S.shell.mesh.scale.set(r, r, LT); S.shell.set(x0 + LT / 2, 0, z).fade(0.22); S.fuel.mesh.scale.set(r * 0.93, r * 0.93, len * LT / (L * zeta)); S.fuel.set(x0 + LT - len / 2, 0, z); S.nose.mesh.scale.set(r, r, dry + 0.45); S.nose.set(x0 + LT + (dry + 0.45) / 2, 0, z); S.noz.set(x0 - 0.2, 0, z); S.fl.set([x0 - 0.35, 0, z], [-1, 0, 0], on ? 1.9 : 0, 0.3, t); k.say('f', left > 0.04 ? `fuel ${fmt(100 * left, 2)} %` : 'empty', x0 + LT - Math.max(len / 2, 0.5), -1, z - r - 0.25, FUEL); k.say('p', `what stays: ${fmt(100 * (1 - zeta), 2)} %`, x0 + LT + 0.6, -1, z + r + 0.3, GOOD);
+        // stars pass at the speed reached: distance is the running sum of the speed
+        let d = 0; const n = Math.round(t * 30); for (let i = 0; i < n; i++) d += burn(isp, zeta, 1, clamp((i / 30 - 0.7) / 7.6)).v / 30; const s = []; for (let i = 0; i < 46; i++) { const px = 6 - (((d / 1400) * (0.6 + (i % 3) * 0.3) + i * 3.7) % 12), pz = 2.9 - ((i * 0.618) % 1) * 3.8; s.push(px, 2, pz, px + 0.03 + b.v / 16000, 2, pz); } S.stars.segments(s);
+        const N = Math.floor(zeta * 10 + 1e-6), gulp = (i) => burn(isp, zeta, 1, Math.min(u, Math.min(zeta, i / 10) / zeta)).v; let c = 0; for (let i = 0; i < Math.ceil(zeta * 10 - 1e-6); i++) { const a = gulp(i), e = gulp(i + 1); if (e > a + 1) S.gain.set(c++, X((a + e) / 2), 0, (e - a) / 1500 - 0.03, 0.42, css(i % 2 ? ALT : FUEL), zz, 0.05); } S.gain.done(c); C.axis(0).set(-5, 5.3, 0, zz - 0.06, [0, 3, 6, 9, 12, 15].map((v) => [X(v * 1e3), `${v}`]), 'km/s'); S.now.set(X(b.v), -0.3, zz + 0.21); k.say('v', `${fmt(b.v / 1e3)} km/s`, X(b.v), -0.4, zz + 0.66, '--accent'); S.marks.segments([7800, 11200].flatMap((v) => [X(v), 0.1, zz, X(v), 0.1, zz + 0.95])); k.say('o', 'to orbit 7.8', X(7800), 0, zz + 1.1, GOOD); k.say('e', 'to leave Earth 11.2', X(11200), 0, zz + 1.1, GOOD);
+        const f = samples(0, zeta, 120); plots.dv.draw({ xlim: [0, 100], ylim: [0, 15], cursor: 100 * zeta * u, series: [{ x: f.map((q) => 100 * q), y: f.map((q) => -isp * G0 * Math.log(1 - q) / 1e3), color: FUEL, label: 'speed gained (km/s) vs fuel burnt (% of lift-off mass)' }] });
+        const g1 = burn(isp, zeta, 1, 0.1 / zeta).v, gl = deltaV(isp, R) - burn(isp, zeta, 1, (N / 10 - 0.1) / zeta).v; hud.set('a', `The first tenth of the mass gives ${fmt(g1 / 1e3)} km/s, the last ${fmt(gl / 1e3)} km/s. In all ${fmt(deltaV(isp, R) / 1e3)} km/s`, 'good'); hud.set('b', `Exhaust speed = ${isp} s × 9.81 = ${fmt(isp * G0)} m/s; full / empty mass R = 1 / ${fmt(1 - zeta)} = ${fmt(R)}; Δv = ${fmt(isp * G0)} × ln ${fmt(R)} = ${fmt(deltaV(isp, R))} m/s. Empty space, no gravity.`);
       },
-      theme() { charts.forEach((k) => k.theme()); },
+      staging(S, t) {
+        const { eps, isp, dv } = state, N = Math.round(state.n), Q = staging(N, eps, isp, dv), ok = Q.stages.length > 0, ve = isp * G0, st = ok ? [...Q.stages].reverse() : [{ prop: 45 * (1 - eps), struct: 45 * eps }], pay = ok ? 1 : 0, lift = ok ? Q.lift : 45, prop = st.reduce((a, s) => a + s.prop, 0), n = st.length;
+        const w = clamp((t - 0.8) / 7) * n, i = Math.min(n - 1, Math.floor(w)), burnt = st.slice(0, i).reduce((a, s) => a + s.prop, 0) + (w - i) * st[i].prop, va = (() => { let M = lift, v = 0, b = burnt; for (const s of st) { const q = Math.min(b, s.prop); v += ve * Math.log(M / (M - q)); if (b <= s.prop) break; M -= s.prop + s.struct; b -= q; } return v; })(), vb = ve * Math.log(lift / (lift - burnt)), top = Math.max(dv, 9000) * 1.06, zb = -2.55, Zs = 3.6 / top, z = (v) => zb + v * Zs, on = t > 0.8 && t < 7.8, solo = n === 1;
+        const hs = st.map((s) => 0.95 * Math.cbrt((s.prop + s.struct) / (st[0].prop + st[0].struct))), rs = hs.map((h) => h * 0.33), draw1 = (A, nose, fl, x, v, drop) => { let y = z(v); const first = y; A.forEach((p, j) => { const s = st[j]; if (!s) { p.shell.show(false); p.fuel.show(false); return; } const t1 = 0.8 + 7 * (j + 1) / n, gone = drop && (j < i || w >= n && n > 1 && j < n - 1), full = j < i ? 0 : j > i ? 1 : 1 - (w - i); let px = x, py = y, al = 0.3; if (gone) { const dt = t - t1; let v1 = 0, M = lift; for (let m = 0; m <= j; m++) { v1 += ve * Math.log(M / (M - st[m].prop)); M -= st[m].prop + st[m].struct; } py = z(v1) - 0.7 * dt * dt; px = x - 0.5 * dt; al = 0.3 * clamp(1 - dt / 1.6); } else y += hs[j] + 0.02;
+          p.shell.mesh.scale.set(rs[j], rs[j], hs[j]); p.shell.set(px, 0, py + hs[j] / 2).fade(al); p.shell.mesh.rotation.y = gone ? -0.6 * (t - t1) : 0; if (al < 0.01) p.shell.show(false); const f = Math.max(0.001, full * hs[j] * 0.96); p.fuel.mesh.scale.set(rs[j] * 0.92, rs[j] * 0.92, f); p.fuel.set(px, 0.01, py + f / 2 + 0.01); p.fuel.show(full > 0.01); }); const r = rs[n - 1]; nose.mesh.scale.set(r, r, 0.42); nose.set(x, 0, y + 0.21); fl.set([x, 0, first], [0, 0, -1], on ? 0.9 : 0, 0.18, t); return y + 0.52; };
+        const xa = solo ? 0.6 : -1.7, ta = draw1(S.a, S.na, S.fa, xa, va, true); if (solo) { S.b.forEach((p) => { p.shell.show(false); p.fuel.show(false); }); S.nb.show(false); S.fb.show(false); k.say('tb', ''); } else { const tb = draw1(S.b, S.nb, S.fb, 2.1, vb, false); k.say('tb', `keeps its empty tanks: ${fmt(vb / 1e3)} km/s`, 3.7, 0, tb - 0.7); }
+        k.say('ta', solo ? `one stage: ${fmt(va / 1e3)} km/s` : `drops them: ${fmt(va / 1e3)} km/s`, xa - 1.35, 0, ta - 0.7, solo && !ok ? BAD : FUEL); const s = [-5, 0, zb, -5, 0, z(top)]; for (let v = 0; v <= top; v += 1000) { s.push(-5, 0, z(v), -5 + (v % 3000 ? 0.1 : 0.22), 0, z(v)); if (v % 3000 === 0) k.say(`r${v / 3000}`, `${v / 1000}`, -5.3, 0, z(v)); } k.say('r5', '', 0, 0, 0); S.rule.segments(s); k.say('km', 'speed (km/s)', -4.9, 0, z(top) + 0.25); S.goal.segments([-5, 0.5, z(dv), 5.2, 0.5, z(dv)]); k.say('goal', `needed: ${fmt(dv / 1e3)}`, 4.6, 0, z(dv) + 0.18, GOOD);
+        const dvs = samples(3000, 13000, 160); plots.pay.draw({ xlim: [3, 13], ylim: [0, 15], cursor: dv / 1e3, series: [1, 2, 3, 4].map((m) => ({ x: dvs.map((v) => v / 1e3), y: dvs.map((v) => 100 * staging(m, eps, isp, v).payload), color: m === N ? FUEL : [BAD, '--c-B', GOOD, GRAV][m - 1], dash: m === N ? undefined : [5, 4], label: m === 1 ? 'payload (% of lift-off mass), 1 stage vs speed needed (km/s)' : `${m} stages` })) });
+        const vT = ve * Math.log(lift / (lift - prop)); hud.set('a', ok ? `${fmt(lift)} t at lift-off carry 1 t to ${fmt(dv / 1e3)} km/s${solo ? '' : `. Without dropping stages the same fuel reaches ${fmt(vT / 1e3)} km/s`}` : `Impossible: even with no load at all, one stage reaches ${fmt(maxDv(eps, isp) / 1e3)} km/s, not ${fmt(dv / 1e3)}`, ok ? 'good' : 'bad'); hud.set('b', ok ? `Each stage gives ${fmt(dv / N / 1e3)} km/s: full / empty mass = e^(${fmt(dv / N)} / ${fmt(ve)}) = ${fmt(Q.R)}. Payload share ${fmt(100 * Q.payload)} %.` : `Speed limit of one stage = ${fmt(ve)} × ln(1 / ${eps}) = ${fmt(maxDv(eps, isp))} m/s.`);
+      },
+      ascent(S, t) {
+        const key = `${state.TW}|${state.kick}`; if (memo.key !== key) memo = { key, A: ascent({ TW: state.TW, kick: state.kick }) }; const { out, bo, tb } = memo.A, tEnd = Math.min(out.at(-1).t, tb * 1.6), sh = out.filter((o) => o.t <= tEnd), hop = Math.max(1, Math.ceil(sh.length / 480)), pts = sh.filter((_, i) => i % hop === 0), raw = (o) => { const a = o.down / RE; return [(RE + o.h) * Math.sin(a), (RE + o.h) * Math.cos(a) - RE]; }, P = pts.map(raw), xs = P.map((p) => p[0]), zs = P.map((p) => p[1]), W = Math.max(400e3, Math.max(...xs)), lo = Math.min(0, ...zs), hi = Math.max(230e3, ...zs), U = Math.min(9.4 / W, 4.4 / (hi - lo)), x0 = -Math.min(4.9, W * U / 2 + 0.3), z0 = -2.35 - lo * U, at = (p) => [x0 + p[0] * U, 0, z0 + p[1] * U];
+        S.air.paint(`${U},${x0},${z0}`, [-5.9, 5.9, -2.95, 2.95], (x, z) => Math.hypot((x - x0) / U, (z - z0) / U + RE) - RE); const u = clamp((t - 0.5) / 8.4), T = tEnd * u, i = Math.max(0, sh.findIndex((o) => o.t >= T)), o = sh[i] ?? sh.at(-1), q = at(raw(o)); S.all.set(P.flatMap(at)); S.done.set([...P.slice(0, Math.max(1, Math.floor(i / hop))).flatMap(at), ...q]);
+        const a = o.gam * deg - o.down / RE, d = [Math.cos(a), 0, Math.sin(a)], down = [-Math.sin(o.down / RE), 0, -Math.cos(o.down / RE)], c = [q[0], -0.4, q[2] + (o.h < 3e3 ? 0.42 : 0)], burning = o.on && u > 0 && u < 1; S.r.set(...c, { pitch: a, size: 0.42 }); S.fl.set([c[0] - 0.4 * d[0], -0.4, c[2] - 0.4 * d[2]], [-d[0], 0, -d[2]], burning ? 0.75 : 0, 0.1, t); const l = 0.55 + 1.3 * o.v / 8000, b = c.map((v, m) => v + 0.45 * d[m]); S.v.set(b, d, l); S.w.set(c, down, 0.85); k.say('v', `${fmt(o.v / 1e3)} km/s`, b[0] + d[0] * (l + 0.3), -0.4, b[2] + d[2] * (l + 0.3) + 0.1, GOOD); k.say('w', 'gravity', c[0] + down[0] * 1.05, -0.4, c[2] + down[2] * 1.05, GRAV);
+        const ob = samples(0, 2.2 * W / RE, 120).map((q2) => at(raw({ down: q2 * RE, h: 200e3 }))).filter((p) => Math.abs(p[0]) < 5.9 && p[2] > -2.9); S.orbit.set(ob.flat()); const lab = ob.find((p) => p[0] > 3) ?? ob.at(-1); k.say('o', '200 km', lab[0], 0, lab[2] + 0.18, GOOD); k.say('s', `${fmt(o.t)} s, ${fmt(o.h / 1e3)} km high`, 3.9, 0, -2.75);
+        const ts = out.filter((p, j) => p.t <= tb && j % 6 === 0), ve = ROCKET.isp * G0, md = state.TW * G0 / ve; plots.v.draw({ xlim: [0, tb], ylim: [0, 9.5], cursor: Math.min(o.t, tb), series: [{ x: ts.map((p) => p.t), y: ts.map((p) => p.v / 1e3), color: FUEL, label: 'speed (km/s) vs time (s)' }, { x: ts.map((p) => p.t), y: ts.map((p) => -ve * Math.log(1 - md * p.t) / 1e3), color: DIM, dash: [5, 4], label: 'without gravity and air' }, { x: [0, tb], y: [7.8, 7.8], color: GOOD, dash: [2, 4], label: 'needed to stay in orbit' }] });
+        const good = !bo.crashed && Math.abs(bo.gam) < 15 && bo.v > 7300; hud.set('a', bo.crashed ? `Too flat: it falls back and hits the ground after ${fmt(bo.t)} s` : `Fuel out at ${fmt(bo.h / 1e3)} km, ${fmt(bo.v / 1e3)} km/s, still climbing at ${fmt(bo.gam, 2)}°${good ? ': nearly in orbit' : bo.gam > 45 ? ': it goes up, and falls back' : ''}`, good ? 'good' : bo.crashed || bo.gam > 45 ? 'bad' : ''); hud.set('b', `${fmt(bo.ideal / 1e3)} km/s from the engine − ${fmt(bo.grav / 1e3)} spent holding up its weight − ${fmt(bo.drag / 1e3)} lost to the air = ${fmt(bo.v / 1e3)} km/s. Shown ${fmt(tEnd / 8.4, 2)} times faster, rocket not to scale.`);
+      },
     };
+    return C.run(draw, { equation: 10, staging: 10, ascent: 10 });
   },
 };

@@ -1,6 +1,6 @@
 <section data-case="flight">
   <h3>Lift and drag</h3>
-  <div class="look"><h4>What you are looking at</h4>A light aircraft (1000 kg, 16.2 m² of wing) in level flight with its four forces, the airflow and the angle of attack α. The plots show the lift curve and the drag polar, with the current point.</div>
+  <div class="look"><h4>What you are looking at</h4>A light aircraft (1000 kg, 16.2 m² of wing) in level flight. Arrows: lift blue, weight purple, drag orange and the pull of the propeller green (both four times longer than to scale). Blue lines are the air, passing at your airspeed. Below: how much lift the wing makes at each angle of attack, with the current one marked.</div>
   <p>A wing turns the air downward; the air pushes the wing up. The lift grows with the air density, the wing area, the square of the speed, and the angle of attack. In level flight the lift must equal the weight, so at each speed there is exactly one angle that holds the aircraft up: slow means nose up, fast means nose down. Producing lift costs drag, and drag is what the engine pays for.</p>
   <div class="eq">$$L = \tfrac12\rho V^2 S\,C_L(\alpha) = W, \qquad D = \tfrac12\rho V^2 S\,C_D, \qquad C_D = C_{D0} + kC_L^2$$</div>
   <ol class="steps">
@@ -11,7 +11,7 @@
   </ol>
   <div class="worked"><h4>Worked example</h4>At 1000 m (ρ = 1.11 kg/m³) and 55 m/s: C_L = 0.36, α = 2.2°, drag 923 N, L/D = 10.6. At 30 m/s: C_L = 1.21, α = 12.0°, L/D = 11.6. The best L/D is 13.2 at C_L = 0.71.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking flying faster always costs more drag. Below the best-L/D speed, slowing down raises the drag, because the induced part grows.</div>
-  <div class="try"><h4>Try it</h4>Sweep the airspeed and watch the angle of attack and the drag readout: the drag is smallest in the middle.</div>
+  <div class="try"><h4>Try it</h4>Lower the airspeed: the nose rises by itself to keep the lift equal to the weight, until no angle is enough.</div>
 </section>
 <section data-case="flight" data-example="slow"><h3>Slow flight</h3><p>Half the speed needs four times \(C_L\): the nose comes up, close to the stall. Induced drag (\(\propto C_L^2\)) dominates.</p></section>
 <section data-case="flight" data-example="fast"><h3>Fast flight</h3><p>A small \(C_L\) is enough; now friction drag \(C_{D0}\) dominates. The best glide (largest \(L/D\)) is in between, where the two drags are equal.</p></section>
@@ -19,7 +19,7 @@
 
 <section data-case="turn">
   <h3>Turning flight and the load factor</h3>
-  <div class="look"><h4>What you are looking at</h4>The aircraft banked by φ in a level turn. The lift tilts with the wings; the V–n plot shows the speeds and load factors where flight is possible.</div>
+  <div class="look"><h4>What you are looking at</h4>The aircraft on a level circle, seen from above. The lift (blue) leans with the wings; its sideways part (green) bends the path. The ring on the ground is the circle, to scale up to 900 m. Below: the most the wings can carry at each speed, and what this bank needs.</div>
   <p>To turn, the aircraft banks so that part of the lift pulls it sideways, round the turn. The other part must still carry the weight, so the total lift has to grow: by the load factor n = 1/cos φ. Everything on board feels n times heavier. More lift from the same wing needs a bigger angle of attack, so the stall comes sooner: the stall speed grows by √n.</p>
   <div class="eq">$$L\cos\varphi = W, \quad L\sin\varphi = \frac{mV^2}{r} \;\Rightarrow\; n = \frac{L}{W} = \frac{1}{\cos\varphi}, \qquad r = \frac{V^2}{g\tan\varphi}, \qquad V_s = \sqrt{\frac{2nW}{\rho S C_{L\max}}}$$</div>
   <ol class="steps">
@@ -30,14 +30,14 @@
   <div class="worked"><h4>Worked example</h4>30° bank at 55 m/s: n = 1.15, α = 2.8°, radius 534 m. 60° bank at 50 m/s: n = 2, α = 8.1°, radius 147 m. The level stall speed of 26.9 m/s becomes 38.1 m/s at 60° bank.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking the stall speed is a fixed number. It depends on the load factor (and the altitude and weight): the same aircraft stalls at 38 m/s in a steep turn.</div>
   <div class="predict"><h4>Predict first</h4><p>In a level, coordinated turn at 60° bank, the load factor is…</p><ul class="choices"><li>1 g</li><li data-correct>2 g</li><li>1.5 g</li><li>√3 g</li></ul><div class="answer">n = 1/cos φ = 2. The lift must tilt and still support the weight, so it doubles; the stall speed rises by √n ≈ 1.41.</div></div>
-  <div class="try"><h4>Try it</h4>At 60° bank, lower the speed until the readout says it stalls.</div>
+  <div class="try"><h4>Try it</h4>At 60° bank, lower the speed until the text says it stalls.</div>
 </section>
 <section data-case="turn" data-example="b60"><h3>A 60° bank</h3><p>\(n = 1/\cos 60° = 2\): the wing must carry twice the weight, so the stall speed rises by \(\sqrt 2\).</p></section>
 <section data-case="turn" data-example="slowturn"><h3>Too slow</h3><p>At 60° bank \(n = 2\), so the stall speed is \(\sqrt2 \approx 1.41\) times the level value, 38.1 m/s: 34 m/s is below it. Turning steeply at low speed is how many stalls happen.</p></section>
 
 <section data-case="stall">
   <h3>The stall</h3>
-  <div class="look"><h4>What you are looking at</h4>The angle of attack set by hand at 30 m/s, here 22°. The airflow leaves the upper surface; on the lift curve the point has fallen past the peak.</div>
+  <div class="look"><h4>What you are looking at</h4>The angle of attack set by hand at 30 m/s, here 22°. The air above the wing has let go: it curls instead of following the surface, and the aircraft shakes. Below: the lift curve, with the point past its peak.</div>
   <p>Up to a critical angle, tilting the wing further gives more lift. Beyond it (about 15° here) the air can no longer follow the curved upper surface: it breaks away in eddies. The lift drops instead of rising, and the drag jumps. That is the stall. It is set by the angle, not the speed: at any speed, past the critical angle, the wing stalls.</p>
   <div class="eq">$$C_L \approx a(\alpha - \alpha_0) \text{ for } \alpha < \alpha_s, \qquad a = \frac{2\pi A}{A+2}, \qquad C_{L\max} = a(\alpha_s - \alpha_0)$$</div>
   <ol class="steps">
@@ -49,7 +49,7 @@
   <div class="worked"><h4>Worked example</h4>At 30 m/s: α = 15° gives C_L = 1.47, lift 1.22 × weight. At 22° (stalled) C_L = 1.00, lift only 0.83 × weight, and L/D drops from 10.4 to 6.2.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking a stall means the engine stopped: it is the wing, and it happens at an angle, at any speed.</div>
   <div class="predict"><h4>Predict first</h4><p>A wing stalls at the same angle of attack whether you fly slowly or pull hard at high speed. True?</p><ul class="choices"><li data-correct>Yes: stall is an angle of attack, not a speed</li><li>No: stall happens below a fixed speed</li><li>Only for jets</li><li>Only in level flight</li></ul><div class="answer">Separation sets in at the critical angle of attack. The stall <i>speed</i> depends on weight and load factor (V_s = √(2nW/(ρ S C_Lmax))), which is why a hard pull at high speed can still stall.</div></div>
-  <div class="try"><h4>Try it</h4>Slide α up through 15° and watch the lift readout turn round.</div>
+  <div class="try"><h4>Try it</h4>Slide the angle up through 15° and watch the lift arrow turn round.</div>
 </section>
 <section data-case="stall" data-example="before"><h3>Just below</h3><p>Near the top of the lift curve: the most lift the wing can give at this speed: at 15°, C_L = 1.47.</p></section>
 <section data-case="stall" data-example="neg"><h3>Negative angle</h3><p>Below the zero-lift angle \(\alpha_0\) the wing pushes down.</p></section>
