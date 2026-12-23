@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { rng } from '../../lib/random.js';
 import { createAir, CAMS, COL, RX, FLOOR, clamp, fmt, samples } from '../kit/air.js';
+import { KITCAMS } from '../../lib/viz/kit.js';
 import { C0, BARKER13, waveform, echo, compress, metrics, spectrum, coupling, dopplerSpectrum } from './model.js';
 
 const us = 1e-6, MHz = 1e6, LAM = 0.03, SLIDE = ['plain', 'chirp', 'barker'];
@@ -13,20 +14,20 @@ const dB = (y) => { const m = Math.max(...y); return Array.from(y, (v) => Math.m
 const range = (y, delay, fs) => Array.from(y, (_, i) => (i - delay) / fs * C0 / 2);
 
 export default {
-  id: 'waveforms', title: 'Radar waveforms', size: 6, plain: true, cam: 'near', cameras: CAMS, duration: 14,
+  id: 'waveforms', title: 'Radar waveforms', size: 6, plain: true, cam: 'near', cameras: { ...CAMS, flat: KITCAMS.flat }, duration: 14,
   defaults: { tau: 10 * us, B: 10 * MHz, weight: 'none', snr: 10, spec: false, Tms: 5, dv: 5, sep: 30, vt: 0, gap: 150, level: -25, wf: 'barker' },
   cases: [
-    { id: 'plain', label: 'Plain pulse', plots: ['a', 'b'], idea: 'The radar slides the echo over a copy of its pulse. The more they overlap, the higher the output: a triangle as wide as the pulse.', examples: [
+    { id: 'plain', label: 'Plain pulse', cam: 'flat', plots: ['a', 'b'], idea: 'The radar slides the echo over a copy of its pulse. The more they overlap, the higher the output: a triangle as wide as the pulse.', examples: [
       { id: 'short', label: 'Short pulse: wide spectrum', controls: ['tau'], set: { tau: 1 * us, spec: true } },
       { id: 'long', label: 'Long pulse: narrow spectrum, fat triangle', controls: ['tau'], set: { tau: 20 * us, spec: true } },
       { id: 'noisy', label: 'Weak echo: compression lifts it', controls: ['snr'], set: { snr: -5 } },
     ] },
-    { id: 'chirp', label: 'The chirp', set: { tau: 20 * us }, plots: ['a', 'b'], idea: 'A chirp changes its frequency along the pulse, so it matches its copy at one place only: long pulse in, short spike out.', examples: [
+    { id: 'chirp', label: 'The chirp', cam: 'flat', set: { tau: 20 * us }, plots: ['a', 'b'], idea: 'A chirp changes its frequency along the pulse, so it matches its copy at one place only: long pulse in, short spike out.', examples: [
       { id: 'wide', label: 'More bandwidth: sharper spike', controls: ['B'], set: { B: 20 * MHz } },
       { id: 'hamming', label: 'Hamming weighting: low sidelobes', controls: ['weight'], set: { weight: 'hamming' } },
       { id: 'noisy', label: 'Buried in noise, compressed out', controls: ['snr'], set: { snr: -10 } },
     ] },
-    { id: 'barker', label: 'Barker code', set: { tau: 13 * us }, plots: ['a', 'b'], idea: 'Thirteen chips, plus or minus. Lined up with their copy they all agree and add to 13; one step aside they cancel to 0 or 1.', examples: [
+    { id: 'barker', label: 'Barker code', cam: 'flat', set: { tau: 13 * us }, plots: ['a', 'b'], idea: 'Thirteen chips, plus or minus. Lined up with their copy they all agree and add to 13; one step aside they cancel to 0 or 1.', examples: [
       { id: 'short', label: 'Shorter chips: finer range', controls: ['tau'], set: { tau: 3.25 * us } },
       { id: 'noisy', label: 'Noisy echo', controls: ['snr'], set: { snr: -5 } },
     ] },
@@ -67,7 +68,7 @@ export default {
 
   setup(ctx) {
     const { state, time, hud, plots } = ctx, air = createAir(ctx), memo = {}, once = (id, key, f) => { if (memo[id]?.key !== key) memo[id] = { key, v: f() }; return memo[id].v; };
-    const rows = [0, 1, 2].map(() => air.bars({ n: M, depth: 0.42 })), out = air.trace({ y: -3, color: COL.vel, z: FLOOR + 0.05, opacity: 0.35 }), zero = air.curve({ max: 8, width: 1, color: '--ink-dim' }), tip = air.curve({ max: 1, width: 1.6, color: COL.vel, dashed: true }), at = [2.1, 0.75, -0.95];
+    const rows = [0, 1, 2].map(() => air.bars({ n: M, depth: 0.42 })), out = air.trace({ y: -3, color: COL.vel, z: FLOOR + 0.05, opacity: 0.35 }), zero = air.curve({ max: 8, width: 1, color: '--ink-dim' }), tip = air.curve({ max: 1, width: 1.6, color: COL.vel, dashed: true }), at = [1.75, 0.6, -0.55], BASE = -2.45, TALL = 1.2; // heights of the three rows, and where the output stands
     const radar = air.radar(), jets = [air.jet(), air.jet({ color: '--c-F' })], waves = [air.wave(), air.wave()], look = air.strip({ color: COL.vel, opacity: 0.22 }), beat = air.trace({ y: -2.6, color: COL.echo }), back = air.trace({ y: -1.3, color: COL.ref, opacity: 0.16 }), sharp = air.trace({ y: -2.8, color: COL.echo }), drops = [0, 1].map(() => air.curve({ max: 1, width: 1.4, color: COL.target, dashed: true })), vec = [0, 1].map(() => air.vector(COL.vel)), floor = air.box({ color: COL.bad, opacity: 0.16 });
 
     // a pulse as M bars: complex value and colour of each
@@ -79,14 +80,14 @@ export default {
       const kind = state.case, pulse = once('p', `${kind},${kind === 'chirp' ? drawnBT() : 0}`, () => Array.from({ length: M }, (_, i) => shape(kind, i))), H = 0.42, wt = (i) => (kind === 'chirp' && state.weight === 'hamming' ? 0.54 - 0.46 * Math.cos(2 * Math.PI * i / (M - 1)) : 1);
       const lagAt = (t) => 1.25 - 2.5 * clamp((t - 0.5) / 11.5), lag = lagAt(time.t), n = Math.round(lag * M), dx = W / M;                // lag in pulse lengths: the echo comes from the right and leaves to the left
       const corr = once('c', `${kind},${kind === 'chirp' ? drawnBT() : 0},${state.weight}`, () => { let top = 0; const xs = [], ys = []; for (let k = -Math.round(1.25 * M); k <= 1.25 * M; k += 2) { let a = 0, b = 0; for (let i = Math.max(0, k); i < Math.min(M, M + k); i++) { const [p, q] = pulse[i], [r, s] = pulse[i - k], w = wt(i); a += w * (p * r + q * s); b += w * (q * r - p * s); } const m = Math.hypot(a, b); xs.push(k / M); ys.push(m); top = Math.max(top, m); } return { xs, ys: ys.map((v) => v / top) }; });
-      const bar = (row, i, x, v, col, h = H) => { const z = FLOOR + H + 0.08; rows[row].set(i, x, at[row], dx * 1.02, Math.abs(v) * h, col, v >= 0 ? z : z - Math.abs(v) * h); };
+      const bar = (row, i, x, v, col, h = H) => { const z = at[row]; rows[row].set(i, x, 0, dx * 1.02, Math.abs(v) * h, col, v >= 0 ? z : z - Math.abs(v) * h); };
       let k = 0;
       for (let i = 0; i < M; i++) { const [v] = pulse[i], x = X0 + (i - M / 2 + 0.5) * dx, c = ink(kind, i, v); bar(0, i, x + lag * W, v, c); bar(1, i, x, v, c); }
       for (let i = Math.max(0, n); i < Math.min(M, M + n); i++) { const [p, q] = pulse[i], [r, s] = pulse[i - n], g = wt(i) * (p * r + q * s); bar(2, k++, X0 + (i - M / 2 + 0.5) * dx, g, colour.set(ctx.cssVar(g >= 0 ? COL.vel : COL.bad))); }
-      rows[0].done(); rows[1].done(); rows[2].done(k); const z = FLOOR + H + 0.08; zero.segments(at.flatMap((y) => [-3.2, y, z, 5.8, y, z]));
-      const px = (l) => X0 + l * W, seen = corr.xs.map((l, i) => [px(l), l >= lag ? 1.5 * corr.ys[i] : 0]); out.set(seen.map((p) => p[0]), seen.map((p) => p[1]));
-      const j = clamp(Math.round((lag + 1.25) / 2.5 * (corr.xs.length - 1)), 0, corr.xs.length - 1), y = corr.ys[j]; tip.segments([px(lag), -0.95, z, px(lag), -3, FLOOR + 0.05 + 1.5 * y]);
-      air.say('e', 'the echo, sliding through ←', -4.9, at[0] + 0.1, z, COL.tx); air.say('c', 'the copy of the pulse', -4.9, at[1], z); air.say('m', 'echo × copy: green agrees, red cancels', -4.9, at[2], z, COL.vel); air.say('o', 'all of it added up: the output', -4.9, -3, FLOOR + 0.1, COL.vel); air.say('v', `${Math.round(100 * y)} %`, px(lag), -3, FLOOR + 0.35 + 1.5 * y, COL.vel);
+      rows[0].done(); rows[1].done(); rows[2].done(k); zero.segments([...at, BASE].flatMap((z) => [-3.2, 0.3, z, 5.8, 0.3, z]));
+      const px = (l) => X0 + l * W, seen = corr.xs.map((l, i) => [px(l), l >= lag ? TALL * corr.ys[i] : 0]); out.set(seen.map((p) => p[0]), seen.map((p) => p[1]), 0, BASE);
+      const j = clamp(Math.round((lag + 1.25) / 2.5 * (corr.xs.length - 1)), 0, corr.xs.length - 1), y = corr.ys[j]; tip.segments([px(lag), -0.3, at[2] - H, px(lag), -0.3, BASE + TALL * y]);
+      air.say('e', 'the echo, sliding through ←', -4.7, 0, at[0], COL.tx); air.say('c', 'the copy of the pulse', -4.7, 0, at[1]); air.say('m', 'echo × copy: green agrees', -4.7, 0, at[2], COL.vel); air.say('o', 'all added up: the output', -4.7, 0, BASE + 0.28, COL.vel); air.say('v', `${Math.round(100 * y)} %`, px(lag) + 0.3, 0, BASE + 0.2 + TALL * y, COL.vel);
       // the real numbers, in the charts
       const Bw = kind === 'chirp' ? state.B : kind === 'barker' ? 13 / state.tau : 1 / state.tau, fs = Math.min(600 / state.tau, Math.max(8 * Bw, 40 / state.tau));
       const R = once('r', [kind, state.tau, state.B, state.snr, state.weight].join(), () => {

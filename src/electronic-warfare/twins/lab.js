@@ -1,12 +1,13 @@
 // Two radars of the same model send the "same" pulse. The two pulses fly out, slide over each other in front, and
 // what does not match lights up: that difference is the fingerprint. The pulses come from the full chain model.
 import { DEFAULTS, run, integrate, measure } from '../fingerprint/model.js';
-import { createAir, CAMS, COL, FLOOR, smooth, fmt, samples } from '../kit/air.js';
+import { KITCAMS } from '../../lib/viz/kit.js';
+import { createAir, COL, smooth, fmt, samples } from '../kit/air.js';
 
-const D = 12, ns = 1e-9, us = 1e-6, PW = 0.25 * us, N = 260, H = 1.35, LANE = [2.7, 0.3], FRONT = -2.1, ZOOM = 4, INK = [COL.echo, COL.tx];
+const D = 12, ns = 1e-9, us = 1e-6, PW = 0.25 * us, N = 260, H = 1.35, LANE = [1.75, 0], FRONT = -0.75, ZOOM = 4, INK = [COL.echo, COL.tx];
 
 export default {
-  id: 'twins', title: 'Two radars, one model', size: 6, plain: true, cam: 'near', cameras: { ...CAMS, near: { pos: [0, -9.2, 6.2], target: [0, 0.1, -0.4] } }, duration: D,
+  id: 'twins', title: 'Two radars, one model', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: D,
   defaults: { seedA: 1, seedB: 2, spread: 1.5, snr: 50 },
   cases: [{ id: 'twins', label: 'Two radars', plots: ['a'], idea: 'Two radars of the same model are built to send the same pulse. Lay one pulse on the other: they never match completely.', examples: [
     { id: 'same', label: 'The same radar twice: a match', controls: ['seedB'], set: { seedB: 1 } },
@@ -33,11 +34,11 @@ export default {
         const s = state, k = JSON.stringify([s.seedA, s.seedB, s.spread, s.snr]); if (k !== key) { key = k; W = [wave(s.seedA), wave(s.seedB)]; }
         // 0–3 s fly out, 3–5 s slide to the front and grow, 5–11 s compare, then fade back to the start
         const t = time.t, fly = smooth(t / 3), join = smooth((t - 3) / 2), out = smooth((t - 11.2) / 0.8), w0 = 2.6, w1 = 9.2, show = smooth((t - 5) / 1.2) * (1 - out);
-        radars.forEach((r, i) => { r.set(-5, LANE[i], 0); const w = w0 + (w1 - w0) * join, cx = (-3.6 + 4.9 * fly) * (1 - join) + 0.1 * join, y = LANE[i] + (FRONT - LANE[i]) * join - i * 0.002, grow = smooth(t / 0.6) * (1 - out);
-          pulse[i].set(ts.map((q) => cx + w * ((q - X0) / (X1 - X0) - 0.5)), W[i].y.map((v) => H * v * grow), y);
-          air.say(`r${i}`, i ? `second, no. ${s.seedB}` : `first, no. ${s.seedA}`, -5, LANE[i], 0.95, INK[i]); });
-        const d = W[0].y.map((v, i) => Math.abs(v - W[1].y[i])), w = w1; diff.set(ts.map((q) => 0.1 + w * ((q - X0) / (X1 - X0) - 0.5)), d.map((v) => Math.max(0.002, H * ZOOM * v * show)), FRONT - 1.15); diff.show(show > 0.02);
-        air.say('d', show > 0.3 ? `the difference, ${ZOOM} times larger` : '', 0.1, FRONT - 1.75, FLOOR, COL.bad);
+        radars.forEach((r, i) => { r.set(-5, 0, 0); r.group.position.z = LANE[i] - 0.1; const w = w0 + (w1 - w0) * join, cx = (-3.6 + 4.9 * fly) * (1 - join) + 0.1 * join, z = LANE[i] - 0.6 + (FRONT - LANE[i] + 0.6) * join, grow = smooth(t / 0.6) * (1 - out);
+          pulse[i].set(ts.map((q) => cx + w * ((q - X0) / (X1 - X0) - 0.5)), W[i].y.map((v) => H * v * grow), -0.01 * i, z);
+          air.say(`r${i}`, i ? `second, no. ${s.seedB}` : `first, no. ${s.seedA}`, -5, 0, LANE[i] - 0.4, INK[i]); });
+        const d = W[0].y.map((v, i) => Math.abs(v - W[1].y[i])), w = w1; diff.set(ts.map((q) => 0.1 + w * ((q - X0) / (X1 - X0) - 0.5)), d.map((v) => Math.max(0.002, H * ZOOM * v * show)), 0, -2.3); diff.show(show > 0.02);
+        air.say('d', show > 0.3 ? `the difference, ${ZOOM} times larger` : '', 0.1, 0, -2.55, COL.bad);
         const f = W.map((q) => q.f), say = (q) => `rises in ${fmt(q.rise / ns)} ns, falls in ${fmt(q.fall / ns)} ns, top sinks by ${fmt(100 * q.droop, 2)} %`, inPulse = d.filter((_, i) => ts[i] > T1 && ts[i] < T1 + PW + 0.05 * us), rms = Math.sqrt(inPulse.reduce((a, v) => a + v * v, 0) / inPulse.length), noise = 10 ** (-s.snr / 20), same = s.seedA === s.seedB || !s.spread;
         hud.set('a', say(f[0])); hud.set('b', say(f[1])); hud.set('c', same ? (s.spread ? 'the same radar: only noise is left' : 'identical parts: nothing to recognise') : rms > 1.6 * noise ? `they differ by ${fmt(100 * rms, 2)} %, more than the noise: two radars ✓` : 'the noise is as large as the difference: cannot tell from one pulse ✗', same ? '' : rms > 1.6 * noise ? 'good' : 'bad');
         hud.set('scale', 'Simulated pulses, 0.25 µs long; the spread between units is an illustrative value.');
