@@ -25,6 +25,14 @@ export function packet(sigma, k0, c, N = 2048, Lx = 60) {
   return { x, re: Array.from(re), im: Array.from(im), p2, k, q2, dX, dK, product: dX * dK };
 }
 
+// The same packet let go at time 0, in units with ħ = m = 1: its width dX after a time t, the spread of its speeds dK (which
+// never changes) and the coefficient of x² in the phase of ψ. ψ ∝ exp(−a x²) with a → a / (1 + 2iat), a = 1/4σ² − ic
+export function spread(sigma, c, t) {
+  const r = 1 / (4 * sigma * sigma), d = (1 + 2 * c * t) ** 2 + (2 * r * t) ** 2;
+  const re = r / d, im = (-c * (1 + 2 * c * t) - 2 * r * r * t) / d;
+  return { dX: Math.sqrt(1 / (4 * re)), dK: Math.sqrt(r + 4 * c * c * sigma * sigma), curve: -im };
+}
+
 // ---- tunnelling: an electron of energy E (eV) on a barrier V0 (eV) of width a (m) ----
 const cx = (r, i = 0) => [r, i], add = (a, b) => [a[0] + b[0], a[1] + b[1]], sub = (a, b) => [a[0] - b[0], a[1] - b[1]], mul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
 const div = (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; }, cexp = (z) => [Math.exp(z[0]) * Math.cos(z[1]), Math.exp(z[0]) * Math.sin(z[1])];

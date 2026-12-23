@@ -1,6 +1,6 @@
 <section data-case="slits">
   <h3>Matter waves: electrons through two slits</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: the screen behind two slits; every dot is one electron arriving, and they keep coming as the clock runs. Top right: the counts per strip of the screen (bars) against the pattern a wave would make (line). Bottom right: the electron's de Broglie wavelength against its energy. Below: the pattern with both slits open and unwatched (green) and with a detector that tells which slit each electron took (red).</div>
+  <div class="look"><h4>What you are looking at</h4>An electron gun, a plate with two slits and a screen. One flight per second is drawn: a ball leaves the gun, waves spread behind both slits, and one dot appears on the screen. The other dots come in faster and faster to save time. The chart counts the dots along the screen (green) against what a wave would give (dashed).</div>
   <p>De Broglie proposed that every particle has a wavelength, λ = h/p. For electrons of a few tens of eV it is a fraction of a nanometre, the spacing of atoms in a crystal. Fire electrons at two narrow slits <b>one at a time</b>: each lands at a single point, like a particle. But the points are not where particles would go. They pile up into bright and dark fringes, exactly where a wave passing through both slits would interfere. Try to find out which slit each electron went through and the fringes disappear: the two possibilities no longer interfere.</p>
   <div class="eq">$$\lambda = \frac{h}{p} = \frac{h}{\sqrt{2m_eE}}, \qquad I(\theta) \propto \cos^2\!\Big(\frac{\pi d\sin\theta}{\lambda}\Big)\,\mathrm{sinc}^2\!\Big(\frac{\pi a\sin\theta}{\lambda}\Big), \qquad \Delta\theta \approx \frac{\lambda}{d}$$</div>
   <ol class="steps">
@@ -11,14 +11,14 @@
   <div class="worked"><h4>Worked example</h4>50 eV electrons: λ = 1.226 nm/√50 = 0.173 nm. Through slits 200 nm apart the fringes are 0.17 nm / 200 nm = 0.87 mrad apart. At 500 eV, λ = 0.055 nm and the fringes are three times closer.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Thinking each electron splits in two, or that many electrons interfere with each other. They arrive one at a time; each one's own wave goes through both slits.</div>
   <div class="predict"><h4>Predict first</h4><p>Electrons are sent through two slits one at a time. What builds up on the screen?</p><ul class="choices"><li>Two bright stripes behind the slits</li><li data-correct>An interference pattern, dot by dot</li><li>A uniform smear</li><li>Nothing: one electron cannot interfere</li></ul><div class="answer">Each electron lands at one random point, with probability |ψ₁ + ψ₂|². Many single detections reproduce the fringes. Finding out which slit each one took destroys them.</div></div>
-  <div class="try"><h4>Try it</h4>Let the dots pile up, then tick the detector: the same dots now fall into two plain humps.</div>
+  <div class="try"><h4>Try it</h4>Let the dots pile up into stripes, then tick “Watch which slit”: the same dots now make one plain heap.</div>
 </section>
 <section data-case="slits" data-example="detector"><h3>Watch which slit: no fringes</h3><p>A detector at the slits records each electron's path, and the interference term disappears: the screen shows only the sum of two single-slit patterns.</p></section>
 <section data-case="slits" data-example="fast"><h3>Faster electrons: finer fringes</h3><p>Ten times the energy, √10 times the momentum, √10 times shorter wavelength: the fringes crowd together. This is why electron microscopes resolve far finer detail than light.</p></section>
 
 <section data-case="uncertainty">
   <h3>The uncertainty principle</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: a wave packet ψ(x), its real part (blue) and probability |ψ|² (green), with the position spread Δx marked. Top right: the spread of its wavenumbers, |φ(k)|², the momentum distribution (p = ħk), with Δk marked. Bottom right: the product Δx·Δk against the width, with its minimum ½. Below: Δx and Δk against the width.</div>
+  <div class="look"><h4>What you are looking at</h4>On the left an electron is held between two walls: its wave (blue) and the chance to find it at each place (green), with its width Δx. On the right, the speeds it may have (orange), with their spread Δk. After a moment the walls open and the packet spreads.</div>
   <p>A wave of a single wavelength stretches over all of space. To make a localised packet you have to add many wavelengths, and the narrower the packet, the wider the spread of wavenumbers you need. Since p = ħk, a particle cannot have both a sharp position and a sharp momentum. The bound is a property of any wave, computed here by Fourier transform: the product of the two spreads can never fall below ½, and only a Gaussian packet with no chirp reaches it.</p>
   <div class="eq">$$\Delta x\,\Delta k \ge \tfrac12 \quad\Longrightarrow\quad \Delta x\,\Delta p \ge \frac{\hbar}{2}, \qquad \text{Gaussian: } \Delta k = \frac{1}{2\sigma},\ \ \text{chirp } c:\ \Delta x\,\Delta k = \tfrac12\sqrt{1 + 16c^2\sigma^4}$$</div>
   <ol class="steps">
@@ -29,14 +29,14 @@
   <div class="worked"><h4>Worked example</h4>σ = 1: Δx = 1, Δk = 0.5, product 0.5. σ = 0.3: Δk = 1.67, still 0.5. With a chirp c = 0.4 at σ = 1: Δx is unchanged but Δk grows to 0.94, a product of 0.94.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Reading it as a limit of clumsy instruments. It is a statement about the wave itself: a state with both spreads small does not exist.</div>
   <div class="predict"><h4>Predict first</h4><p>You squeeze a wavepacket to half its width in x. Its spread in momentum…</p><ul class="choices"><li>halves</li><li data-correct>doubles (at least)</li><li>stays the same</li><li>goes to zero</li></ul><div class="answer">Δx Δp ≥ ħ/2: a narrower packet needs more wavelengths to build it. This is a property of waves (Fourier), not a measurement disturbance.</div></div>
-  <div class="try"><h4>Try it</h4>Squeeze σ from 4 to 0.2: the packet narrows on the left while its momentum distribution spreads on the right, and the product stays pinned at ½.</div>
+  <div class="try"><h4>Try it</h4>Squeeze the width: the orange hill gets wide, and when the walls open the packet bursts apart.</div>
 </section>
-<section data-case="uncertainty" data-example="narrow"><h3>Squeeze the packet</h3><p>σ = 0.3: a sharply located particle, with a momentum spread more than three times that of σ = 1.</p></section>
+<section data-case="uncertainty" data-example="narrow"><h3>Squeeze the packet</h3><p>σ = 0.4: a sharply placed particle, with speeds spread two and a half times as much as for σ = 1. Let it go and it is soon far wider than the packet that was held loosely.</p></section>
 <section data-case="uncertainty" data-example="chirp"><h3>A chirp: more than the minimum</h3><p>A wavelength that changes along the packet adds wavenumbers without narrowing it: the product rises above ½.</p></section>
 
 <section data-case="tunnel">
   <h3>Quantum tunnelling</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: an electron wave coming from the left onto a barrier (grey) higher than its energy (orange dashed). The real part of ψ (blue) turns in time; |ψ|² (green) shows where the electron is likely to be. Top right: the transmission against E/V₀. Bottom right: the transmission against the barrier's width, on a log scale. Below: |ψ|² across the barrier.</div>
+  <div class="look"><h4>What you are looking at</h4>An electron flies at a wall. The green hump is the chance to find it at each place, the blue line its wave. The height at which it flies is its energy; the wall is as high as the energy needed to climb it. What comes out on the far side is often tiny, so it is drawn taller, and the label says by how much. The chart below gives the part that gets through for every thickness.</div>
   <p>A ball that does not have the energy to climb a hill rolls back. An electron is a wave, and a wave does not stop dead at the barrier: inside it decays exponentially, and if the barrier is thin enough some of it is still there on the other side, where it travels on. The fraction that gets through, the <b>transmission</b>, falls roughly as e^(−2κa), so every extra fraction of a nanometre costs orders of magnitude. Above the barrier the wave passes, but not entirely: part of it still reflects.</p>
   <div class="eq">$$\kappa = \frac{\sqrt{2m(V_0 - E)}}{\hbar}, \qquad T = \Big[1 + \frac{V_0^2\sinh^2(\kappa a)}{4E(V_0 - E)}\Big]^{-1} \approx 16\frac{E}{V_0}\Big(1-\frac{E}{V_0}\Big)e^{-2\kappa a}$$</div>
   <ol class="steps">
@@ -44,17 +44,17 @@
     <li>Inside: growing and decaying exponentials.</li>
     <li>Match ψ and ψ′ at both edges: four equations give the reflection and transmission.</li>
   </ol>
-  <div class="worked"><h4>Worked example</h4>A 2 eV electron on a 5 eV barrier: κ = 8.9 nm⁻¹. Through 0.5 nm the transmission is 5.4·10⁻⁴; through 1 nm it is 7.5·10⁻⁸, ten thousand times less for twice the width. At 6 eV, above the barrier, 24 % still reflects from a 0.5 nm step.</div>
+  <div class="worked"><h4>Worked example</h4>A 2 eV electron on a 5 eV barrier: κ = 8.9 nm⁻¹. Through 0.2 nm about 10 % gets through; through 0.4 nm only 0.3 %, thirty times less; through 1 nm, 7.5·10⁻⁸. At 6 eV, above the barrier, 24 % still reflects from a 0.5 nm step.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Thinking the electron "borrows" energy or loses energy inside. The transmitted wave has the same energy as the incoming one; only its amplitude is smaller.</div>
   <div class="predict"><h4>Predict first</h4><p>You double the width of a tall barrier. The tunnelling probability roughly…</p><ul class="choices"><li>halves</li><li data-correct>is squared (becomes far smaller)</li><li>doubles</li><li>is unchanged</li></ul><div class="answer">For a thick barrier T ≈ e^(−2κa). Doubling a gives e^(−4κa) = (e^(−2κa))²: if T was 10⁻³ it becomes 10⁻⁶. This exponential sensitivity is what a scanning tunnelling microscope exploits.</div></div>
-  <div class="try"><h4>Try it</h4>Widen the barrier step by step and watch the log transmission fall along a straight line on the bottom right.</div>
+  <div class="try"><h4>Try it</h4>Thicken the wall a little at a time. The number falls along a straight line on the chart, which counts powers of ten: each step costs the same factor.</div>
 </section>
-<section data-case="tunnel" data-example="thick"><h3>Twice as thick</h3><p>1 nm instead of 0.5 nm: the transmission drops from 5·10⁻⁴ to 8·10⁻⁸, because the exponent doubles. The tunnelling current of a scanning tunnelling microscope changes by about ten times for every 0.1 nm of height.</p></section>
+<section data-case="tunnel" data-example="thick"><h3>Twice as thick</h3><p>0.4 nm instead of 0.2 nm: from 10 % to 0.3 %, because the exponent doubles. The tunnelling current of a scanning tunnelling microscope changes by about ten times for every 0.1 nm of height.</p></section>
 <section data-case="tunnel" data-example="above"><h3>Above the barrier</h3><p>E = 6 eV on 5 eV: classically everything passes. The wave changes wavelength at the edges, and a quarter of it reflects.</p></section>
 
 <section data-case="compton">
   <h3>Compton scattering</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: a photon (orange) hits an electron at rest (green dot); the photon leaves at the angle θ with a longer wavelength (blue), and the electron recoils (green line). The drawn wavelengths are scaled for visibility. Top right: the wavelength shift against the angle. Bottom right: the share of its energy the photon keeps. Below: the electron's recoil angle.</div>
+  <div class="look"><h4>What you are looking at</h4>A photon comes in from the left, hits an electron at rest and leaves at the angle θ with a longer wavelength; the electron flies off with the lost energy. The waves are drawn much longer than they are, but in the right proportion to each other. The chart gives the wavelength gained at every angle.</div>
   <p>Shine X-rays on a block of graphite and the scattered X-rays have a <b>longer wavelength</b>, more so at larger angles, which a classical wave cannot do. Compton explained it by treating light as particles carrying energy E = hc/λ and momentum p = h/λ, and the scattering as an elastic collision with an electron. Conserving energy and momentum gives a shift that depends only on the angle, on the scale of the <b>Compton wavelength</b> h/(mₑc) = 2.43 pm.</p>
   <div class="eq">$$\lambda' - \lambda = \frac{h}{m_ec}(1 - \cos\theta), \qquad \frac{h}{m_ec} = 2.426\ \text{pm}, \qquad E = \frac{hc}{\lambda},\quad p = \frac{h}{\lambda}$$</div>
   <ol class="steps">
@@ -65,7 +65,7 @@
   <div class="worked"><h4>Worked example</h4>A 10 pm X-ray (124 keV) scattered at 90°: λ′ = 12.43 pm, the photon keeps 99.8 keV and the electron flies off with 24.2 keV at 39°. Green light at 500 nm, even backscattered, shifts by 4.9 pm, one part in 10⁵: invisible.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Expecting the shift to grow with the wavelength. It is the same few picometres for any photon; what changes is how big it is compared with λ.</div>
   <div class="predict"><h4>Predict first</h4><p>An X-ray photon scatters straight back (θ = 180°) off a free electron. Its wavelength shift is…</p><ul class="choices"><li>0</li><li data-correct>2h/(m_e c) ≈ 4.85 pm</li><li>h/(m_e c) ≈ 2.43 pm</li><li>equal to the initial wavelength</li></ul><div class="answer">Δλ = (h/m_e c)(1 − cos θ); at 180°, 1 − cos θ = 2. The shift does not depend on the initial wavelength, so it is only noticeable for short (X-ray) wavelengths.</div></div>
-  <div class="try"><h4>Try it</h4>Sweep θ from 0 to 180°: the shift climbs from nothing to 2λc = 4.85 pm, and the electron's recoil swings from sideways to straight ahead.</div>
+  <div class="try"><h4>Try it</h4>Turn θ from 0 to 180°: the gain climbs from nothing to 4.85 pm, and the electron goes from standing still to flying straight ahead.</div>
 </section>
 <section data-case="compton" data-example="back"><h3>Backscatter: Δλ = 2λc</h3><p>θ = 180°: the photon bounces straight back, hands the electron the most energy possible, and its wavelength grows by 4.85 pm.</p></section>
 <section data-case="compton" data-example="light"><h3>Visible light: no visible shift</h3><p>At 500 nm the photon carries 2.5 eV; the same picometre shift is a hundred-thousandth of its wavelength. That is why the effect needs X-rays or gamma rays.</p></section>

@@ -2979,7 +2979,7 @@
    {
     "id": "tunnelling",
     "title": "Quantum tunnelling",
-    "what": "An electron leaks through a barrier it cannot climb, exponentially less with every nanometre.",
+    "what": "An electron leaks through a wall it cannot climb, far less with every bit of thickness.",
     "from": "waves",
     "cases": [
      "tunnel"
@@ -2999,9 +2999,11 @@
    {
     "id": "binding-energy",
     "title": "Binding energy, fission and fusion",
-    "what": "The curve of binding energy per nucleon, term by term, and why energy comes from both ends.",
+    "what": "Light nuclei join, a heavy one splits: why both give energy, and the curve that explains it.",
     "from": "binding",
     "cases": [
+     "fusion",
+     "fission",
      "binding"
     ],
     "group": "3 · Nuclear"
@@ -3017,7 +3019,11 @@
     ],
     "group": "3 · Nuclear"
    }
-  ]
+  ],
+  "moved": {
+   "binding-energy/binding/fission": "?lab=binding-energy&case=fission",
+   "binding-energy/binding/fusion": "?lab=binding-energy&case=fusion"
+  }
  },
  {
   "subject": "flight-and-space",

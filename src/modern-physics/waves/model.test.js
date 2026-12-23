@@ -1,4 +1,4 @@
-import { lambdaE, twoSlit, hits, packet, barrier, transmission, compton, LC, H, ME, C } from './model.js';
+import { lambdaE, twoSlit, hits, packet, spread, barrier, transmission, compton, LC, H, ME, C } from './model.js';
 import { near, ok } from '../../lib/testing.js';
 
 export const tests = {
@@ -11,6 +11,10 @@ export const tests = {
   'uncertainty: a plain Gaussian packet has Δx·Δk = ½ exactly; a chirp makes it larger'() {
     for (const s of [0.5, 1, 2]) near(packet(s, 3, 0).product, 0.5, 1e-6, `σ = ${s}`);
     const p = packet(1, 0, 0.3); ok(p.product > 0.7, `chirp ${p.product}`); near(p.product, 0.5 * Math.sqrt(1 + 16 * 0.09), 1e-4, 'closed form ½√(1 + 16c²σ⁴)');
+  },
+  'a packet that is let go: width² = σ² + 2·cov·t + Δk²·t², the same as a cloud of particles at constant speeds'() {
+    for (const [s, c, t] of [[1, 0, 2], [0.4, 0, 1.3], [1, 0.4, 0.7]]) { const w = spread(s, c, t), dk2 = 1 / (4 * s * s) + 4 * c * c * s * s; near(w.dK, Math.sqrt(dk2), 1e-12, 'Δk'); near(w.dX ** 2, s * s + 4 * c * s * s * t + dk2 * t * t, 1e-9, `width σ=${s} c=${c}`); }
+    near(spread(1, 0.4, 0).dK, packet(1, 0, 0.4).dK, 1e-4, 'Δk as found by FFT');
   },
   'tunnelling: the matched wavefunction gives T + R = 1 and the textbook T, below and above the barrier'() {
     for (const [e, v, a] of [[2, 5, 0.5e-9], [2, 5, 1e-9], [8, 5, 0.6e-9]]) { const B = barrier(e, v, a); near(B.T + B.R, 1, 1e-9, 'T + R'); near(B.T, transmission(e, v, a), 1e-9, `T(${e}, ${v}, ${a})`); }
