@@ -22,5 +22,6 @@ export const apply = (M, J) => mv(M, J);
 export const fromJones = (J) => ({ Ax: Math.sqrt(C.abs2(J[0])), Ay: Math.sqrt(C.abs2(J[1])), d: C.arg(J[1]) - C.arg(J[0]) });
 export const power = (J) => C.abs2(J[0]) + C.abs2(J[1]);
 export function stokes(Ax, Ay, d, dop = 1) { const S0 = Ax * Ax + Ay * Ay; return [S0, dop * (Ax * Ax - Ay * Ay), dop * 2 * Ax * Ay * Math.cos(d), dop * 2 * Ax * Ay * Math.sin(d)]; }
+// seen from the front (the wave comes towards you) the right-hand arrow turns anticlockwise, as in ellipse() above.
 // sum of right- and left-hand circular components (amplitudes aR, aL, phase difference φ)
-export const circular = (aR, aL, phi, wt) => [aR * Math.cos(wt - phi / 2) + aL * Math.cos(wt + phi / 2), -aR * Math.sin(wt - phi / 2) + aL * Math.sin(wt + phi / 2)];
+export const circular = (aR, aL, phi, wt) => [aL * Math.cos(wt - phi / 2) + aR * Math.cos(wt + phi / 2), aR * Math.sin(wt + phi / 2) - aL * Math.sin(wt - phi / 2)];

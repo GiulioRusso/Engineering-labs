@@ -35,7 +35,7 @@ export default {
     ] },
     { id: 'plateau', label: 'Plateau detection', idea: 'Walk along the signal. Wherever the ground is flat, throw a pebble at the wall at that height: the piles show the levels.', plots: ['d'], examples: [
       { id: 'noisy', label: 'More noise: smooth more', controls: ['sn', 'sw'], set: { sn: 0.15, sw: 41 } },
-      { id: 'narrow', label: 'Too fine a wall: false levels', controls: ['bw'], set: { bw: 0.015 } },
+      { id: 'narrow', label: 'Too fine a wall: false levels', controls: ['sn', 'bw'], set: { sn: 0.15, bw: 0.015 } },
     ] },
   ],
   controls: [

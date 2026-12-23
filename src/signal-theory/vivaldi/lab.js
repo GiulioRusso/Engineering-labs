@@ -1,119 +1,63 @@
-// The Vivaldi (tapered-slot) antenna: the exponential flare, the travelling wave leaking out along the
-// slot, the field in the slot, the endfire pattern in both planes, broadband match and gain against
-// frequency, the taper rate trade-off, and Vivaldis side by side in an array.
-import { createChart } from '../../lib/viz/chart.js';
-import { createPolar, dbToR } from '../../lib/viz/polar.js';
-import { halfWidth, envelope, patternE, patternH, hpbw, gainDb, gammaTaper, gammaAperture, s11 } from './model.js';
+// The Vivaldi antenna: a slot that opens like a trumpet. The wave runs along it and lets go where the slot is about
+// half a wavelength wide, so many frequencies find their own place to leave.
+import * as THREE from 'three';
+import { createKit, KITCAMS, clamp, fmt, samples } from '../../lib/viz/kit.js';
+import { halfWidth, envelope, patternE, patternH, hpbw, gainDb, s11 } from './model.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? String(Number(v.toPrecision(d))) : '∞');
-const deg = Math.PI / 180, K = 2 * Math.PI;
-const TL = [-4.3, 0.55, 4.0, 2.0], TR = [0.55, 0.55, 4.0, 2.0], BL = [-4.3, -2.35, 4.0, 2.0], BR = [0.55, -2.35, 4.0, 2.0];
-const TOP = [-4.3, 0.2, 8.85, 2.35], BOT = [-4.3, -2.35, 8.85, 2.0];
-const SWEEP = new Map(), sweep = (p) => { const key = `${p.L},${p.Wa},${p.R}`; if (!SWEEP.has(key)) SWEEP.set(key, frs.map((f) => ({ bE: hpbw((t) => patternE(t, p, f)), bH: hpbw((t) => patternH(t, p, f)), G: gainDb(p, f) }))); return SWEEP.get(key); };
-const ths = Array.from({ length: 721 }, (_, i) => -180 + i * 0.5), frs = Array.from({ length: 136 }, (_, i) => 0.3 + i * 0.02);
+const TAU = 2 * Math.PI, deg = Math.PI / 180, SIG = '--c-B', RF = '--c-v', FREQ = '--c-E', OUT = '--c-I', BAD = '--c-north', DIM = '--c-ref';
 
 export default {
-  id: 'vivaldi', title: 'Vivaldi antenna', size: 4.4, ortho: true, plain: true, cam: 'top', duration: 4,
-  defaults: { L: 4, Wa: 1.5, Wt: 0.05, R: 0.5, fr: 1, N: 4, de: 0.5, scan: 0, floor: -30 },
+  id: 'vivaldi', title: 'Vivaldi antenna', size: 6, plain: true, cam: 'field', cameras: { ...KITCAMS, stack: { pos: [-6.5, -11, 9], target: [0, 0, -0.6] } }, duration: 12,
+  defaults: { L: 4, Wa: 1.5, Wt: 0.05, R: 0.5, fr: 1, N: 4, de: 0.5, scan: 0 },
   cases: [
-    { id: 'geometry', label: 'The flare', set: {}, examples: [
-      { id: 'steep', label: 'Steep taper R = 1.5', controls: ['R'], set: { R: 1.5 } },
-      { id: 'gentle', label: 'Almost linear R = 0.1', controls: ['R'], set: { R: 0.1 } },
+    { id: 'geometry', label: 'The flare', idea: 'A slot that opens like a trumpet. Every wave runs along it until the slot is half its own length wide, and leaves there.', plots: [], examples: [
+      { id: 'steep', label: 'Opens late and suddenly', controls: ['R'], set: { R: 1.5 } }, { id: 'gentle', label: 'Opens evenly', controls: ['R'], set: { R: 0.1 } },
     ] },
-    { id: 'current', label: 'Travelling wave', set: {}, examples: [
-      { id: 'steep', label: 'Steep taper: leaks out early', controls: ['R'], set: { R: 1.5 } },
+    { id: 'field', label: 'The travelling wave', idea: 'The wave starts squeezed in a thin gap, spreads as the gap opens, and peels off forwards. Almost nothing comes back.', plots: ['g'], examples: [
+      { id: 'high', label: 'Twice the frequency: shorter waves', controls: ['fr'], set: { fr: 2 } }, { id: 'steep', label: 'Sudden opening', controls: ['R'], set: { R: 1.5 } },
     ] },
-    { id: 'field', label: 'Field in the slot', set: {}, examples: [
-      { id: 'high', label: 'At 2 f₀: shorter waves', controls: ['fr'], set: { fr: 2 } },
+    { id: 'pattern', label: 'Beam and bandwidth', idea: 'It fires forwards over a very wide band of frequencies; the higher the frequency, the narrower the beam.', plots: ['s'], examples: [
+      { id: 'low', label: 'Half the frequency: wide beam', controls: ['fr'], set: { fr: 0.5 } }, { id: 'high', label: '2.5 times: narrow beam', controls: ['fr'], set: { fr: 2.5 } }, { id: 'short', label: 'Short antenna: more comes back', controls: ['L'], set: { L: 1.5 } }, { id: 'narrow', label: 'Small mouth: low notes cannot leave', controls: ['Wa', 'fr'], set: { Wa: 0.6, fr: 0.6 } },
     ] },
-    { id: 'pattern', label: 'Endfire pattern', set: {}, examples: [
-      { id: 'low', label: 'At 0.5 f₀: wide beam', controls: ['fr'], set: { fr: 0.5 } },
-      { id: 'high', label: 'At 2.5 f₀: narrow beam', controls: ['fr'], set: { fr: 2.5 } },
-    ] },
-    { id: 'band', label: 'Bandwidth and gain', set: {}, examples: [
-      { id: 'short', label: 'Short antenna L = 1.5 λ₀', controls: ['L'], set: { L: 1.5 } },
-      { id: 'narrow', label: 'Small opening: low band edge moves up', controls: ['Wa'], set: { Wa: 0.6 } },
-    ] },
-    { id: 'array', label: 'Vivaldi array', set: {}, examples: [
-      { id: 'scan', label: 'Scan to 40°', controls: ['scan'], set: { scan: 40 } },
-      { id: 'grating', label: 'High frequency: grating lobes', controls: ['fr', 'scan'], set: { fr: 2.2, scan: 30 } },
+    { id: 'array', label: 'Vivaldi array', cam: 'stack', idea: 'The boards are thin, so many can stand close together and steer one wideband beam.', plots: [], examples: [
+      { id: 'scan', label: 'Turn the beam to 40°', controls: ['scan'], set: { scan: 40 } }, { id: 'grating', label: 'High frequency: a second beam', controls: ['fr', 'scan'], set: { fr: 2.2, scan: 30 } },
     ] },
   ],
   controls: [
-    { title: 'Antenna', items: [
-      { id: 'L', label: 'Length L', unit: 'λ₀', min: 1, max: 8, step: 0.1 }, { id: 'Wa', label: 'Opening Wa', unit: 'λ₀', min: 0.3, max: 3, step: 0.05 },
-      { id: 'R', label: 'Taper rate R', unit: '1/λ₀', min: 0.05, max: 2, step: 0.05 },
-      { id: 'fr', label: 'Frequency f/f₀', unit: '', min: 0.3, max: 3, step: 0.01, show: (s) => ['field', 'pattern', 'array'].includes(s.case) },
-      { id: 'floor', label: 'Pattern floor', unit: 'dB', min: -50, max: -10, step: 5, show: (s) => s.case === 'pattern' || s.case === 'array' },
-    ] },
-    { title: 'Array', show: (s) => s.case === 'array', items: [
-      { id: 'N', label: 'Elements', unit: '', min: 1, max: 12, step: 1 }, { id: 'de', label: 'Spacing', unit: 'λ₀', min: 0.3, max: 1.2, step: 0.01 },
-      { id: 'scan', label: 'Scan', unit: '°', min: -60, max: 60, step: 1 },
-    ] },
+    { title: 'Wave', show: (s) => s.case !== 'geometry', items: [{ id: 'fr', label: 'Frequency f / f₀', unit: '', min: 0.3, max: 3, step: 0.01 }, { id: 'scan', label: 'Beam direction', unit: '°', min: -60, max: 60, step: 1, show: (s) => s.case === 'array' }] },
+    { title: 'Shape', items: [{ id: 'R', label: 'How suddenly it opens R', unit: '1/λ₀', min: 0.05, max: 2, step: 0.05, show: (s) => s.case !== 'array' }, { id: 'Wa', label: 'Mouth', unit: 'λ₀', min: 0.3, max: 2.5, step: 0.05 }, { id: 'L', label: 'Length', unit: 'λ₀', min: 1, max: 6, step: 0.1 }, { id: 'N', label: 'Boards', unit: '', min: 1, max: 10, step: 1, show: (s) => s.case === 'array' }, { id: 'de', label: 'Distance between boards', unit: 'λ₀', min: 0.3, max: 1.2, step: 0.01, show: (s) => s.case === 'array' }] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: ['g', 's'].map((id) => ({ id, title: '', xLabel: '', xUnit: '', yUnit: '' })),
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, time, hud, plots, stage } = ctx;
-    stage.controls.enableRotate = false;
-    const tl = createChart(ctx, { box: TL }), tr = createChart(ctx, { box: TR }), bl = createChart(ctx, { box: BL }), br = createChart(ctx, { box: BR }), top = createChart(ctx, { box: TOP }), bot = createChart(ctx, { box: BOT });
-    const polE = createPolar(ctx, { c: [-2.2, -1.5], R: 2.0, from: -90, to: 90, rings: ['−30', '−20', '−10', '0 dB'] }), polH = createPolar(ctx, { c: [2.4, -1.5], R: 2.0, from: -90, to: 90, rings: ['−30', '−20', '−10', '0 dB'] }), all = [tl, tr, bl, br, top, bot], pols = [polE, polH];
-    const P = () => ({ L: state.L, Wa: state.Wa, Wt: state.Wt, R: state.R });
-    const outline = (ch, p, ext = 0) => { const xs = Array.from({ length: 200 }, (_, i) => p.L * i / 199), hw = xs.map((x) => halfWidth(x, p)), H = Math.max(p.Wa / 2 + 0.4, 1); ch.line('up', xs, hw, { color: '--c-I', width: 2.4 }); ch.line('dn', xs, hw.map((v) => -v), { color: '--c-I', width: 2.4 }); ch.line('box', [0, p.L, p.L, 0, 0], [H, H, -H, -H, H], { color: '--ink-dim', width: 1 }); ch.line('feed', [ext, ext], [-0.1, 0.1], { color: '--c-north', width: 4 }); return { xs, hw, H }; };
-    return {
-      changed() { const c = state.case; for (const k of all) k.show(false); for (const p of pols) p.show(false); ({ geometry: [top, bot], current: [top, bot], field: [top, bot], pattern: [], band: [tl, tr, bl, br], array: [] })[c].forEach((k) => k.show(true)); if (c === 'pattern' || c === 'array') { polE.show(true); polH.show(c === 'pattern'); } ctx.setClock(c === 'current' || c === 'field' ? 4 : 0); },
-      update() {
-        const c = state.case, p = P(), wt = 2 * Math.PI * (time.t % 4) / 4, fr = state.fr;
-        if (c === 'geometry') {
-          const ar = TOP[3] / TOP[2]; top.range([-0.3, state.L + 0.3], [-(state.L + 0.6) * ar / 2, (state.L + 0.6) * ar / 2]); top.titles('', 'the two metal flares (orange), feed at the left, and the slot between them');
-          outline(top, p);
-          const xs = Array.from({ length: 200 }, (_, i) => state.L * i / 199); bot.range([0, state.L], [0, state.Wa * 1.15]); bot.titles('x (λ₀)', 'slot width w(x) (blue) and where w ≈ λ/2 for f₀, 2f₀, 3f₀ (dashed)');
-          bot.line('w', xs, xs.map((x) => 2 * halfWidth(x, p)), { color: '--c-B' }); [1, 2, 3].forEach((k) => { const xr = xs.find((x) => 2 * halfWidth(x, p) >= 0.5 / k); bot.line(`r${k}`, xr !== undefined ? [xr, xr] : [-1, -1], [0, state.Wa * 1.15], { color: ['--c-v', '--c-E', '--c-north'][k - 1], dashed: true, width: 1.2 }); });
-          hud.set('a', `w(x) = c₁e^{Rx} + c₂: from ${state.Wt} λ₀ at the throat to ${state.Wa} λ₀ at the opening over ${state.L} λ₀`); hud.set('b', 'each frequency radiates mostly where the slot is about half its wavelength wide'); hud.set('c', 'high frequencies leave near the throat, low ones near the opening: a frequency-independent shape');
-          plots.aux.draw({ xlim: [0, state.L], series: [{ x: xs, y: xs.map((x) => 2 * halfWidth(x, p)), color: '--c-B', label: 'w(x) (λ₀)' }] });
-        } else if (c === 'current' || c === 'field') {
-          const ar = TOP[3] / TOP[2], L = state.L; top.range([-0.3, L + 0.3], [-(L + 0.6) * ar / 2, (L + 0.6) * ar / 2]);
-          const { xs: ex, env } = envelope(p, 300), kk = K * (c === 'field' ? fr : 1);
-          if (c === 'current') {
-            outline(top, p); const seg = ex.filter((_, i) => i % 6 === 0); top.stems('j', seg, seg.map((x, i) => halfWidth(x, p) + 0.25 * env[i * 6] * Math.cos(kk * x - wt)), { color: '--c-B', width: 2 }); top.hide('img'); top.titles('', 'current on the flare edges (blue bars): a wave travelling toward the opening');
-            bot.range([0, L], [-1.2, 1.2]); bot.titles('x (λ₀)', 'J(x, t) (blue) inside its envelope e^{−∫α dx} (dashed): leaking away as it goes'); bot.line('j', ex, ex.map((x, i) => env[i] * Math.cos(kk * x - wt)), { color: '--c-B' }); bot.line('e1', ex, env, { color: '--c-I', dashed: true, width: 1.2 }); bot.line('e2', ex, env.map((v) => -v), { color: '--c-I', dashed: true, width: 1.2 });
-            hud.set('a', `${fmt(100 * (1 - env[env.length - 1] ** 2))} % of the power has left before the opening`); hud.set('b', 'leakage rate α grows with the slot width: the wider it gets, the faster it radiates'); hud.set('c', 'a travelling-wave antenna: no resonance, hence broadband');
-          } else {
-            const nx = 180, ny = 110, H = (L + 0.6) * ar / 2, img = new Float64Array(nx * ny);
-            for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = -0.3 + (L + 0.6) * i / (nx - 1), y = -H + 2 * H * j / (ny - 1); if (x < 0) { img[j * nx + i] = 0; continue; } if (x > L) { const r = Math.hypot(x - L, y); img[j * nx + i] = env[env.length - 1] * Math.cos(kk * (L + r) - wt) * Math.exp(-((Math.atan2(y, x - L)) ** 2) * 3) / Math.sqrt(1 + 2 * r) * 1.2; continue; } const hw = halfWidth(x, p), e = env[Math.min(env.length - 1, Math.round(x / L * (env.length - 1)))]; img[j * nx + i] = Math.abs(y) <= hw + 0.15 ? e * Math.exp(-Math.abs(y) / (hw + 0.05)) / Math.sqrt(2 * hw + 0.05) * 0.25 * Math.cos(kk * x - wt) : 0; }
-            top.image('img', img, nx, ny, { map: 'field', norm: (v) => 0.5 + Math.max(-0.5, Math.min(0.5, v)) }); outline(top, p); top.hide('j'); top.titles('', `y (λ₀): E at ${fr} f₀, bound near the throat, spreading into free space`);
-            bot.range([0, L], [0, 1.05]); bot.titles('x (λ₀)', 'guided fraction: of the wave still in the slot'); bot.line('j', ex, env.map((v) => v * v), { color: '--c-v' }); bot.hide('e1'); bot.hide('e2');
-            hud.set('a', 'near the throat the field is squeezed in a narrow slot: a guided slot-line wave'); hud.set('b', 'as the slot opens, the field spreads and its speed approaches c: it peels off into free space'); hud.set('c', `wavelength along the slot at ${fr} f₀: ${fmt(1 / fr)} λ₀`);
-          }
-          plots.aux.draw({ xlim: [0, L], series: [{ x: ex, y: env, color: '--c-I', label: 'guided amplitude vs x (λ₀)' }] });
-        } else if (c === 'pattern') {
-          const fl = state.floor, E = ths.map((t) => patternE(t * deg, p, fr)), Hh = ths.map((t) => patternH(t * deg, p, fr));
-          polE.line('E', ths, E.map((v) => dbToR(20 * Math.log10(v + 1e-9), -fl)), { color: '--c-B' }); polH.line('H', ths, Hh.map((v) => dbToR(20 * Math.log10(v + 1e-9), -fl)), { color: '--c-v' });
-          const bE = hpbw((t) => patternE(t, p, fr)), bH = hpbw((t) => patternH(t, p, fr));
-          hud.set('a', `E-plane (left, in the plane of the slot): ${fmt(bE)}° wide · H-plane (right): ${fmt(bH)}°`); hud.set('b', `gain ≈ 41253/(θE θH) = ${fmt(gainDb(p, fr))} dBi`); hud.set('c', 'endfire: the beam leaves along the slot axis (up in both plots)');
-          plots.aux.draw({ xlim: [0.3, 3], cursor: fr, series: [{ x: frs, y: sweep(p).map((q) => q.bE), color: '--c-B', label: 'E-plane beamwidth (°)' }, { x: frs, y: sweep(p).map((q) => q.bH), color: '--c-v', label: 'H-plane beamwidth (°) vs f/f₀' }] });
-        } else if (c === 'band') {
-          const S = frs.map((f) => s11(p, f)), G = sweep(p).map((q) => q.G), ok = frs.filter((_, i) => S[i] < -10), lo = ok[0], hi = ok[ok.length - 1];
-          tl.range([0.3, 3], [-40, 0]); tl.titles('f / f₀', 'S11 (dB): below −10 dB is a good match'); tl.line('s', frs, S, { color: '--c-B' }); tl.line('m', [0.3, 3], [-10, -10], { color: '--c-north', dashed: true, width: 1 });
-          tr.range([0.3, 3], [0, 1]); tr.titles('f / f₀', '|Γ| from the taper (blue) and from a too-small opening (orange)'); tr.line('t', frs, frs.map((f) => gammaTaper(p, f)), { color: '--c-B' }); tr.line('a', frs, frs.map((f) => gammaAperture(p, f)), { color: '--c-I' });
-          bl.range([0.3, 3], [0, 20]); bl.titles('f / f₀', 'gain (dBi): grows with electrical size'); bl.line('g', frs, G, { color: '--c-v' });
-          br.range([0.3, 3], [0, 180]); br.titles('f / f₀', 'beamwidth (°): E-plane (blue), H-plane (green)'); br.line('e', frs, sweep(p).map((q) => q.bE), { color: '--c-B' }); br.line('h', frs, sweep(p).map((q) => q.bH), { color: '--c-v' });
-          hud.set('a', lo ? `matched from ${fmt(lo)} to ${hi >= 2.99 ? '3+' : fmt(hi)} f₀: ${hi >= 2.99 ? 'more than' : ''} ${fmt(hi / lo)}:1 bandwidth` : 'nowhere below −10 dB', lo ? 'good' : 'bad');
-          hud.set('b', `low edge set by the opening: Wa ≈ λ/2 at ${fmt(0.5 / state.Wa)} f₀`); hud.set('c', 'the taper is an exponential impedance transformer from 50 Ω to 377 Ω (|Γ| ∝ sin βL / βL)');
-          plots.aux.draw({ xlim: [0.3, 3], series: [{ x: frs, y: S.map((v) => Math.max(-60, v)), color: '--c-B', label: 'S11 (dB) vs f/f₀' }] });
-        } else {
-          const { N, de } = state, s0 = state.scan * deg, k = K * fr, fl = state.floor, th90 = ths.filter((t) => Math.abs(t) <= 90);
-          const af = (th) => { const psi = k * de * (Math.sin(th) - Math.sin(s0)), d = N * Math.sin(psi / 2); return Math.abs(Math.sin(psi / 2)) < 1e-9 ? 1 : Math.abs(Math.sin(N * psi / 2) / d); };
-          const tot = th90.map((t) => af(t * deg) * patternH(t * deg, p, fr)), el = th90.map((t) => patternH(t * deg, p, fr));
-          polE.line('E', th90, tot.map((v) => dbToR(20 * Math.log10(v + 1e-9), -fl)), { color: '--c-B' }); polE.line('el', th90, el.map((v) => dbToR(20 * Math.log10(v + 1e-9), -fl)), { color: '--c-ref', dashed: true, width: 1.2 }); polE.ray('s', state.scan, { color: '--c-v' });
-          const gl = []; for (let m = -3; m <= 3; m++) if (m) { const sv = Math.sin(s0) + m / (de * fr); if (Math.abs(sv) <= 1) gl.push(Math.asin(sv) / deg); }
-          hud.set('a', `${N} Vivaldis, ${de} λ₀ apart = ${fmt(de * fr)} λ at ${fr} f₀`); hud.set('b', gl.length ? `grating lobe at ${gl.map((v) => fmt(v)).join(', ')}° ✗ — the spacing that is fine at f₀ is too wide here` : 'no grating lobes ✓', gl.length ? 'bad' : 'good');
-          hud.set('c', 'total = element pattern (dashed) × array factor; Vivaldis tile tightly, so wideband arrays use them');
-          plots.aux.draw({ xlim: [0.3, 3], cursor: fr, series: [{ x: frs, y: frs.map((f) => 1 / (de * f) - 1), color: '--c-north', label: 'max grating-free scan sin θ = λ/d − 1 vs f/f₀' }] });
-        }
-      },
-      theme() { for (const k of all) k.theme(); for (const p of pols) p.theme(); },
+    const { state, hud, plots } = ctx, Z = -2.2, k = createKit(ctx, { floor: Z, radius: 12 }), C = k.cases(), Yc = 0.2, X0 = -5.2;
+    const flare = (g, o) => k.solid(new THREE.BufferGeometry(), { parent: g, color: OUT, metal: 0.5, ...o });
+    C.on('geometry field pattern', (g) => ({ f: k.field({ parent: g, nx: 200, ny: 120 }), up: flare(g), dn: flare(g), feed: k.ball({ parent: g, r: 0.13, color: BAD, shadow: 0 }), pat: k.curve({ parent: g, max: 400, width: 3, color: FREQ }), mark: [0, 1, 2].map((i) => k.curve({ parent: g, max: 6, width: 2.6, color: [SIG, FREQ, RF][i] })), pk: [0, 1, 2].map((i) => k.curve({ parent: g, max: 260, width: 2.6, color: [SIG, FREQ, RF][i] })) }));
+    C.on('array', (g) => ({ f: k.field({ parent: g }), boards: Array.from({ length: 10 }, () => [flare(g), flare(g)]), pat: k.curve({ parent: g, max: 740, width: 3, color: FREQ }), one: k.curve({ parent: g, max: 740, width: 1.8, color: DIM }), aim: k.curve({ parent: g, max: 2, width: 2, color: RF, dashed: true }) }));
+    let shape = '';
+    // one metal half: the area between the slot edge and the outer edge, as an extruded plate
+    const plate = (P, U, side, out) => { const s = new THREE.Shape(), xs = samples(0, P.L, 60); s.moveTo(0, side * out * U); xs.forEach((x) => s.lineTo(x * U, side * U * halfWidth(x, P))); s.lineTo(P.L * U, side * out * U); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: false }); };
+    const build = (S, U, xs) => { const P = { L: state.L, Wa: state.Wa, Wt: state.Wt, R: state.R }, key = [state.case, P.L, P.Wa, P.R, U, state.N, state.de].join(); if (key !== shape) { shape = key; if (xs) S.boards.forEach((b, i) => b.forEach((m, j) => { m.show(i < xs.length); if (i >= xs.length) return; m.mesh.geometry.dispose(); m.mesh.geometry = plate(P, U, j ? 1 : -1, P.Wa * 0.62).rotateX(Math.PI / 2); m.set(X0, xs[i] + 0.03, Z + 0.1 + P.Wa * 0.62 * U); })); else [S.up, S.dn].forEach((m, j) => { m.mesh.geometry.dispose(); m.mesh.geometry = plate(P, U, j ? -1 : 1, P.Wa * 0.62); m.set(X0, Yc, Z + 0.05); }); } return P; };
+    const leak = (P) => { const E = envelope(P, 41), o = []; for (let i = 0; i < 40; i++) o.push([(E.xs[i] + E.xs[i + 1]) / 2, Math.sqrt(Math.max(0, E.env[i] ** 2 - E.env[i + 1] ** 2))]); o.push([P.L, E.env[40] * 0.8]); return { o, E }; };
+    const single = (S, t, fr, gain = 1) => {
+      const U = Math.min(1.15, 6 / state.L, 3.4 / state.Wa / 0.75), P = build(S, U), { o, E } = leak(P); S.f.place(-6, 6, Yc - 3.6, Yc + 3.6); S.f.at([P.L, P.Wa, P.R, fr].join(), (x, y) => { const X = (x - X0) / U, Y = (y - Yc) / U; let a = 0, b = 0; if (X > 0 && X < P.L) { const h = halfWidth(X, P); if (Math.abs(Y) < h) { const e = E.env[Math.round(X / P.L * 40)] * Math.min(1.9, 0.5 / Math.sqrt(h + 0.05)), p = -TAU * fr * X; return [e * Math.cos(p), e * Math.sin(p)]; } return [0, 0]; } if (X <= 0) return [0, 0]; for (const [q, w] of o) { const r = Math.hypot(X - q, Y) + 0.05, p = -TAU * fr * (q + r), v = w / Math.sqrt(r + 0.3); a += v * Math.cos(p); b += v * Math.sin(p); } return [a * 0.55, b * 0.55]; }); S.f.wave(TAU * t / 2, gain); S.feed.set(X0, Yc, Z + 0.15).glow(0.5); return { U, P, E };
     };
+    const draw = {
+      geometry(S, t) {
+        const U = Math.min(1.75, 10 / state.L, 3.4 / state.Wa / 0.62), P = build(S, U); S.f.show(false); S.pat.set([]); S.feed.set(X0, Yc, Z + 0.15).glow(0.5); k.say('f', 'the wave enters here', X0 + 0.2, Yc - 0.65, Z + 0.1, BAD); [1, 2, 3].forEach((fr, i) => { const xs = samples(0, P.L, 400), at = xs.find((x) => 2 * halfWidth(x, P) >= 0.5 / fr), on = at !== undefined, h = 0.25 / fr; S.mark[i].segments(on ? [X0 + at * U, Yc - h * U, Z + 0.14, X0 + at * U, Yc + h * U, Z + 0.14] : []); if (on) k.say(`m${i}`, `${fr === 1 ? '' : fr} f₀ leaves here`, X0 + at * U, Yc - (i % 2 ? -1 : 1) * (h * U + 0.85 + 0.3 * (i === 2)), Z + 0.16, [SIG, FREQ, RF][i]); else k.say(`m${i}`, ''); const u = ((t / 4 + i / 3) % 1), end = on ? at : P.L, x0 = u * (end + 2.2 / fr * 1.5), W = 1.4 / fr, q = samples(x0 - W, x0 + W, 200).filter((x) => x > 0); if (q.length < 3) { S.pk[i].set([]); return; } S.pk[i].set(q.flatMap((x) => { const w = x < end ? halfWidth(Math.min(x, P.L), P) : 0.25 / fr; return [X0 + x * U, Yc + 0.9 * w * U * Math.sin(TAU * fr * x) * Math.exp(-(((x - x0) / W * 1.7) ** 2)), Z + 0.2 + (x > end ? 0.75 * (x - end) : 0)]; })); });
+        hud.set('a', `mouth ${fmt(P.Wa)} λ₀: the lowest frequency that can leave is ${fmt(0.5 / P.Wa, 2)} f₀, where the mouth is λ/2`); hud.set('b', `with f₀ = 3 GHz (λ₀ = 10 cm) this board is ${fmt(10 * P.L)} cm long`);
+      },
+      field(S, t) { const { P, E } = single(S, t, state.fr); S.pat.set([]); S.mark.forEach((m) => m.segments([])); S.pk.forEach((m) => m.set([])); k.say('m', 'metal', X0 + 1.2, Yc + 1.0, Z + 0.3); k.say('w', 'free wave', 4.2, Yc + 1.6, Z + 0.1); hud.set('a', `${fmt(100 * (1 - E.env[40] ** 2), 2)} % of the power has left before the mouth`); hud.set('b', 'there is no resonance: the wave passes once and goes'); plots.g.draw({ xlim: [0, P.L], ylim: [0, 1.05], series: [{ x: E.xs, y: E.env, color: OUT, label: 'wave still in the slot vs position (λ₀)' }] }); },
+      pattern(S, t) {
+        const { P } = single(S, t, state.fr, 0.8), fr = state.fr; S.mark.forEach((m) => m.segments([])); S.pk.forEach((m) => m.set([])); const xa = X0 + P.L * Math.min(1.15, 6 / state.L, 3.4 / state.Wa / 0.75) * 0.55, R = 5; S.pat.set(samples(-180, 180, 361).flatMap((a) => { const v = patternE(a * deg, P, fr), r = R * Math.max(0, 1 + 20 * Math.log10(v + 1e-5) / 30); return [xa + r * Math.cos(a * deg), Yc + r * Math.sin(a * deg), Z + 0.18]; })); const E = hpbw((q) => patternE(q, P, fr)), H = hpbw((q) => patternH(q, P, fr)), s = s11(P, fr); k.say('p', 'strength in each direction (dB)', xa + 2.2, Yc - 2.6, Z + 0.1, FREQ);
+        hud.set('a', `beam ${fmt(E)}° by ${fmt(H)}°, gain about ${fmt(gainDb(P, fr), 2)} dBi`); hud.set('b', s < -10 ? `${s < -20 ? 'less than 1' : fmt(100 * 10 ** (s / 10), 2)} % of the power comes back: good` : `${fmt(100 * 10 ** (s / 10), 2)} % of the power comes back: too much`, s < -10 ? 'good' : 'bad'); const q = samples(0.2, 3, 200); plots.s.draw({ xlim: [0.2, 3], ylim: [-40, 20], cursor: fr, series: [{ x: q, y: q.map((f) => clamp(s11(P, f), -40, 0)), color: BAD, label: 'power coming back (dB) vs f / f₀' }, { x: q.filter((_, i) => i % 8 === 0), y: q.filter((_, i) => i % 8 === 0).map((f) => gainDb(P, f)), color: FREQ, label: 'gain (dBi)' }, { x: [0.2, 3], y: [-10, -10], color: DIM, dash: [4, 3], label: 'good below' }] });
+      },
+      array(S, t) {
+        const N = state.N, U = Math.min(0.9, 3.4 / state.L), xs = Array.from({ length: N }, (_, i) => (i - (N - 1) / 2) * state.de * U * 1.6), P = build(S, U, xs.map((v) => v + Yc)), th = state.scan * deg, fr = state.fr, V = U * 1.6, xe = X0 + state.L * U; S.f.place(-6, 6, Yc - 3.6, Yc + 3.6); S.f.at([N, state.de, th, fr, state.L].join(), (x, y) => { if (x < xe) return [0, 0]; let a = 0, b = 0; for (const q of xs) { const dx = (x - xe) / V, dy = (y - Yc - q) / V, r = Math.hypot(dx, dy) + 0.05, p = -TAU * fr * r - TAU * fr * q / V * Math.sin(th), g = patternH(Math.atan2(dy, dx + 0.01), P, 0.3) / Math.sqrt(r); a += g * Math.cos(p); b += g * Math.sin(p); } return [a, b]; }); S.f.wave(TAU * t / 2, 2.2 / Math.max(2, N)); const AF = (a) => { const p = Math.PI * fr * state.de * (Math.sin(a) - Math.sin(th)); return Math.abs(Math.sin(p)) < 1e-9 ? 1 : Math.abs(Math.sin(N * p) / (N * Math.sin(p))); }, el = (a) => patternH(a, P, fr * 0.3), R = 5.4, line = (F) => samples(-89, 89, 713).flatMap((a) => { const r = R * Math.max(0, 1 + 20 * Math.log10(F(a * deg) + 1e-5) / 30); return [xe + r * Math.cos(a * deg), Yc + r * Math.sin(a * deg), Z + 0.08]; }); S.pat.set(line((a) => AF(a) * el(a))); S.one.set(line(el)); S.aim.set([xe, Yc, Z + 0.09, xe + 5.8 * Math.cos(th), Yc + 5.8 * Math.sin(th), Z + 0.09]);
+        const d = state.de * fr, lim = 1 / (1 + Math.abs(Math.sin(th))); k.say('o', 'grey: one board alone', xe + 0.6, Yc - 3.9, Z, DIM); k.say('a', `${state.scan}°`, xe + 6.1 * Math.cos(th), Yc + 6.1 * Math.sin(th), Z + 0.1, RF); hud.set('a', `boards ${fmt(d)} λ apart at this frequency; one beam only if less than λ / (1 + sin θ) = ${fmt(lim)} λ`); hud.set('b', d < lim ? 'one beam ✓' : 'too far apart for this frequency: a second beam appears', d < lim ? 'good' : 'bad');
+      },
+    };
+    return C.run(draw, { geometry: 12, field: 12, pattern: 12, array: 12 });
   },
 };

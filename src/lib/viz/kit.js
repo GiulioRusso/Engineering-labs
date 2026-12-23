@@ -15,7 +15,7 @@ export const fmt = (v, d = 3) => (Number.isFinite(v) ? String(Math.abs(v) < 1e-9
 export const samples = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
 // the view only comes closer than these to frame what is shown, so they start far
 export const KITCAMS = {
-  front: { pos: [0, -16, 3.6], target: [0, 0, 0] }, above: { pos: [0, -12.5, 10], target: [0, 0, -0.3] }, iso: { pos: [8.5, -13, 8], target: [0, 0, 0] }, top: { pos: [0, -0.01, 17] }, side: { pos: [17, -3, 4], target: [0, 0, 0] },
+  front: { pos: [0, -16, 3.6], target: [0, 0, 0] }, above: { pos: [0, -12.5, 10], target: [0, 0, -0.3] }, iso: { pos: [8.5, -13, 8], target: [0, 0, 0] }, field: { pos: [0, -11, 11.5], target: [0, 0.2, 0] }, helix: { pos: [6.5, -13.5, 6], target: [0, 0, 0] }, top: { pos: [0, -0.01, 17] }, side: { pos: [17, -3, 4], target: [0, 0, 0] },
 };
 
 export function createKit(ctx, { floor: FLOOR = -1.6, center = [0, 0.5], radius = 11, ground: withGround = true } = {}) {
@@ -105,6 +105,20 @@ export function createKit(ctx, { floor: FLOOR = -1.6, center = [0, 0.5], radius 
       return { object: m, show(on) { m.visible = on; },
         place(x0, x1, y0, y1) { m.visible = true; m.position.set((x0 + x1) / 2, (y0 + y1) / 2, FLOOR + 0.02); m.scale.set(x1 - x0, y1 - y0, 1); },
         paint(f) { const d = tex.image.data; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = f(i, j, rgb), k = 4 * (j * nx + i); d[k] = 255 * rgb[0]; d[k + 1] = 255 * rgb[1]; d[k + 2] = 255 * rgb[2]; d[k + 3] = 255 * a; } tex.needsUpdate = true; } };
+    },
+    // a wave field on the ground. at(key, (x, y) => [re, im]) computes it once per key; wave(phase, gain) paints its sign
+    // now, level((size, x, y) => 0–1) paints how strong it is
+    field({ nx = 180, ny = 108, parent = root, plus = '--c-B', minus = '--c-I', edge = 14 } = {}) {
+      const p = api.print({ nx, ny, parent }), re = new Float32Array(nx * ny), im = new Float32Array(nx * ny), col = new THREE.Color(), rgb = (v) => col.set(ctx.cssVar(v)).toArray(); let box = [-6, 6, -3.6, 3.6], last = '';
+      const X = (i) => box[0] + (i + 0.5) / nx * (box[1] - box[0]), Y = (j) => box[2] + (j + 0.5) / ny * (box[3] - box[2]), rim = (i, j) => (edge ? Math.min(1, Math.min(i, nx - 1 - i, 1.4 * j, 1.4 * (ny - 1 - j)) / edge) : 1);
+      return { show: p.show, place(...b) { if (b.join() !== box.join()) last = ''; box = b; p.place(...b); }, at(key, f) { if (key === last) return; last = key; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const [a, b] = f(X(i), Y(j)); re[j * nx + i] = a; im[j * nx + i] = b; } },
+        wave(ph, gain = 1) { const c = Math.cos(ph), s = Math.sin(ph), A = rgb(plus), B = rgb(minus); p.paint((i, j, q) => { const n = j * nx + i, v = (re[n] * c - im[n] * s) * gain, k = v > 0 ? A : B; q[0] = k[0]; q[1] = k[1]; q[2] = k[2]; return Math.min(0.92, Math.abs(v)) * rim(i, j); }); },
+        level(f, color = plus) { const A = rgb(color); p.paint((i, j, q) => { const n = j * nx + i, v = clamp(f(Math.hypot(re[n], im[n]), X(i), Y(j))), w = Math.max(0, v - 0.6) * 1.6; for (let c = 0; c < 3; c++) q[c] = A[c] + (1 - A[c]) * w; return v * rim(i, j); }); } };
+    },
+    // a lit, bendable surface of nu × nv cells: set((u, v) => [x, y, z]) with u, v from 0 to 1
+    sheet({ nu = 60, nv = 40, color = '--c-B', opacity = 1, parent = root } = {}) {
+      const g = new THREE.PlaneGeometry(1, 1, nu, nv), o = api.solid(g, { color, parent }); o.fade(opacity); o.mesh.frustumCulled = false;
+      return { ...o, mold(f) { const a = g.attributes.position; for (let j = 0, n = 0; j <= nv; j++) for (let i = 0; i <= nu; i++, n++) a.setXYZ(n, ...f(i / nu, j / nv)); a.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); g.computeBoundingBox(); o.mesh.visible = true; } };
     },
     // n boxes standing on the ground, each with its own place, size and colour. set(i, x, y, width, height, color), then done(count)
     bars({ n = 40, depth = 0.5, parent = root } = {}) {

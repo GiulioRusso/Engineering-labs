@@ -1,186 +1,92 @@
-// The dipole antenna: the standing-wave current on the wire, E and H radiating in the E-plane, the
-// Hertzian dipole's field lines pinching off into radiation, E- and H-plane patterns, the 3D pattern,
-// the pattern as the length grows, input impedance and directivity against length, and the near and far
-// field regions.
-import * as THREE from 'three';
-import { createChart } from '../../lib/viz/chart.js';
-import { createCurve } from '../../lib/viz/curve.js';
-import { createPolar, dbToR } from '../../lib/viz/polar.js';
-import { cssVar } from '../../lib/ui/theme.js';
+// The dipole: a wire where charge sloshes from end to end, the rings of field that leave it, the doughnut they make in
+// space, how much of the power sent up the cable gets out, and where the antenna's near field ends.
+import { createKit, KITCAMS, clamp, mix, fmt, samples, smooth, sway } from '../../lib/viz/kit.js';
 import { K, current, F, Fmax, directivity, impedance, PSI, nearE, contours } from './model.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? String(Number(v.toPrecision(d))) : '∞');
-const TL = [-4.3, 0.55, 4.0, 2.0], TR = [0.55, 0.55, 4.0, 2.0], BL = [-4.3, -2.35, 4.0, 2.0], BR = [0.55, -2.35, 4.0, 2.0];
-const SQL = [-4.3, -2.35, 4.2, 4.9], SQR = [0.35, -2.35, 4.2, 4.9], LEFT = [-4.3, -2.35, 2.6, 4.9], MID = [-0.9, -2.35, 5.45, 4.9];
-const deg = Math.PI / 180, Ls = Array.from({ length: 291 }, (_, i) => 0.1 + i * 0.01);
-const CACHE = {};
-const sweepD = () => (CACHE.D ??= Ls.map((L) => directivity(L)));
-const sweepZ = (a) => (CACHE[`Z${a}`] ??= Ls.map((L) => impedance(L, a)));
+const TAU = 2 * Math.PI, deg = Math.PI / 180, SIG = '--c-B', RF = '--c-v', FREQ = '--c-E', OUT = '--c-I', BAD = '--c-north', DIM = '--c-ref';
+const halfwave = (L) => { const m = Fmax(L), a = samples(0, 180, 1441), on = a.map((q) => Math.abs(F(L, q * deg)) / m >= Math.SQRT1_2); let i = a.findIndex((q, n) => on[n] && Math.abs(F(L, q * deg)) / m > 0.999); let lo = i, hi = i; while (lo > 0 && on[lo - 1]) lo--; while (hi < 1440 && on[hi + 1]) hi++; return a[hi] - a[lo]; };
 
 export default {
-  id: 'dipole', title: 'Dipole antenna', size: 4.4, ortho: true, plain: true, cam: 'top', duration: 4,
-  cameras: { top: { pos: [0, -0.01, 12] }, iso: { pos: [6, -7.5, 5.5] } },
-  camOf: (s) => (s.case === 'pattern3d' ? 'iso' : 'top'),
-  defaults: { L: 0.5, part: 'full', rmax: 2, a: 0.001, floor: -30, span: 3 },
+  id: 'dipole', title: 'Dipole antenna', size: 6, plain: true, cam: 'front', cameras: { ...KITCAMS, low: { pos: [7, -13, 5], target: [0, 0, 0] } }, duration: 12,
+  defaults: { L: 0.5, part: 'full', a: 0.001 },
   cases: [
-    { id: 'current', label: 'Current on the wire', set: {}, examples: [
-      { id: 'short', label: 'Short dipole: triangular', controls: ['L'], set: { L: 0.1 } },
-      { id: 'full', label: 'Full wave: null at the feed', controls: ['L'], set: { L: 1 } },
-      { id: 'long', label: '1.5 λ: lobes in opposite phase', controls: ['L'], set: { L: 1.5 } },
+    { id: 'current', label: 'Current on the wire', idea: 'Charge runs back and forth along the wire like water in a tub: still at the two ends, fastest in the middle.', plots: [], examples: [
+      { id: 'short', label: 'Short wire: very little current', controls: ['L'], set: { L: 0.1 } }, { id: 'full', label: 'One wave long: no current at the feed', controls: ['L'], set: { L: 1 } }, { id: 'long', label: '1.5 waves: parts work against each other', controls: ['L'], set: { L: 1.5 } },
     ] },
-    { id: 'fields', label: 'E and H fields', set: {}, examples: [
-      { id: 'long', label: '1.25 λ: side lobes in the field', controls: ['L'], set: { L: 1.25 } },
+    { id: 'fields', label: 'E and H fields', cam: 'field', idea: 'Every swing of the charge sends out a ring of field. The rings are strong to the sides of the wire and absent along it.', plots: ['e'], examples: [
+      { id: 'long', label: '1.25 waves long: narrow and side beams', controls: ['L'], set: { L: 1.25 } },
     ] },
-    { id: 'hertz', label: 'Field lines detaching', set: {}, examples: [
-      { id: 'bound', label: 'Bound term only: never escapes', controls: ['part'], set: { part: 'bound' } },
-      { id: 'rad', label: 'Radiated term only', controls: ['part'], set: { part: 'radiated' } },
+    { id: 'hertz', label: 'Field lines detaching', cam: 'field', idea: 'When the charge turns back, the far part of the field cannot return in time. It closes into a loop and flies away: that is radiation.', plots: [], examples: [
+      { id: 'bound', label: 'Only the part that stays', controls: ['part'], set: { part: 'bound' } }, { id: 'rad', label: 'Only the part that leaves', controls: ['part'], set: { part: 'radiated' } },
     ] },
-    { id: 'planes', label: 'E- and H-plane', set: {}, examples: [
-      { id: 'one', label: 'L = λ: narrower lobe', controls: ['L'], set: { L: 1 } },
-      { id: 'tilt', label: 'L = 1.5 λ: lobes tilt', controls: ['L'], set: { L: 1.5 } },
+    { id: 'planes', label: 'E- and H-plane', cam: 'low', idea: 'Cut the doughnut along the wire and you see a figure of eight. Cut it across the wire and you see a circle.', plots: [], examples: [
+      { id: 'one', label: 'One wave long: narrower', controls: ['L'], set: { L: 1 } }, { id: 'tilt', label: '1.5 waves: the beams tilt', controls: ['L'], set: { L: 1.5 } },
     ] },
-    { id: 'pattern3d', label: '3D pattern', set: {}, examples: [
-      { id: 'one', label: 'L = λ', controls: ['L'], set: { L: 1 } },
-      { id: 'multi', label: 'L = 2 λ: a cone of lobes', controls: ['L'], set: { L: 2 } },
+    { id: 'pattern3d', label: '3D pattern', cam: 'low', idea: 'The strength in every direction makes a doughnut around the wire: nothing leaves from the hole.', plots: [], examples: [
+      { id: 'one', label: 'One wave long', controls: ['L'], set: { L: 1 } }, { id: 'multi', label: 'Two waves: two cones', controls: ['L'], set: { L: 2 } },
     ] },
-    { id: 'sweep', label: 'Pattern vs length', set: {}, examples: [
-      { id: 'split', label: '1.25 λ: the lobe splits', controls: ['L'], set: { L: 1.25 } },
+    { id: 'sweep', label: 'Pattern vs length', cam: 'low', set: { L: 2.5 }, idea: 'Make the wire longer: the doughnut gets flatter, then breaks into several beams.', plots: ['d'], examples: [
+      { id: 'split', label: 'Stop at 1.25 waves: about to split', controls: ['L'], set: { L: 1.25 } },
     ] },
-    { id: 'impedance', label: 'Input impedance', set: {}, examples: [
-      { id: 'res', label: 'Resonance at ≈ 0.48 λ', controls: ['L'], set: { L: 0.48 } },
-      { id: 'thick', label: 'Thick wire: flatter reactance', controls: ['a'], set: { a: 0.008 } },
+    { id: 'impedance', label: 'Input impedance', idea: 'Power climbs the cable to the wire. If the wire does not look like the cable, part of it turns round and comes back.', plots: ['z'], examples: [
+      { id: 'res', label: '0.48 waves: nearly everything goes out', controls: ['L'], set: { L: 0.48 } }, { id: 'short', label: 'Very short: nearly everything returns', controls: ['L'], set: { L: 0.15 } }, { id: 'thick', label: 'Thick wire: less touchy', controls: ['a'], set: { a: 0.008 } },
     ] },
-    { id: 'directivity', label: 'Directivity', set: {}, examples: [
-      { id: 'max', label: '1.25 λ: the maximum broadside gain', controls: ['L'], set: { L: 1.25 } },
+    { id: 'directivity', label: 'Directivity', cam: 'low', idea: 'An antenna makes no power. It squeezes the same balloon: less in one direction, more in another.', plots: ['d'], examples: [
+      { id: 'max', label: '1.25 waves: the most to the side', controls: ['L'], set: { L: 1.25 } },
     ] },
-    { id: 'nearfar', label: 'Near and far field', set: { L: 1 }, examples: [
-      { id: 'big', label: 'L = 2 λ: far field starts at 8 λ', controls: ['L', 'span'], set: { L: 2, span: 6 } },
+    { id: 'nearfar', label: 'Near and far field', cam: 'field', set: { L: 1 }, idea: 'Close to the wire the field is stored and falls very fast. Further out only the wave is left, and doubling the distance just halves it.', plots: ['n'], examples: [
+      { id: 'big', label: 'Two waves long: far field from 8 waves', controls: ['L'], set: { L: 2 } },
     ] },
   ],
   controls: [
     { title: 'Dipole', items: [
-      { id: 'L', label: 'Length L', unit: 'λ', min: 0.05, max: 3, step: 0.01 },
-      { id: 'a', label: 'Wire radius a', unit: 'λ', min: 0.0002, max: 0.01, step: 0.0001, show: (s) => s.case === 'impedance' },
-      { id: 'part', label: 'Field term', type: 'segmented', options: [['full', 'Full'], ['bound', 'Bound 1/r²'], ['radiated', 'Radiated 1/r']], show: (s) => s.case === 'hertz' },
-      { id: 'rmax', label: 'View radius', unit: 'λ', min: 0.5, max: 4, step: 0.1, show: (s) => s.case === 'hertz' || s.case === 'fields' },
-      { id: 'span', label: 'View radius', unit: 'λ', min: 1, max: 10, step: 0.5, show: (s) => s.case === 'nearfar' },
-      { id: 'floor', label: 'Pattern floor', unit: 'dB', min: -50, max: -10, step: 5, show: (s) => ['planes', 'pattern3d', 'sweep'].includes(s.case) },
+      { id: 'L', label: 'Wire length', unit: 'λ', min: 0.05, max: 3, step: 0.01, show: (s) => s.case !== 'hertz' }, { id: 'a', label: 'Wire radius', unit: 'λ', min: 0.0002, max: 0.01, step: 0.0001, show: (s) => s.case === 'impedance' },
+      { id: 'part', label: 'Show', type: 'segmented', options: [['full', 'Whole field'], ['bound', 'Stays'], ['radiated', 'Leaves']], show: (s) => s.case === 'hertz' },
     ] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: ['e', 'd', 'z', 'n'].map((id) => ({ id, title: '', xLabel: '', xUnit: '', yUnit: '' })),
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, time, hud, plots, stage, scene } = ctx;
-    const tl = createChart(ctx, { box: TL }), tr = createChart(ctx, { box: TR }), bl = createChart(ctx, { box: BL }), br = createChart(ctx, { box: BR });
-    const sql = createChart(ctx, { box: SQL, grid: false }), sqr = createChart(ctx, { box: SQR, grid: false }), left = createChart(ctx, { box: LEFT }), mid = createChart(ctx, { box: MID });
-    const polE = createPolar(ctx, { c: [-2.3, 0.95], R: 1.35, from: -180, to: 179.9 }), polH = createPolar(ctx, { c: [2.5, 0.95], R: 1.35, from: -180, to: 179.9 }), polS = createPolar(ctx, { c: [3.0, -0.1], R: 1.45, from: -180, to: 179.9 });
-    const pbl = createChart(ctx, { box: [-4.3, -2.35, 4.0, 1.5] }), pbr = createChart(ctx, { box: [0.55, -2.35, 4.0, 1.5] });
-    const lines = createCurve(stage, { max: 30000, width: 1.4, color: '--c-B' }), wire = createCurve(stage, { max: 200, width: 3, color: '--c-I' });
-    const solid = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ color: cssVar('--c-B'), transparent: true, opacity: 0.85, side: THREE.DoubleSide })); solid.rotation.x = Math.PI / 2; scene.add(solid);
-    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 12), new THREE.MeshLambertMaterial({ color: cssVar('--c-I') })); rod.rotation.x = Math.PI / 2; scene.add(rod);
-    const all = [tl, tr, bl, br, sql, sqr, left, mid, pbl, pbr], pols = [polE, polH, polS];
-    const patR = (L, th, floor) => dbToR(20 * Math.log10(Math.abs(F(L, th)) / Fmax(L) + 1e-9), -floor);
+    const { state, hud, plots } = ctx, Z = -2.2, k = createKit(ctx, { floor: Z, radius: 12 }), C = k.cases(), memo = {}, once = (id, key, f) => (memo[id]?.key === key ? memo[id].v : ((memo[id] = { key, v: f() }).v));
+    const wire = (g) => ({ w: [0, 1].map(() => k.rod({ parent: g, r: 0.06, color: '--c-south', metal: 0.7 })), feed: k.ball({ parent: g, r: 0.13, color: BAD, shadow: 0 }) });
+    const lay = (S, A, B) => { const m = A.map((v, i) => (v + B[i]) / 2), q = (p, e) => m.map((v, i) => v + (p[i] - v) * e); S.w[0].between(q(A, 1), q(A, 0.02)); S.w[1].between(q(B, 0.02), q(B, 1)); S.feed.set(...m); };
+    C.on('current', (g) => ({ ...wire(g), I: k.trace({ parent: g, color: SIG, max: 400, width: 3, opacity: 0.25 }), env: k.curve({ parent: g, max: 400, width: 1.6, color: DIM, dashed: true }), env2: k.curve({ parent: g, max: 400, width: 1.6, color: DIM, dashed: true }), arr: Array.from({ length: 21 }, () => k.vector(OUT, 0.035, g)), q: Array.from({ length: 40 }, () => k.ball({ parent: g, r: 0.07, color: FREQ, shadow: 0 })), lam: k.curve({ parent: g, max: 6, width: 1.6, color: '--ink-dim' }) }));
+    C.on('fields', (g) => ({ ...wire(g), f: k.field({ parent: g }), E: Array.from({ length: 22 }, () => k.vector(SIG, 0.035, g)), H: Array.from({ length: 22 }, () => k.vector(OUT, 0.035, g)) }));
+    C.on('hertz', (g) => ({ ...wire(g), f: k.field({ parent: g, nx: 150, ny: 90 }), lines: k.curve({ parent: g, max: 14000, width: 1.5, color: '--ink' }), ring: k.curve({ parent: g, max: 80, width: 2.2, color: BAD, dashed: true }) }));
+    C.on('planes pattern3d sweep directivity', (g) => ({ ...wire(g), s: k.sheet({ parent: g, nu: 90, nv: 90, color: SIG }), iso: k.sheet({ parent: g, nu: 48, nv: 32, color: DIM, opacity: 0.16 }), E: k.curve({ parent: g, max: 400, width: 3.4, color: FREQ }), H: k.curve({ parent: g, max: 200, width: 3.4, color: RF }) }));
+    C.on('impedance', (g) => ({ ...wire(g), cab: [-1, 1].map(() => k.rod({ parent: g, r: 0.035, color: DIM, metal: 0.6 })), gen: k.block({ parent: g, size: [1.3, 0.8, 0.8], color: DIM }), up: Array.from({ length: 20 }, () => k.ball({ parent: g, r: 0.1, color: FREQ, shadow: 0 })), arcs: Array.from({ length: 5 }, () => k.curve({ parent: g, max: 160, width: 2.4, color: RF })), I: k.trace({ parent: g, color: SIG, max: 300, width: 2.6, opacity: 0.2 }) }));
+    C.on('nearfar', (g) => ({ ...wire(g), f: k.field({ parent: g, nx: 170, ny: 100, edge: 0 }), r1: k.curve({ parent: g, max: 90, width: 2.4, color: BAD, dashed: true }), r2: k.curve({ parent: g, max: 90, width: 2.4, color: RF, dashed: true }), pr: k.ball({ parent: g, r: 0.13, color: FREQ }) }));
 
-    return {
-      changed() {
-        const c = state.case; for (const k of all) k.show(false); for (const p of pols) p.show(false); lines.object.visible = c === 'hertz'; wire.object.visible = c === 'current'; solid.visible = rod.visible = c === 'pattern3d';
-        const v3 = c === 'pattern3d'; stage.setOrtho(!v3); stage.controls.enableRotate = v3; stage.preset(v3 ? 'iso' : 'top');
-        ({ current: [left, mid], fields: [sql, sqr], hertz: [sql, sqr], planes: [pbl, pbr], pattern3d: [], sweep: [sql], impedance: [tl, tr, bl, br], directivity: [tl, tr, bl, br], nearfar: [sql, sqr] })[c].forEach((k) => k.show(true));
-        if (c === 'planes') { polE.show(true); polH.show(true); } if (c === 'sweep') polS.show(true);
-        ctx.setClock(['current', 'fields', 'hertz'].includes(c) ? 4 : 0);
+    // the pattern as a surface around the wire (vertical): lin → linear strength, else dB above −30
+    const donut = (S, L, { R = 2.7, lin = false, cut = 1, C0 = 0.35 } = {}) => { const m = Fmax(L), r = (th) => { const v = Math.abs(F(L, th)) / m; return lin ? R * v * v : R * Math.max(0, 1 + 20 * Math.log10(v + 1e-6) / 30); }, P = (th, f) => { const q = r(th); return [q * Math.sin(th) * Math.cos(f), q * Math.sin(th) * Math.sin(f), C0 + q * Math.cos(th)]; }; S.s.mold((u, v) => P(0.001 + v * (Math.PI - 0.002), -Math.PI / 2 + (u - 0.5) * TAU * cut + Math.PI)); const Lz = Math.min(2.6, L * 1.5); lay(S, [0, 0, C0 + Lz / 2], [0, 0, C0 - Lz / 2]); return { P, r, C0 }; };
+    const lengthPlot = (cur) => { const q = samples(0.05, 3, 120), D = once('D', 1, () => q.map((l) => 10 * Math.log10(directivity(l)))); plots.d.draw({ xlim: [0, 3], ylim: [0, 6], cursor: cur, series: [{ x: q, y: D, color: FREQ, label: 'directivity (dBi) vs wire length (λ)' }] }); };
+    const draw = {
+      current(S, t) {
+        const L = state.L, U = Math.min(8 / L, 6), h = L * U / 2, c = Math.cos(TAU * t / 3), s = Math.sin(TAU * t / 3), xs = samples(-L / 2, L / 2, 300), A = 1.45; lay(S, [-h, 0, -0.3], [h, 0, -0.3]); const y = xs.map((x) => A * current(x, L)); S.I.set(xs.map((x) => x * U), y.map((v) => v * c), 0.12, -0.3); S.env.set(xs.flatMap((x, i) => [x * U, 0.12, -0.3 + y[i]])); S.env2.set(xs.flatMap((x, i) => [x * U, 0.12, -0.3 - y[i]])); S.arr.forEach((v, i) => { const x = (i - 10) / 10.6 * L / 2, I = current(x, L) * c; v.set([x * U - 0.25 * Math.sign(I) * Math.min(1, Math.abs(I)), -0.25, -0.3], [Math.sign(I) || 1, 0, 0], Math.max(0.02, 0.5 * Math.abs(I))); });
+        S.q.forEach((b, i) => { const x = ((i + 0.5) / 40 - 0.5) * L, dx = -s * current(x, L) * 0.045 * Math.min(1, L * 2), x2 = clamp(x + dx, -L / 2, L / 2); b.set(x2 * U, 0, -0.17); }); const lam = Math.min(U, 9); S.lam.segments([-lam / 2, 0, -2.05, lam / 2, 0, -2.05, -lam / 2, 0, -2.15, -lam / 2, 0, -1.95, lam / 2, 0, -2.15, lam / 2, 0, -1.95]); k.say('l', lam < U ? '' : 'one wavelength λ', 0, 0, -1.8); k.say('i', 'current now (blue), its limits (dashed)', 0, 0.12, 1.55, SIG); k.say('f', 'feed', 0.35, -0.3, -0.62, BAD); k.say('z', 'at the ends it must be zero', h - 0.4, 0, -1.0); const f = Math.abs(current(0, L)); hud.set('a', `current at the feed: ${fmt(100 * f, 2)} % of the largest possible, sin(π L/λ)`); hud.set('b', f < 0.05 ? 'the feed sits where no current flows: very hard to drive' : L > 1.02 ? 'the middle and the outer parts flow in opposite directions' : 'the whole wire pushes in the same direction', f < 0.05 ? 'bad' : L > 1.02 ? '' : 'good');
       },
-      update() {
-        const c = state.case, L = state.L, wt = 2 * Math.PI * (time.t % 4) / 4;
-        if (c === 'current') {
-          const zs = Array.from({ length: 201 }, (_, i) => -L / 2 + L * i / 200), I = zs.map((z) => current(z, L)), m = Math.max(...I.map(Math.abs)), ph = Math.cos(wt);
-          left.range([-1.3, 1.3], [-Math.max(0.8, L * 0.6), Math.max(0.8, L * 0.6)]); left.titles('', `z (λ): the wire, L = ${L} λ`);
-          const seg = []; zs.forEach((z, i) => { if (i % 4 === 0) seg.push(left.mx(0), left.my(z), 0.003, left.mx(I[i] / m * ph), left.my(z), 0.003); }); wire.segments(seg);
-          left.line('w', [0, 0], [-L / 2, L / 2], { color: '--ink', width: 4 }); left.dots('feed', [0], [0], { color: '--c-north', size: 10 });
-          mid.range([-Math.max(0.8, L * 0.6), Math.max(0.8, L * 0.6)], [-1.15, 1.15]); mid.titles('z (λ)', 'current I(z) = I₀ sin(k(L/2 − |z|)): envelope (dashed) and now (blue)');
-          mid.line('env', zs, I.map((v) => v / m), { color: '--ink-dim', dashed: true, width: 1.2 }); mid.line('env2', zs, I.map((v) => -v / m), { color: '--ink-dim', dashed: true, width: 1.2 }); mid.line('now', zs, I.map((v) => v / m * ph), { color: '--c-B' });
-          const I0 = current(0, L) / m;
-          hud.set('a', `L = ${L} λ: ${fmt(2 * L)} half-wavelengths of standing wave`); hud.set('b', `feed current ${fmt(Math.abs(I0))} of the maximum${Math.abs(I0) < 0.05 ? ' — almost zero: very high impedance' : ''}`, Math.abs(I0) < 0.05 ? 'bad' : '');
-          hud.set('c', L < 0.25 ? 'short: nearly triangular current, weak radiation' : L > 1 ? 'parts of the wire carry current in opposite directions' : 'one lobe of current: every part pushes the same way');
-          plots.aux.draw({ xlim: [-L / 2, L / 2], series: [{ x: zs, y: I.map((v) => v / m), color: '--c-I', label: 'I(z)/I_max' }] });
-        } else if (c === 'fields') {
-          // far-field snapshot in the xz-plane: E_θ ∝ F(θ)/r sin(ωt − kr), H_φ = E_θ/η
-          const R = state.rmax, n = 140, img = new Float64Array(n * n), m = Fmax(L);
-          for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = -R + 2 * R * i / (n - 1), z = -R + 2 * R * j / (n - 1), r = Math.hypot(x, z), th = Math.atan2(Math.abs(x), z); img[j * n + i] = r < 0.06 ? 0 : (F(L, th) / m) * Math.sin(wt - K * r) / Math.max(r, 0.15) * 0.3; }
-          const ar = SQL[3] / SQL[2]; sql.range([-R, R], [-R * ar, R * ar]); sqr.range([-R, R], [-R * ar, R * ar]);
-          sql.image('E', img, n, n, { map: 'field', norm: (v) => 0.5 + Math.max(-0.5, Math.min(0.5, v)) }); sql.titles('x (λ)', 'E_θ in the plane of the wire (± colours)');
-          sqr.image('H', img.map((v, k) => v * ((k % n) < n / 2 ? -1 : 1)), n, n, { map: 'field', norm: (v) => 0.5 + Math.max(-0.5, Math.min(0.5, v)) }); sqr.titles('x (λ)', 'H: out of (+) / into (−) the page');
-          sql.line('w', [0, 0], [-L / 2, L / 2], { color: '--c-I', width: 4 }); sqr.line('w', [0, 0], [-L / 2, L / 2], { color: '--c-I', width: 4 });
-          hud.set('a', 'the wave leaves as expanding rings, strongest broadside, zero along the wire'); hud.set('b', `E and H in phase, |E|/|H| = η₀ = 377 Ω, both fall as 1/r`); hud.set('c', `L = ${L} λ`);
-          plots.aux.draw({ xlim: [0, R], series: [{ x: Array.from({ length: 200 }, (_, i) => 0.05 + i * R / 200), y: Array.from({ length: 200 }, (_, i) => Math.sin(wt - K * (0.05 + i * R / 200)) / Math.max(0.15, 0.05 + i * R / 200) * 0.3), color: '--c-B', label: 'E along the broadside direction vs r (λ)' }] });
-        } else if (c === 'hertz') {
-          const R = state.rmax, n = 160, ar = SQR[3] / SQR[2], v = new Float64Array(n * n), fn = PSI[state.part];
-          for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = -R + 2 * R * i / (n - 1), z = -R * ar + 2 * R * ar * j / (n - 1), r = Math.hypot(x, z), u = K * r, th = Math.atan2(Math.abs(x), z); v[j * n + i] = r < 0.04 ? NaN : fn(u, th, wt); }
-          sqr.range([-R, R], [-R * ar, R * ar]); sqr.titles('x (λ)', `E-field lines (${state.part}), ωt = ${fmt(wt * 180 / Math.PI, 3)}°`);
-          const rr = Array.from({ length: 300 }, (_, i) => 0.03 + i * (R - 0.03) / 299); sql.range([0, R], [-3, 3]); sql.titles('r (λ), broadside', 'Ψ (field lines): bound (orange), radiated (blue), full (green)');
-          sql.line('b', rr, rr.map((r) => Math.max(-3, Math.min(3, PSI.bound(K * r, Math.PI / 2, wt)))), { color: '--c-I', width: 1.4 }); sql.line('r', rr, rr.map((r) => PSI.radiated(K * r, Math.PI / 2, wt)), { color: '--c-B', width: 1.4 }); sql.line('f', rr, rr.map((r) => Math.max(-3, Math.min(3, PSI.full(K * r, Math.PI / 2, wt)))), { color: '--c-v' }); sql.line('k', [1 / K, 1 / K], [-3, 3], { color: '--c-north', dashed: true, width: 1 });
-          const lv = [-0.6, -0.35, -0.2, -0.1, -0.04, 0.04, 0.1, 0.2, 0.35, 0.6], seg = contours(v, n, n, [-R, R], [-R * ar, R * ar], lv), out = [];
-          for (let q = 0; q < seg.length; q += 4) out.push(sqr.mx(seg[q]), sqr.my(seg[q + 1]), 0.003, sqr.mx(seg[q + 2]), sqr.my(seg[q + 3]), 0.003); lines.segments(out);
-          sqr.line('rr', Array.from({ length: 121 }, (_, i) => Math.cos(2 * Math.PI * i / 120) / K), Array.from({ length: 121 }, (_, i) => Math.sin(2 * Math.PI * i / 120) / K), { color: '--c-north', dashed: true, width: 1 });
-          hud.set('a', 'E_θ ∝ (1 + 1/jkr − 1/(kr)²) e^(−jkr) / r'); hud.set('b', state.part === 'bound' ? 'bound term alone: loops grow and shrink back into the source — no radiation' : state.part === 'radiated' ? 'radiated term alone: closed loops travelling outward' : 'full field: loops pinch off near r = λ/2π (red circle) and escape');
-          hud.set('c', 'that pinch-off is radiation: energy that never comes back');
-          const us = Array.from({ length: 200 }, (_, i) => 10 ** (-1 + 2 * i / 199)); plots.aux.draw({ xlim: [-1, 1], series: [{ x: us.map(Math.log10), y: us.map((u) => -Math.log10(u)), color: '--c-B', label: '1/kr' }, { x: us.map(Math.log10), y: us.map((u) => -2 * Math.log10(u)), color: '--c-I', label: '1/(kr)²' }, { x: us.map(Math.log10), y: us.map((u) => -3 * Math.log10(u)), color: '--c-north', label: '1/(kr)³ — log₁₀ term size vs log₁₀ kr' }] });
-        } else if (c === 'planes') {
-          const ths = Array.from({ length: 721 }, (_, i) => -180 + i * 0.5), fl = state.floor, m = Fmax(L), Fh = Math.abs(F(L, Math.PI / 2)) / m;
-          polE.line('E', ths, ths.map((t) => patR(L, Math.abs(t) * deg, fl)), { color: '--c-B' }); polE.line('w', [0, 180], [0.15, 0.15], { color: '--c-I', width: 3 });
-          polH.line('H', ths, ths.map(() => dbToR(20 * Math.log10(Fh + 1e-9), -fl)), { color: '--c-v' });
-          const t2 = Array.from({ length: 181 }, (_, i) => i); pbl.range([0, 180], [fl, 2]); pbl.titles('θ from the wire (°)', 'E-plane pattern (dB)'); pbl.line('d', t2, t2.map((t) => Math.max(fl, 20 * Math.log10(Math.abs(F(L, t * deg)) / m + 1e-9))), { color: '--c-B' }); pbl.line('m3', [0, 180], [-3, -3], { color: '--c-north', dashed: true, width: 1 });
-          let a = 90, b = 90; const pk = t2.reduce((q, t) => (Math.abs(F(L, t * deg)) > Math.abs(F(L, q * deg)) ? t : q), 90); for (let t = pk; t > 0; t -= 0.25) if (Math.abs(F(L, t * deg)) / m < Math.SQRT1_2) { a = t; break; } for (let t = pk; t < 180; t += 0.25) if (Math.abs(F(L, t * deg)) / m < Math.SQRT1_2) { b = t; break; }
-          const D = directivity(L);
-          pbr.range([0, 3], [0, 6]); pbr.titles('L (λ)', 'directivity (dBi) vs length'); pbr.line('D', Ls, sweepD().map((d) => 10 * Math.log10(d)), { color: '--c-E' }); pbr.dots('now', [L], [10 * Math.log10(D)], { color: '--accent', size: 11 });
-          hud.set('a', `E-plane (left, wire vertical): ${L <= 1.1 ? 'two lobes broadside' : 'lobes off broadside'}; H-plane (right): a circle`); hud.set('b', `half-power beamwidth ${fmt(b - a)}° (main lobe at ${pk}°)`); hud.set('c', `D = ${fmt(D)} = ${fmt(10 * Math.log10(D))} dBi`);
-          plots.aux.draw({ xlim: [0, 180], series: [{ x: t2, y: t2.map((t) => Math.abs(F(L, t * deg)) / m), color: '--c-B', label: '|F(θ)| normalised' }] });
-        } else if (c === 'pattern3d') {
-          const fl = state.floor, pts = []; for (let i = 0; i <= 180; i++) { const t = Math.PI * i / 180, r = 2.4 * patR(L, t, fl); pts.push(new THREE.Vector2(r * Math.sin(t), r * Math.cos(t))); }
-          solid.geometry.dispose(); solid.geometry = new THREE.LatheGeometry(pts, 72); solid.geometry.computeVertexNormals(); rod.scale.set(1, Math.max(0.3, L * 1.2), 1);
-          hud.set('a', `L = ${L} λ: the E-plane pattern revolved around the wire`); hud.set('b', `D = ${fmt(10 * Math.log10(directivity(L)))} dBi`); hud.set('c', 'drag to rotate: the doughnut has no lobe along the wire');
-          const t2 = Array.from({ length: 181 }, (_, i) => i); plots.aux.draw({ xlim: [0, 180], series: [{ x: t2, y: t2.map((t) => Math.max(fl, 20 * Math.log10(Math.abs(F(L, t * deg)) / Fmax(L) + 1e-9))), color: '--c-B', label: 'E-plane pattern (dB) vs θ (°)' }] });
-        } else if (c === 'sweep') {
-          const nx = 146, ny = 91, img = new Float64Array(nx * ny), fl = state.floor;
-          CACHE.sweep ??= (() => { const a = new Float64Array(nx * ny); for (let i = 0; i < nx; i++) { const LL = 0.1 + 2.9 * i / (nx - 1), m = Fmax(LL); for (let j = 0; j < ny; j++) a[j * nx + i] = 20 * Math.log10(Math.abs(F(LL, Math.PI * j / (ny - 1))) / m + 1e-9); } return a; })();
-          for (let k = 0; k < nx * ny; k++) img[k] = CACHE.sweep[k];
-          sql.range([0.1, 3], [0, 180]); sql.image('s', img, nx, ny, { map: 'magma', norm: (v) => Math.max(0, 1 + v / -fl) }); sql.titles('L (λ)', 'θ from the wire (°): pattern in dB against length'); sql.line('cur', [L, L], [0, 180], { color: '--c-v', width: 1.6 });
-          const ths = Array.from({ length: 721 }, (_, i) => -180 + i * 0.5); polS.line('p', ths, ths.map((t) => patR(L, Math.abs(t) * deg, fl)), { color: '--c-v' });
-          hud.set('a', `L = ${L} λ`); hud.set('b', L < 1.2 ? 'one main lobe broadside, narrowing as L grows' : 'past ≈ 1.25 λ the broadside lobe splits: current lobes start cancelling'); hud.set('c', 'bright = strong; each column is one pattern');
-          plots.aux.draw({ xlim: [0.1, 3], cursor: L, series: [{ x: Ls, y: sweepD().map((d) => 10 * Math.log10(d)), color: '--c-E', label: 'directivity (dBi) vs L (λ)' }] });
-        } else if (c === 'impedance') {
-          const Z = sweepZ(state.a), z = impedance(L, state.a), R = Z.map((q) => Math.min(2000, q.R)), X = Z.map((q) => Math.max(-1500, Math.min(1500, q.X)));
-          tl.range([0.1, 3], [0, 1000]); tl.titles('L (λ)', 'input resistance R_in (Ω)'); tl.line('R', Ls, R, { color: '--c-B' }); tl.dots('now', [L], [Math.min(1000, z.R)], { color: '--accent', size: 10 }); tl.line('73', [0.1, 3], [73, 73], { color: '--ink-dim', dashed: true, width: 1 });
-          tr.range([0.1, 3], [-1000, 1000]); tr.titles('L (λ)', `input reactance X_in (Ω), a = ${state.a} λ`); tr.line('X', Ls, X, { color: '--c-I' }); tr.dots('now', [L], [Math.max(-1000, Math.min(1000, z.X))], { color: '--accent', size: 10 });
-          const Zs = Ls.map((_, i) => [Z[i].R, Z[i].X]), G = Zs.map(([r, x]) => { const nr = r - 50, d = (r + 50) ** 2 + x * x; return Math.sqrt((nr * nr + x * x) / d); });
-          bl.range([0.1, 3], [0, 1.05]); bl.titles('L (λ)', '|Γ| on a 50 Ω cable: 0 = all power accepted'); bl.line('g', Ls, G, { color: '--c-v' }); bl.dots('now', [L], [Math.sqrt(((z.R - 50) ** 2 + z.X ** 2) / ((z.R + 50) ** 2 + z.X ** 2))], { color: '--accent', size: 10 });
-          br.range([0.1, 3], [0, 300]); br.titles('L (λ)', 'radiation resistance at the current maximum (Ω)'); br.line('Rm', Ls, Z.map((q) => q.Rm), { color: '--c-E' });
-          hud.set('a', `Z_in = ${fmt(z.R)} ${z.X >= 0 ? '+' : '−'} j${fmt(Math.abs(z.X))} Ω`); hud.set('b', Math.abs(z.X) < 10 ? 'resonant: purely resistive ✓' : z.X < 0 ? 'too short: capacitive' : 'too long: inductive', Math.abs(z.X) < 10 ? 'good' : '');
-          hud.set('c', L > 0.9 && L < 1.1 ? 'near L = λ the feed sits at a current null: R and X blow up' : 'resonances near 0.48 λ (series, ~70 Ω) and 0.95 λ (parallel, kΩ)');
-          plots.aux.draw({ xlim: [0.1, 3], cursor: L, series: [{ x: Ls, y: R.map((v) => Math.min(v, 500)), color: '--c-B', label: 'R_in' }, { x: Ls, y: X.map((v) => Math.max(-500, Math.min(500, v))), color: '--c-I', label: 'X_in (Ω) vs L (λ)' }] });
-        } else if (c === 'directivity') {
-          const D = sweepD(), dn = directivity(L), hp = CACHE.hp ??= Ls.map((LL) => { const m = Fmax(LL); let pk = 90, best = 0; for (let t = 1; t < 180; t++) { const v = Math.abs(F(LL, t * deg)); if (v > best) { best = v; pk = t; } } let a = pk, b = pk; while (a > 0 && Math.abs(F(LL, a * deg)) / m >= Math.SQRT1_2) a -= 0.5; while (b < 180 && Math.abs(F(LL, b * deg)) / m >= Math.SQRT1_2) b += 0.5; return b - a; });
-          tl.range([0.1, 3], [1, 4]); tl.titles('L (λ)', 'directivity D (linear)'); tl.line('D', Ls, D, { color: '--c-E' }); tl.dots('now', [L], [dn], { color: '--accent', size: 10 }); tl.line('15', [0.1, 3], [1.5, 1.5], { color: '--ink-dim', dashed: true, width: 1 });
-          tr.range([0.1, 3], [0, 6]); tr.titles('L (λ)', 'directivity (dBi)'); tr.line('D', Ls, D.map((d) => 10 * Math.log10(d)), { color: '--c-E' }); tr.dots('now', [L], [10 * Math.log10(dn)], { color: '--accent', size: 10 });
-          bl.range([0.1, 3], [0, 100]); bl.titles('L (λ)', 'half-power beamwidth of the main lobe (°)'); bl.line('h', Ls, hp, { color: '--c-B' });
-          const t2 = Array.from({ length: 181 }, (_, i) => i); br.range([0, 180], [0, 1.05]); br.titles('θ (°)', `|F(θ)| at L = ${L} λ`); br.line('f', t2, t2.map((t) => Math.abs(F(L, t * deg)) / Fmax(L)), { color: '--c-B' });
-          hud.set('a', `D = ${fmt(dn)} (${fmt(10 * Math.log10(dn))} dBi)`); hud.set('b', 'D = 4π U_max / P_rad: how much the peak beats an isotropic source'); hud.set('c', 'short 1.76 dBi · λ/2 2.15 dBi · 1.25 λ ≈ 5.2 dBi broadside');
-          plots.aux.draw({ xlim: [0.1, 3], cursor: L, series: [{ x: Ls, y: D, color: '--c-E', label: 'D vs L (λ)' }] });
-        } else {
-          const R = state.span, n = 120, ar = SQL[3] / SQL[2], img = new Float64Array(n * n);
-          for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = -R + 2 * R * i / (n - 1), z = -R * ar + 2 * R * ar * j / (n - 1); img[j * n + i] = 20 * Math.log10(nearE(L, Math.abs(x) + 1e-3, z, 30) + 1e-9); }
-          let mx = -Infinity; for (const v of img) if (Number.isFinite(v)) mx = Math.max(mx, v);
-          sql.range([-R, R], [-R * ar, R * ar]); sql.image('n', img, n, n, { map: 'magma', norm: (v) => Math.max(0, Math.min(1, 1 + (v - mx) / 50)) }); sql.titles('x (λ)', '|E| (dB, 50 dB range): all three terms');
-          const circ = (r) => [Array.from({ length: 121 }, (_, i) => r * Math.cos(2 * Math.PI * i / 120)), Array.from({ length: 121 }, (_, i) => r * Math.sin(2 * Math.PI * i / 120))];
-          const r1 = 1 / K, rf = 2 * L * L; sql.line('c1', ...circ(r1), { color: '--c-v', dashed: true, width: 1.2 }); sql.line('c2', ...circ(Math.min(R * 2, rf)), { color: '--c-B', dashed: true, width: 1.2 }); sql.line('w', [0, 0], [-L / 2, L / 2], { color: '--c-I', width: 3 });
-          const rs = Array.from({ length: 160 }, (_, i) => 10 ** (-1.5 + 2.5 * i / 159)), E = rs.map((r) => nearE(L, r, 0, 30));
-          sqr.range([-1.5, 1], [-60, 40]); sqr.titles('log₁₀ r (λ), broadside', '|E| (dB): slope −60 dB/dec near, −20 far'); sqr.line('e', rs.map(Math.log10), E.map((v) => 20 * Math.log10(v)), { color: '--c-E' });
-          sqr.line('a', [Math.log10(r1), Math.log10(r1)], [-60, 40], { color: '--c-v', dashed: true, width: 1 }); sqr.line('b', [Math.log10(rf), Math.log10(rf)], [-60, 40], { color: '--c-B', dashed: true, width: 1 });
-          hud.set('a', `reactive near field inside λ/2π = ${fmt(r1)} λ (green): energy stored, 1/r³`); hud.set('b', `far field beyond 2D²/λ = ${fmt(rf)} λ (blue): pattern fixed, 1/r`); hud.set('c', 'in between (Fresnel): the pattern still changes with distance');
-          plots.aux.draw({ xlim: [-1.5, 1], series: [{ x: rs.map(Math.log10), y: E.map((v) => 20 * Math.log10(v)), color: '--c-E', label: '|E| (dB) vs log₁₀ r' }] });
-        }
+      fields(S, t) {
+        const L = state.L, U = 1.9, m = Fmax(L); S.f.place(-6, 6, -3.6, 3.9); S.f.at(`f${L}`, (x, y) => { const r = Math.hypot(x, y) / U + 1e-3, th = Math.acos(clamp(y / U / r, -1, 1)), a = F(L, th) / m / (0.25 + r) * smooth(r / 0.35), p = -TAU * r; return [a * Math.cos(p), a * Math.sin(p)]; }); S.f.wave(TAU * t / 3, 1.15); lay(S, [0, -L * U / 2, Z + 0.1], [0, L * U / 2, Z + 0.1]); const at = (x) => { const r = Math.abs(x) / U; return Math.cos(TAU * t / 3 - TAU * r) * (0.35 + 0.65 / (0.6 + r)) * Math.min(1, Math.abs(F(L, Math.PI / 2)) / m); }; S.E.forEach((v, i) => { const x = 0.9 + i * 0.22, e = at(x); v.set([x, 0, Z + 0.12], [0, Math.sign(e) || 1, 0], Math.max(0.02, Math.abs(e))); }); S.H.forEach((v, i) => { const x = 0.9 + i * 0.22, e = at(x); v.set([x, 0, Z + 0.12], [0, 0, Math.sign(e) || 1], Math.max(0.02, Math.abs(e))); });
+        k.say('e', 'E: along the wire', 4.6, 1.7, Z + 0.2, SIG); k.say('h', 'H: up and down', 5.2, 0, Z + 1.7, OUT); k.say('n', 'nothing leaves along the wire', 0, 3.6, Z + 0.1); hud.set('a', 'E and H are at right angles, in step, and always E / H = 377 Ω'); hud.set('b', `one ring of each colour every λ/2; wire ${fmt(L)} λ long`); const q = samples(0.15, 3, 300); plots.e.draw({ xlim: [0, 3], ylim: [-3, 3], series: [{ x: q, y: q.map((r) => Math.cos(TAU * t / 3 - TAU * r) / r / 1.2), color: SIG, label: 'E to the side of the wire vs distance (λ)' }, { x: q, y: q.map((r) => 1 / r / 1.2), color: DIM, dash: [4, 3], label: 'falls as 1/r' }, { x: q, y: q.map((r) => -1 / r / 1.2), color: DIM, dash: [4, 3] }] });
       },
-      theme() { for (const k of all) k.theme(); for (const p of pols) p.theme(); lines.theme(); wire.theme(); solid.material.color.set(cssVar('--c-B')); rod.material.color.set(cssVar('--c-I')); },
+      hertz(S, t) {
+        const U = 2.6, wt = TAU * t / 4, f = PSI[state.part], nx = 121, ny = 81, X = 6, Y = 3.8, v = new Float32Array(nx * ny); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = -X + 2 * X * i / (nx - 1), y = -Y + 2 * Y * j / (ny - 1), r = Math.hypot(x, y) / U, u = K * Math.max(r, 0.03); v[j * nx + i] = f(u, Math.acos(clamp(y / U / Math.max(r, 1e-6), -1, 1)), wt); } const seg = contours(v, nx, ny, [-X, X], [-Y, Y], [-1.6, -0.95, -0.7, -0.45, -0.2, 0.2, 0.45, 0.7, 0.95, 1.6]), o = []; for (let i = 0; i + 3 < seg.length && o.length < 14000 * 6; i += 4) o.push(seg[i], seg[i + 1] + 0.2, Z + 0.06, seg[i + 2], seg[i + 3] + 0.2, Z + 0.06); S.lines.segments(o); S.f.place(-6, 6, -3.6, 4); S.f.at(`${state.part}${Math.round(t * 30)}`, (x, y) => { const r = Math.hypot(x, y - 0.2) / U; return [clamp(f(K * Math.max(r, 0.05), Math.acos(clamp((y - 0.2) / U / Math.max(r, 1e-6), -1, 1)), wt), -2, 2), 0]; }); S.f.wave(0, 0.42); const h = 0.25; lay(S, [0, 0.2 - h, Z + 0.1], [0, 0.2 + h, Z + 0.1]); S.ring.set(samples(0, TAU, 70).flatMap((a) => [U / TAU * Math.cos(a), 0.2 + U / TAU * Math.sin(a), Z + 0.08])); k.say('r', 'r = λ/2π', 0.75, -0.55, Z + 0.1, BAD); k.say('n', 'slowed down', 4.8, -3.2, Z); hud.set('a', state.part === 'full' ? 'the loops pinch off near the red circle, r = λ/2π' : state.part === 'bound' ? 'the loops swell and shrink back: energy borrowed and returned' : 'closed loops, λ/2 apart, moving out at the speed of light'); hud.set('b', 'at one wavelength the three parts are 1 : 0.16 : 0.025, almost only wave');
+      },
+      planes(S) { const D = donut(S, state.L, { cut: 0.5 }), hv = halfwave(state.L); S.iso.show(false); S.s.fade(0.55); const a = samples(0.001, Math.PI - 0.001, 150); S.E.set([...a.flatMap((q) => D.P(q, 0)), ...a.slice().reverse().flatMap((q) => D.P(q, Math.PI))]); S.H.set(samples(0, TAU, 120).flatMap((f) => D.P(Math.PI / 2, f))); k.say('e', 'E-plane: along the wire', 1.8, 0, D.C0 + 2.3, FREQ); k.say('h', 'H-plane: across the wire', 1.6, -2.4, D.C0 - 0.9, RF); hud.set('a', `E-plane: beam ${fmt(hv, 2)}° wide, strongest ${Math.abs(F(state.L, Math.PI / 2)) > 0.98 * Fmax(state.L) ? 'straight to the side' : 'at an angle'}`); hud.set('b', 'H-plane: the same in every direction, for every length'); },
+      pattern3d(S) { const D = donut(S, state.L); S.s.fade(0.92); S.iso.show(false); S.E.set([]); S.H.set([]); k.say('w', 'no wave along the wire', 0.9, 0, D.C0 + 2.1); hud.set('a', `distance of the surface = strength in that direction, in dB (from −30 to 0)`); hud.set('b', `strongest direction: ${fmt(directivity(state.L))} times an all-round antenna = ${fmt(10 * Math.log10(directivity(state.L)))} dBi`); },
+      sweep(S, t) { const L = Math.max(0.06, mix(0.1, state.L, sway(t / 14, 0.02, 0.46))), D = donut(S, L); S.s.fade(0.92); S.iso.show(false); S.H.set([]); const a = samples(0.001, Math.PI - 0.001, 180); S.E.set([...a.flatMap((q) => D.P(q, 0)), ...a.slice().reverse().flatMap((q) => D.P(q, Math.PI))]); k.say('l', `wire ${fmt(L, 2)} λ long`, 0, 0, D.C0 + 2.9, '--ink'); hud.set('a', L < 1.26 ? 'one doughnut, flatter and flatter' : L < 1.5 ? 'the middle fades, new beams grow above and below' : 'several cones of beams'); hud.set('b', `strongest direction ${fmt(10 * Math.log10(directivity(L)), 2)} dBi`); lengthPlot(L); },
+      impedance(S, t) {
+        const L = state.L, Zi = once('zi', `${L},${state.a}`, () => impedance(L, state.a)), g2 = ((Zi.R - 50) ** 2 + Zi.X ** 2) / ((Zi.R + 50) ** 2 + Zi.X ** 2), zw = 0.9, h = Math.min(4.4, L * 4.4), base = -1.75; lay(S, [-h, 0, zw], [h, 0, zw]); S.cab.forEach((r, i) => r.between([i ? 0.12 : -0.12, 0, base], [i ? 0.12 : -0.12, 0, zw])); S.gen.set(0, 0, base - 0.05); const n = 20; S.up.forEach((b, i) => { const u = (t / 3 + i / n) % 1, back = (i * 0.618034 + 0.31) % 1 < g2, w = u * 2; if (w < 1) b.set(-0.35, -0.1, mix(base + 0.35, zw - 0.15, w)).color(FREQ).glow(0.5); else if (back) b.set(0.35, -0.1, mix(zw - 0.15, base + 0.35, w - 1)).color(BAD).glow(0.4); else { const d = i % 2 ? 1 : -1, a = ((i * 0.41) % 1 - 0.5) * 1.6; b.set(d * (w - 1) * 4.8 * Math.cos(a), -0.3, zw + 0.2 + (w - 1) * 2.6 * Math.sin(a) + 0.5 * (w - 1)).color(RF).glow(0.6); } }); S.arcs.forEach((c, i) => { const r = 0.8 + 4 * ((t / 3 + i / 5) % 1), ok = 1 - g2; c.object.visible = ok > 0.02; if (ok <= 0.02) return; const seg = []; for (const d of [0, Math.PI]) { const a = samples(d - 0.45, d + 0.45, 30); for (let j = 1; j < a.length; j++) seg.push(r * Math.cos(a[j - 1]), 0.4, zw + r * 0.8 * Math.sin(a[j - 1]), r * Math.cos(a[j]), 0.4, zw + r * 0.8 * Math.sin(a[j])); } c.segments(seg); }); const xs = samples(-L / 2, L / 2, 200); S.I.set(xs.map((x) => x / L * 2 * h), xs.map((x) => 0.7 * current(x, L) * Math.cos(TAU * t / 3)), 0.3, zw);
+        k.say('g', 'transmitter, 50 Ω cable', 1.9, 0, base - 0.05); k.say('u', 'sent', -0.95, 0, -0.5, FREQ); k.say('b', g2 > 0.02 ? 'comes back' : '', 1.15, 0, -0.5, BAD); hud.set('a', `the wire looks like ${fmt(Zi.R)} Ω ${Zi.X >= 0 ? '+' : '−'} j${fmt(Math.abs(Zi.X))} Ω`); hud.set('b', `${fmt(100 * g2, 2)} % of the power comes back, ${fmt(100 * (1 - g2), 2)} % goes out`, g2 < 0.1 ? 'good' : g2 > 0.5 ? 'bad' : ''); const q = samples(0.1, 1.4, 131), T = once('zs', state.a, () => q.map((l) => impedance(l, state.a))); plots.z.draw({ xlim: [0.1, 1.4], ylim: [-600, 1000], cursor: L, series: [{ x: q, y: T.map((v) => clamp(v.R, -600, 1000)), color: SIG, label: 'R (Ω) vs length (λ)' }, { x: q, y: T.map((v) => clamp(v.X, -600, 1000)), color: OUT, label: 'X (Ω)' }] });
+      },
+      directivity(S, t) { const u = sway(t / 12, 0.1, 0.3), L = state.L, Dm = directivity(L), m = Fmax(L), R0 = 1.15, C0 = 0.2, r = (th) => R0 * mix(1, Dm * (F(L, th) / m) ** 2, u); S.s.mold((p, v) => { const th = 0.001 + v * (Math.PI - 0.002), f = p * TAU, q = r(th); return [q * Math.sin(th) * Math.cos(f), q * Math.sin(th) * Math.sin(f), C0 + q * Math.cos(th)]; }); S.s.fade(0.9); S.iso.mold((p, v) => [R0 * Math.sin(v * Math.PI) * Math.cos(p * TAU), R0 * Math.sin(v * Math.PI) * Math.sin(p * TAU), C0 + R0 * Math.cos(v * Math.PI)]); const h = Math.min(2.6, L * 1.5) / 2; lay(S, [0, 0, C0 + h], [0, 0, C0 - h]); S.E.set([]); S.H.set([]); k.say('i', 'grey: the same power in all directions', -2.6, 0, C0 + 1.7, DIM); k.say('d', u > 0.9 ? `${fmt(Dm, 3)} times stronger here` : '', R0 * Dm * u + 0.9, 0, C0 + 0.3, SIG); hud.set('a', `D = ${fmt(Dm)}, that is ${fmt(10 * Math.log10(Dm))} dBi`); hud.set('b', 'the total power is the same in both shapes'); lengthPlot(L); },
+      nearfar(S, t) {
+        const L = state.L, rf = 2 * L * L, V = Math.max(1.6, rf * 1.12), U = 3.3 / V, yc = 0.3; S.f.place(-5.9, 5.9, yc - 3.55, yc + 3.55); S.f.at(`nf${L}`, (x, y) => [nearE(L, x / U, (y - yc) / U, 30), 0]); S.f.level((v) => clamp(1.05 + (20 * Math.log10(v + 1e-9) - 20 * Math.log10(nearE(L, 1 / TAU, 0, 30))) / 32));
+        const ring = (r) => samples(0, TAU, 80).flatMap((a) => [U * r * Math.cos(a), yc + U * r * Math.sin(a), Z + 0.05]); S.r1.set(ring(1 / TAU)); S.r2.set(ring(rf)); lay(S, [0, yc - L * U / 2, Z + 0.1], [0, yc + L * U / 2, Z + 0.1]); const lr = mix(-1.3, Math.log10(V), sway(t / 12, 0.03, 0.44)), r = 10 ** lr, e = nearE(L, r, 0, 60), e2 = nearE(L, 2 * r, 0, 60); S.pr.set(U * r, yc, Z + 0.2).glow(0.5); k.say('p', `${fmt(r, 2)} λ`, U * r, yc, Z + 0.7, FREQ); k.say('a', 'stored energy inside λ/2π', 0, yc - Math.max(0.9, U / TAU + 0.5), Z + 0.05, BAD); k.say('b', `far field from 2L²/λ = ${fmt(rf)} λ`, U * rf * 0.72 + 1.6, yc + U * rf * 0.8, Z + 0.05, RF);
+        hud.set('a', `twice as far away, the field is ${fmt(e / e2, 2)} times weaker`); hud.set('b', r < 1 / TAU ? 'near field: mostly stored energy' : r < rf ? 'in between: a wave, but its shape still changes' : 'far field: fixed shape, falls as 1/r', r > rf ? 'good' : ''); const q = samples(-1.3, Math.log10(Math.max(10, V)), 120), Y = once('ny', L, () => q.map((v) => 20 * Math.log10(nearE(L, 10 ** v, 0, 60)))); plots.n.draw({ xlim: [q[0], q.at(-1)], cursor: lr, series: [{ x: q, y: Y, color: FREQ, label: 'field to the side of the wire (dB) vs log₁₀ of the distance (λ)' }] });
+      },
     };
+    return C.run(draw, { current: 12, fields: 12, hertz: 12, planes: 0, pattern3d: 0, sweep: 14, impedance: 12, directivity: 12, nearfar: 12 });
   },
 };

@@ -3918,10 +3918,8 @@
     "from": "vivaldi",
     "cases": [
      "geometry",
-     "current",
      "field",
      "pattern",
-     "band",
      "array"
     ],
     "group": "11 · Antennas and propagation"
@@ -4070,7 +4068,13 @@
    "pulses/tri": "?lab=fourier-transform&case=spectra&ex=tri",
    "pulses/gauss": "?lab=fourier-transform&case=spectra&ex=gauss",
    "pulses/sinc": "?lab=fourier-transform&case=spectra&ex=sinc",
-   "pulses/exp": "?lab=fourier-transform&case=spectra&ex=exp"
+   "pulses/exp": "?lab=fourier-transform&case=spectra&ex=exp",
+   "vivaldi/current": "?lab=vivaldi&case=field",
+   "vivaldi/current/steep": "?lab=vivaldi&case=field&ex=steep",
+   "vivaldi/band": "?lab=vivaldi&case=pattern",
+   "vivaldi/band/short": "?lab=vivaldi&case=pattern&ex=short",
+   "vivaldi/band/narrow": "?lab=vivaldi&case=pattern&ex=narrow",
+   "why-carrier/carrier/slow": "?lab=am&case=am&ex=slow"
   }
  },
  {
