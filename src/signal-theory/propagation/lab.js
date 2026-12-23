@@ -1,99 +1,70 @@
-// Propagation and simple antennas: the Friis link budget and free-space loss, the two-ray ground
-// reflection with its breakpoint, a Yagi–Uda built from parasitic dipoles, and the microstrip patch.
-import { createChart } from '../../lib/viz/chart.js';
-import { createPolar, dbToR } from '../../lib/viz/polar.js';
-import { fspl, friis, twoRay, breakpoint, yagi, yagiPattern, patchE, patchH, directivity2D } from './model.js';
+// Waves between antennas: power that thins out with distance, the ground that sends a second wave, a Yagi whose rods
+// push the field forward, and the flat patch inside every phone.
+import * as THREE from 'three';
+import { createKit, KITCAMS, clamp, mix, fmt, samples, smooth } from '../../lib/viz/kit.js';
+import { fspl, friis, twoRay, breakpoint, yagi, yagiPattern, patchE, patchH, directivity2D, C0 } from './model.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? String(Number(v.toPrecision(d))) : '∞');
-const deg = Math.PI / 180, GHz = 1e9;
-const TL = [-4.3, 0.55, 4.0, 2.0], BOT = [-4.3, -2.35, 8.85, 2.0], TOP = [-4.3, 0.55, 8.85, 2.0], LEFT = [-4.3, -2.35, 3.2, 4.9];
-const ds = Array.from({ length: 300 }, (_, i) => 10 ** (0 + 5 * i / 299));
-const ths = Array.from({ length: 721 }, (_, i) => -180 + i * 0.5);
+const TAU = 2 * Math.PI, deg = Math.PI / 180, GHz = 1e9, SIG = '--c-B', RF = '--c-v', FREQ = '--c-E', OUT = '--c-I', BAD = '--c-north', DIM = '--c-ref', dist = (d) => (d >= 1000 ? `${fmt(d / 1000)} km` : `${fmt(d)} m`);
+const watts = (dBm) => { const w = 10 ** (dBm / 10 - 3); return w >= 1 ? `${fmt(w, 2)} W` : w >= 1e-3 ? `${fmt(w * 1e3, 2)} mW` : w >= 1e-6 ? `${fmt(w * 1e6, 2)} µW` : w >= 1e-9 ? `${fmt(w * 1e9, 2)} nW` : `${fmt(w * 1e12, 2)} pW`; };
 
 export default {
-  id: 'propagation', title: 'Propagation', size: 4.4, ortho: true, plain: true, cam: 'top', timeless: true,
-  defaults: { Pt: 20, Gt: 2, Gr: 2, f: 2.4, d: 1000, sens: -90, ht: 10, hr: 1.5, nd: 4, sp: 0.25, ph: 100, W: 0.6, L: 0.49, h: 0.04, floor: -30 },
+  id: 'propagation', title: 'Propagation', size: 6, plain: true, cam: 'front', cameras: { ...KITCAMS, field: { pos: [0, -11, 11.5], target: [0, 0.2, 0] }, patch: { pos: [7.5, -12, 7], target: [0, 0, 0.4] } }, duration: 12,
+  defaults: { Pt: 20, Gt: 2, Gr: 2, f: 2.4, d: 1000, sens: -90, ht: 10, hr: 1.5, nd: 4, sp: 0.25, ph: 100, W: 0.6, L: 0.49, h: 0.04 },
   cases: [
-    { id: 'friis', label: 'Free-space link', set: {}, examples: [
-      { id: 'far', label: '10 km: out of range', controls: ['d'], set: { d: 10000 } },
-      { id: 'dish', label: '30 dBi dishes: 50 km', controls: ['Gt', 'Gr', 'd'], set: { Gt: 30, Gr: 30, d: 50000 } },
-      { id: 'mm', label: '60 GHz: +28 dB of loss', controls: ['f'], set: { f: 60 } },
+    { id: 'friis', label: 'Free-space link', idea: 'The same power spreads over a larger and larger sphere. Twice as far, the receiver catches one quarter.', plots: ['p'], examples: [
+      { id: 'far', label: '10 km: too weak', controls: ['d'], set: { d: 10000 } }, { id: 'dish', label: 'Two dishes: 50 km', controls: ['Gt', 'Gr', 'd'], set: { Gt: 30, Gr: 30, d: 50000 } }, { id: 'mm', label: '60 GHz: smaller antennas catch less', controls: ['f'], set: { f: 60 } },
     ] },
-    { id: 'tworay', label: 'Ground reflection', set: {}, examples: [
-      { id: 'tall', label: 'Taller mast: breakpoint moves out', controls: ['ht'], set: { ht: 50 } },
+    { id: 'tworay', label: 'Ground reflection', idea: 'The ground works like a mirror: a second wave arrives and sometimes helps, sometimes cancels. Very far away it always cancels.', plots: [], examples: [
+      { id: 'tall', label: 'Taller mast: cancels later', controls: ['ht'], set: { ht: 50 } },
     ] },
-    { id: 'yagi', label: 'Yagi–Uda', set: {}, examples: [
-      { id: 'none', label: 'Dipole + reflector only', controls: ['nd'], set: { nd: 0 } },
-      { id: 'long', label: '10 directors', controls: ['nd'], set: { nd: 10 } },
-      { id: 'wrong', label: 'Wrong phasing: beam flips back', controls: ['ph'], set: { ph: 250 } },
+    { id: 'yagi', label: 'Yagi–Uda', cam: 'field', idea: 'Only one rod is connected. The others answer to its wave a little late, and all the small waves add up in front and cancel behind.', plots: ['y'], examples: [
+      { id: 'none', label: 'Only the reflector', controls: ['nd'], set: { nd: 0 } }, { id: 'long', label: '10 directors: narrow beam', controls: ['nd'], set: { nd: 10 } }, { id: 'wrong', label: 'Wrong delay: it fires backwards', controls: ['ph'], set: { ph: 250 } },
     ] },
-    { id: 'patch', label: 'Patch antenna', set: {}, examples: [
-      { id: 'wide', label: 'Wide patch: narrow H-plane', controls: ['W'], set: { W: 1.2 } },
+    { id: 'patch', label: 'Patch antenna', cam: 'patch', idea: 'Charge sloshes from one edge of a metal plate to the other. Both edges radiate together, so the wave goes straight up.', plots: [], examples: [
+      { id: 'wide', label: 'Wider plate: narrower that way', controls: ['W'], set: { W: 1.2 } },
     ] },
   ],
   controls: [
-    { title: 'Link', show: (s) => s.case === 'friis' || s.case === 'tworay', items: [
-      { id: 'Pt', label: 'Transmit power', unit: 'dBm', min: -10, max: 60, step: 1 }, { id: 'Gt', label: 'Tx antenna gain', unit: 'dBi', min: 0, max: 40, step: 0.5 }, { id: 'Gr', label: 'Rx antenna gain', unit: 'dBi', min: 0, max: 40, step: 0.5 },
-      { id: 'f', label: 'Frequency', unit: 'GHz', min: 0.1, max: 80, step: 0.1 }, { id: 'd', label: 'Distance', unit: 'm', min: 1, max: 100000, log: true, show: (s) => s.case === 'friis' },
-      { id: 'sens', label: 'Receiver sensitivity', unit: 'dBm', min: -120, max: -40, step: 1, show: (s) => s.case === 'friis' },
-      { id: 'ht', label: 'Tx height', unit: 'm', min: 1, max: 100, step: 0.5, show: (s) => s.case === 'tworay' }, { id: 'hr', label: 'Rx height', unit: 'm', min: 0.5, max: 50, step: 0.5, show: (s) => s.case === 'tworay' },
-    ] },
-    { title: 'Yagi', show: (s) => s.case === 'yagi', items: [
-      { id: 'nd', label: 'Directors', unit: '', min: 0, max: 12, step: 1 }, { id: 'sp', label: 'Spacing', unit: 'λ', min: 0.1, max: 0.5, step: 0.01 }, { id: 'ph', label: 'Phase lag per element', unit: '°', min: 0, max: 270, step: 5 },
-      { id: 'floor', label: 'Pattern floor', unit: 'dB', min: -50, max: -10, step: 5 },
-    ] },
-    { title: 'Patch', show: (s) => s.case === 'patch', items: [
-      { id: 'W', label: 'Width W', unit: 'λ', min: 0.1, max: 1.5, step: 0.01 }, { id: 'L', label: 'Length L (≈ λ/2 in the substrate)', unit: 'λ', min: 0.3, max: 0.6, step: 0.01 }, { id: 'h', label: 'Substrate height', unit: 'λ', min: 0.01, max: 0.15, step: 0.005 },
-      { id: 'floor', label: 'Pattern floor', unit: 'dB', min: -50, max: -10, step: 5 },
-    ] },
+    { title: 'Link', show: (s) => s.case === 'friis' || s.case === 'tworay', items: [{ id: 'd', label: 'Distance', unit: 'm', min: 10, max: 100000, log: true, show: (s) => s.case === 'friis' }, { id: 'f', label: 'Frequency', unit: 'GHz', min: 0.1, max: 80, step: 0.1 }, { id: 'ht', label: 'Transmitter height', unit: 'm', min: 2, max: 100, step: 0.5, show: (s) => s.case === 'tworay' }, { id: 'hr', label: 'Receiver height', unit: 'm', min: 0.5, max: 20, step: 0.5, show: (s) => s.case === 'tworay' }] },
+    { title: 'Equipment', fold: true, show: (s) => s.case === 'friis', items: [{ id: 'Pt', label: 'Transmitted power', unit: 'dBm', min: -10, max: 60, step: 1 }, { id: 'Gt', label: 'Transmit antenna gain', unit: 'dBi', min: 0, max: 40, step: 0.5 }, { id: 'Gr', label: 'Receive antenna gain', unit: 'dBi', min: 0, max: 40, step: 0.5 }, { id: 'sens', label: 'Weakest usable signal', unit: 'dBm', min: -120, max: -40, step: 1 }] },
+    { title: 'Yagi', show: (s) => s.case === 'yagi', items: [{ id: 'nd', label: 'Directors', unit: '', min: 0, max: 12, step: 1 }, { id: 'ph', label: 'Delay from rod to rod', unit: '°', min: 0, max: 270, step: 5 }, { id: 'sp', label: 'Spacing', unit: 'λ', min: 0.1, max: 0.4, step: 0.01 }] },
+    { title: 'Patch', show: (s) => s.case === 'patch', items: [{ id: 'W', label: 'Width W', unit: 'λ', min: 0.1, max: 1.5, step: 0.01 }, { id: 'L', label: 'Length L', unit: 'λ', min: 0.3, max: 0.6, step: 0.01 }, { id: 'h', label: 'Height above the ground plate', unit: 'λ', min: 0.01, max: 0.15, step: 0.005 }] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: ['p', 'y'].map((id) => ({ id, title: '', xLabel: '', xUnit: '', yUnit: '' })),
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, hud, plots, stage } = ctx;
-    stage.controls.enableRotate = false;
-    const top = createChart(ctx, { box: TOP }), bot = createChart(ctx, { box: BOT }), left = createChart(ctx, { box: LEFT }), tl = createChart(ctx, { box: TL });
-    const pol = createPolar(ctx, { c: [1.9, -0.1], R: 2.3, from: -180, to: 179.9, rings: ['−30', '−20', '−10', '0 dB'] }), polE = createPolar(ctx, { c: [-2.2, -1.4], R: 2.0, from: -90, to: 90, rings: ['−30', '−20', '−10', '0 dB'] }), polH = createPolar(ctx, { c: [2.4, -1.4], R: 2.0, from: -90, to: 90, rings: ['−30', '−20', '−10', '0 dB'] });
-    const all = [top, bot, left, tl], pols = [pol, polE, polH];
-    return {
-      changed() { const c = state.case; for (const k of all) k.show(false); for (const p of pols) p.show(false); ({ friis: [top, bot], tworay: [top, bot], yagi: [left], patch: [] })[c].forEach((k) => k.show(true)); if (c === 'yagi') pol.show(true); if (c === 'patch') { polE.show(true); polH.show(true); } },
-      update() {
-        const c = state.case, L = { Pt: state.Pt, Gt: state.Gt, Gr: state.Gr, f: state.f * GHz, ht: state.ht, hr: state.hr };
-        if (c === 'friis') {
-          const lg = ds.map(Math.log10), P = ds.map((d) => friis(L, d)), Pd = friis(L, state.d), lam = 0.3 / state.f;
-          top.range([0, 5], [-140, 40]); top.titles('log₁₀ distance (m)', 'received power (dBm): −20 dB per decade; red = sensitivity'); top.line('p', lg, P, { color: '--c-B' }); top.line('s', [0, 5], [state.sens, state.sens], { color: '--c-north', dashed: true, width: 1.4 }); top.dots('now', [Math.log10(state.d)], [Pd], { color: Pd >= state.sens ? '--c-v' : '--c-north', size: 12 });
-          const terms = [['Pt', state.Pt], ['Gt', state.Gt], ['Gr', state.Gr], ['FSPL', -fspl(state.d, L.f)]]; let run = 0; const pts = terms.map(([, v]) => { const a = run; run += v; return [a, run]; });
-          bot.range([-0.5, 5.5], [Math.min(-140, Pd - 10), 60]); bot.titles('Pt · Gt · Gr · free-space loss · received · sensitivity', 'link budget (dB)');
-          pts.forEach(([a, b], i) => bot.line(`b${i}`, [i, i], [a, b], { color: b >= a ? '--c-v' : '--c-north', width: 16 })); bot.line('pr', [4, 4], [-140, Pd], { color: '--c-B', width: 16 }); bot.line('se', [5, 5], [-140, state.sens], { color: '--c-ref', width: 16 });
-          const dmax = 10 ** ((state.Pt + state.Gt + state.Gr - state.sens - 20 * Math.log10(4 * Math.PI * L.f / 3e8)) / 20);
-          hud.set('a', `FSPL = 20 log(4πd/λ) = ${fmt(fspl(state.d, L.f), 4)} dB at ${fmt(state.d)} m (λ = ${fmt(lam * 100)} cm)`); hud.set('b', `received ${fmt(Pd, 4)} dBm: margin ${fmt(Pd - state.sens, 3)} dB`, Pd >= state.sens ? 'good' : 'bad');
-          hud.set('c', `maximum range ≈ ${fmt(dmax / 1000)} km; doubling distance or frequency costs 6 dB`);
-          const fs = Array.from({ length: 101 }, (_, i) => 0.1 * 800 ** (i / 100)); plots.aux.draw({ xlim: [0.1, 80], cursor: state.f, series: [{ x: fs, y: fs.map((f) => fspl(state.d, f * GHz)), color: '--c-E', label: 'path loss (dB) vs frequency (GHz) at this distance' }] });
-        } else if (c === 'tworay') {
-          const lg = ds.map(Math.log10), F = ds.map((d) => friis(L, d)), T = ds.map((d) => twoRay(L, d)), db = breakpoint(L);
-          top.range([0, 5], [-160, 20]); top.titles('log₁₀ distance (m)', 'free space (grey) vs two-ray (blue); breakpoint (dashed)'); top.line('f', lg, F, { color: '--c-ref', width: 1.4 }); top.line('t', lg, T, { color: '--c-B', width: 1.6 }); top.line('b', [Math.log10(db), Math.log10(db)], [-160, 20], { color: '--c-north', dashed: true, width: 1.4 });
-          bot.range([0, 5], [-30, 10]); bot.titles('log₁₀ distance (m)', 'two-ray minus free space (dB): ripples, then −20 dB/decade extra'); bot.line('d', lg, T.map((v, i) => Math.max(-30, v - F[i])), { color: '--c-v' });
-          hud.set('a', `breakpoint 4 hₜ hᵣ / λ = ${fmt(db / 1000)} km`); hud.set('b', 'before it the direct and reflected waves interfere: ±6 dB ripples'); hud.set('c', 'after it they nearly cancel (Γ = −1): power falls 40 dB/decade, as 1/d⁴');
-          plots.aux.draw({ xlim: [0, 5], series: [{ x: lg, y: T, color: '--c-B', label: 'two-ray received power (dBm)' }] });
-        } else if (c === 'yagi') {
-          const els = yagi(state.nd, state.sp, state.ph), F = (p) => yagiPattern(els, p), m = Math.max(...ths.map((t) => F(t * deg))), fl = state.floor;
-          pol.line('p', ths, ths.map((t) => dbToR(20 * Math.log10(F(t * deg) / m + 1e-9), -fl)), { color: '--c-B' });
-          const xmax = Math.max(1, els[els.length - 1].x + 0.3); left.range([-0.6, 0.6], [-0.5, xmax]); left.titles('', 'elements (front up): reflector, driven (red), directors');
-          els.forEach((e, i) => left.line(`e${i}`, [-0.25 * (i === 0 ? 1.05 : i === 1 ? 1 : 0.9), 0.25 * (i === 0 ? 1.05 : i === 1 ? 1 : 0.9)], [e.x, e.x], { color: i === 1 ? '--c-north' : '--c-I', width: 3 })); for (let i = els.length; i < 16; i++) left.hide(`e${i}`);
-          const fb = 20 * Math.log10(F(0) / (F(Math.PI) + 1e-9)), D = directivity2D(F);
-          hud.set('a', `${state.nd} directors spaced ${state.sp} λ: front-to-back ${fmt(fb)} dB`, fb > 10 ? 'good' : fb < 0 ? 'bad' : ''); hud.set('b', `2D directivity in this plane ≈ ${fmt(10 * Math.log10(D))} dB`);
-          hud.set('c', 'only one element is fed: the others are driven by its field, and their currents lag so the waves add forward');
-          const ns = Array.from({ length: 13 }, (_, i) => i); plots.aux.draw({ xlim: [0, 12], cursor: state.nd, series: [{ x: ns, y: ns.map((n) => 10 * Math.log10(directivity2D((p) => yagiPattern(yagi(n, state.sp, state.ph), p)))), color: '--c-B', label: 'directivity in this plane (dB) vs directors' }] });
-        } else {
-          const fl = state.floor, th = ths.filter((t) => Math.abs(t) <= 90), E = th.map((t) => patchE(t * deg, state.L, state.h)), H = th.map((t) => patchH(t * deg, state.W));
-          polE.line('E', th, E.map((v) => dbToR(20 * Math.log10(v + 1e-9), -fl)), { color: '--c-B' }); polH.line('H', th, H.map((v) => dbToR(20 * Math.log10(v + 1e-9), -fl)), { color: '--c-v' });
-          const bw = (arr) => { const k = th.findIndex((_, i) => arr[i] >= Math.SQRT1_2); return 2 * Math.abs(th[k]); }, bE = bw(E), bH = bw(H);
-          hud.set('a', `E-plane (left, along L): ${fmt(bE)}°, H-plane (right, along W): ${fmt(bH)}°`); hud.set('b', `directivity ≈ 41253/(θE θH) = ${fmt(10 * Math.log10(41253 / (bE * bH)))} dBi`); hud.set('c', 'two radiating slots at the patch ends, half a wavelength apart: they add broadside, cancel sideways; the ground plane blocks the back');
-          const Ws = Array.from({ length: 141 }, (_, i) => 0.1 + i * 0.01); plots.aux.draw({ xlim: [0.1, 1.5], cursor: state.W, series: [{ x: Ws, y: Ws.map((w) => bw(th.map((t) => patchH(t * deg, w)))), color: '--c-v', label: 'H-plane beamwidth (°) vs W (λ)' }] });
-        }
+    const { state, hud, plots } = ctx, k = createKit(ctx, { floor: -2.2 }), C = k.cases(), ax = C.axis, Z0 = -2.2;
+    C.on('friis', (g) => ({ mast: k.rod({ parent: g, r: 0.06, color: DIM }), src: k.ball({ parent: g, r: 0.17, color: FREQ }), shells: Array.from({ length: 5 }, () => k.solid(new THREE.SphereGeometry(1, 48, 24, -0.55, 1.1, Math.PI / 2 - 0.42, 0.84), { parent: g, color: SIG })), rx: k.solid(new THREE.SphereGeometry(1, 36, 18, 0, TAU, 0, 1.0).rotateZ(-Math.PI / 2), { parent: g, color: RF, metal: 0.4 }), post: k.rod({ parent: g, r: 0.06, color: DIM }), tube: k.box({ parent: g, color: '--ink-dim', opacity: 0.06 }), level: k.block({ parent: g, size: [0.44, 0.44, 1], color: RF }), mark: k.block({ parent: g, size: [0.8, 0.5, 0.035], color: BAD }) }));
+    C.on('tworay', (g) => ({ tx: k.rod({ parent: g, r: 0.05, color: DIM }), rx: k.rod({ parent: g, r: 0.05, color: DIM }), a: k.ball({ parent: g, r: 0.12, color: FREQ }), b: k.ball({ parent: g, r: 0.12, color: RF }), d: k.curve({ parent: g, max: 300, width: 2.6, color: SIG }), m: k.curve({ parent: g, max: 300, width: 2.6, color: OUT }), P: k.trace({ parent: g, max: 900, color: RF, width: 2.6, opacity: 0.2 }), F: k.curve({ parent: g, max: 300, width: 1.6, color: DIM, dashed: true }), now: k.ball({ parent: g, r: 0.1, color: RF, shadow: 0 }), v1: k.vector(SIG, 0.04, g), v2: k.vector(OUT, 0.04, g), v3: k.vector(RF, 0.055, g), soil: k.block({ parent: g, size: [10.4, 1.6, 0.06], color: DIM }) }));
+    C.on('yagi', (g) => ({ print: k.print({ parent: g, nx: 200, ny: 120 }), rods: Array.from({ length: 14 }, () => k.rod({ parent: g, r: 0.05, color: DIM, metal: 0.6 })), boom: k.rod({ parent: g, r: 0.03, color: '--c-south' }), pat: k.curve({ parent: g, max: 400, width: 3, color: FREQ }) }));
+    C.on('patch', (g) => ({ gnd: k.block({ parent: g, size: [6.4, 5, 0.06], color: DIM }), sub: k.block({ parent: g, size: [5.6, 4.4, 1], color: RF }), plate: k.block({ parent: g, size: [1, 1, 0.05], color: FREQ }), e1: k.block({ parent: g, size: [0.1, 1, 0.12], color: OUT }), e2: k.block({ parent: g, size: [0.1, 1, 0.12], color: OUT }), E: k.curve({ parent: g, max: 200, width: 3.2, color: SIG }), H: k.curve({ parent: g, max: 200, width: 3.2, color: RF }), net: k.curve({ parent: g, max: 2600, width: 0.9, color: DIM }), f: Array.from({ length: 10 }, () => k.vector(OUT, 0.025, g)) }));
+    let yk = '', re, im;
+
+    const draw = {
+      friis(S, t) {
+        const Lk = { Pt: state.Pt, Gt: state.Gt, Gr: state.Gr, f: state.f * GHz }, u = (Math.log10(state.d) - 1) / 4, X0 = -4.4, X1 = mix(-2.4, 3.3, u), Zc = 0.1, Pr = friis(Lk, state.d), ok = Pr >= state.sens, nar = 1 / (1 + state.Gt / 14); S.mast.between([X0, 0, Z0], [X0, 0, Zc]); S.src.set(X0, 0, Zc).glow(0.6 + 0.3 * Math.sin(TAU * t)); S.shells.forEach((s, i) => { const q = ((t / 6 + i / 5) % 1), r = q * (X1 - X0); s.mesh.scale.set(Math.max(0.01, r), Math.max(0.01, r * nar), Math.max(0.01, r * nar)); s.mesh.rotation.set(Math.PI / 2, 0, 0); s.set(X0, 0, Zc).fade(0.62 / (1 + 9 * q * q) * smooth(q * 8)).glow(0.5); s.mesh.rotation.y = Math.PI; }); const R = 0.3 + 0.5 * state.Gr / 40; S.rx.mesh.scale.setScalar(R); S.rx.set(X1 + 0.3 - R, 0, Zc); S.post.between([X1 + 0.35, 0, Z0], [X1 + 0.35, 0, Zc]);
+        const h = (p) => 3.6 * clamp((p + 130) / 160), Xt = 4.7; S.tube.set(Xt - 0.24, Xt + 0.24, -0.24, 0.24, Z0, Z0 + 3.6); S.level.mesh.scale.z = Math.max(0.01, h(Pr)); S.level.set(Xt, 0, Z0 + h(Pr) / 2).color(ok ? RF : BAD); S.mark.set(Xt, 0, Z0 + h(state.sens)); k.say('t', 'power received', Xt - 0.2, 0, Z0 + 3.95); k.say('m', 'needed', Xt - 0.85, 0, Z0 + h(state.sens), BAD); k.say('d', `${dist(state.d)} (distances squeezed)`, (X0 + X1) / 2, -0.6, Z0 - 0.05); k.say('s', `sent ${watts(state.Pt)}`, X0, 0, Zc + 0.5, FREQ);
+        hud.set('a', `lost on the way: 20 log₁₀(4πd/λ) = ${fmt(fspl(state.d, Lk.f), 4)} dB; received ${fmt(Pr, 3)} dBm = ${watts(Pr)}`); hud.set('b', ok ? `${fmt(Pr - state.sens, 2)} dB more than needed: the link works ✓` : `${fmt(state.sens - Pr, 2)} dB too weak`, ok ? 'good' : 'bad'); const q = samples(1, 5, 120); plots.p.draw({ xlim: [1, 5], cursor: Math.log10(state.d), series: [{ x: q, y: q.map((v) => friis(Lk, 10 ** v)), color: SIG, label: 'received power (dBm) vs log₁₀ of the distance (m)' }, { x: [1, 5], y: [state.sens, state.sens], color: BAD, dash: [5, 4], label: 'needed' }] });
       },
-      theme() { for (const k of all) k.theme(); for (const p of pols) p.theme(); },
+      tworay(S, t) {
+        const Lk = { Pt: 20, Gt: 2, Gr: 2, f: state.f * GHz, ht: state.ht, hr: state.hr }, db = breakpoint(Lk), lg = mix(1, 4.6, smooth(t / 14)), d = 10 ** lg, px = (l) => -4.7 + 9.4 * (l - 1) / 3.6, X = px(lg), Zg = -1.95, H = 1.45, hz = (h) => 0.35 + 1.1 * Math.sqrt(h / 100), zt = Zg + hz(state.ht), zr = Zg + hz(state.hr), Xt = -5.1; S.soil.set(0, 0, Zg - 0.03); S.tx.between([Xt, 0, Zg], [Xt, 0, zt]); S.rx.between([X, 0, Zg], [X, 0, zr]); S.a.set(Xt, 0, zt).glow(0.5); S.b.set(X, 0, zr).glow(0.5); const hit = Xt + (X - Xt) * (zt - Zg) / (zt + zr - 2 * Zg), ray = (P, off) => { const o = [], L = []; let s = 0; for (let i = 1; i < P.length; i++) L.push(Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); P.slice(1).forEach((p, i) => { const n = 130, a = P[i], dx = (p[0] - a[0]) / L[i], dz = (p[1] - a[1]) / L[i]; for (let j = 0; j <= n; j++) { const q = L[i] * j / n, w = 0.07 * Math.sin((s + q) * 14 - 5 * t + (i ? Math.PI : 0) + off); o.push(a[0] + dx * q - dz * w, 0, a[1] + dz * q + dx * w); } s += L[i]; }); return o; }; S.d.set(ray([[Xt, zt], [X, zr]], 0)); S.m.set(ray([[Xt, zt], [hit, Zg + 0.06], [X, zr]], 0));
+        const lam = C0 / Lk.f, r1 = Math.hypot(d, state.ht - state.hr), r2 = Math.hypot(d, state.ht + state.hr), dph = -TAU * (r2 - r1) / lam + Math.PI, V = 0.62, O = [4.2, -0.3, 2.3], e1 = [0, 0, 1], e2 = [Math.sin(-dph), 0, Math.cos(dph)], tip = [O[0], O[1], O[2] + V]; S.v1.set(O, e1, V); S.v2.set(tip, e2, V * r1 / r2); const sx = e2[0] * V * r1 / r2, sz = V + e2[2] * V * r1 / r2, sl = Math.hypot(sx, sz); if (sl > 0.03) S.v3.set([O[0], O[1] - 0.06, O[2]], [sx / sl, 0, sz / sl], sl); else S.v3.set(O, [0, 0, 1], 0.03); k.say('v', `sum: ${fmt(sl / V, 2)} times one wave`, 2.3, -0.3, O[2] + 0.35, RF);
+        const Zp = 0.45, ht = (p, l) => 1.0 * clamp((p - friis(Lk, 10 ** l) + 34) / 40, 0, 1.1), xs = samples(1, lg, 880); S.P.set(xs.map(px), xs.map((l) => H * ht(twoRay(Lk, 10 ** l), l)), 0.7, Zp); S.F.set(samples(1, 4.6, 60).flatMap((l) => [px(l), 0.7, Zp + H * 34 / 40])); S.now.set(X, 0.7, Zp + H * ht(twoRay(Lk, d), lg)); ax(0).set(-4.9, 5.1, 0.7, Zp, [1, 2, 3, 4].map((l) => [px(l), dist(10 ** l)]), ''); k.say('f', 'without the ground', -3.6, 0.7, Zp + H * 0.85 + 0.62, DIM); if (db > 10 && db < 4e4) k.say('b', `from here it only cancels: ${dist(db)}`, clamp(px(Math.log10(db)), -3, 3), 0.7, Zp - 0.62, BAD); else k.say('b', '');
+        const G = twoRay(Lk, d) - friis(Lk, d); hud.set('a', `at ${dist(d)} the second path is ${fmt((r2 - r1) / lam, 2)} waves longer: ${G > 0 ? '+' : ''}${fmt(G, 2)} dB`, G > -3 ? 'good' : 'bad'); hud.set('b', `beyond 4·hₜ·hᵣ/λ = ${dist(db)} the power falls as 1/d⁴ and no longer as 1/d²`);
+      },
+      yagi(S, t) {
+        const els = yagi(state.nd, state.sp, state.ph), U = 1.55, mid = (els.at(-1).x) / 2, X = (x) => (x - mid) * U, nx = 200, ny = 120, key = [state.nd, state.sp, state.ph].join(), W = 6.2, D = 3.72; S.print.place(-W, W, -D + 0.3, D + 0.3); if (yk !== key) { yk = key; re = new Float32Array(nx * ny); im = new Float32Array(nx * ny); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = (i + 0.5) / nx * 2 * W - W, y = (j + 0.5) / ny * 2 * D - D; let a = 0, b = 0; for (const e of els) { const r = Math.hypot(x - X(e.x), y) / U + 0.05, p = -TAU * r + e.p * deg, q = e.a / Math.sqrt(r); a += q * Math.cos(p); b += q * Math.sin(p); } re[j * nx + i] = a; im[j * nx + i] = b; } }
+        const c = Math.cos(TAU * t / 1.5), s = Math.sin(TAU * t / 1.5), col = new THREE.Color(), A = col.set(ctx.cssVar(SIG)).toArray(), B = col.set(ctx.cssVar(OUT)).toArray(), m = 2.6 / Math.sqrt(els.length); S.print.paint((i, j, rgb) => { const v = (re[j * nx + i] * c - im[j * nx + i] * s) * m * 0.42, q = v > 0 ? A : B; rgb[0] = q[0]; rgb[1] = q[1]; rgb[2] = q[2]; const ed = Math.min(i, nx - 1 - i, j * 1.3, (ny - 1 - j) * 1.3) / 16; return Math.min(0.92, Math.abs(v)) * Math.min(1, ed); });
+        S.rods.forEach((r, i) => { const e = els[i]; if (!e) return r.show(false); const h = i === 0 ? 0.92 : i === 1 ? 0.86 : 0.76, x = X(e.x); r.color(i === 1 ? BAD : i === 0 ? DIM : FREQ); r.between([x, 0.3, Z0 + 0.95 - h], [x, 0.3, Z0 + 0.95 + h]); }); S.boom.between([X(-0.25), 0.3, Z0 + 0.95], [X(els.at(-1).x) + 0.05, 0.3, Z0 + 0.95]); const F = (p) => yagiPattern(els, p), mx = Math.max(...samples(0, Math.PI, 180).map(F)); S.pat.set(samples(0, TAU, 361).flatMap((p) => { const r = 3.0 * F(p) / mx; return [r * Math.cos(p), 0.3 + r * Math.sin(p), Z0 + 0.06]; })); k.say('d', 'the only connected rod', X(0), 0.3, Z0 + 2.15, BAD); k.say('r', state.nd ? 'reflector' : '', X(-0.25) - 0.6, 0.3, Z0 + 1.35, DIM); k.say('p', 'how strong in each direction', -2.4, -2.9, Z0 + 0.05, FREQ);
+        const fb = 20 * Math.log10(F(0) / (F(Math.PI) + 1e-9)), G = (n) => 10 * Math.log10(directivity2D((p) => yagiPattern(yagi(n, state.sp, state.ph), p))); hud.set('a', fb > 0 ? `${fmt(fb, 2)} dB stronger in front than behind` : `${fmt(-fb, 2)} dB stronger behind: it points the wrong way`, fb > 10 ? 'good' : fb < 0 ? 'bad' : ''); hud.set('b', `${fmt(G(state.nd), 2)} dB more than a rod alone, in this plane`); const ns = samples(0, 12, 13); plots.y.draw({ xlim: [0, 12], cursor: state.nd, series: [{ x: ns, y: ns.map(G), color: FREQ, label: 'gain in this plane (dB) vs number of directors' }] });
+      },
+      patch(S, t) {
+        const U = 3.1, Lx = state.L * U, Wy = state.W * U, h = 0.1 + state.h * 4, Zp = -1.9, top = Zp + 0.03 + h, w = Math.cos(TAU * t / 3); S.gnd.set(0, 0, Zp); S.sub.mesh.scale.z = h; S.sub.set(0, 0, Zp + 0.03 + h / 2).fade(0.35); S.plate.mesh.scale.set(Lx, Wy, 1); S.plate.set(0, 0, top + 0.03); for (const [e, s] of [[S.e1, 1], [S.e2, -1]]) { e.mesh.scale.y = Wy; e.set(s * Lx / 2, 0, top + 0.05).color(s * w > 0 ? BAD : SIG).glow(Math.abs(w)); } S.f.forEach((v, i) => { const s = i < 5 ? 1 : -1, y = Wy * ((i % 5) - 2) / 5; if (Math.abs(w) < 0.08) { v.set([s * Lx / 2, y, top], [w >= 0 ? 1 : -1, 0, 0], 0.02); return; } v.set([s * Lx / 2 + (w > 0 === s > 0 ? 0 : s * 0.5 * Math.abs(w)), y, top + 0.02], [w > 0 ? 1 : -1, 0, 0], 0.5 * Math.abs(w)); });
+        const R = 3.3, O = top + 0.05, th = samples(-90, 90, 121), E = (a) => R * patchE(a * deg, state.L, state.h), Hh = (a) => R * patchH(a * deg, state.W); S.E.set(th.flatMap((a) => [E(a) * Math.sin(a * deg), 0, O + E(a) * Math.cos(a * deg)])); S.H.set(th.flatMap((a) => [0, Hh(a) * Math.sin(a * deg), O + Hh(a) * Math.cos(a * deg)])); const net = [], P = (a, p) => { const r = R * Math.sqrt((patchE(a, state.L, state.h) * Math.cos(p)) ** 2 + (patchH(a, state.W) * Math.sin(p)) ** 2); return [r * Math.sin(a) * Math.cos(p), r * Math.sin(a) * Math.sin(p), O + r * Math.cos(a)]; }; for (let i = 0; i < 24; i++) for (let j = 0; j < 22; j++) { const p = i * TAU / 24, a = j * Math.PI / 44; net.push(...P(a, p), ...P(a + Math.PI / 44, p)); if (j % 3 === 2) net.push(...P(a, p), ...P(a, p + TAU / 24)); } S.net.segments(net);
+        const bw = (f) => { const a = samples(0, 90, 181).find((q) => f(q) < R * Math.SQRT1_2); return 2 * (a ?? 90); }, bE = bw(E), bH = bw(Hh); k.say('e', 'along the length', E(35) * Math.sin(35 * deg) + 1.3, 0, O + E(35) * Math.cos(35 * deg), SIG); k.say('h', 'along the width', 0, Hh(25) * Math.sin(25 * deg) + 1.8, O + Hh(25) * Math.cos(25 * deg) + 0.3, RF); k.say('g', 'ground plate: nothing goes below', -2.2, -2.9, Zp); hud.set('a', `beam ${fmt(bE)}° along the length, ${fmt(bH)}° along the width`); hud.set('b', `gain about 41253 / (${fmt(bE)} · ${fmt(bH)}) = ${fmt(10 * Math.log10(41253 / (bE * bH)), 2)} dBi`);
+      },
     };
+    return C.run(draw, { friis: 12, tworay: 16, yagi: 12, patch: 12 });
   },
 };

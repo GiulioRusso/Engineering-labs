@@ -71,3 +71,17 @@ export function modulate(kind, { fc, fm, mu = 0.8, df = 20, kp = 2.5, msg = 'sin
 }
 // envelope detector: full-wave rectify, then a one-pole low-pass with cut-off fcut
 export function envelope(s, fs, fcut) { const a = Math.exp(-2 * Math.PI * fcut / fs); let y = 0; return s.map((v) => (y = a * y + (1 - a) * Math.abs(v) * Math.PI / 2)); }
+
+// One modulated wave as a function of p, the time counted in message periods, so that it can travel across a scene.
+// R: carrier cycles per message period; mu, beta = Δf/fm, kp as above. `area` is ∫m dp from the start of the period.
+const frac = (p) => p - Math.floor(p);
+export const message = { sine: (p) => Math.cos(2 * Math.PI * p), square: (p) => (frac(p) < 0.5 ? 1 : -1), tri: (p) => 1 - 4 * Math.abs(frac(p + 0.25) - 0.5) };
+const area = { sine: (p) => Math.sin(2 * Math.PI * p) / (2 * Math.PI), square: (p) => { const q = frac(p); return q < 0.5 ? q : 1 - q; }, tri: (p) => { const q = frac(p); return q < 0.25 ? 2 * q * q : q < 0.75 ? 2 * q - 2 * q * q - 0.25 : 2 * (1 - q) ** 2; } };
+// slow part of the wave: its size and its extra phase
+export function slow(kind, p, { mu = 0.8, beta = 2.5, kp = 2.5, msg = 'sine', dsb = false }) { const m = message[msg](p); return kind === 'am' ? [dsb ? m : 1 + mu * m, 0] : [1, kind === 'fm' ? 2 * Math.PI * beta * area[msg](p) : kp * m]; }
+export const wave = (kind, p, o) => { const [a, ph] = slow(kind, p, o); return a * Math.cos(2 * Math.PI * o.R * p + ph); };
+// sizes of the lines at fc + n·fm, n = −K … K
+export function sidebands(kind, o, K = 12, n = 1024) {
+  const q = Array.from({ length: n }, (_, i) => slow(kind, (i + 0.5) / n, o));
+  return Array.from({ length: 2 * K + 1 }, (_, j) => { let a = 0, b = 0; q.forEach(([s, ph], i) => { const w = ph - 2 * Math.PI * (j - K) * (i + 0.5) / n; a += s * Math.cos(w); b += s * Math.sin(w); }); return Math.hypot(a, b) / n; });
+}

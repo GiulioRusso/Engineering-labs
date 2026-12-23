@@ -1,122 +1,61 @@
-// IQ demodulation in a receiver: the received pulse and its mirror lobes, quadrature mixing from RF to IF
-// to baseband (sum and difference terms, the low-pass), the residual Δf when the oscillator is off-tune,
-// and whether that residual lands in one DFT bin or leaks.
-import { createChart } from '../../lib/viz/chart.js';
-import { thin } from '../../lib/ui/schema.js';
-import { FS, N, pulse, mix, lpf, spectrum, bins } from './model.js';
+// A receiver at work: a pulse arrives on a fast wave, the receiver moves it down in frequency and keeps only that part;
+// if its oscillator is a little off, the result is an arrow that still turns, and it falls on one FFT bin or between two.
+import { createKit, KITCAMS, clamp, fmt, samples, smooth } from '../../lib/viz/kit.js';
+import { bins } from './model.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? String(Number(v.toPrecision(d))) : '∞');
-const TL = [-4.3, 0.55, 4.0, 2.0], TR = [0.55, 0.55, 4.0, 2.0], BL = [-4.3, -2.35, 4.0, 2.0], BR = [0.55, -2.35, 4.0, 2.0];
-const ROW = (k) => [-4.3, 2.55 - (k + 1) * (4.9 / 3) + 0.25, 8.85, 4.9 / 3 - 0.55];
-const ts = Array.from({ length: N }, (_, i) => i / FS - 0.5), every = (a, k = 4) => a.filter((_, i) => i % k === 0);
-const sel = (S, lo, hi, k = 1) => { const f = [], a = []; for (let i = 0; i < S.f.length; i += k) if (S.f[i] >= lo && S.f[i] <= hi) { f.push(S.f[i]); a.push(S.a[i]); } return { f, a }; };
+const TAU = 2 * Math.PI, SIG = '--c-B', RF = '--c-v', FREQ = '--c-E', OUT = '--c-I', BAD = '--c-north', DIM = '--c-ref';
 
 export default {
-  id: 'iqrx', title: 'IQ demodulation', size: 4.4, ortho: true, plain: true, cam: 'top', timeless: true,
-  defaults: { fc: 600, w: 0.03, fLO: 600, cut: 150, phi: 0, nb: 100, fsb: 1000, dfb: 2, phb: 0 },
+  id: 'iqrx', title: 'I/Q receiver', size: 6, plain: true, cam: 'front', cameras: { ...KITCAMS, helix: { pos: [6.5, -13.5, 6], target: [0, 0, 0] } }, duration: 12,
+  defaults: { fc: 600, w: 0.03, fLO: 600, cut: 150, phi: 0, dfb: 2, nb: 100 },
   cases: [
-    { id: 'pulse', label: 'The received pulse', set: {}, examples: [
-      { id: 'short', label: 'Shorter pulse: wider lobes', controls: ['w'], set: { w: 0.008 } },
-      { id: 'move', label: 'Move the carrier: both lobes move', controls: ['fc'], set: { fc: 1200 } },
+    { id: 'pulse', label: 'The received pulse', idea: 'A radio pulse is a slow bump riding on a fast wave. In frequency it is the same small hill, carried far from zero by the wave.', plots: [], examples: [
+      { id: 'short', label: 'Shorter pulse: wider hills', controls: ['w'], set: { w: 0.008 } }, { id: 'move', label: 'Faster wave: the hills move away', controls: ['fc'], set: { fc: 1200 } },
     ] },
-    { id: 'mixing', label: 'Mixing', set: { fLO: 450 }, examples: [
-      { id: 'zero', label: 'fLO = fc: straight to baseband', controls: ['fLO'], set: { fLO: 600 } },
-      { id: 'if', label: 'fLO = 450 Hz: an IF of 150 Hz', controls: ['fLO', 'cut'], set: { fLO: 450, cut: 250 } },
-      { id: 'tight', label: 'LPF too narrow: the pulse is cut', controls: ['cut'], set: { fLO: 600, cut: 10 } },
+    { id: 'mixing', label: 'Mixing', set: { fLO: 450, cut: 250 }, idea: 'The receiver slides everything down in frequency, then a filter keeps only the hill near zero.', plots: [], examples: [
+      { id: 'zero', label: 'Slide it exactly to zero', controls: ['fLO'], set: { fLO: 600 } }, { id: 'if', label: 'Stop at 150 Hz (an IF)', controls: ['fLO', 'cut'], set: { fLO: 450, cut: 250 } }, { id: 'tight', label: 'Filter too narrow: the pulse is cut', controls: ['cut'], set: { fLO: 600, cut: 5 } },
     ] },
-    { id: 'residual', label: 'Residual Δf', set: { fLO: 590 }, examples: [
-      { id: 'tuned', label: 'Perfectly tuned: flat I, Q = 0', controls: ['fLO'], set: { fLO: 600 } },
-      { id: 'phase', label: 'Tuned, phase 90°: all in Q', controls: ['phi'], set: { fLO: 600, phi: 90 } },
-      { id: 'far', label: 'Δf = 40 Hz: fast rotation', controls: ['fLO'], set: { fLO: 560 } },
+    { id: 'residual', label: 'Residual Δf', cam: 'helix', set: { fLO: 590 }, idea: 'If the receiver is tuned a little off, the arrow does not stand still: it turns once per second for every hertz of error.', plots: ['p'], examples: [
+      { id: 'tuned', label: 'Perfectly tuned: it stands still', controls: ['fLO'], set: { fLO: 600 } }, { id: 'phase', label: 'Tuned, arrow at 90°: all in Q', controls: ['phi'], set: { fLO: 600, phi: 90 } }, { id: 'far', label: '40 Hz off: many turns', controls: ['fLO'], set: { fLO: 560 } },
     ] },
-    { id: 'bins', label: 'Bin or leak', set: {}, examples: [
-      { id: 'on', label: 'Δf = 3 bins: one bin', controls: ['dfb'], set: { dfb: 3 } },
-      { id: 'half', label: 'Δf = 3.5 bins: leaks', controls: ['dfb'], set: { dfb: 3.5 } },
-      { id: 'zero', label: 'Δf = 0: all at DC', controls: ['dfb'], set: { dfb: 0 } },
+    { id: 'bins', label: 'Bin or leak', idea: 'If the arrow makes a whole number of turns while you listen, the tone falls into one bin. If it stops half way, it spills into all of them.', plots: ['s'], examples: [
+      { id: 'on', label: '3 whole turns: one bin', controls: ['dfb'], set: { dfb: 3 } }, { id: 'half', label: '3 and a half turns: it spills', controls: ['dfb'], set: { dfb: 3.5 } }, { id: 'zero', label: 'No turn at all', controls: ['dfb'], set: { dfb: 0 } },
     ] },
   ],
   controls: [
-    { title: 'Pulse', show: (s) => s.case !== 'bins', items: [
-      { id: 'fc', label: 'Carrier fc', unit: 'Hz', min: 200, max: 1500, step: 10 },
-      { id: 'w', label: 'Envelope σ', unit: 's', min: 0.005, max: 0.1, step: 0.001 },
-      { id: 'phi', label: 'Carrier phase', unit: '°', min: -180, max: 180, step: 5, show: (s) => s.case === 'residual' },
-    ] },
-    { title: 'Receiver', show: (s) => s.case === 'mixing' || s.case === 'residual', items: [
-      { id: 'fLO', label: 'Local oscillator fLO', unit: 'Hz', min: 200, max: 1500, step: 1 },
-      { id: 'cut', label: 'Low-pass cut-off', unit: 'Hz', min: 5, max: 400, step: 5 },
-    ] },
-    { title: 'DFT', show: (s) => s.case === 'bins', items: [
-      { id: 'dfb', label: 'Residual Δf', unit: 'bins', min: 0, max: 10, step: 0.05 },
-      { id: 'nb', label: 'Samples N', unit: '', min: 20, max: 200, step: 2 },
-      { id: 'phb', label: 'Phase', unit: '°', min: -180, max: 180, step: 5 },
-    ] },
+    { title: 'Pulse', show: (s) => s.case === 'pulse', items: [{ id: 'fc', label: 'Wave frequency fc', unit: 'Hz', min: 200, max: 1500, step: 10 }, { id: 'w', label: 'Pulse length σ', unit: 's', min: 0.005, max: 0.06, step: 0.001 }] },
+    { title: 'Receiver', show: (s) => s.case === 'mixing' || s.case === 'residual', items: [{ id: 'fLO', label: 'Tuned to fLO (signal at 600)', unit: 'Hz', min: 300, max: 900, step: 1 }, { id: 'cut', label: 'Filter keeps up to', unit: 'Hz', min: 3, max: 400, step: 1, show: (s) => s.case === 'mixing' }, { id: 'phi', label: 'Starting angle', unit: '°', min: -180, max: 180, step: 5, show: (s) => s.case === 'residual' }] },
+    { title: 'Tone', show: (s) => s.case === 'bins', items: [{ id: 'dfb', label: 'Turns while listening', unit: '', min: 0, max: 8, step: 0.05 }] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: ['p', 's'].map((id) => ({ id, title: '', xLabel: '', xUnit: '', yUnit: '' })),
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, hud, plots, stage } = ctx;
-    stage.controls.enableRotate = false;
-    const tl = createChart(ctx, { box: TL }), tr = createChart(ctx, { box: TR }), bl = createChart(ctx, { box: BL }), br = createChart(ctx, { box: BR }), rows = [0, 1, 2].map((k) => createChart(ctx, { box: ROW(k) }));
-    const all = [tl, tr, bl, br, ...rows];
-    const sch = ctx.schema({ title: 'quadrature demodulator', items: [{ id: 'x', kind: 'node', c: 0, dy: 38 }, { id: 'sp', kind: 'node', c: 1, dy: 38 }, { id: 'mI', kind: 'mixer', c: 2 }, { id: 'mQ', kind: 'mixer', c: 2, r: 1 }, { id: 'lo', kind: 'lo', c: 2, dy: 38, dx: 44, label: '' },
-      { id: 'fI', kind: 'filter', type: 'lp', c: 3 }, { id: 'fQ', kind: 'filter', type: 'lp', c: 3, r: 1 }, { id: 'I', kind: 'node', c: 4 }, { id: 'Q', kind: 'node', c: 4, r: 1 }],
-      wires: [['x', 'sp'], ['sp', 'mI'], ['sp', 'mQ'], ['mI', 'fI'], ['mQ', 'fQ'], ['fI', 'I'], ['fQ', 'Q'], ['lo', 'mI', { up: true }], ['lo', 'mQ', { down: true }]],
-      tiles: [{ id: 'x', wire: 0, cap: 'x(t)', dy: -6 }, { id: 'zI', wire: 3, cap: '2x·cos' }, { id: 'zQ', wire: 4, cap: '−2x·sin', dy: 62 }, { id: 'I', wire: 5, cap: 'I(t)' }, { id: 'Q', wire: 6, cap: 'Q(t)', dy: 62 }] });
-    const io = (x, z, y) => sch.update({ tiles: { x: [{ y: x, color: '--c-B' }], zI: [{ y: z.re, color: '--c-I' }], zQ: [{ y: z.im, color: '--c-I' }], I: [{ y: thin(y.re, 150), color: '--c-B' }], Q: [{ y: thin(y.im, 150), color: '--c-v' }] } });
-    return {
-      changed() { const c = state.case; for (const k of all) k.show(false); (c === 'mixing' ? rows : [tl, tr, bl, br]).forEach((k) => k.show(true)); },
-      update() {
-        const c = state.case, x = pulse(state.fc, state.w, state.phi * Math.PI / 180); { const z = mix(x, state.fLO), y = lpf(z, state.cut); io(x, z, y); }
-        if (c === 'pulse') {
-          const zoom = Math.min(0.5, 4 * state.w), s = ts.map((t, i) => [t, x[i]]).filter(([t]) => Math.abs(t) <= zoom);
-          tl.range([-zoom, zoom], [-1.2, 1.2]); tl.titles('t (s)', `x(t): ${state.fc} Hz under a Gaussian envelope (σ = ${state.w * 1000} ms)`); tl.line('x', s.map((q) => q[0]), s.map((q) => q[1]), { color: '--c-B', width: 1.2 }); tl.line('e', s.map((q) => q[0]), s.map((q) => Math.exp(-(q[0] ** 2) / (2 * state.w ** 2))), { color: '--c-I', dashed: true, width: 1.2 });
-          const S = spectrum(x), W = sel(S, -2000, 2000, 2), m = Math.max(...W.a);
-          tr.range([-2000, 2000], [0, m * 1.15]); tr.titles('f (Hz)', '|X| (norm.): two mirror lobes at ±fc'); tr.line('S', W.f, W.a, { color: '--c-E' });
-          const Z = sel(S, state.fc - 6 / state.w / 6.28 * 3, state.fc + 6 / state.w / 6.28 * 3); bl.range([Z.f[0], Z.f[Z.f.length - 1]], [0, m * 1.15]); bl.titles('f (Hz)', '|X| (norm.): zoom on +fc, the lobe is the envelope’s spectrum'); bl.line('S', Z.f, Z.a, { color: '--c-E' });
-          const sf = 1 / (2 * Math.PI * state.w); bl.line('w1', [state.fc - sf, state.fc - sf], [0, m * 1.15], { color: '--c-north', dashed: true, width: 1 }); bl.line('w2', [state.fc + sf, state.fc + sf], [0, m * 1.15], { color: '--c-north', dashed: true, width: 1 });
-          const E = sel(spectrum(x.map((_, i) => Math.exp(-(ts[i] ** 2) / (2 * state.w ** 2)))), -3 * sf, 3 * sf); br.range([-3 * sf, 3 * sf], [0, Math.max(...E.a) * 1.15]); br.titles('f (Hz)', '|E| (norm.): the envelope alone, a lobe centred on 0'); br.line('E', E.f, E.a, { color: '--c-I' });
-          hud.set('a', `X(f) = ½[E(f − fc) + E(f + fc)]`); hud.set('b', `lobe width σf = 1/(2πσ) = ${fmt(sf)} Hz`); hud.set('c', 'a real signal always has both lobes: they carry the same information');
-          plots.aux.draw({ xlim: [-2000, 2000], series: [{ x: W.f, y: W.a, color: '--c-E', label: '|X(f)|' }] });
-        } else if (c === 'mixing') {
-          const z = mix(x, state.fLO), y = lpf(z, state.cut), S0 = spectrum(x), S1 = spectrum(z), S2 = spectrum(y), F = 2600, m = Math.max(...S0.a) * 2.2;
-          const draw = (ch, S, title, col) => { const W = sel(S, -F, F, 2); ch.range([-F, F], [0, m]); ch.titles('', title); ch.line('S', W.f, W.a, { color: col, width: 1.4 }); };
-          draw(rows[0], S0, `RF: lobes at ±${state.fc} Hz; LO at ${state.fLO} Hz (dashed)`, '--c-B'); rows[0].line('lo', [state.fLO, state.fLO], [0, m], { color: '--c-north', dashed: true, width: 1 });
-          draw(rows[1], S1, `after × e^(−j2π·fLO·t): everything shifted down by fLO → ${state.fc - state.fLO} Hz and ${-state.fc - state.fLO} Hz`, '--c-I');
-          rows[1].line('c1', [-state.cut, -state.cut], [0, m], { color: '--c-v', dashed: true, width: 1 }); rows[1].line('c2', [state.cut, state.cut], [0, m], { color: '--c-v', dashed: true, width: 1 });
-          draw(rows[2], S2, `after the low-pass (±${state.cut} Hz): only the wanted lobe at IF = ${state.fc - state.fLO} Hz`, '--c-v'); rows[2].titles('f (Hz)', `after the low-pass (±${state.cut} Hz): only the wanted lobe at IF = ${state.fc - state.fLO} Hz`);
-          const kept = Math.max(...S2.a) / Math.max(...S1.a), IF = state.fc - state.fLO, inband = Math.abs(IF) + 2 / state.w / 6.28 < state.cut;
-          hud.set('a', `fIF = fc − fLO = ${IF} Hz${IF === 0 ? ' (zero-IF / homodyne)' : ''}`); hud.set('b', `image at −fc − fLO = ${-state.fc - state.fLO} Hz removed by the low-pass`);
-          hud.set('c', inband ? `low-pass passes the pulse (peak ${fmt(100 * kept)} %)` : 'low-pass cuts into the pulse: it gets longer and weaker ✗', inband ? 'good' : 'bad');
-          plots.aux.draw({ xlim: [-0.3, 0.3], series: [{ x: every(ts, 8).filter((t) => Math.abs(t) < 0.3), y: every(y.re, 8).filter((_, i) => Math.abs(every(ts, 8)[i]) < 0.3), color: '--c-B', label: 'I(t)' }, { x: every(ts, 8).filter((t) => Math.abs(t) < 0.3), y: every(y.im, 8).filter((_, i) => Math.abs(every(ts, 8)[i]) < 0.3), color: '--c-I', label: 'Q(t) after the chain' }] });
-        } else if (c === 'residual') {
-          const z = lpf(mix(x, state.fLO), state.cut), df = state.fc - state.fLO, S0 = spectrum(x), W0 = sel(S0, 0, 2000, 2), m0 = Math.max(...W0.a);
-          tl.range([0, 2000], [0, m0 * 1.15]); tl.titles('f (Hz)', `RF: lobe at ${state.fc} Hz, LO at ${state.fLO} Hz (dashed)`); tl.line('S', W0.f, W0.a, { color: '--c-B' }); tl.line('lo', [state.fLO, state.fLO], [0, m0 * 1.15], { color: '--c-north', dashed: true, width: 1.2 });
-          const zoom = Math.min(0.5, 4 * state.w), k = ts.map((t, i) => [t, z.re[i], z.im[i]]).filter(([t]) => Math.abs(t) <= zoom);
-          tr.range([-zoom, zoom], [-1.15, 1.15]); tr.titles('t (s)', `I (blue), Q (orange): rotating at ${df} Hz`); tr.line('I', k.map((q) => q[0]), k.map((q) => q[1]), { color: '--c-B' }); tr.line('Q', k.map((q) => q[0]), k.map((q) => q[2]), { color: '--c-I' }); tr.line('e', k.map((q) => q[0]), k.map((q) => Math.hypot(q[1], q[2])), { color: '--ink-dim', dashed: true, width: 1 });
-          const S = spectrum(z), W = sel(S, -state.cut, state.cut), m = Math.max(...W.a);
-          bl.range([-state.cut, state.cut], [0, m * 1.15]); bl.titles('f (Hz)', `|I + jQ| spectrum (norm.): one lobe at Δf = ${df} Hz`); bl.line('S', W.f, W.a, { color: '--c-E' }); bl.line('z', [0, 0], [0, m * 1.15], { color: '--ink-dim', dashed: true, width: 1 });
-          const ph = k.map((q) => Math.atan2(q[2], q[1])), env = k.map((q) => Math.hypot(q[1], q[2])), pk = Math.max(...env), pi = k.filter((_, i) => env[i] > 0.1 * pk);
-          br.range([-zoom, zoom], [-3.3, 3.3]); br.titles('t (s)', 'phase of I + jQ (rad): slope 2π·Δf'); br.dots('p', pi.map((q) => q[0]), pi.map((q) => Math.atan2(q[2], q[1])), { color: '--c-v', size: 3 });
-          hud.set('a', `Δf = fc − fLO = ${df} Hz${df === 0 ? ' — tuned' : ''}`, df === 0 ? 'good' : ''); hud.set('b', df === 0 ? `carrier phase ${state.phi}° appears as a fixed rotation: I = cos, Q = sin of it` : `I and Q oscillate ${fmt(Math.abs(df) * 2 * state.w * 2.355)} times under the envelope`);
-          hud.set('c', 'the magnitude √(I² + Q²) is the envelope whatever Δf and phase are');
-          plots.aux.draw({ xlim: [-zoom, zoom], series: [{ x: k.map((q) => q[0]), y: env, color: '--ink-dim', label: '|I + jQ| = envelope' }] });
-        } else {
-          const n = state.nb, fs = state.fsb, bw = fs / n, df = state.dfb * bw, B = bins(df, n, fs, state.phb * Math.PI / 180), idx = Array.from({ length: n }, (_, i) => i), tt = idx.map((i) => i / fs * 1000);
-          tl.range([0, tt[n - 1]], [-1.2, 1.2]); tl.titles('t (ms)', `I and Q of a residual tone Δf = ${fmt(df)} Hz`); tl.line('I', tt, B.I, { color: '--c-B' }); tl.line('Q', tt, B.Q, { color: '--c-I' });
-          const kk = idx.map((k) => (k < n / 2 ? k : k - n)), ord = idx.slice().sort((a, b) => kk[a] - kk[b]);
-          tr.range([-n / 2, n / 2], [0, 1.1]); tr.titles('bin k', `all bins (width fs/N = ${fmt(bw)} Hz)`); tr.stems('b', ord.map((i) => kk[i]), ord.map((i) => B.mag[i]), { color: '--c-E', width: 2 });
-          const near = ord.filter((i) => Math.abs(kk[i] - state.dfb) <= 6);
-          bl.range([state.dfb - 6.5, state.dfb + 6.5], [0, 1.1]); bl.titles('bin k', '|X[k]| (norm.): dashed = the tone’s true position'); bl.stems('b', near.map((i) => kk[i]), near.map((i) => B.mag[i]), { color: '--c-E', width: 5 }); bl.line('t', [state.dfb, state.dfb], [0, 1.1], { color: '--c-north', dashed: true, width: 1.2 });
-          const fr = Array.from({ length: 200 }, (_, i) => i / 199), peak = fr.map((d) => Math.abs(Math.sin(Math.PI * d) / (n * Math.sin(Math.PI * d / n))) || 1);
-          br.range([0, 1], [0, 1.05]); br.titles('offset from a bin centre (bins)', 'highest bin (norm.): the scalloping loss'); br.line('p', fr, peak, { color: '--c-I' }); br.dots('now', [state.dfb % 1], [Math.max(...B.mag)], { color: '--accent', size: 11 });
-          const on = Math.abs(state.dfb - Math.round(state.dfb)) < 0.01;
-          hud.set('a', `Δf = ${fmt(state.dfb)} bins × ${fmt(bw)} Hz`); hud.set('b', on ? 'integer number of turns in the record: all energy in one bin ✓' : `between bins: peak ${fmt(Math.max(...B.mag))} (${fmt(20 * Math.log10(Math.max(...B.mag)))} dB), energy in neighbours ✗`, on ? 'good' : 'bad');
-          hud.set('c', 'complex baseband: positive and negative Δf are different bins');
-          plots.aux.draw({ xlim: [0, 10], cursor: state.dfb, series: [{ x: Array.from({ length: 201 }, (_, i) => i / 20), y: Array.from({ length: 201 }, (_, i) => { const d = (i / 20) % 1; return Math.abs(Math.sin(Math.PI * d) / (n * Math.sin(Math.PI * d / n))) || 1; }), color: '--c-I', label: 'nearest-bin height vs Δf (bins)' }] });
-        }
+    const { state, hud, plots } = ctx, k = createKit(ctx, { floor: -2.4 }), C = k.cases(), ax = C.axis;
+    C.on('pulse mixing', (g) => ({ x: k.curve({ parent: g, max: 1200, width: 2, color: SIG }), e: k.curve({ parent: g, max: 300, width: 2, color: OUT, dashed: true }), S: k.trace({ parent: g, max: 900, color: FREQ, width: 2.6, opacity: 0.3 }), old: k.trace({ parent: g, max: 900, color: DIM, width: 1.4, opacity: 0.08 }), box: k.box({ parent: g, color: RF, opacity: 0.12 }), zero: k.curve({ parent: g, max: 4, width: 1.6, color: '--ink', dashed: true }) }));
+    C.on('residual', (g) => ({ h: k.curve({ parent: g, max: 700, width: 2.8, color: SIG }), i: k.curve({ parent: g, max: 700, width: 1.5, color: DIM }), q: k.curve({ parent: g, max: 700, width: 1.5, color: DIM }), tube: k.curve({ parent: g, max: 700, width: 1.1, color: '--ink-dim' }), base: k.curve({ parent: g, max: 2, width: 1.4, color: '--ink-dim' }), a: k.vector(OUT, 0.055, g), tip: k.ball({ parent: g, r: 0.1, color: OUT, shadow: 0 }) }));
+    C.on('bins', (g) => ({ wheel: k.wheel({ parent: g, color: SIG, knob: OUT }), trail: k.curve({ parent: g, max: 420, width: 2.4, color: OUT }), wave: k.trace({ parent: g, color: SIG, max: 420, width: 2.6, opacity: 0.16 }), env: k.trace({ parent: g, color: DIM, max: 420, width: 1.4, opacity: 0.06 }), pins: k.pins({ parent: g, n: 20, color: FREQ, r: 0.1, rod: 0.05 }), t: k.curve({ parent: g, max: 2, width: 1.8, color: BAD, dashed: true }) }));
+
+    const hill = (f, f0, sf) => Math.exp(-(((f - f0) / sf) ** 2) / 2), F = 1650, pf = (f) => f / F * 5, fx = samples(-F, F, 880);
+    const draw = {
+      pulse(S, t) {
+        const sf = 1 / (TAU * state.w), Zt = 1.35, Zs = -1.75, q = samples(-0.09, 0.09, 1150), px = (v) => 5 * v / 0.09, sh = 0.012 * Math.sin(TAU * t / 12); S.x.set(q.flatMap((v) => [px(v), 0, Zt + 0.95 * Math.exp(-(((v - sh) / state.w) ** 2) / 2) * Math.cos(TAU * state.fc / 4 * (v - sh * 6))])); const q2 = samples(-0.09, 0.09, 200); S.e.set(q2.flatMap((v) => [px(v), -0.02, Zt + 0.95 * Math.exp(-(((v - sh) / state.w) ** 2) / 2)])); const wd = Math.max(sf, 9); S.S.set(fx.map(pf), fx.map((f) => 1.5 * (hill(f, state.fc, wd) + hill(f, -state.fc, wd))), 0, Zs); S.old.set(fx.map(pf), fx.map((f) => 1.5 * hill(f, 0, wd)), 0.3, Zs); S.box.show(false); S.zero.set([]);
+        ax(0).set(-5, 5.3, 0, Zt, [-80, -40, 0, 40, 80].map((v) => [px(v / 1000), fmt(v)]), 't (ms)'); ax(1).set(-5, 5.3, 0, Zs, [-1200, -600, 0, 600, 1200].map((v) => [pf(v), fmt(v)]), 'f (Hz)'); k.say('b', 'the bump alone', 0, 0.3, Zs + 1.7, DIM); k.say('x', 'waves drawn 4 times longer', 4, 0, Zt + 1.05); k.say('r', 'at +fc', pf(state.fc), 0, Zs + 1.75, FREQ); k.say('l', 'mirror copy at −fc', pf(-state.fc), 0, Zs + 1.75, FREQ); hud.set('a', `bump σ = ${fmt(1000 * state.w)} ms: hill width σf = 1/(2πσ) = ${fmt(sf)} Hz`); hud.set('b', 'the wave only says where the hills are; their shape is the message');
       },
-      theme() { for (const k of all) k.theme(); },
+      mixing(S, t) {
+        const fc = 600, sf = 5.3, u = smooth(t / 5), v = smooth((t - 6) / 2), f = state.fLO * u, IF = fc - state.fLO, cut = state.cut, wd = 28, wc = Math.max(cut, 6), pass = Math.min(1, Math.exp(-((Math.max(0, Math.abs(IF) - cut) / sf) ** 2) / 2)), Zs = -1.75, Zt = 1.35; S.old.set(fx.map(pf), fx.map((q) => 1.5 * (hill(q, fc, wd) + hill(q, -fc, wd))), 0.3, Zs); S.S.set(fx.map(pf), fx.map((q) => 1.5 * (hill(q, fc - f, wd) + hill(q, -fc - f, wd)) * (Math.abs(q) > Math.max(cut, 3) * (cut < 30 ? wd / sf : 1) ? 1 - v : 1)), 0, Zs); const bw = cut < 30 ? cut * wd / sf : wc; S.box.set(pf(-bw), pf(bw), -0.3, 0.3, Zs, Zs + 1.75); S.zero.segments([0, -0.02, Zs, 0, -0.02, Zs + 1.9]);
+        const x = clamp(cut / sf / Math.SQRT2, 0, 3), keep = Math.abs(IF) < cut ? Math.min(1, x * 1.05) : pass, wide = Math.abs(IF) < cut ? Math.max(1, 1 / Math.max(0.12, x)) : 1, amp = 1 - v * (1 - keep), w2 = 0.03 * (1 + v * (wide - 1) * 0.7), q = samples(-0.09, 0.09, 1150), fi = fc - f; S.x.set(q.flatMap((s) => [5 * s / 0.09, 0, Zt + 0.95 * amp * (Math.exp(-((s / w2) ** 2) / 2)) * Math.cos(TAU * fi / 4 * s)])); S.e.set(samples(-0.09, 0.09, 200).flatMap((s) => [5 * s / 0.09, -0.02, Zt + 0.95 * Math.exp(-((s / 0.03) ** 2) / 2)]));
+        ax(0).set(-5, 5.3, 0, Zt, [], 't'); ax(1).set(-5, 5.3, 0, Zs, [-1200, -600, 0, 600, 1200].map((q2) => [pf(q2), fmt(q2)]), 'f (Hz)'); k.say('m', `everything slides by ${fmt(-f)} Hz`, 3.4, 0, Zs + 2.05, FREQ); k.say('f', 'filter', 0.35, 0, Zs + 2.05, RF); k.say('x', 'the pulse the receiver holds now', -3.4, 0, Zt + 1.05, SIG); const ok = Math.abs(IF) + 2 * sf < cut; hud.set('a', `wanted hill: 600 − ${state.fLO} = ${fmt(IF)} Hz; the other one goes to ${fmt(-fc - state.fLO, 4)} Hz`); hud.set('b', ok ? 'the filter keeps the first and removes the second ✓' : 'the filter cuts into the wanted hill: the pulse gets weaker and longer', ok ? 'good' : 'bad');
+      },
+      residual(S, t) {
+        const df = 600 - state.fLO, ph = state.phi * Math.PI / 180, T = 0.09, now = -T + 2 * T * clamp(t / 10.5), e = (v) => Math.exp(-((v / 0.03) ** 2) / 2), R = 1.45, px = (v) => 4.8 * v / T, a = (v) => TAU * df * v + ph, q = samples(-T, now, Math.max(2, Math.round(680 * (now + T) / (2 * T)))), P = (v) => [px(v), R * e(v) * Math.sin(a(v)), R * e(v) * Math.cos(a(v))]; S.h.set(q.flatMap(P)); S.i.set(q.flatMap((v) => [px(v), 1.9, R * e(v) * Math.cos(a(v))])); S.q.set(q.flatMap((v) => [px(v), R * e(v) * Math.sin(a(v)), -2.38])); const al = samples(-T, T, 170), sg = []; for (const [c, s] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let i = 1; i < al.length; i++) sg.push(px(al[i - 1]), R * e(al[i - 1]) * s, R * e(al[i - 1]) * c, px(al[i]), R * e(al[i]) * s, R * e(al[i]) * c); S.tube.segments(sg); S.base.segments([-5, 0, 0, 5, 0, 0]); const p = P(now), L = R * e(now); S.a.set([p[0], 0, 0], [0, Math.sin(a(now)), Math.cos(a(now))], L); S.tip.set(...p).glow(0.7);
+        k.say('i', 'shadow on the wall: I', -3.6, 1.9, 1.3, DIM); k.say('q', 'shadow on the floor: Q', -3.4, -1.2, -2.38, DIM); k.say('s', 'slowed down 58 times', 4, -1.6, -2.3); hud.set('a', `Δf = 600 − ${state.fLO} = ${fmt(df)} Hz: ${df ? `${fmt(Math.abs(df) * 0.12)} turns in the 120 ms of the pulse` : 'no turns'}`, df ? '' : 'good'); hud.set('b', 'the length of the arrow √(I² + Q²) is always the shape of the pulse'); const z = samples(-T, T, 300), I = (v) => e(v) * Math.cos(a(v)), Q = (v) => e(v) * Math.sin(a(v)); plots.p.draw({ xlim: [-90, 90], ylim: [-1.1, 1.1], cursor: now * 1000, series: [{ x: z.map((v) => v * 1000), y: z.map(I), color: SIG, label: 'I vs t (ms)' }, { x: z.map((v) => v * 1000), y: z.map(Q), color: OUT, label: 'Q' }, { x: z.map((v) => v * 1000), y: z.map(e), color: DIM, dash: [4, 3], label: 'length' }] });
+      },
+      bins(S, t) {
+        const n = 100, d = state.dfb, B = bins(d, n, n), u = smooth(clamp(t / 9)) , a = TAU * d * u, X = -3.7, Zt = 1.0, Zs = -1.95, R = 0.95, q = samples(0, u, 400); S.wheel.set(X, 0, Zt, R, a + 1e-6); S.trail.set(q.flatMap((v) => { const r = R * (1.06 + 0.06 * d * v); return [X + r * Math.cos(TAU * d * v), -0.02, Zt + r * Math.sin(TAU * d * v)]; })); S.wave.set(q.map((v) => -1.6 + 6.4 * v), q.map((v) => 0.8 * Math.sin(TAU * d * v)), 0, Zt); const lo = -4, hi = 12, pb = (b) => -4.6 + 9.2 * (b - lo) / (hi - lo), kx = samples(lo, hi, 400), D = (x) => (Math.abs(x) < 1e-6 ? 1 : Math.abs(Math.sin(Math.PI * x) / (n * Math.sin(Math.PI * x / n)))), H = 1.6; S.env.set(kx.map(pb), kx.map((b) => H * D(b - d)), 0.1, Zs); let i = 0; for (let b = lo; b <= hi; b++) S.pins.set(i++, pb(b), Zs, Zs + H * B.mag[(b + n) % n], { glow: 0.3 }); S.pins.done(i); S.t.segments([pb(d), 0.05, Zs, pb(d), 0.05, Zs + H * 1.12]);
+        ax(0).set(-1.7, 5.1, 0, Zt, [[-1.6, 'start'], [4.8, 'end']], 't'); ax(1).set(-4.9, 5.1, 0, Zs, [-4, -2, 0, 2, 4, 6, 8, 10, 12].map((b) => [pb(b), fmt(b)]), 'bin'); const fr = Math.abs(d - Math.round(d)), on = fr < 0.01, m = Math.max(...B.mag); k.say('w', on ? 'it ends where it started' : 'it does not close', X, 0, Zt - 1.75, on ? RF : BAD); k.say('t', 'the tone', pb(d), 0.05, Zs + H * 1.12 + 0.18, BAD); hud.set('a', `${fmt(d)} turns: ${on ? `bin ${Math.round(d)} holds everything` : `between bin ${Math.floor(d)} and bin ${Math.ceil(d)}`}`, on ? 'good' : 'bad'); hud.set('b', `tallest bin: ${fmt(m)} of the true height (${fmt(20 * Math.log10(m))} dB)`); const z = samples(0, 8, 321); plots.s.draw({ xlim: [0, 8], ylim: [0, 1.05], cursor: d, series: [{ x: z, y: z.map((v) => D(v - Math.round(v))), color: FREQ, label: 'height of the tallest bin vs turns while listening' }] });
+      },
     };
+    return C.run(draw, { pulse: 12, mixing: 12, residual: 12, bins: 12 });
   },
 };

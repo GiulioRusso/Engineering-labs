@@ -1,171 +1,105 @@
-// Signal analysis in practice: reading FFT bins (raw order, fftshift, zero padding, resolution = 1/T),
-// a window rescuing a weak tone, shifting a spectrum with a complex phasor, resampling with and without an
-// anti-alias filter, amplitude/phase/instantaneous frequency from I/Q, frequency estimation against the
-// Cramér–Rao bound, and finding plateaus with a derivative and a kernel density.
-import { createChart } from '../../lib/viz/chart.js';
+// Working with real signals: listening longer to tell two tones apart, a window that uncovers a weak one, moving a
+// spectrum, throwing samples away, an arrow read from I and Q, how well one frequency can be measured, finding levels.
+import { createKit, KITCAMS, clamp, mix, fmt, samples, smooth, sway } from '../../lib/viz/kit.js';
 import { gaussian, WINDOWS } from '../../lib/dsp.js';
-import { rawFFT, shift, estimate, crlb, monteCarlo, decimate, smoothDeriv, kde } from './model.js';
+import { rawFFT, crlb, monteCarlo, smoothDeriv, kde } from './model.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? String(Number(v.toPrecision(d))) : '∞');
-const TL = [-4.3, 0.55, 4.0, 2.0], TR = [0.55, 0.55, 4.0, 2.0], BL = [-4.3, -2.35, 4.0, 2.0], BR = [0.55, -2.35, 4.0, 2.0], BOT = [-4.3, -2.35, 8.85, 2.0];
-const pow2 = (n) => 2 ** Math.ceil(Math.log2(n));
-const MCC = {};
+const TAU = 2 * Math.PI, SIG = '--c-B', FREQ = '--c-E', TWO = '--c-I', GOOD = '--c-v', BAD = '--c-north', DIM = '--c-ref', pow2 = (n) => 2 ** Math.ceil(Math.log2(n)), dB = (v) => 20 * Math.log10(v + 1e-9), MCC = {};
 
 export default {
-  id: 'analysis', title: 'Signal analysis', size: 4.4, ortho: true, plain: true, cam: 'top', duration: 8,
-  defaults: { fs: 1000, T: 0.128, pad: 1, f1: 100, f2: 118, a2: 0.01, win: 'hamming', fLO: 300, D: 4, aa: false, snr: 20, Ne: 128, sn: 0.05, thr: 0.4, bw: 0.06, sw: 21 },
+  id: 'analysis', title: 'Signal analysis', size: 6, plain: true, cam: 'front', cameras: { ...KITCAMS, helix: { pos: [5.5, -14, 6], target: [0, 0, 0] } }, duration: 12,
+  defaults: { T: 0.128, pad: 8, view: 'zoom', f1: 100, f2: 110, a2: 0.01, win: 'hamming', fLO: 300, D: 4, aa: false, snr: 20, Ne: 128, sn: 0.05, thr: 0.4, bw: 0.06, sw: 21 },
   cases: [
-    { id: 'bins', label: 'FFT bins', set: { a2: 1, win: 'rect' }, examples: [
-      { id: 'resolve', label: 'Observe longer: the tones split', controls: ['T'], set: { T: 0.512 } },
-      { id: 'pad', label: 'Zero-pad ×8: smoother, not sharper', controls: ['pad'], set: { pad: 8 } },
+    { id: 'bins', label: 'FFT bins', set: { a2: 1, win: 'rect' }, idea: 'Two tones 10 Hz apart look like one until you have listened for 1/10 of a second. Only more time separates them.', plots: ['a'], examples: [
+      { id: 'resolve', label: 'Listen for half a second', controls: ['T'], set: { T: 0.512 } },
+      { id: 'pad', label: 'Few bins or many: same hills', controls: ['pad'], set: { pad: 1 } },
+      { id: 'raw', label: 'The order the computer gives', controls: ['view'], set: { view: 'raw', T: 0.256 } },
     ] },
-    { id: 'window', label: 'Hamming window', set: { a2: 0.01 }, examples: [
-      { id: 'rect', label: 'No window: the weak tone is buried', controls: ['win'], set: { win: 'rect' } },
-      { id: 'hamming', label: 'Hamming: it stands out', controls: ['win'], set: { win: 'hamming' } },
+    { id: 'window', label: 'Hamming window', set: { a2: 0.01, f2: 130 }, idea: 'A loud tone splashes everywhere and covers a tone 100 times weaker. Fade the record in and out, and the splash goes away.', plots: [], examples: [
+      { id: 'rect', label: 'No fading: it stays covered', controls: ['win'], set: { win: 'rect' } },
+      { id: 'hamming', label: 'Hamming: there it is', controls: ['win'], set: { win: 'hamming' } },
     ] },
-    { id: 'shift', label: 'RF → IF shift', set: {}, examples: [
-      { id: 'dc', label: 'fLO = fc: to DC', controls: ['fLO'], set: { fLO: 400 } },
+    { id: 'shift', label: 'RF → IF shift', cam: 'helix', idea: 'Multiply a signal by an arrow that turns, and its whole spectrum moves sideways without changing shape. Every radio receiver starts like this.', plots: [], examples: [
+      { id: 'dc', label: 'All the way to 0 Hz', controls: ['fLO'], set: { fLO: 400 } },
     ] },
-    { id: 'resample', label: 'Resampling', set: {}, examples: [
-      { id: 'alias', label: 'Decimate ×4, no filter: aliases', controls: ['D', 'aa'], set: { D: 4, aa: false } },
-      { id: 'clean', label: 'With the anti-alias filter', controls: ['D', 'aa'], set: { D: 4, aa: true } },
+    { id: 'resample', label: 'Resampling', idea: 'Keep one sample in four and there is room only for the low frequencies. The others do not disappear: they fold back on top.', plots: [], examples: [
+      { id: 'alias', label: 'No filter: false tones', controls: ['D', 'aa'], set: { D: 4, aa: false } },
+      { id: 'clean', label: 'Filter first: clean', controls: ['D', 'aa'], set: { D: 4, aa: true } },
     ] },
-    { id: 'iq', label: 'I/Q → amplitude and phase', set: {}, examples: [
-      { id: 'noisy', label: 'With noise', controls: ['sn'], set: { sn: 0.15 } },
+    { id: 'iq', label: 'I/Q → amplitude and phase', cam: 'helix', set: { sn: 0.01 }, idea: 'I and Q are the two coordinates of an arrow. Its length is the amplitude, its angle the phase, and how fast it turns is the frequency.', plots: ['f'], examples: [
+      { id: 'noisy', label: 'With noise', controls: ['sn'], set: { sn: 0.06 } },
     ] },
-    { id: 'crlb', label: 'Frequency estimation', set: {}, examples: [
-      { id: 'low', label: 'Low SNR: far from the bound', controls: ['snr'], set: { snr: 0 } },
-      { id: 'long', label: 'Longer pulse: N^(3/2) better', controls: ['Ne'], set: { Ne: 512 } },
+    { id: 'crlb', label: 'Frequency estimation', idea: 'Measure the same tone 200 times: the results form a small heap, much narrower than one FFT bin.', plots: ['c'], examples: [
+      { id: 'low', label: 'As much noise as signal', controls: ['snr'], set: { snr: 0 } },
+      { id: 'long', label: 'Four times longer: 8 times better', controls: ['Ne'], set: { Ne: 512 } },
     ] },
-    { id: 'plateau', label: 'Plateau detection', set: {}, examples: [
-      { id: 'noisy', label: 'More noise: smooth harder', controls: ['sn', 'sw'], set: { sn: 0.15, sw: 41 } },
-      { id: 'narrow', label: 'Narrow kernel: false peaks', controls: ['bw'], set: { bw: 0.015 } },
+    { id: 'plateau', label: 'Plateau detection', idea: 'Walk along the signal. Wherever the ground is flat, throw a pebble at the wall at that height: the piles show the levels.', plots: ['d'], examples: [
+      { id: 'noisy', label: 'More noise: smooth more', controls: ['sn', 'sw'], set: { sn: 0.15, sw: 41 } },
+      { id: 'narrow', label: 'Too fine a wall: false levels', controls: ['bw'], set: { bw: 0.015 } },
     ] },
   ],
   controls: [
     { title: 'Record', show: (s) => s.case === 'bins' || s.case === 'window', items: [
-      { id: 'fs', label: 'Sampling rate', unit: 'Hz', min: 250, max: 2000, step: 50 },
-      { id: 'T', label: 'Duration T', unit: 's', min: 0.032, max: 1, step: 0.002 },
-      { id: 'pad', label: 'Zero padding', type: 'segmented', options: [[1, '×1'], [2, '×2'], [4, '×4'], [8, '×8']] },
-      { id: 'f1', label: 'Tone 1', unit: 'Hz', min: 20, max: 400, step: 0.5 }, { id: 'f2', label: 'Tone 2', unit: 'Hz', min: 20, max: 400, step: 0.5 },
-      { id: 'a2', label: 'Tone 2 amplitude', unit: '', min: 0.001, max: 1, log: true },
-      { id: 'win', label: 'Window', type: 'segmented', options: Object.entries(WINDOWS).map(([k, v]) => [k, v.label]) },
+      { id: 'T', label: 'Listening time T', unit: 's', min: 0.04, max: 0.6, step: 0.004 }, { id: 'f2', label: 'Second tone (first: 100 Hz)', unit: 'Hz', min: 80, max: 150, step: 0.5 }, { id: 'a2', label: 'Size of the second tone', unit: '', min: 0.001, max: 1, log: true, show: (s) => s.case === 'window' },
+      { id: 'win', label: 'Window', type: 'segmented', options: Object.entries(WINDOWS).map(([k, v]) => [k, v.label]), show: (s) => s.case === 'window' }, { id: 'pad', label: 'Bins (zero padding)', type: 'segmented', options: [[1, '×1'], [2, '×2'], [4, '×4'], [8, '×8']], show: (s) => s.case === 'bins' }, { id: 'view', label: 'Show', type: 'segmented', options: [['zoom', 'Near the tones'], ['centred', 'All, 0 in the middle'], ['raw', 'All, computer order']], show: (s) => s.case === 'bins' },
     ] },
-    { title: 'Mixer', show: (s) => s.case === 'shift', items: [{ id: 'fLO', label: 'Oscillator fLO', unit: 'Hz', min: 0, max: 600, step: 5 }] },
-    { title: 'Resampler', show: (s) => s.case === 'resample', items: [
-      { id: 'D', label: 'Decimation factor', unit: '', min: 1, max: 8, step: 1 }, { id: 'aa', label: 'Anti-alias filter first', type: 'check' },
-    ] },
-    { title: 'Estimator', show: (s) => s.case === 'crlb', items: [
-      { id: 'snr', label: 'SNR', unit: 'dB', min: -5, max: 40, step: 1 }, { id: 'Ne', label: 'Samples N', unit: '', min: 32, max: 1024, step: 32 },
-    ] },
+    { title: 'Mixer', show: (s) => s.case === 'shift', items: [{ id: 'fLO', label: 'Turning arrow fLO', unit: 'Hz', min: 0, max: 600, step: 5 }] },
+    { title: 'Samples', show: (s) => s.case === 'resample', items: [{ id: 'D', label: 'Keep one in', unit: '', min: 1, max: 8, step: 1 }, { id: 'aa', label: 'Filter first', type: 'check' }] },
+    { title: 'Measurement', show: (s) => s.case === 'crlb', items: [{ id: 'snr', label: 'Signal to noise', unit: 'dB', min: -5, max: 40, step: 1 }, { id: 'Ne', label: 'Samples N (at 1 kHz)', unit: '', min: 32, max: 1024, step: 32 }] },
     { title: 'Noise', show: (s) => s.case === 'iq' || s.case === 'plateau', items: [{ id: 'sn', label: 'Noise σ', unit: '', min: 0, max: 0.3, step: 0.005 }] },
-    { title: 'Detector', show: (s) => s.case === 'plateau', items: [
-      { id: 'sw', label: 'Smoothing window', unit: 'samples', min: 5, max: 61, step: 2 },
-      { id: 'thr', label: 'Flatness threshold |A′|', unit: '/s', min: 0.05, max: 2, step: 0.05 },
-      { id: 'bw', label: 'KDE bandwidth h', unit: '', min: 0.01, max: 0.3, step: 0.005 },
-    ] },
+    { title: 'Detector', fold: true, show: (s) => s.case === 'plateau', items: [{ id: 'sw', label: 'Smoothing window', unit: 'samples', min: 5, max: 61, step: 2 }, { id: 'thr', label: 'Flat if slope below', unit: '/s', min: 0.05, max: 2, step: 0.05 }, { id: 'bw', label: 'Width of a pebble h', unit: '', min: 0.01, max: 0.3, step: 0.005 }] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: ['a', 'f', 'c', 'd'].map((id) => ({ id, title: '', xLabel: '', xUnit: '', yUnit: '' })),
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, time, hud, plots, stage } = ctx;
-    stage.controls.enableRotate = false;
-    const tl = createChart(ctx, { box: TL }), tr = createChart(ctx, { box: TR }), bl = createChart(ctx, { box: BL }), br = createChart(ctx, { box: BR }), bot = createChart(ctx, { box: BOT }), all = [tl, tr, bl, br, bot];
-    return {
-      changed() { const c = state.case; for (const k of all) k.show(false); (c === 'window' ? [tl, tr, bot] : [tl, tr, bl, br]).forEach((k) => k.show(true)); ctx.setClock(c === 'iq' ? 8 : 0); },
-      update() {
-        const c = state.case;
-        if (c === 'bins' || c === 'window') {
-          const fs = state.fs, N = Math.max(8, Math.round(state.T * fs)), P = pow2(N) * state.pad, x = Array.from({ length: N }, (_, n) => Math.cos(2 * Math.PI * state.f1 * n / fs) + state.a2 * Math.cos(2 * Math.PI * state.f2 * n / fs + 1)), tt = x.map((_, n) => n / fs);
-          tl.range([0, tt[N - 1]], [-2.2, 2.2]); tl.titles('t (s)', `${N} samples = ${fmt(N / fs)} s${state.win !== 'rect' ? `, ${WINDOWS[state.win].label} window (dashed)` : ''}`); tl.line('x', tt, x, { color: '--c-B', width: 1.2 });
-          if (state.win !== 'rect') tl.line('w', tt, tt.map((_, n) => 2 * WINDOWS[state.win].w(n, N)), { color: '--c-I', dashed: true, width: 1.2 }); else tl.hide('w');
-          const F = rawFFT(x, P, state.win), k = F.mag.map((_, i) => i), fk = k.map((i) => i * fs / P), df = fs / N;
-          if (c === 'bins') {
-            tr.range([0, fs], [0, 1.2]); tr.titles('f (Hz): raw fft order 0 … fs', '|X| (norm.): the upper half is the negative frequencies'); tr.line('r', fk, F.mag, { color: '--c-E', width: 1.2 }); tr.line('ny', [fs / 2, fs / 2], [0, 1.2], { color: '--c-north', dashed: true, width: 1 });
-            const sh = shift(F.mag), fsh = k.map((i) => (i - P / 2) * fs / P); bl.range([-fs / 2, fs / 2], [0, 1.2]); bl.titles('f (Hz): after fftshift, −fs/2 … fs/2', '|X| (norm.): centred on DC'); bl.line('s', fsh, sh, { color: '--c-E', width: 1.2 });
-            const lo = Math.min(state.f1, state.f2) - 6 * df, hi = Math.max(state.f1, state.f2) + 6 * df, z = fk.map((f, i) => [f, F.mag[i]]).filter(([f]) => f >= lo && f <= hi), Fu = rawFFT(x, pow2(N), state.win), zu = Fu.mag.map((v, i) => [i * fs / pow2(N), v]).filter(([f]) => f >= lo && f <= hi);
-            br.range([lo, hi], [0, 1.2]); br.titles('f (Hz)', 'zoom: padded (line), unpadded bins (dots), tones (dashed)'); br.line('z', z.map((q) => q[0]), z.map((q) => q[1]), { color: '--c-E', width: 1.4 }); br.dots('u', zu.map((q) => q[0]), zu.map((q) => q[1]), { color: '--c-B', size: 7 });
-            br.line('t1', [state.f1, state.f1], [0, 1.2], { color: '--c-north', dashed: true, width: 1 }); br.line('t2', [state.f2, state.f2], [0, 1.2], { color: '--c-north', dashed: true, width: 1 });
-            const ok = Math.abs(state.f2 - state.f1) > df;
-            hud.set('a', `Δf = fs/N = 1/T = ${fmt(df)} Hz; bins drawn every fs/P = ${fmt(fs / P)} Hz (P = ${P})`); hud.set('b', ok ? `tones ${fmt(Math.abs(state.f2 - state.f1))} Hz apart > 1/T: resolved ✓` : `tones ${fmt(Math.abs(state.f2 - state.f1))} Hz apart < 1/T: one blob ✗`, ok ? 'good' : 'bad');
-            hud.set('c', 'zero padding interpolates between bins; only a longer T sharpens the peaks');
-            const Ts = Array.from({ length: 50 }, (_, i) => 0.02 + i * 0.02); plots.aux.draw({ xlim: [0, 1], cursor: state.T, series: [{ x: Ts, y: Ts.map((q) => 1 / q), color: '--c-E', label: 'resolution 1/T (Hz) vs T (s)' }] });
-          } else {
-            const R = rawFFT(x, P * 4, 'rect'), H = rawFFT(x, P * 4, 'hamming'), fx = R.mag.map((_, i) => i * fs / (P * 4)), lo = Math.max(0, state.f1 - 60), hi = state.f1 + 80, sel = (M) => fx.map((f, i) => [f, M[i]]).filter(([f]) => f >= lo && f <= hi);
-            tr.range([lo, hi], [0, 1.2]); tr.titles('f (Hz)', '|X| (linear): rectangular (grey), Hamming (blue)'); tr.line('r', sel(R.mag).map((q) => q[0]), sel(R.mag).map((q) => q[1]), { color: '--c-ref', width: 1.4 }); tr.line('h', sel(H.mag).map((q) => q[0]), sel(H.mag).map((q) => q[1]), { color: '--c-B', width: 1.6 });
-            const dbs = (M) => sel(M).map((q) => Math.max(-100, 20 * Math.log10(q[1] + 1e-9)));
-            bot.range([lo, hi], [-100, 5]); bot.titles('f (Hz)', `dB: tone 2 at ${state.f2} Hz is ${fmt(20 * Math.log10(state.a2))} dB — rect sidelobes (grey) vs Hamming (blue)`); bot.line('r', sel(R.mag).map((q) => q[0]), dbs(R.mag), { color: '--c-ref', width: 1.4 }); bot.line('h', sel(H.mag).map((q) => q[0]), dbs(H.mag), { color: '--c-B', width: 1.8 }); bot.line('t2', [state.f2, state.f2], [-100, 5], { color: '--c-north', dashed: true, width: 1 });
-            const side = (f) => { const d = Math.abs(f - state.f1) * N / fs; return d < 1 ? 0 : 20 * Math.log10(Math.abs(Math.sin(Math.PI * d) / (Math.PI * d)) + 1e-9); };
-            hud.set('a', `rect sidelobes near ${state.f2} Hz ≈ ${fmt(side(state.f2))} dB, Hamming below −43 dB`); hud.set('b', 20 * Math.log10(state.a2) > -43 ? 'Hamming: the weak tone rises above its sidelobes ✓' : 'even Hamming cannot reach this deep: try Blackman', 20 * Math.log10(state.a2) > -43 ? 'good' : 'bad');
-            hud.set('c', 'price: Hamming’s main lobe is twice as wide');
-            plots.aux.draw({ xlim: [0, N - 1], series: [{ x: tt.map((_, n) => n), y: tt.map((_, n) => WINDOWS.hamming.w(n, N)), color: '--c-B', label: 'Hamming w[n] = 0.54 − 0.46 cos(2πn/(N−1))' }] });
-          }
-        } else if (c === 'shift') {
-          const fs = 2048, N = 2048, fc = 400, x = Array.from({ length: N }, (_, n) => { const t = n / fs - 0.5; return Math.exp(-t * t / (2 * 0.02 ** 2)) * Math.cos(2 * Math.PI * fc * t); });
-          const I = x.map((v, n) => v * Math.cos(2 * Math.PI * state.fLO * n / fs)), Q = x.map((v, n) => -v * Math.sin(2 * Math.PI * state.fLO * n / fs)), tt = x.map((_, n) => n / fs - 0.5), zi = tt.map((t, i) => [t, x[i], I[i], Q[i]]).filter(([t]) => Math.abs(t) < 0.08);
-          tl.range([-0.08, 0.08], [-1.2, 1.2]); tl.titles('t (s)', `x(t) (norm.): RF pulse at fc = ${fc} Hz`); tl.line('x', zi.map((q) => q[0]), zi.map((q) => q[1]), { color: '--c-B', width: 1.2 });
-          tr.range([-0.08, 0.08], [-1.2, 1.2]); tr.titles('t (s)', `× e^(−j2π·${state.fLO}·t): I (blue), Q (orange)`); tr.line('i', zi.map((q) => q[0]), zi.map((q) => q[2]), { color: '--c-B', width: 1.2 }); tr.line('q', zi.map((q) => q[0]), zi.map((q) => q[3]), { color: '--c-I', width: 1.2 });
-          const R1 = rawFFT(x, N), sx = shift(R1.mag), fk = sx.map((_, i) => (i - N / 2) * fs / N);
-          bl.range([-1000, 1000], [0, Math.max(...sx) * 1.2]); bl.titles('f (Hz)', '|X| (norm.): RF spectrum, lobes at ±fc'); bl.line('s', fk, sx, { color: '--c-E' });
-          // complex spectrum of I + jQ by direct shifting of the RF lobes
-          const shifted = fk.map((f) => { const a = Math.round((f + state.fLO) * N / fs) + N / 2; return a >= 0 && a < N ? sx[a] : 0; });
-          br.range([-1000, 1000], [0, Math.max(...sx) * 1.2]); br.titles('f (Hz)', `|X| (norm.): after mixing, everything moved down by ${state.fLO} Hz`); br.line('s', fk, shifted, { color: '--c-v' }); br.line('z', [0, 0], [0, Math.max(...sx) * 1.2], { color: '--ink-dim', dashed: true, width: 1 });
-          hud.set('a', `IF = fc − fLO = ${fc - state.fLO} Hz; image at −fc − fLO = ${-fc - state.fLO} Hz`); hud.set('b', 'y(t) = x(t)·e^(−j2πfLO t) ⇔ Y(f) = X(f + fLO): a pure shift'); hud.set('c', 'a low-pass then keeps only the lobe near 0');
-          plots.aux.draw({ xlim: [-1000, 1000], series: [{ x: fk, y: shifted, color: '--c-v', label: 'shifted spectrum' }] });
-        } else if (c === 'resample') {
-          const fs = 1000, N = 1024, tones = [[50, 1], [180, 0.6], [320, 0.4]], x = Array.from({ length: N }, (_, n) => tones.reduce((a, [f, A]) => a + A * Math.cos(2 * Math.PI * f * n / fs), 0)), D = state.D, fn = fs / D, y = decimate(x, D, state.aa);
-          const tt = x.map((_, n) => n / fs), w = 0.1; tl.range([0, w], [-2.2, 2.2]); tl.titles('t (s)', `x(t): original, 50 + 180 + 320 Hz sampled at ${fs} Hz`); tl.line('x', tt.filter((t) => t <= w), x.filter((_, n) => tt[n] <= w), { color: '--c-B', width: 1.2 });
-          const ty = y.map((_, n) => n / fn); tr.range([0, w], [-2.2, 2.2]); tr.titles('t (s)', `resampled to ${fmt(fn)} Hz${state.aa ? ' after the anti-alias filter' : ''}`); tr.stems('y', ty.filter((t) => t <= w), y.filter((_, n) => ty[n] <= w), { color: state.aa ? '--c-v' : '--c-north', width: 2 });
-          const X = rawFFT(x, 1024, 'hann'); bl.range([0, fs / 2], [0, 1.2]); bl.titles('f (Hz)', 'original spectrum; new Nyquist fs/2D (dashed)'); bl.line('X', X.mag.slice(0, 513).map((_, i) => i * fs / 1024), X.mag.slice(0, 513), { color: '--c-B' }); bl.line('ny', [fn / 2, fn / 2], [0, 1.2], { color: '--c-north', dashed: true, width: 1.2 });
-          const P = pow2(y.length), Y = rawFFT(y, P, 'hann'); br.range([0, fn / 2], [0, 1.2]); br.titles('f (Hz)', '|X| (norm.): resampled spectrum, aliases in red'); br.line('Y', Y.mag.slice(0, P / 2 + 1).map((_, i) => i * fn / P), Y.mag.slice(0, P / 2 + 1), { color: state.aa ? '--c-v' : '--c-E' });
-          const al = tones.filter(([f]) => f > fn / 2).map(([f]) => { const r = ((f % fn) + fn) % fn; return Math.min(r, fn - r); }); br.stems('al', al, al.map(() => (state.aa ? 0 : 1.1)), { color: '--c-north', width: 2 });
-          hud.set('a', `new rate ${fmt(fn)} Hz → Nyquist ${fmt(fn / 2)} Hz`); hud.set('b', al.length ? (state.aa ? `${al.length} tone(s) above Nyquist removed by the filter ✓` : `${al.length} tone(s) folded to ${al.map((v) => fmt(v)).join(', ')} Hz ✗`) : 'all tones below the new Nyquist ✓', al.length && !state.aa ? 'bad' : 'good');
-          hud.set('c', 'filter first, then keep every D-th sample');
-          plots.aux.draw({ xlim: [1, 8], cursor: D, series: [{ x: [1, 2, 3, 4, 5, 6, 7, 8], y: [1, 2, 3, 4, 5, 6, 7, 8].map((d) => fs / (2 * d)), color: '--c-north', label: 'new Nyquist (Hz) vs decimation factor' }] });
-        } else if (c === 'iq') {
-          const fs = 2000, N = 400, g = gaussian(9), tt = Array.from({ length: N }, (_, n) => n / fs), env = tt.map((t) => Math.exp(-((t - 0.1) ** 2) / (2 * 0.03 ** 2))), ph = tt.map((t) => 2 * Math.PI * (-40 * t + 0.5 * 800 * t * t));
-          const I = env.map((e, n) => e * Math.cos(ph[n]) + state.sn * g()), Q = env.map((e, n) => e * Math.sin(ph[n]) + state.sn * g()), A = I.map((v, n) => Math.hypot(v, Q[n]));
-          const un = []; let prev = 0, off = 0; for (let n = 0; n < N; n++) { let a = Math.atan2(Q[n], I[n]) + off; while (a - prev > Math.PI) { a -= 2 * Math.PI; off -= 2 * Math.PI; } while (a - prev < -Math.PI) { a += 2 * Math.PI; off += 2 * Math.PI; } un.push(a); prev = a; }
-          const fi = un.map((_, n) => (n > 0 && n < N - 1 ? (un[n + 1] - un[n - 1]) * fs / (4 * Math.PI) : NaN)), cur = Math.min(N - 1, Math.floor(N * (time.t % 8) / 8)), upto = Array.from({ length: cur + 1 }, (_, i) => i);
-          tl.range([-1.6, 1.6], [-0.85, 0.85].map((v) => v * 1.6)); tl.titles('I', `Q: the phasor traced up to t = ${fmt(tt[cur] * 1000)} ms`); tl.line('tr', upto.map((i) => I[i]), upto.map((i) => Q[i]), { color: '--c-B', width: 1.2 }); tl.line('ph', [0, I[cur]], [0, Q[cur]], { color: '--accent', width: 2.4 }); tl.dots('now', [I[cur]], [Q[cur]], { color: '--accent', size: 10 });
-          const ms = tt.map((t) => t * 1000); tr.range([0, 200], [-1.3, 1.3]); tr.titles('t (ms)', 'I (blue), Q (orange), amplitude √(I² + Q²) (green)'); tr.line('I', ms, I, { color: '--c-B', width: 1 }); tr.line('Q', ms, Q, { color: '--c-I', width: 1 }); tr.line('A', ms, A, { color: '--c-v', width: 2 }); tr.line('c', [ms[cur], ms[cur]], [-1.3, 1.3], { color: '--accent', dashed: true, width: 1 });
-          const strong = (n) => env[n] > 0.15, pu = un.map((v, n) => (strong(n) ? v : NaN)); bl.range([0, 200], [Math.min(...pu.filter(Number.isFinite)) - 1, Math.max(...pu.filter(Number.isFinite)) + 1]); bl.titles('t (ms)', 'unwrapped phase φ(t) (rad): a parabola for a chirp'); bl.line('p', ms.filter((_, n) => strong(n)), pu.filter(Number.isFinite), { color: '--c-E' });
-          br.range([0, 200], [-120, 160]); br.titles('t (ms)', 'instantaneous frequency (1/2π) dφ/dt (Hz): a ramp'); br.dots('f', ms.filter((_, n) => strong(n) && Number.isFinite(fi[n])), fi.filter((v, n) => strong(n) && Number.isFinite(v)), { color: '--c-I', size: 3 }); br.line('true', ms, tt.map((t) => -40 + 800 * t), { color: '--ink-dim', dashed: true, width: 1 });
-          hud.set('a', `A = √(I² + Q²) = ${fmt(A[cur])}, φ = atan2(Q, I) = ${fmt(Math.atan2(Q[cur], I[cur]) * 180 / Math.PI)}°`); hud.set('b', 'chirp: the phasor spins slowly backwards, stops, then faster and faster forwards');
-          hud.set('c', state.sn > 0.05 ? 'noise: the derivative of the phase is noisy where the amplitude is small' : 'fᵢ = (1/2π) dφ/dt goes from −40 to +120 Hz');
-          plots.aux.draw({ xlim: [0, 200], cursor: ms[cur], series: [{ x: ms, y: A, color: '--c-v', label: 'amplitude A(t)' }] });
-        } else if (c === 'crlb') {
-          const fs = 1000, N = state.Ne, P = 4 * pow2(N), snr = 10 ** (state.snr / 10), sigma = Math.sqrt(1 / (2 * snr)), f0 = 123.4, key = `${N}`;
-          const g = gaussian(3), x = Array.from({ length: N }, (_, n) => Math.cos(2 * Math.PI * f0 * n / fs + 0.3) + sigma * g()), tt = x.map((_, n) => n / fs * 1000);
-          tl.range([0, tt[N - 1]], [-2.5, 2.5]); tl.titles('t (ms)', `x(t): one noisy pulse, N = ${N}, SNR = ${state.snr} dB`); tl.line('x', tt, x, { color: '--c-B', width: 1 });
-          const F = rawFFT(x, P, 'hann'), df = fs / N, fk = F.mag.map((_, i) => i * fs / P), z = fk.map((f, i) => [f, F.mag[i]]).filter(([f]) => Math.abs(f - f0) < 4 * df), e = estimate(x, fs, P);
-          tr.range([f0 - 4 * df, f0 + 4 * df], [0, Math.max(...z.map((q) => q[1])) * 1.2]); tr.titles('f (Hz)', `|X| (linear): near the peak, bins ${fmt(df)} Hz wide`); tr.line('S', z.map((q) => q[0]), z.map((q) => q[1]), { color: '--c-E' });
-          tr.line('t', [f0, f0], [0, 2], { color: '--c-north', dashed: true, width: 1 }); tr.line('e', [e.fine, e.fine], [0, 2], { color: '--c-v', width: 1.6 });
-          const M = monteCarlo(f0, 1, sigma, N, fs, P, 200, 4), bins = 41, w = Math.max(3 * M.sdFine, 0.2 * df), hist = (k) => { const h = new Array(bins).fill(0); M.est.forEach((q) => { const i = Math.round((q[k] - f0) / w * 20 + 20); if (i >= 0 && i < bins) h[i]++; }); return h; }, hx = Array.from({ length: bins }, (_, i) => f0 + (i - 20) * w / 20);
-          bl.range([f0 - w, f0 + w], [0, 200 / 4]); bl.titles('estimated f (Hz)', 'count: 200 interpolated estimates'); bl.stems('h', hx, hist('fine'), { color: '--c-v', width: 5 });
-          const snrs = Array.from({ length: 10 }, (_, i) => -5 + i * 5); MCC[key] ??= snrs.map((s) => monteCarlo(f0, 1, Math.sqrt(1 / (2 * 10 ** (s / 10))), N, fs, P, 120, 7));
-          br.range([-5, 40], [-5, 2]); br.titles('SNR (dB)', 'log₁₀ σf (Hz): CRLB red · interpolated green · bin grey');
-          const sx = Array.from({ length: 91 }, (_, i) => -5 + i / 2); br.line('c', sx, sx.map((s) => Math.log10(crlb(10 ** (s / 10), N, fs))), { color: '--c-north' });
-          br.dots('f', snrs, MCC[key].map((r) => Math.log10(r.sdFine)), { color: '--c-v', size: 9 }); br.dots('k', snrs, MCC[key].map((r) => Math.log10(r.sdCoarse)), { color: '--c-ref', size: 7 }); br.dots('now', [state.snr], [Math.log10(M.sdFine)], { color: '--accent', size: 12 });
-          const cb = crlb(snr, N, fs);
-          hud.set('a', `CRLB σf ≥ ${fmt(cb)} Hz; measured ${fmt(M.sdFine)} Hz (${fmt(M.sdFine / cb)}× the bound)`); hud.set('b', `bin width fs/N = ${fmt(df)} Hz: interpolation does ${fmt(df / M.sdFine)}× better`);
-          hud.set('c', 'σf ∝ 1/(√SNR · N^(3/2)): doubling N gains 2.8×, +3 dB gains only 1.4×');
-          plots.aux.draw({ xlim: [-5, 40], cursor: state.snr, series: [{ x: sx, y: sx.map((s) => crlb(10 ** (s / 10), N, fs)), color: '--c-north', label: 'CRLB σf (Hz) vs SNR (dB)' }] });
-        } else {
-          const fs = 200, N = 600, g = gaussian(13), tt = Array.from({ length: N }, (_, n) => n / fs), lv = (t) => (t < 0.6 ? 0.2 : t < 0.9 ? 0.2 + 0.8 * (t - 0.6) / 0.3 : t < 1.6 ? 1 : t < 1.8 ? 1 - 0.4 * (t - 1.6) / 0.2 : t < 2.4 ? 0.6 : 0.6 + 0.4 * Math.min(1, (t - 2.4) / 0.2)), x = tt.map((t) => lv(t) + state.sn * g());
-          const { s, d } = smoothDeriv(x, state.sw, 1 / fs), flat = d.map((v) => Math.abs(v) < state.thr);
-          tl.range([0, 3], [-0.2, 1.3]); tl.titles('t (s)', `signal (grey) and quadratic smoothing over ${state.sw} samples (blue)`); tl.line('x', tt, x, { color: '--c-ref', width: 1 }); tl.line('s', tt, s, { color: '--c-B' });
-          tr.range([0, 3], [-6, 6]); tr.titles('t (s)', `smoothed derivative A′(t), flat where |A′| < ${state.thr}`); tr.line('d', tt, d, { color: '--c-I', width: 1.4 }); tr.line('p', [0, 3], [state.thr, state.thr], { color: '--c-north', dashed: true, width: 1 }); tr.line('m', [0, 3], [-state.thr, -state.thr], { color: '--c-north', dashed: true, width: 1 });
-          const vals = s.filter((_, i) => flat[i]), gr = Array.from({ length: 141 }, (_, i) => -0.2 + i * 0.01), K = kde(vals, gr, state.bw);
-          bl.range([-0.2, 1.2], [0, Math.max(...K.k) * 1.15]); bl.titles('amplitude', `density of the flat samples (h = ${state.bw}): ${K.peaks.length} level(s)`); bl.line('k', gr, K.k, { color: '--c-E' }); K.peaks.forEach((p, i) => bl.line(`p${i}`, [p, p], [0, Math.max(...K.k) * 1.15], { color: '--c-v', dashed: true, width: 1.2 })); for (let i = K.peaks.length; i < 12; i++) bl.hide(`p${i}`);
-          br.range([0, 3], [-0.2, 1.3]); br.titles('t (s)', 'plateaus found (green) and their levels'); br.line('s', tt, s, { color: '--c-ref', width: 1.2 }); br.dots('f', tt.filter((_, i) => flat[i]), s.filter((_, i) => flat[i]), { color: '--c-v', size: 3 }); K.peaks.forEach((p, i) => br.line(`l${i}`, [0, 3], [p, p], { color: '--c-v', dashed: true, width: 1 })); for (let i = K.peaks.length; i < 12; i++) br.hide(`l${i}`);
-          hud.set('a', `true levels 0.2, 1.0, 0.6, 1.0 → found ${K.peaks.map((p) => fmt(p, 2)).join(', ') || 'none'}`, K.peaks.length === 3 ? 'good' : 'bad'); hud.set('b', 'derivative says WHERE it is flat; the density says AT WHAT LEVEL');
-          hud.set('c', 'the 1.0 plateau appears twice in time but once in the density');
-          plots.aux.draw({ xlim: [0, 3], series: [{ x: tt, y: flat.map((f) => (f ? 1 : 0)), color: '--c-v', label: 'flat (1) or not (0)' }] });
-        }
+    const { state, hud, plots } = ctx, k = createKit(ctx, { floor: -2.4 }), C = k.cases(), ax = C.axis, tr = (g, color, o = {}) => k.trace({ parent: g, color, max: 900, width: 2.6, opacity: 0.16, y: 0, z: 0, ...o }), pinLine = (g, color, n = 4) => k.curve({ parent: g, max: n, width: 1.8, color, dashed: true });
+    C.on('bins window', (g) => ({ x: tr(g, SIG, { width: 1.8 }), w: k.curve({ parent: g, max: 300, width: 2, color: TWO, dashed: true }), S: tr(g, FREQ, { opacity: 0.25 }), G: tr(g, DIM, { width: 1.6, opacity: 0.12 }), t: pinLine(g, BAD), pins: k.pins({ parent: g, n: 70, color: FREQ, r: 0.05 }) }));
+    C.on('shift', (g) => ({ S: tr(g, FREQ, { opacity: 0.3 }), G: tr(g, DIM, { width: 1.4, opacity: 0.08 }), h: k.curve({ parent: g, max: 900, width: 2.6, color: SIG }), a: k.vector(TWO, 0.05, g), zero: pinLine(g, '--ink') }));
+    C.on('resample', (g) => ({ x: k.curve({ parent: g, max: 700, width: 1.6, color: DIM }), pins: k.pins({ parent: g, n: 101, r: 0.055 }), y: k.curve({ parent: g, max: 700, width: 2.6, color: SIG }), bars: k.bars({ parent: g, n: 3, depth: 0.3 }), box: k.box({ parent: g, color: GOOD, opacity: 0.12 }) }));
+    C.on('iq', (g) => ({ h: k.curve({ parent: g, max: 420, width: 2.6, color: SIG }), i: k.curve({ parent: g, max: 420, width: 1.4, color: DIM }), q: k.curve({ parent: g, max: 420, width: 1.4, color: DIM }), a: k.vector(TWO, 0.055, g), ring: k.curve({ parent: g, max: 80, width: 1.4, color: '--ink-dim' }), pts: k.ball({ parent: g, r: 0.1, color: TWO, shadow: 0 }), base: k.curve({ parent: g, max: 1, width: 1.4, color: '--ink-dim' }) }));
+    C.on('crlb', (g) => ({ balls: Array.from({ length: 200 }, () => k.ball({ parent: g, r: 0.075, color: GOOD, shadow: 0 })), t: pinLine(g, '--ink'), x: tr(g, SIG, { width: 1.6 }), bin: k.box({ parent: g, color: FREQ, opacity: 0.1 }), wide: k.curve({ parent: g, max: 6, width: 2, color: FREQ }) }));
+    C.on('plateau', (g) => ({ x: k.curve({ parent: g, max: 620, width: 1.2, color: DIM }), s: tr(g, SIG, { opacity: 0.18 }), flat: k.curve({ parent: g, max: 620, width: 6, color: GOOD }), ball: k.ball({ parent: g, r: 0.13, color: FREQ, shadow: 0 }), wall: k.curve({ parent: g, max: 1, width: 2, color: '--ink-dim' }), pile: Array.from({ length: 70 }, () => k.block({ parent: g, size: [1, 0.3, 0.045], color: GOOD })), lv: k.curve({ parent: g, max: 12, width: 1.4, color: GOOD, dashed: true }) }));
+    const FS = 1000, memo = {}, once = (id, key, f) => (memo[id]?.key === key ? memo[id].v : ((memo[id] = { key, v: f() }).v));
+
+    const draw = {
+      bins(S, t) {
+        const T = mix(0.03, state.T, smooth(t / 8)), N = Math.max(16, Math.round(T * FS)), x = Array.from({ length: N }, (_, n) => Math.cos(TAU * 100 * n / FS) + Math.cos(TAU * state.f2 * n / FS + 1)), P = 4096, F = rawFFT(x, P).mag, px = (q) => -5 + 10 * q / Math.max(0.2, state.T), Zx = 1.35, Zs = -1.75, all = state.view !== 'zoom', lo = all ? (state.view === 'raw' ? 0 : -FS / 2) : 60, hi = all ? (state.view === 'raw' ? FS : FS / 2) : 150, pf = (f) => -5 + 10 * (f - lo) / (hi - lo), at = (f) => F[((Math.round(f * P / FS) % P) + P) % P], fx = samples(lo, hi, all ? 880 : 500);
+        S.x.set(x.map((_, n) => px(n / FS)), x.map((v) => 0.4 * v), 0, Zx); S.w.set([]); S.G.show(false); S.S.set(fx.map(pf), fx.map((f) => 1.45 * at(f)), 0, Zs); let i = 0; const st = FS / (pow2(N) * state.pad); if (!all && st > 1) for (let q = Math.ceil(lo / st); q * st < hi; q++) S.pins.set(i++, pf(q * st), Zs, Zs + 1.45 * at(q * st)); S.pins.done(i); S.t.segments(all ? [] : [100, state.f2].flatMap((f) => [pf(f), 0.02, Zs, pf(f), 0.02, Zs + 1.7]));
+        ax(0).set(-5.1, 5.3, 0, Zx, [0, 0.1, 0.2, 0.3, 0.4, 0.5].filter((q) => px(q) < 5).map((q) => [px(q), String(q)]), 't (s)'); ax(1).set(-5.1, 5.3, 0, Zs, (all ? [0, 1, 2, 3, 4].map((q) => lo + q * 250) : [60, 80, 100, 120, 140]).map((q) => [pf(q), fmt(q)]), 'f (Hz)'); const df = FS / N, d = Math.abs(state.f2 - 100), ok = d > df; k.say('l', `listened for ${fmt(T, 2)} s`, -3.8, 0, Zx + 1.05, SIG); k.say('m', state.view === 'raw' ? 'these are the negative frequencies' : '', 2.5, 0, Zs + 0.35, DIM);
+        hud.set('a', `1/T = ${fmt(df, 2)} Hz; the tones are ${fmt(d)} Hz apart`); hud.set('b', ok ? 'more than 1/T: two hills ✓' : 'less than 1/T: they melt into one', ok ? 'good' : 'bad'); const q = samples(0.03, 0.6, 150); plots.a.draw({ xlim: [0, 0.6], ylim: [0, 34], cursor: T, series: [{ x: q, y: q.map((v) => 1 / v), color: FREQ, label: 'closest tones you can tell apart, 1/T (Hz) vs listening time (s)' }, { x: [0, 0.6], y: [d, d], color: BAD, dash: [5, 4], label: 'your tones' }] });
       },
-      theme() { for (const k of all) k.theme(); },
+      window(S, t) {
+        const N = Math.round(state.T * FS), u = sway(t / 12, 0.08, 0.22), W = Array.from({ length: N }, (_, n) => mix(1, WINDOWS[state.win].w(n, N), u)), x = W.map((_, n) => Math.cos(TAU * 100 * n / FS) + state.a2 * Math.cos(TAU * state.f2 * n / FS + 1)), P = 4096, g = W.reduce((a, b) => a + b, 0), F = rawFFT(x.map((v, n) => v * W[n]), P).mag.map((v) => v * N / g), R = rawFFT(x, P).mag, px = (n) => -5 + 10 * n / (N - 1), Zx = 1.4, Zs = -1.9, lo = 60, hi = 170, pf = (f) => -5 + 10 * (f - lo) / (hi - lo), h = (v) => 2.2 * clamp((dB(v) + 70) / 70, 0, 1.05), at = (M, f) => M[Math.round(f * P / FS)], fx = samples(lo, hi, 460);
+        S.pins.done(0); S.x.set(x.map((_, n) => px(n)), x.map((v, n) => 0.62 * v * W[n]), 0, Zx); S.w.set(W.filter((_, n) => n % 2 === 0).flatMap((v, i) => [px(2 * i), -0.05, Zx + 0.65 * v])); S.S.set(fx.map(pf), fx.map((f) => h(at(F, f))), 0, Zs); S.G.set(fx.map(pf), fx.map((f) => h(at(R, f))), 0.3, Zs); S.t.segments([pf(state.f2), -0.02, Zs, pf(state.f2), -0.02, Zs + 1.6]); ax(0).set(-5.1, 5.3, 0, Zx, [], 't'); ax(1).set(-5.1, 5.3, 0, Zs, [60, 80, 100, 120, 140, 160].map((q) => [pf(q), String(q)]), 'f (Hz)');
+        k.say('w', 'fading', 0, 0, Zx + 0.92, TWO); k.say('g', 'without fading', -4, 0.3, Zs + 1.75, DIM); k.say('t', `weak tone, ${fmt(dB(state.a2), 2)} dB`, pf(state.f2) + 0.4, 0, Zs + 1.8, BAD); const d = Math.abs(state.f2 - 100) * N / FS, side = { rect: -20 * Math.log10(Math.PI * Math.max(1, d)), hann: -31.5 - 18 * Math.log2(Math.max(1, d / 2.5)), hamming: -43, blackman: -58 }[state.win], ok = dB(state.a2) > side; hud.set('a', `${WINDOWS[state.win].label}: the splash of the loud tone is about ${fmt(side, 2)} dB there`); hud.set('b', ok ? 'the weak tone stands out ✓' : 'the weak tone is covered', ok ? 'good' : 'bad');
+      },
+      shift(S, t) {
+        const f = state.fLO * sway(t / 12, 0.06, 0.32), fc = 400, pf = (v) => v / 1000 * 5.2, Zs = 0.5, fx = samples(-1000, 1000, 700), H = (v) => Math.exp(-(((v - fc) / 60) ** 2) / 2) + Math.exp(-(((v + fc) / 60) ** 2) / 2), q = samples(-1, 1, 880); S.G.set(fx.map(pf), fx.map((v) => 1.5 * H(v)), 0.3, Zs); S.S.set(fx.map(pf), fx.map((v) => 1.5 * H(v + f)), 0, Zs); S.zero.segments([0, -0.02, Zs, 0, -0.02, Zs + 1.9]); const fi = fc - f; S.h.set(q.flatMap((v) => { const e = 0.85 * Math.exp(-v * v / 0.18), a = TAU * (fi / fc) * 9 * v; return [5 * v, e * Math.sin(a), -1.3 + e * Math.cos(a)]; })); S.a.set([0, 0, -1.3], [0, 0, 1], 0.85);
+        ax(0).set(-5.3, 5.5, 0, Zs, [-800, -400, 0, 400, 800].map((v) => [pf(v), fmt(v)]), 'f (Hz)'); ax(1).set(-5.3, 5.5, 0, -1.3, [], 't'); k.say('a', `moved by ${fmt(-f, 3)} Hz`, pf(fi), 0, Zs + 1.75, FREQ); k.say('b', 'the wanted part of the pulse, as a turning arrow', -2.6, 0, -2.45, SIG); hud.set('a', `wanted signal: 400 − ${fmt(f, 3)} = ${fmt(fi, 3)} Hz; its twin at −400 goes to ${fmt(-fc - f, 4)} Hz`); hud.set('b', Math.abs(fi) < 8 ? 'at 0 Hz the arrow stands still: only the shape of the pulse is left' : 'fewer turns per second, same pulse', Math.abs(fi) < 8 ? 'good' : '');
+      },
+      resample(S, t) {
+        const D = state.D, fn = FS / D, tones = [[50, 1], [180, 0.6], [320, 0.4]], u = sway(t / 12, 0.1, 0.25), pass = (f) => !state.aa || f < 0.9 * fn / 2, v = (q, w = 1) => tones.reduce((a, [f, A]) => a + A * (pass(f) ? 1 : 1 - w) * Math.cos(TAU * f * q), 0), px = (q) => -5 + 100 * q, Zx = 1.2, Zs = -1.9, qs = samples(0, 0.1, 600), al = (f) => { const r = f % fn; return Math.min(r, fn - r); }, w = state.aa ? u : 0; S.x.set(qs.flatMap((q) => [px(q), 0.1, Zx + 0.42 * v(q, w)])); let i = 0; for (let n = 0; n <= 100; n++) { const keep = n % D === 0; if (!keep && u > 0.95) continue; const z = Zx + 0.42 * v(n / FS, w); S.pins.set(i++, px(n / FS), Zx, z, { color: keep ? SIG : DIM, glow: keep ? 0.35 : 0 }); } S.pins.done(i);
+        S.y.set(qs.flatMap((q) => [px(q), -0.05, Zx + 0.42 * tones.reduce((a, [f, A]) => a + (pass(f) ? A * Math.cos(TAU * al(f) * q) : 0), 0)])); S.y.object.visible = u > 0.95; const pf = (f) => -5 + 10 * f / 500; tones.forEach(([f, A], j) => { const out = f > fn / 2, to = out && !state.aa ? mix(f, al(f), u) : f, h = out && state.aa ? A * (1 - u) : A; S.bars.set(j, pf(to), -0.08 * j, 0.22, 1.4 * h, ctx.cssVar(out ? BAD : SIG), Zs); const down = out && !state.aa, mates = tones.filter(([q]) => q > fn / 2 && al(q) === al(f)).map(([q]) => q), lead = mates[0] === f; k.say(`f${j}`, down && u > 0.9 ? (lead ? `${mates.join(' and ')} Hz now at ${fmt(al(f))}` : '') : h > 0.05 ? `${f} Hz` : '', down && u > 0.9 ? Math.max(pf(to), pf(fn / 2) - 0.6) + 1.7 : pf(to), 0, down && u > 0.9 ? Zs + 0.5 + 0.3 * j : Zs + 1.4 * h + 0.2, out ? BAD : SIG); }); S.bars.done(3); S.box.set(-5, pf(Math.min(500, fn / 2)), -0.3, 0.3, Zs, Zs + 1.7);
+        ax(0).set(-5.1, 5.3, 0, Zx, [], 't'); ax(1).set(-5.1, 5.3, 0, Zs, [0, 100, 200, 300, 400, 500].map((q) => [pf(q), String(q)]), 'f (Hz)'); k.say('r', `room up to ${fmt(fn / 2)} Hz`, Math.min(4, pf(fn / 2) + 0.1), 0, Zs + 1.95, GOOD); const bad = tones.filter(([f]) => f > fn / 2); hud.set('a', `${FS}/${D} = ${fmt(fn)} samples per second: room for frequencies up to ${fmt(fn / 2)} Hz`); hud.set('b', !bad.length ? 'all three tones fit ✓' : state.aa ? `${bad.length} tone${bad.length > 1 ? 's' : ''} removed first: what is left is true ✓` : `false tones at ${[...new Set(bad.map(([f]) => fmt(al(f))))].join(' and ')} Hz: nobody can tell them from real ones`, bad.length && !state.aa ? 'bad' : 'good');
+      },
+      iq(S, t) {
+        const fs = 2000, N = 400, R = once('iq', String(state.sn), () => { const g = gaussian(9), q = Array.from({ length: N }, (_, n) => n / fs), I = [], Q = [], f = []; q.forEach((v) => { const e = Math.exp(-((v - 0.1) ** 2) / (2 * 0.045 ** 2)), p = TAU * (-40 * v + 400 * v * v); I.push(e * Math.cos(p) + state.sn * g()); Q.push(e * Math.sin(p) + state.sn * g()); }); for (let n = 1; n < N - 1; n++) { const c = I[n + 1] * I[n - 1] + Q[n + 1] * Q[n - 1], s = Q[n + 1] * I[n - 1] - I[n + 1] * Q[n - 1]; f.push(Math.atan2(s, c) * fs / (2 * TAU)); } return { q, I, Q, f }; }), n = Math.min(N - 1, Math.floor(N * clamp(t / 13))), X = (i) => 4.6 - 9 * (n - i) / N, r = 1.35, up = Array.from({ length: n + 1 }, (_, i) => i), I = R.I[n], Q = R.Q[n], A = Math.hypot(I, Q);
+        S.h.set(up.flatMap((i) => [X(i), r * R.Q[i], r * R.I[i]])); S.i.set(up.flatMap((i) => [X(i), 1.9, r * R.I[i]])); S.q.set(up.flatMap((i) => [X(i), r * R.Q[i], -2.38])); S.ring.set(samples(0, TAU, 60).flatMap((a) => [4.6, r * Math.sin(a), r * Math.cos(a)])); S.a.set([4.6, 0, 0], [0, Q / (A || 1), I / (A || 1)], r * A); S.pts.set(4.6, r * Q, r * I); S.base.segments([-4.6, 0, 0, 4.8, 0, 0]); k.say('i', 'shadow on the wall: I', -2.6, 1.9, 1.5, DIM); k.say('q', 'shadow on the floor: Q', -2.6, -1.2, -2.38, DIM); k.say('s', 'slowed down 65 times', 3.6, -1.6, -2.3); const fi = -40 + 800 * n / fs;
+        hud.set('a', `length √(I² + Q²) = ${fmt(A, 2)}, angle ${fmt(Math.atan2(Q, I) * 180 / Math.PI, 3)}°`); hud.set('b', Math.abs(fi) < 8 ? 'standing still: 0 Hz' : fi < 0 ? `turning backwards: ${fmt(fi, 2)} Hz` : `turning ${fmt(fi, 2)} times per second`); const x = R.f.map((_, i) => (i + 1) / fs * 1000); plots.f.draw({ xlim: [0, 200], ylim: [-150, 200], cursor: n / fs * 1000, series: [{ x, y: R.f.map((v) => clamp(v, -150, 200)), color: TWO, label: 'how fast it turns (Hz) vs t (ms)' }, { x: [0, 200], y: [-40, 120], color: DIM, dash: [5, 4], label: 'true' }] });
+      },
+      crlb(S, t) {
+        const N = state.Ne, P = 4 * pow2(N), f0 = 123.4, sg = Math.sqrt(1 / (2 * 10 ** (state.snr / 10))), M = once('mc', `${N},${state.snr}`, () => monteCarlo(f0, 1, sg, N, FS, P, 200, 4)), df = FS / N, w = 0.55 * df, bound = crlb(10 ** (state.snr / 10), N, FS), px = (f) => (f - f0) / w * 4.6, Z = -2.05, cols = {}, col = (e) => Math.round(clamp(px(e.fine), -4.95, 4.95) / 0.16), show = Math.floor(200 * clamp(t / 9)), H = {}; M.est.forEach((e) => { cols[col(e)] = (cols[col(e)] || 0) + 1; }); const step = Math.min(0.15, 2.1 / Math.ceil(Math.max(...Object.values(cols)) / 5)); S.balls.forEach((b, i) => { const x = clamp(px(M.est[i].fine), -4.95, 4.95), c = Math.round(x / 0.16); if (i >= show) return b.show(false); const h = H[c] = (H[c] || 0) + 1, y = Math.min(h, 200); const row = (y - 1) % 5, lev = Math.floor((y - 1) / 5); b.set(c * 0.16, 0.32 - 0.16 * row, Z + 0.08 + step * lev).color(Math.abs(x) > 4.9 ? BAD : GOOD); });
+        S.t.segments([0, 0, Z, 0, 0, 0.45]); S.wide.segments([px(f0 - df / 2), -0.6, Z, px(f0 + df / 2), -0.6, Z, px(f0 - df / 2), -0.6, Z - 0.1, px(f0 - df / 2), -0.6, Z + 0.1, px(f0 + df / 2), -0.6, Z - 0.1, px(f0 + df / 2), -0.6, Z + 0.1]); S.bin.show(false); const g = gaussian(3 + Math.min(199, show)), xs = Array.from({ length: Math.min(N, 400) }, (_, n) => n); S.x.set(xs.map((n) => -5 + 10 * n / (xs.length - 1)), xs.map((n) => clamp(0.4 * (Math.cos(TAU * f0 * n / FS + show) + sg * g()), -0.8, 0.8)), 0, 1.75);
+        ax(0).set(-5.1, 5.3, 0, Z, [-1, -0.5, 0, 0.5, 1].map((q) => [px(f0 + q * w), fmt(f0 + q * w, 5)]), 'f (Hz)'); k.say('x', `record number ${Math.min(200, show + 1)}`, -4, 0, 2.5, SIG); k.say('b', `width of one FFT bin: ${fmt(df, 2)} Hz`, 2.6, -0.6, Z + 0.42, FREQ); k.say('t', 'true frequency', 0, 0, 0.62); hud.set('a', `spread of the 200 results: ${fmt(M.sdFine, 2)} Hz, ${fmt(df / M.sdFine, 2)} times finer than a bin`); hud.set('b', `nobody can do better than ${fmt(bound, 2)} Hz (Cramér–Rao bound)`, M.sdFine < 2.5 * bound ? 'good' : 'bad');
+        const L = Array.from({ length: 10 }, (_, i) => -5 + 5 * i); MCC[N] ??= L.map((s) => monteCarlo(f0, 1, Math.sqrt(1 / (2 * 10 ** (s / 10))), N, FS, P, 120, 7).sdFine); const q = samples(-5, 40, 91); plots.c.draw({ xlim: [-5, 40], cursor: state.snr, series: [{ x: q, y: q.map((s) => Math.log10(crlb(10 ** (s / 10), N, FS))), color: BAD, label: 'log₁₀ of the bound (Hz) vs SNR (dB)' }, { x: [], y: [], color: GOOD, label: 'measured' }], markers: L.map((s, i) => ({ x: s, y: Math.log10(MCC[N][i]), color: GOOD })) });
+      },
+      plateau(S, t) {
+        const R = once('pl', [state.sn, state.sw, state.thr, state.bw].join(), () => { const g = gaussian(13), q = Array.from({ length: 600 }, (_, n) => n / 200), lv = (v) => (v < 0.6 ? 0.2 : v < 0.9 ? 0.2 + 0.8 * (v - 0.6) / 0.3 : v < 1.6 ? 1 : v < 1.8 ? 1 - 0.4 * (v - 1.6) / 0.2 : v < 2.4 ? 0.6 : 0.6 + 0.4 * Math.min(1, (v - 2.4) / 0.2)), x = q.map((v) => lv(v) + state.sn * g()), { s, d } = smoothDeriv(x, state.sw, 1 / 200); return { q, x, s, d, flat: d.map((v) => Math.abs(v) < state.thr) }; }), n = Math.min(599, Math.floor(600 * clamp(t / 10))), px = (v) => -5 + 2.3 * v, Z = -1.7, H = 3, pz = (v) => Z + H * v, X = 2.6; S.x.set(R.q.flatMap((v, i) => [px(v), 0.1, pz(R.x[i])])); const up = R.q.slice(0, n + 1); S.s.set(up.map(px), up.map((_, i) => H * R.s[i]), 0, Z); const seg = []; for (let i = 0; i < n; i++) if (R.flat[i]) seg.push(px(R.q[i]), -0.03, pz(R.s[i]), px(R.q[i + 1]), -0.03, pz(R.s[i + 1])); S.flat.segments(seg); S.ball.set(px(R.q[n]), -0.05, pz(R.s[n]) + 0.13).glow(R.flat[n] ? 1 : 0.1);
+        const vals = R.s.filter((_, i) => R.flat[i]), gr = samples(-0.2, 1.3, 70), all = kde(vals, gr, state.bw), seen = R.s.filter((_, i) => R.flat[i] && i <= n), K = seen.length > 2 ? kde(seen, gr, state.bw).k : gr.map(() => 0), m = Math.max(...all.k), sc = seen.length / vals.length; S.wall.segments([X, 0, Z - 0.6, X, 0, pz(1.35)]); S.pile.forEach((b, i) => { const w = 2.4 * K[i] * sc / m; if (w < 0.02) return b.show(false); b.mesh.scale.x = w; b.set(X + w / 2, 0, pz(gr[i])); }); const pk = once('pk', [state.sn, state.sw, state.thr, state.bw].join(), () => kde(vals, samples(-0.2, 1.3, 301), state.bw)).peaks; S.lv.segments(n > 560 ? pk.slice(0, 12).flatMap((p) => [-5, 0.05, pz(p), X, 0.05, pz(p)]) : []);
+        ax(0).set(-5.1, 2.3, 0, Z, [0, 1, 2, 3].map((q) => [px(q), String(q)]), 't (s)'); k.say('g', 'flat', px(R.q[n]), 0, pz(R.s[n]) + 0.5, R.flat[n] ? GOOD : ''); if (!R.flat[n]) k.say('g', ''); k.say('w', 'how often each height', X + 1.2, 0, pz(1.35) + 0.15, GOOD); hud.set('a', `levels found: ${pk.map((p) => fmt(p, 2)).join(', ') || 'none'} (true ones: 0.2, 0.6, 1)`, pk.length === 3 ? 'good' : 'bad'); hud.set('b', 'the slope says where it is flat, the piles say at what height'); plots.d.draw({ xlim: [0, 3], ylim: [-5, 5], cursor: R.q[n], series: [{ x: R.q, y: R.d, color: TWO, label: 'slope (1/s) vs t (s)' }, { x: [0, 3], y: [state.thr, state.thr], color: BAD, dash: [5, 4], label: 'flat between these' }, { x: [0, 3], y: [-state.thr, -state.thr], color: BAD, dash: [5, 4] }] });
+      },
     };
+    return C.run(draw, { bins: 12, window: 12, shift: 12, resample: 12, iq: 14, crlb: 12, plateau: 12 });
   },
 };

@@ -1,6 +1,6 @@
 <section data-case="carrier">
   <h3>Why a carrier?</h3>
-  <div class="look"><h4>What you are looking at</h4>Top: the message (a slow wave — think of a voice). Middle: a much faster carrier. Bottom: the carrier with the message written into its amplitude — the dashed envelope is the message.</div>
+  <div class="look"><h4>What you are looking at</h4>An antenna as long as a quarter of the wave it sends, with the wave leaving it. Next to it, things you know, at the same scale. Change the frequency and the whole scene is rescaled: the antenna is always drawn with the same height, so look at what stands beside it.</div>
   <p>Three problems make sending the message directly impossible:</p>
   <ol class="steps">
     <li><b>Antennas.</b> An antenna radiates well when it is about a quarter wavelength long. For 1 kHz, λ = 300 km: you would need a 75 km antenna. At 100 MHz, 75 cm.</li>
@@ -8,18 +8,17 @@
     <li><b>Propagation.</b> Different frequency bands travel differently (ground wave, sky wave, line of sight); the carrier chooses the band.</li>
   </ol>
   <p>The carrier must be much faster than the message (fc ≫ fm), so that it oscillates many times during each message cycle and can follow its shape.</p>
-  <div class="try"><h4>Try it</h4>Bring the carrier down to 4× the message: the envelope is barely recognisable.</div>
+  <div class="try"><h4>Try it</h4>Start at 1 kHz, where Mount Everest looks small next to the antenna, and go up to 2.4 GHz.</div>
 </section>
-<section data-case="carrier" data-example="slow"><h3>A slow carrier</h3><p>fc = 32 Hz, fm = 8 Hz: only four carrier cycles per message cycle. The envelope is sampled too coarsely to follow the message smoothly.</p></section>
 <section data-case="am">
   <h3>Amplitude modulation (AM)</h3>
-  <div class="look"><h4>What you are looking at</h4>Top left: the AM signal and its envelope (dashed). Top right: its spectrum — the carrier line and two sidebands. Bottom left: what a simple envelope detector (diode + RC) recovers. Bottom right: how the transmitted power is split between carrier and sidebands.</div>
+  <div class="look"><h4>What you are looking at</h4><b>Top:</b> the message you send and, dashed, what the receiver gets by following the tops of the wave. <b>Middle:</b> the wave travelling from the left mast to the right one. <b>Bottom:</b> the frequencies in the air: the carrier (grey) and the two sidebands (yellow) that hold the message.</div>
   <div class="eq">$$s(t) = \big[1 + \mu\,m(t)\big]\cos(2\pi f_c t), \qquad \cos a\cos b = \tfrac12\big[\cos(a-b) + \cos(a+b)\big]$$</div>
   <p>With a single tone \(m = \cos 2\pi f_m t\) the product splits into three lines: the carrier at fc, and two sidebands at fc − fm and fc + fm, each of amplitude μ/2. Every frequency of the message is copied twice, mirrored around the carrier: bandwidth 2fm.</p>
   <div class="worked"><h4>Worked example</h4>fc = 100 Hz, fm = 8 Hz, μ = 0.8: lines at 92 Hz (0.4), 100 Hz (1), 108 Hz (0.4). Power: carrier 0.5, sidebands 2 × 0.4²/2 = 0.16. Only 24 % of the power carries the message. Even at μ = 1 the maximum is 33 %.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Pushing μ above 1 to get "more signal": the envelope then crosses zero and the detector folds it back — distortion. Thinking the carrier carries information: it is the same whatever the message; it is there only so the cheap envelope detector works. DSB-SC removes it, but then the receiver needs a synchronised oscillator.</div>
   <div class="predict"><h4>Predict first</h4><p>An AM signal: carrier 1 MHz, message 5 kHz. What spectrum do you see?</p><ul class="choices"><li>One line at 1 MHz</li><li data-correct>Lines at 0.995, 1 and 1.005 MHz</li><li>Lines at 5 kHz and 1 MHz</li><li>A line at 1.005 MHz only</li></ul><div class="answer">(1 + m cos ω_m t) cos ω_c t = cos ω_c t + (m/2)[cos(ω_c − ω_m)t + cos(ω_c + ω_m)t]: a carrier with two sidebands, bandwidth 2 × 5 kHz.</div></div>
-  <div class="try"><h4>Try it</h4>Slide μ from 0 to 1.5 and watch the envelope, the sidebands and the detector output.</div>
+  <div class="try"><h4>Try it</h4>Raise μ slowly past 1: the wave is squeezed to nothing and the dashed curve leaves the message.</div>
 </section>
 <section data-case="am" data-example="full"><h3>μ = 1</h3><p>The envelope just touches zero at the message's minimum: the deepest modulation without distortion.</p></section>
 <section data-case="am" data-example="over"><h3>Overmodulation</h3><p>μ = 1.4: 1 + μm goes negative, the carrier phase flips, and the envelope detector (which sees only |1 + μm|) outputs a folded, distorted message.</p></section>
@@ -27,37 +26,42 @@
 <section data-case="am" data-example="square"><h3>A square message</h3><p>The square wave has harmonics at fm, 3fm, 5fm…; each gets its own pair of sidebands. The modulated spectrum is the message spectrum, copied on both sides of the carrier.</p></section>
 <section data-case="fm">
   <h3>Frequency modulation (FM)</h3>
-  <div class="look"><h4>What you are looking at</h4>Top left: the FM signal — constant amplitude, its cycles squeezed and stretched by the message (dashed). Top right: its instantaneous frequency. Bottom left: the spectrum, with the predicted line heights |Jₙ(β)| (dots) and Carson's bandwidth (dashed). Bottom right: the Bessel functions that set those heights, against β.</div>
+  <div class="look"><h4>What you are looking at</h4><b>Top:</b> the message. <b>Middle:</b> the wave in the air: where the message is high the crests are close together. <b>Bottom:</b> the frequencies it uses; the red box is Carson's bandwidth. The chart gives the height of the carrier and of the first three pairs of lines.</div>
   <div class="eq">$$f_i(t) = f_c + \Delta f\,m(t), \qquad s(t) = \cos\!\Big(2\pi f_c t + 2\pi\Delta f\!\int_0^t m\,d\tau\Big), \qquad \beta = \frac{\Delta f}{f_m}$$</div>
   <p>The message sets the frequency; the phase is its integral. For a tone message the spectrum is a line at fc and an infinite set of sidebands at fc ± n·fm with amplitudes \(J_n(\beta)\). In practice only about β + 1 pairs matter:</p>
   <div class="eq">$$B \approx 2(\Delta f + f_m) = 2f_m(\beta + 1) \quad\text{(Carson)}$$</div>
   <div class="worked"><h4>Worked example</h4>Broadcast FM: Δf = 75 kHz, fm = 15 kHz → β = 5, B ≈ 180 kHz (stations are 200 kHz apart). Here Δf = 20, fm = 8: β = 2.5, B ≈ 56 Hz.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Thinking the bandwidth is 2Δf: the sidebands extend a bit beyond the swing (that is the + fm). Thinking the carrier line is always there: at β = 2.405 (the first zero of J₀) it vanishes entirely — all the power is in the sidebands.</div>
-  <div class="try"><h4>Try it</h4>Raise Δf slowly and follow the orange line on the Bessel plot: each time it crosses a zero of Jₙ, that spectral line disappears.</div>
+  <div class="try"><h4>Try it</h4>Raise the swing slowly: each time a curve in the chart touches zero, that pair of lines disappears from the scene.</div>
 </section>
 <section data-case="fm" data-example="narrow"><h3>Narrowband FM</h3><p>β = 0.25: J₀ ≈ 0.98, J₁ ≈ 0.12, the rest negligible. One pair of sidebands, like AM — but with the lower one inverted in phase, so the amplitude stays constant.</p></section>
 <section data-case="fm" data-example="null"><h3>The carrier vanishes</h3><p>β = 2.405: J₀ = 0. This "carrier null" is how engineers calibrate FM deviation with a spectrum analyser.</p></section>
 <section data-case="fm" data-example="wide"><h3>Wideband FM</h3><p>β = 6: about seven significant sideband pairs; Carson predicts 2·8·7 = 112 Hz. More bandwidth, much better noise rejection after demodulation.</p></section>
 <section data-case="pm">
   <h3>Phase modulation vs frequency modulation</h3>
-  <div class="look"><h4>What you are looking at</h4>Top: the same message sent by PM (left) and FM (right). Bottom left: the two instantaneous frequencies. Bottom right: the two spectra.</div>
+  <div class="look"><h4>What you are looking at</h4>The same message sent in two ways. The FM wave is fast where the message is <i>high</i>, the PM wave where the message is <i>rising</i>. The chart shows the speed of both waves.</div>
   <div class="eq">$$s_{PM} = \cos\big(2\pi f_c t + k_p\,m(t)\big), \qquad f_i^{PM} = f_c + \frac{k_p}{2\pi}\frac{dm}{dt}$$</div>
   <p>In PM the message sets the phase directly, so the frequency follows the message's <i>rate of change</i>. PM of m is the same as FM of dm/dt — they are two faces of angle modulation.</p>
   <div class="worked"><h4>Worked example</h4>kp = 2.5 rad, tone fm = 8 Hz: PM frequency swing = kp·fm = 20 Hz, the same as FM with Δf = 20. Double fm: PM swings 40 Hz, FM still 20.</div>
   <div class="pitfall"><h4>Common mistake</h4>Thinking you can tell PM and FM apart from a single tone: you cannot — a sine's derivative is a shifted sine. The difference shows with a richer message (try the square wave) or when fm changes.</div>
-  <div class="try"><h4>Try it</h4>Select the square message: PM jumps its phase at the edges (spikes in fᵢ), FM jumps its frequency (steps in fᵢ). BPSK is exactly PM with a square message.</div>
+  <div class="try"><h4>Try it</h4>Choose the square message: PM jumps its phase at the edges, FM switches between two speeds. A digital link that sends bits as phase jumps (BPSK) is exactly PM with a square message.</div>
 </section>
 <section data-case="pm" data-example="faster"><h3>A faster message</h3><p>fm = 20 Hz: the PM swing grows to 50 Hz and its spectrum widens, while FM keeps the same 20 Hz swing.</p></section>
 <section data-case="pm" data-example="square"><h3>A square message</h3><p>PM holds two phases and jumps between them; FM holds two frequencies. The spectra differ completely.</p></section>
 <section data-case="compare">
   <h3>AM, FM and PM side by side</h3>
-  <div class="look"><h4>What you are looking at</h4>Each row is one modulation of the same message: the signal on the left, its spectrum on the right.</div>
+  <div class="look"><h4>What you are looking at</h4>From top to bottom: the message, then the same carrier modulated in height, in rhythm and in phase. All of them travel together to the right.</div>
   <ol class="steps">
     <li><b>AM</b> changes the amplitude: narrow band (2fm), simple detector, but amplitude noise goes straight into the message.</li>
     <li><b>FM</b> changes the frequency: wider band, a limiter discards amplitude noise, much better audio quality.</li>
     <li><b>PM</b> changes the phase: the basis of digital modulation (PSK, QAM) and of GPS, Wi-Fi, 4G/5G.</li>
   </ol>
   <div class="pitfall"><h4>Common mistake</h4>Thinking FM is "better" in every way: it costs several times the bandwidth. Every choice is a trade between bandwidth, power and receiver complexity.</div>
-  <div class="try"><h4>Try it</h4>Switch the message from sine to square: AM follows the shape in its envelope, FM in its frequency, PM jumps in phase at each edge.</div>
+  <div class="try"><h4>Try it</h4>Switch the message from sine to square: AM copies the shape in its height, FM in its rhythm, and PM jumps at each edge.</div>
 </section>
 <section data-case="compare" data-example="tri"><h3>A triangle message</h3><p>FM turns the triangle's straight ramps into steady frequency sweeps (chirps); PM turns them into two fixed frequencies, because the derivative of a triangle is a square.</p></section>
+<section data-case="carrier" data-example="voice"><h3>Sending the voice itself</h3><p>1 kHz: λ = 300 km, a quarter is 75 km. Even Mount Everest is eight times shorter.</p></section>
+<section data-case="carrier" data-example="am"><h3>An AM station</h3><p>1 MHz: λ/4 = 75 m. This is the tall mast you see in the fields outside a city.</p></section>
+<section data-case="carrier" data-example="wifi"><h3>Wi-Fi</h3><p>2.4 GHz: λ/4 = 3 cm. The antenna fits inside a phone.</p></section>
+<section data-case="am" data-example="slow"><h3>A carrier that is too slow</h3><p>fc = 32 Hz with fm = 8 Hz: only four carrier waves in each message wave. The tops are too few to draw the shape of the message. A real station uses hundreds or thousands.</p></section>
+<section data-case="compare" data-example="square"><h3>A square message</h3><p>AM switches between tall and short, FM between fast and slow, PM jumps ahead or back at each edge.</p></section>

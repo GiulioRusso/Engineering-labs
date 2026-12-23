@@ -20,7 +20,7 @@ export const KITCAMS = {
 
 export function createKit(ctx, { floor: FLOOR = -1.6, center = [0, 0.5], radius = 11, ground: withGround = true } = {}) {
   const { stage } = ctx, root = new THREE.Group(); ctx.scene.add(root);
-  const parts = [], keep = (x) => { parts.push(x); return x; }, labels = {};
+  const parts = [], keep = (x) => { parts.push(x); return x; }, labels = {}, shades = [];
   const ground = withGround ? keep(createGround(root, { z: FLOOR, center, radius })) : null;
   const mat = (color, opacity) => { const m = new THREE.MeshBasicMaterial({ transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }); keep({ theme: () => m.color.set(ctx.cssVar(color)) }).theme(); return m; };
   const api = {
@@ -29,7 +29,7 @@ export function createKit(ctx, { floor: FLOOR = -1.6, center = [0, 0.5], radius 
     vector: (color, radius = 0.035, to = root) => keep(createVector(to, color, '', { radius })),
     // a solid, lit object from any geometry. set(x, y, z), color(css variable), fade(opacity), glow(0–1)
     solid(geo, { color = '--c-ref', parent = root, metal = 0.08, rough = 0.42, shadow = 0 } = {}) {
-      const m = new THREE.MeshStandardMaterial({ roughness: rough, metalness: metal, side: THREE.DoubleSide, transparent: true }), mesh = new THREE.Mesh(geo, m), s = shadow && ground ? ground.shadow() : null; let v = color; parent.add(mesh);
+      const m = new THREE.MeshStandardMaterial({ roughness: rough, metalness: metal, side: THREE.DoubleSide, transparent: true }), mesh = new THREE.Mesh(geo, m), s = shadow && ground ? ground.shadow() : null; if (s) { s(0, 0, 0); shades.push(s); } let v = color; parent.add(mesh);
       const o = { mesh, theme() { m.color.set(ctx.cssVar(v)); }, color(c) { if (c !== v) { v = c; o.theme(); } return o; }, fade(a) { m.opacity = a; m.depthWrite = a > 0.6; return o; }, glow(u) { m.emissive.copy(m.color).multiplyScalar(u); return o; }, show(on) { mesh.visible = on; if (s && !on) s(0, 0, 0); return o; },
         set(x, y, z) { mesh.visible = true; mesh.position.set(x, y, z); if (s) s(x, y, shadow, shadow * 0.6); return o; } };
       o.theme(); return keep(o);
@@ -130,6 +130,21 @@ export function createKit(ctx, { floor: FLOOR = -1.6, center = [0, 0.5], radius 
         g.visible = true; g.quaternion.copy(stage.camera.quaternion); hand.segments([0, 0, 0.03, 0.9 * r * Math.cos(A(h)), 0.9 * r * Math.sin(A(h)), 0.03]);
         const key = `${from.toFixed(3)},${sweep.toFixed(3)}`; if (key !== last) { last = key; pie.geometry.dispose(); pie.geometry = new THREE.CircleGeometry(0.8 * r, 48, A(from + sweep), 2 * Math.PI * Math.min(1, sweep)); }
         write(under, text); names2.forEach((t, i) => write(names[i], t));
+      } };
+    },
+    // n little balls on thin rods, all along y = 0: set(i, x, foot, top, { y, glow, color }), then done(count)
+    pins({ n = 40, color = '--c-E', r = 0.075, rod = 0.018, parent = root } = {}) {
+      const P = Array.from({ length: n }, () => ({ s: api.rod({ parent, r: rod, color }), b: api.ball({ parent, r, color, shadow: 0 }) }));
+      return { set(i, x, z0, z, { y = 0, glow = 0.25, color: c = color } = {}) { const p = P[i]; if (!p) return; p.s.color(c); p.b.color(c); p.s.between([x, y, z0], [x, y, z + 1e-4]); p.b.set(x, y - 0.02, z).glow(glow); }, done(m) { for (let i = m; i < n; i++) { P[i].s.show(false); P[i].b.show(false); } } };
+    },
+    // one group of objects per case: on(case, (group) => objects); run(draw, seconds, ambient) is what setup() returns.
+    // draw[case](objects, t, case) runs on every change and every frame; `always` cases may share a group: on('a b', …)
+    cases() {
+      const sets = [], axes = [], axis = (i) => (axes[i] ??= api.axis());
+      return { axis, on(ids, make) { const g = api.group(); sets.push({ ids: ids.split(' '), g, o: make(g) }); }, run(draw, seconds = {}, { ambient = [], reset } = {}) {
+        const { state, time } = ctx;
+        return { changed(id) { if (id !== '*') return; api.clear(); axes.forEach((a) => a?.show(false)); for (const q of sets) q.g.visible = q.ids.includes(state.case); shades.forEach((q) => q(0, 0, 0)); reset?.(); ctx.setClock(seconds[state.case] || 0, { ambient: ambient.includes(state.case) }); },
+          update() { const q = sets.find((v) => v.ids.includes(state.case)); draw[state.case](q ? q.o : {}, time.t, state.case); }, theme() { api.theme(); } };
       } };
     },
     theme() { for (const p of parts) p.theme(); },

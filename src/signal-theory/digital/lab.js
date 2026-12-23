@@ -1,143 +1,84 @@
-// Digital communications: BPSK bit by bit (NRZ, carrier, correlator, decisions), QPSK as two BPSK streams,
-// M-QAM constellations with Gray labels and their noisy clouds, BER curves with Monte Carlo points, eye
-// diagrams with raised-cosine pulses, and the Shannon limit.
-import { createChart } from '../../lib/viz/chart.js';
-import { createCurve } from '../../lib/viz/curve.js';
+// Bits on a wave: PSK turns the wave, QAM also changes its height, noise moves every symbol a little, and an error is a
+// ball that lands on the wrong tile. Then the eye on an oscilloscope, and how many levels noise leaves you (Shannon).
+import * as THREE from 'three';
+import { createKit, KITCAMS, clamp, mix, fmt, samples, smooth } from '../../lib/viz/kit.js';
 import { rng } from '../../lib/random.js';
 import { scheme, berTheory, simulate, rcos, shaped, shannonEbN0 } from './model.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? String(Number(v.toPrecision(d))) : '∞');
-const ROW = (k, n) => [-4.3, 2.55 - (k + 1) * (4.9 / n) + 0.25, 5.1, 4.9 / n - 0.55], CON = [1.55, -1.7, 3.0, 3.6];
-const TL = [-4.3, 0.55, 4.0, 2.0], TR = [0.55, 0.55, 4.0, 2.0], BL = [-4.3, -2.35, 4.0, 2.0], BR = [0.55, -2.35, 4.0, 2.0];
-const SQL = [-4.3, -2.35, 4.1, 4.9], SQR = [0.45, -2.35, 4.1, 4.9], BIG = [-4.3, -2.35, 8.85, 4.9];
-const SCHEMES = [['bpsk', 'BPSK', '--c-B'], ['qpsk', 'QPSK', '--c-v'], ['8psk', '8-PSK', '--c-F'], ['16qam', '16-QAM', '--c-I'], ['64qam', '64-QAM', '--c-E'], ['256qam', '256-QAM', '--c-north']];
-const MC = {}; // Monte Carlo BER per scheme, computed once
-const mc = (k) => (MC[k] ??= Array.from({ length: 11 }, (_, i) => { const db = 2 * i, e = 10 ** (db / 10), t = berTheory(k, e), n = Math.min(60000, Math.max(3000, Math.round(60 / Math.max(t, 1e-9)))); return [db, t > 2e-6 ? simulate(k, e, n, 11 + i).ber : NaN]; }));
-const need = (k, target) => { let lo = -2, hi = 40; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (berTheory(k, 10 ** (m / 10)) > target) lo = m; else hi = m; } return hi; };
+const TAU = 2 * Math.PI, SIG = '--c-B', RF = '--c-v', FREQ = '--c-E', OUT = '--c-I', BAD = '--c-north', DIM = '--c-ref', deci = (x) => 10 ** (x / 10);
+const SCHEMES = [['bpsk', 'BPSK', SIG], ['qpsk', 'QPSK', RF], ['8psk', '8-PSK', OUT], ['16qam', '16-QAM', FREQ], ['64qam', '64-QAM', BAD], ['256qam', '256-QAM', DIM]], name = (k) => SCHEMES.find((s) => s[0] === k)[1];
+const need = (k, target) => { let lo = -5, hi = 45; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (berTheory(k, deci(m)) > target) lo = m; else hi = m; } return hi; }, times = (b) => (b > 0.001 ? `${fmt(100 * b, 2)} %` : b > 1e-12 ? `1 in ${fmt(1 / b, 1)}` : 'practically never');
 
 export default {
-  id: 'digital', title: 'Digital communications', size: 4.4, ortho: true, plain: true, cam: 'top', timeless: true,
-  defaults: { ebn0: 10, nb: 20, cps: 4, M: '16qam', ns: 400, sch: 'qpsk', alpha: 0.35, pam: 2, target: 1e-5 },
+  id: 'digital', title: 'Digital modulation', size: 6, plain: true, cam: 'front', cameras: { ...KITCAMS, board: { pos: [0, -12, 11], target: [0, 0, -0.6] } }, duration: 16,
+  defaults: { ebn0: 10, M: '16qam', sch: 'qpsk', alpha: 0.35, pam: 2, target: 1e-5, snr: 12 },
   cases: [
-    { id: 'bpsk', label: 'BPSK', set: {}, examples: [
-      { id: 'clean', label: 'Eb/N0 = 15 dB: clean', controls: ['ebn0'], set: { ebn0: 15 } },
-      { id: 'noisy', label: 'Eb/N0 = 0 dB: errors appear', controls: ['ebn0'], set: { ebn0: 0 } },
+    { id: 'bpsk', label: 'BPSK', idea: 'To send a bit, keep the wave as it is or turn it upside down. Noise shakes the arrow, but as long as it points to the correct side the bit is right.', plots: [], examples: [
+      { id: 'clean', label: 'Little noise', controls: ['ebn0'], set: { ebn0: 15 } }, { id: 'noisy', label: 'A lot of noise: errors', controls: ['ebn0'], set: { ebn0: 0 } },
     ] },
-    { id: 'qpsk', label: 'QPSK', set: {}, examples: [
-      { id: 'noisy', label: 'Eb/N0 = 3 dB', controls: ['ebn0'], set: { ebn0: 3 } },
+    { id: 'qpsk', label: 'QPSK', idea: 'Four directions instead of two: every arrow carries two bits, in the same time and the same bandwidth.', plots: [], examples: [
+      { id: 'noisy', label: 'More noise', controls: ['ebn0'], set: { ebn0: 3 } },
     ] },
-    { id: 'qam', label: 'M-QAM', set: { ebn0: 14 }, examples: [
-      { id: 'q16', label: '16-QAM at 10 dB', controls: ['M', 'ebn0'], set: { M: '16qam', ebn0: 10 } },
-      { id: 'q64', label: '64-QAM at 14 dB: crowded', controls: ['M', 'ebn0'], set: { M: '64qam', ebn0: 14 } },
-      { id: 'q256', label: '256-QAM needs 20+ dB', controls: ['M', 'ebn0'], set: { M: '256qam', ebn0: 20 } },
+    { id: 'qam', label: 'M-QAM', cam: 'board', idea: 'Every symbol is a ball thrown at a tile. Smaller tiles carry more bits, but the noise makes you miss more often.', plots: [], set: { ebn0: 12 }, examples: [
+      { id: 'q16', label: '16 tiles, 4 bits each', controls: ['M', 'ebn0'], set: { M: '16qam', ebn0: 10 } }, { id: 'q64', label: '64 tiles: too close', controls: ['M', 'ebn0'], set: { M: '64qam', ebn0: 10 } }, { id: 'q256', label: '256 tiles need a clean signal', controls: ['M', 'ebn0'], set: { M: '256qam', ebn0: 20 } },
     ] },
-    { id: 'ber', label: 'BER curves', set: {}, examples: [
-      { id: 'cost', label: '6× the bits: +8 dB', controls: ['ebn0'], set: { ebn0: 10 } },
+    { id: 'ber', label: 'BER curves', idea: 'Noise spreads each symbol into a heap. The part of the heap that spills over the wall is the error rate: a little less noise makes it collapse.', plots: ['b'], set: { ebn0: 5 }, examples: [
+      { id: 'cost', label: '64-QAM at 10 dB', controls: ['sch', 'ebn0'], set: { sch: '64qam', ebn0: 10 } }, { id: 'good', label: 'QPSK at 10 dB', controls: ['sch', 'ebn0'], set: { sch: 'qpsk', ebn0: 10 } },
     ] },
-    { id: 'eye', label: 'Eye diagram', set: {}, examples: [
-      { id: 'sinc', label: 'α = 0: narrow eye, minimal band', controls: ['alpha'], set: { alpha: 0 } },
-      { id: 'wide', label: 'α = 1: wide-open eye', controls: ['alpha'], set: { alpha: 1 } },
-      { id: 'pam', label: '4-PAM: three stacked eyes', controls: ['pam'], set: { pam: 4 } },
-      { id: 'noisy', label: 'Low SNR: the eye closes', controls: ['ebn0'], set: { ebn0: 4 } },
+    { id: 'eye', label: 'Eye diagram', idea: 'Draw all the symbols on top of each other. Where the eye is open, every symbol can be read without disturbing its neighbours.', plots: ['p'], set: { ebn0: 20 }, examples: [
+      { id: 'sinc', label: 'α = 0: least bandwidth, narrow eye', controls: ['alpha'], set: { alpha: 0 } }, { id: 'wide', label: 'α = 1: wide open', controls: ['alpha'], set: { alpha: 1 } }, { id: 'pam', label: 'Four levels: three small eyes', controls: ['pam'], set: { pam: 4 } }, { id: 'noisy', label: 'Noise closes the eye', controls: ['ebn0'], set: { ebn0: 4 } },
     ] },
-    { id: 'shannon', label: 'Shannon limit', set: {}, examples: [
-      { id: 'strict', label: 'BER 10⁻⁹: everything moves right', controls: ['target'], set: { target: 1e-9 } },
+    { id: 'shannon', label: 'Shannon limit', idea: 'Noise blurs every level. Count how many levels still fit without touching: that number says how many bits each sample can carry.', plots: ['s'], examples: [
+      { id: 'deep', label: 'Signal as weak as the noise', controls: ['snr'], set: { snr: 0 } }, { id: 'strict', label: 'Real schemes at BER 10⁻⁹', controls: ['target'], set: { target: 1e-9 } },
     ] },
   ],
   controls: [
-    { title: 'Channel', show: (s) => s.case !== 'shannon', items: [{ id: 'ebn0', label: 'Eb/N0', unit: 'dB', min: -2, max: 25, step: 0.5 }] },
-    { title: 'Stream', show: (s) => s.case === 'bpsk' || s.case === 'qpsk', items: [
-      { id: 'nb', label: 'Symbols shown', unit: '', min: 8, max: 40, step: 2 },
-      { id: 'cps', label: 'Carrier cycles per symbol', unit: '', min: 1, max: 10, step: 1, show: (s) => s.case === 'bpsk' },
-    ] },
-    { title: 'Constellation', show: (s) => s.case === 'qam', items: [
-      { id: 'M', label: 'Order', type: 'segmented', options: [['qpsk', '4'], ['16qam', '16'], ['64qam', '64'], ['256qam', '256']] },
-      { id: 'ns', label: 'Symbols sent', unit: '', min: 100, max: 3000, step: 100 },
-    ] },
-    { title: 'Curves', show: (s) => s.case === 'ber', items: [{ id: 'sch', label: 'Highlight', type: 'select', options: SCHEMES.map(([k, l]) => [k, l]) }] },
-    { title: 'Pulse', show: (s) => s.case === 'eye', items: [
-      { id: 'alpha', label: 'Roll-off α', unit: '', min: 0, max: 1, step: 0.05 },
-      { id: 'pam', label: 'Levels', type: 'segmented', options: [[2, '2 (BPSK)'], [4, '4 (4-PAM)']] },
-    ] },
-    { title: 'Target', show: (s) => s.case === 'shannon', items: [{ id: 'target', label: 'Target BER', unit: '', min: 1e-9, max: 1e-2, log: true }] },
+    { title: 'Channel', show: (s) => s.case !== 'shannon', items: [{ id: 'ebn0', label: 'Energy per bit / noise (Eb/N0)', unit: 'dB', min: -2, max: 25, step: 0.5 }] },
+    { title: 'Tiles', show: (s) => s.case === 'qam', items: [{ id: 'M', label: 'How many', type: 'segmented', options: [['qpsk', '4'], ['16qam', '16'], ['64qam', '64'], ['256qam', '256']] }] },
+    { title: 'Scheme', show: (s) => s.case === 'ber', items: [{ id: 'sch', label: 'Scheme', type: 'select', options: SCHEMES.map(([k, l]) => [k, l]) }] },
+    { title: 'Pulse', show: (s) => s.case === 'eye', items: [{ id: 'alpha', label: 'Roll-off α', unit: '', min: 0, max: 1, step: 0.05 }, { id: 'pam', label: 'Levels', type: 'segmented', options: [[2, '2'], [4, '4']] }] },
+    { title: 'Channel', show: (s) => s.case === 'shannon', items: [{ id: 'snr', label: 'Signal / noise power', unit: 'dB', min: 0, max: 30, step: 0.5 }] },
+    { title: 'Compare real schemes', fold: true, show: (s) => s.case === 'shannon', items: [{ id: 'target', label: 'Errors accepted (BER)', unit: '', min: 1e-9, max: 1e-2, log: true }] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: ['b', 'p', 's'].map((id) => ({ id, title: '', xLabel: '', xUnit: '', yUnit: '' })),
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, hud, plots, stage, scene } = ctx;
-    stage.controls.enableRotate = false;
-    const rows = [0, 1, 2].map((k) => createChart(ctx, { box: ROW(k, 3) })), con = createChart(ctx, { box: CON, yTicks: false });
-    const tl = createChart(ctx, { box: TL }), tr = createChart(ctx, { box: TR }), bl = createChart(ctx, { box: BL }), br = createChart(ctx, { box: BR });
-    const sql = createChart(ctx, { box: SQL, grid: false }), sqr = createChart(ctx, { box: SQR, grid: false }), big = createChart(ctx, { box: BIG });
-    const all = [...rows, con, tl, tr, bl, br, sql, sqr, big], labels = [], eyes = [createCurve(stage, { max: 12000, width: 1, color: '--c-v' }), createCurve(stage, { max: 12000, width: 1, color: '--c-v' })];
-    for (let i = 0; i < 64; i++) { const l = ctx.label('', 'tick'); scene.add(l); labels.push(l); }
-    const square = (ch, box, L) => { const a = box[3] / box[2]; ch.range([-L, L], [-L * a, L * a]); };
-    const putLabels = (ch, pts, bits, on) => labels.forEach((l, i) => { l.visible = on && i < pts.length; if (l.visible) { l.element.textContent = pts[i].bits.toString(2).padStart(bits, '0'); l.position.set(ch.mx(pts[i].x), ch.my(pts[i].y) + 0.17, 0); } });
-    return {
-      changed() { const c = state.case; for (const k of all) k.show(false); for (const q of eyes) q.object.visible = c === 'eye'; labels.forEach((l) => { l.visible = false; }); ({ bpsk: [...rows, con], qpsk: [...rows, con], qam: [sql, sqr], ber: [big], eye: [tl, tr, bl, br], shannon: [big] })[c].forEach((k) => k.show(true)); },
-      update() {
-        const c = state.case, e = 10 ** (state.ebn0 / 10);
-        if (c === 'bpsk' || c === 'qpsk') {
-          const K = state.nb, r = rng(5), bits = c === 'bpsk' ? 1 : 2, sps = 64, sig = Math.sqrt(1 / (2 * bits * e)), g = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r()), { pts } = scheme(c);
-          const sym = Array.from({ length: K }, () => Math.floor(r() * pts.length)), tt = [], I = [], Q = [], s = [], rx = [];
-          for (let k = 0; k < K; k++) { let ai = 0, aq = 0; for (let j = 0; j < sps; j++) { const t = k + j / sps, w = 2 * Math.PI * state.cps * t, n = sig * g() * Math.sqrt(sps / 2); const v = pts[sym[k]].x * Math.cos(w) - pts[sym[k]].y * Math.sin(w) + n; tt.push(t); I.push(pts[sym[k]].x); Q.push(pts[sym[k]].y); s.push(v); ai += 2 * v * Math.cos(w) / sps; aq -= 2 * v * Math.sin(w) / sps; } rx.push([ai, aq]); }
-          const dec = rx.map(([x, y]) => { let b = 0, d = Infinity; pts.forEach((p, j) => { const q = (p.x - x) ** 2 + (p.y - y) ** 2; if (q < d) { d = q; b = j; } }); return b; }), errs = dec.reduce((a, d, k) => { let x = pts[d].bits ^ pts[sym[k]].bits, n = 0; while (x) { n += x & 1; x >>= 1; } return a + n; }, 0);
-          if (c === 'bpsk') {
-            rows[0].range([0, K], [-1.5, 1.5]); rows[0].titles('', `bits: ${sym.map((v) => pts[v].bits).join('')} → NRZ ±1`); rows[0].line('I', tt, I, { color: '--c-B' }); rows[0].hide('Q');
-            rows[1].range([0, K], [-3, 3]); rows[1].titles('', 'BPSK on the carrier, plus noise'); rows[1].line('s', tt, s, { color: '--c-v', width: 1 });
-            rows[2].range([0, K], [-2, 2]); rows[2].titles('symbol', 'correlator output per bit: its sign decides'); rows[2].stems('c', rx.map((_, k) => k + 0.5), rx.map((p) => p[0]), { color: '--c-E', width: 4 }); rows[2].dots('bad', rx.map((_, k) => k + 0.5).filter((_, k) => dec[k] !== sym[k]), rx.filter((_, k) => dec[k] !== sym[k]).map((p) => p[0]), { color: '--c-north', size: 12 });
-          } else {
-            rows[0].range([0, K], [-1.2, 1.2]); rows[0].titles('', 'I(t): even bits'); rows[0].line('I', tt, I, { color: '--c-B' });
-            rows[1].range([0, K], [-1.2, 1.2]); rows[1].titles('', 'Q(t): odd bits'); rows[1].line('s', tt, Q, { color: '--c-I' });
-            rows[2].range([0, K], [0, 360]); rows[2].titles('symbol', 'transmitted phase per symbol (°): 45, 135, 225, 315'); rows[2].stems('c', sym.map((_, k) => k + 0.5), sym.map((v) => ((Math.atan2(pts[v].y, pts[v].x) * 180 / Math.PI) + 360) % 360), { color: '--c-v', width: 4 }); rows[2].hide('bad');
-          }
-          square(con, CON, 1.9); con.titles('I', 'Q'); con.dots('rx', rx.map((p) => p[0]), rx.map((p) => p[1]), { color: '--c-B', size: 6 }); con.dots('ideal', pts.map((p) => p.x), pts.map((p) => p.y), { color: '--accent', size: 11 }); putLabels(con, pts, bits, true);
-          hud.set('a', `${c.toUpperCase()}: ${bits} bit${bits > 1 ? 's' : ''} per symbol, Eb/N0 = ${state.ebn0} dB`); hud.set('b', `${errs} bit error${errs === 1 ? '' : 's'} in ${K * bits} bits shown`, errs ? 'bad' : 'good');
-          hud.set('c', `theory: BER = ½ erfc(√(Eb/N0)) = ${berTheory(c, e).toExponential(1)}${c === 'qpsk' ? ' — the same as BPSK' : ''}`);
-          plots.aux.draw({ xlim: [-2, 20], cursor: state.ebn0, series: [{ x: Array.from({ length: 89 }, (_, i) => -2 + i / 4), y: Array.from({ length: 89 }, (_, i) => Math.max(-9, Math.log10(berTheory(c, 10 ** ((-2 + i / 4) / 10))))), color: '--c-B', label: 'log₁₀ BER vs Eb/N0 (dB)' }] });
-        } else if (c === 'qam') {
-          const S = simulate(state.M, e, state.ns), { pts, bits } = S, L = Math.max(...pts.map((p) => Math.abs(p.x))) * 1.35, small = pts.length <= 16;
-          square(sql, SQL, L); sql.titles('I', `ideal ${pts.length}-point constellation, Gray coded (${bits} bits each)`); sql.dots('p', pts.map((p) => p.x), pts.map((p) => p.y), { color: '--accent', size: small ? 12 : 7 });
-          const lines = (ch) => { const lv = [...new Set(pts.map((p) => p.x))].sort((a, b) => a - b); lv.slice(1).forEach((v, i) => { const m = (v + lv[i]) / 2; ch.line(`v${i}`, [m, m], [-L * 2, L * 2], { color: '--line', width: 1 }); ch.line(`h${i}`, [-L * 2, L * 2], [m, m], { color: '--line', width: 1 }); }); for (let i = lv.length - 1; i < 16; i++) { ch.hide(`v${i}`); ch.hide(`h${i}`); } };
-          lines(sql); putLabels(sql, pts, bits, pts.length <= 16);
-          square(sqr, SQR, L); sqr.titles('I', `Q: received ${state.ns} symbols at Eb/N0 = ${state.ebn0} dB`); lines(sqr);
-          sqr.dots('ok', S.rx.filter((p) => p[2]).map((p) => p[0]), S.rx.filter((p) => p[2]).map((p) => p[1]), { color: '--c-B', size: 4 }); sqr.dots('bad', S.rx.filter((p) => !p[2]).map((p) => p[0]), S.rx.filter((p) => !p[2]).map((p) => p[1]), { color: '--c-north', size: 6 });
-          const d = 2 / Math.sqrt((2 / 3) * (pts.length - 1));
-          hud.set('a', `${pts.length}-QAM: ${bits} bits/symbol, neighbours ${fmt(d)} apart (unit power)`); hud.set('b', `measured BER ${S.ber.toExponential(1)} (theory ${berTheory(state.M, e).toExponential(1)}), symbol errors red`, S.ber < 1e-3 ? 'good' : 'bad');
-          hud.set('c', 'Gray code: crossing one boundary flips only one bit');
-          plots.aux.draw({ xlim: [0, 30], cursor: state.ebn0, series: SCHEMES.filter(([k]) => k.includes('qam') || k === 'qpsk').map(([k, l, col]) => ({ x: Array.from({ length: 121 }, (_, i) => i / 4), y: Array.from({ length: 121 }, (_, i) => Math.max(-9, Math.log10(berTheory(k, 10 ** (i / 40))))), color: col, label: l })) });
-        } else if (c === 'ber') {
-          big.range([-2, 24], [-7, 0]); big.titles('Eb/N0 (dB)', 'log₁₀ BER: theory (lines), Monte Carlo (dots)');
-          const xs = Array.from({ length: 105 }, (_, i) => -2 + i / 4);
-          for (const [k, , col] of SCHEMES) { big.line(k, xs, xs.map((x) => Math.max(-7.5, Math.log10(berTheory(k, 10 ** (x / 10))))), { color: col, width: k === state.sch ? 3.2 : 1.4 }); const m = mc(k).filter((p) => Number.isFinite(p[1]) && p[1] > 0); big.dots(`d${k}`, m.map((p) => p[0]), m.map((p) => Math.log10(p[1])), { color: col, size: k === state.sch ? 10 : 6 }); }
-          big.line('cur', [state.ebn0, state.ebn0], [-7, 0], { color: '--accent', dashed: true, width: 1.2 }); big.line('t5', [-2, 24], [-5, -5], { color: '--ink-dim', dashed: true, width: 1 });
-          const lab = SCHEMES.find((s) => s[0] === state.sch)[1];
-          hud.set('a', `at ${state.ebn0} dB: ${SCHEMES.map(([k, l]) => `${l} ${berTheory(k, e).toExponential(0)}`).slice(0, 4).join(' · ')}`); hud.set('b', `${lab} needs ${fmt(need(state.sch, 1e-5))} dB for BER 10⁻⁵`);
-          hud.set('c', `BPSK ${fmt(need('bpsk', 1e-5))} dB vs 64-QAM ${fmt(need('64qam', 1e-5))} dB: 6× the bits per symbol for ≈ 8 dB more`);
-          plots.aux.draw({ xlim: [-2, 24], cursor: state.ebn0, series: [{ x: xs, y: xs.map((x) => Math.max(-9, Math.log10(berTheory(state.sch, 10 ** (x / 10))))), color: SCHEMES.find((s) => s[0] === state.sch)[2], label: `${lab}: log₁₀ BER` }] });
-        } else if (c === 'eye') {
-          const a = state.alpha, tp = Array.from({ length: 401 }, (_, i) => -5 + i / 40), sps = 32, lv = state.pam === 4 ? [-3, -1, 1, 3].map((v) => v / Math.sqrt(5)) : [-1, 1];
-          tl.range([-5, 5], [-0.3, 1.1]); tl.titles('t / T', `p(t): raised-cosine pulse α = ${a}, zero at every other symbol instant`); tl.line('p', tp, tp.map((t) => rcos(t, a)), { color: '--c-B' }); tl.dots('z', [-4, -3, -2, -1, 1, 2, 3, 4], [0, 0, 0, 0, 0, 0, 0, 0], { color: '--accent', size: 7 });
-          const fs = Array.from({ length: 300 }, (_, i) => i / 200), H = fs.map((f) => (f <= (1 - a) / 2 ? 1 : f <= (1 + a) / 2 ? 0.5 * (1 + Math.cos(Math.PI / a * (f - (1 - a) / 2))) : 0));
-          tr.range([0, 1.5], [0, 1.1]); tr.titles('f · T', `|P(f)| (norm.): band (1 + α)/2T = ${fmt((1 + a) / 2)}/T`); tr.line('H', fs, H, { color: '--c-I' });
-          const eye = (ch, cv, sigma, title) => { const { y } = shaped(160, sps, a, lv, sigma); ch.range([0, 2], [-2, 2]); ch.titles('t / T (two symbols)', title); const seg = []; for (let k = 8; k < 150; k++) for (let i = 0; i < 2 * sps; i++) { const u = y[(k - 1) * sps + i + sps / 2], v = y[(k - 1) * sps + i + 1 + sps / 2]; seg.push(ch.mx(i / sps), ch.my(u), 0.002, ch.mx((i + 1) / sps), ch.my(v), 0.002); } cv.segments(seg); cv.object.visible = true; };
-          eye(bl, eyes[0], 0, 'eye, no noise: the opening is the margin'); const sg = Math.sqrt(1 / (2 * Math.log2(state.pam) * e)); eye(br, eyes[1], sg, `eye at Eb/N0 = ${state.ebn0} dB`);
-          hud.set('a', `α = ${a}: ${fmt(100 * a)} % excess bandwidth, tails decay ${a > 0.5 ? 'fast' : a > 0 ? 'moderately' : 'as 1/t — very slowly'}`); hud.set('b', 'sample in the middle of the eye: there, every pulse but one is zero (no ISI)');
-          hud.set('c', state.pam === 4 ? '4 levels → 3 eyes, each a third as tall: 2 bits per symbol, less margin' : 'two levels: one eye');
-          plots.aux.draw({ xlim: [-5, 5], series: [0, 0.35, 1].map((q, j) => ({ x: tp, y: tp.map((t) => rcos(t, q)), color: ['--c-north', '--c-B', '--c-v'][j], label: `α = ${q}` })) });
-        } else {
-          big.range([-2, 30], [0, 9]); big.titles('Eb/N0 (dB)', 'spectral efficiency η (bit/s/Hz): nothing reliable left of the red curve');
-          const eta = Array.from({ length: 200 }, (_, i) => 0.01 + i * 0.05); big.line('sh', eta.map((h) => 10 * Math.log10(shannonEbN0(h))), eta, { color: '--c-north', width: 2.4 });
-          const pts = SCHEMES.map(([k, l, col]) => [k, l, col, need(k, state.target), k === 'bpsk' ? 1 : scheme(k).bits]);
-          pts.forEach(([k, , col, x, b]) => { big.dots(k, [x], [b], { color: col, size: 13 }); big.line(`g${k}`, [10 * Math.log10(shannonEbN0(b)), x], [b, b], { color: col, dashed: true, width: 1 }); });
-          big.line('lim', [-1.59, -1.59], [0, 9], { color: '--c-north', dashed: true, width: 1 });
-          hud.set('a', `minimum Eb/N0 = (2^η − 1)/η; as η → 0 it tends to ln 2 = −1.59 dB`); hud.set('b', `at BER ${state.target.toExponential(0)}: ${pts.slice(0, 4).map(([, l, , x]) => `${l} ${fmt(x)} dB`).join(' · ')}`);
-          hud.set('c', `gap to Shannon (dashed): ${pts.map(([, l, , x, b]) => `${l} ${fmt(x - 10 * Math.log10(shannonEbN0(b)))}`).slice(0, 3).join(', ')} dB — coding closes it`);
-          plots.aux.draw({ xlim: [0, 8], series: [{ x: eta, y: eta.map((h) => 10 * Math.log10(shannonEbN0(h))), color: '--c-north', label: 'Shannon minimum Eb/N0 (dB) vs η' }] });
-        }
-      },
-      theme() { for (const k of all) k.theme(); for (const q of eyes) q.theme(); },
+    const { state, hud, plots } = ctx, k = createKit(ctx, { floor: -2.5 }), C = k.cases(), ax = C.axis, memo = {}, once = (id, key, f) => (memo[id]?.key === key ? memo[id].v : ((memo[id] = { key, v: f() }).v)), K = 32;
+    C.on('bpsk qpsk', (g) => ({ ring: k.curve({ parent: g, max: 80, width: 1.6, color: '--ink-dim' }), cross: k.curve({ parent: g, max: 3, width: 1.4, color: '--ink-dim' }), a: k.vector(RF, 0.05, g), ideal: Array.from({ length: 4 }, () => k.ball({ parent: g, r: 0.13, color: FREQ, shadow: 0 })), hits: Array.from({ length: K }, () => k.ball({ parent: g, r: 0.065, color: SIG, shadow: 0 })), w: k.curve({ parent: g, max: 1000, width: 2.2, color: RF }), cuts: k.curve({ parent: g, max: 20, width: 1.2, color: '--ink-dim' }), now: k.box({ parent: g, color: RF, opacity: 0.06 }) }));
+    C.on('qam', (g) => ({ print: k.print({ parent: g, nx: 256, ny: 256, smooth: false }), balls: Array.from({ length: 160 }, () => k.ball({ parent: g, r: 0.085, color: SIG })) }));
+    C.on('ber', (g) => ({ L: k.trace({ parent: g, color: SIG, opacity: 0.22, width: 2.8 }), R: k.trace({ parent: g, color: RF, opacity: 0.22, width: 2.8 }), spill: k.trace({ parent: g, color: BAD, opacity: 0.75, width: 2.8 }), wall: k.block({ parent: g, size: [0.05, 1.3, 3], color: '--ink-dim' }), balls: Array.from({ length: 60 }, () => k.ball({ parent: g, r: 0.08, color: SIG })), c: [SIG, RF].map((q) => k.rod({ parent: g, r: 0.03, color: q })) }));
+    C.on('eye', (g) => ({ sum: k.curve({ parent: g, max: 700, width: 3, color: SIG }), parts: Array.from({ length: 11 }, () => k.curve({ parent: g, max: 260, width: 1.2, color: DIM })), pins: k.pins({ parent: g, n: 12, color: FREQ, r: 0.09 }), eye: k.curve({ parent: g, max: 9000, width: 1.1, color: RF }), beam: k.ball({ parent: g, r: 0.1, color: RF, shadow: 0 }), read: k.box({ parent: g, color: FREQ, opacity: 0.14 }), frame: k.curve({ parent: g, max: 6, width: 1.6, color: '--ink-dim' }) }));
+    C.on('shannon', (g) => ({ slab: Array.from({ length: 34 }, () => k.block({ parent: g, size: [1, 0.7, 1], color: SIG })), w: k.curve({ parent: g, max: 700, width: 1.8, color: FREQ }), span: k.curve({ parent: g, max: 6, width: 2, color: FREQ }) }));
+
+    const psk = (S, t, c) => {
+      const { pts, bits } = scheme(c), e = deci(state.ebn0), D = once('psk', `${c},${state.ebn0}`, () => { const r = rng(5), sg = Math.sqrt(1 / (2 * bits * e)), g = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(TAU * r()); return Array.from({ length: K }, () => { const s = pts[Math.floor(r() * pts.length)], x = s.x + sg * g(), y = s.y + sg * g(), d = pts.reduce((a, p) => ((p.x - x) ** 2 + (p.y - y) ** 2 < (a.x - x) ** 2 + (a.y - y) ** 2 ? p : a)); return { s, x, y, d, bad: d !== s }; }); }), u = Math.min(K - 0.001, t * 2), n = Math.floor(u), R = 1.35, X = -3.5, Z = -0.1, q = D[n], pr = D[Math.max(0, n - 1)], m = smooth((u - n) * 4), a0 = Math.atan2(pr.y, pr.x), a1 = Math.atan2(q.y, q.x), da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), an = a0 + m * da, len = R * mix(Math.hypot(pr.x, pr.y), Math.hypot(q.x, q.y), m), T = (p) => p.bits.toString(2).padStart(bits, '0');
+      S.ring.set(samples(0, TAU, 70).flatMap((v) => [X + R * Math.cos(v), 0, Z + R * Math.sin(v)])); S.cross.segments([X, 0, Z - 2, X, 0, Z + 2, ...(bits > 1 ? [X - 2, 0, Z, X + 2, 0, Z] : [])]); S.a.set([X, -0.05, Z], [Math.cos(an), 0, Math.sin(an)], len); S.ideal.forEach((b, i) => { b.show(i < pts.length); if (i < pts.length) { b.set(X + R * pts[i].x, 0, Z + R * pts[i].y); k.say(`i${i}`, T(pts[i]), X + R * pts[i].x * (bits > 1 ? 1.55 : 1.3), 0, Z + R * pts[i].y * (bits > 1 ? 1.5 : 1) + (bits > 1 ? 0 : 0.32), FREQ); } }); S.hits.forEach((b, i) => { if (i > n || (i === n && m < 1)) return b.show(false); b.set(clamp(X + R * D[i].x, X - 2.4, X + 2.4), -0.03, clamp(Z + R * D[i].y, Z - 2.3, Z + 2.3)).color(D[i].bad ? BAD : SIG); });
+      const W = 8, first = clamp(u - W + 1, 0, K - W), px = (s) => -0.9 + 6.2 * (s - first) / W, xs = samples(first, first + W, 960).filter((s) => s <= u), val = (p, s) => p.x * Math.cos(TAU * 2 * s) - p.y * Math.sin(TAU * 2 * s), jit = (s) => { const f = Math.sin(s * 91.7) + Math.sin(s * 57.3 + 2) + Math.sin(s * 133.1 + 4); return f * 0.45 / Math.sqrt(bits * e); }; S.w.set(xs.flatMap((s) => [px(s), 0, 0.5 + 0.62 * (val(D[Math.min(K - 1, Math.floor(s))].s, s) + jit(s))])); S.cuts.segments(Array.from({ length: W + 1 }, (_, i) => Math.ceil(first) + i).filter((s) => s <= first + W).flatMap((s) => [px(s), 0, -0.55, px(s), 0, 1.65])); S.now.set(px(n), Math.min(5.3, px(n + 1)), -0.1, 0.1, -0.5, 1.6); for (let i = 0; i < W + 1; i++) { const s = Math.ceil(first - 0.999) + i, on = s >= 0 && s <= n && s + 0.5 > first && s + 0.5 < first + W; k.say(`s${i}`, on ? T(D[s].s) : '', px(s + 0.5), 0, 1.95, FREQ); k.say(`d${i}`, on && (s < n || m === 1) ? T(D[s].d) : '', px(s + 0.5), 0, -0.95, D[s] && D[s].bad ? BAD : SIG); } k.say('ts', 'bits sent', 0, 0, 2.4, FREQ); k.say('td', 'bits read', 0, 0, -1.4, SIG); k.say('tw', 'the wave, slowed down', 4.2, 0, 2.4, RF); const er = D.slice(0, n + 1).reduce((s, d) => { let b = d.d.bits ^ d.s.bits, w = 0; while (b) { w += b & 1; b >>= 1; } return s + w; }, 0); hud.set('a', `${bits} bit${bits > 1 ? 's' : ''} per symbol; in the long run ${times(berTheory(c, e))} of the bits are wrong`); hud.set('b', er ? `${er} wrong so far, out of ${(n + 1) * bits}` : `${(n + 1) * bits} bits read, all right`, er ? 'bad' : 'good');
     };
+    const draw = {
+      bpsk: psk, qpsk: psk,
+      qam(S, t) {
+        const e = deci(state.ebn0), N = 160, D = once('qam', `${state.M},${state.ebn0}`, () => simulate(state.M, e, N)), big = once('qamB', `${state.M},${state.ebn0}`, () => simulate(state.M, e, 4000).ser), Lv = Math.round(Math.sqrt(D.pts.length)), hw = Math.max(...D.pts.map((p) => p.x)) * Lv / (Lv - 1), U = 2.9 / hw, key = `${Lv}${ctx.cssVar('--panel')}`; S.print.place(-2.9, 2.9, -2.6, 3.2); if (S.key !== key) { S.key = key; const col = new THREE.Color(), hues = [SIG, RF].map((v) => { col.set(ctx.cssVar(v)); return [col.r, col.g, col.b]; }); S.print.paint((i, j, rgb) => { const a = Math.floor(i / 256 * Lv), b = Math.floor(j / 256 * Lv), fx = (i / 256 * Lv) % 1, fy = (j / 256 * Lv) % 1, w = Lv / 160, d = Math.hypot(fx - 0.5, fy - 0.5); rgb.splice(0, 3, ...hues[(a + b) % 2]); return fx < w || fy < w || fx > 1 - w || fy > 1 - w ? 0.7 : d < 0.07 ? 0.9 : 0.16; }); }
+        const rate = N / 13; let miss = 0, thrown = 0; S.balls.forEach((b, i) => { const u = (t - i / rate) / 0.7; if (u < 0) return b.show(false); const p = D.rx[i], h = 3.2 * Math.max(0, 1 - u * u), x = clamp(p[0] * U, -4, 4), y = clamp(p[1] * U, -3.7, 3.7) + 0.3; b.mesh.scale.setScalar(Lv > 8 ? 0.7 : 1); b.set(x, y, -2.5 + 0.08 + h).color(u < 1 ? OUT : p[2] ? SIG : BAD).glow(u < 1 ? 0.5 : 0.1); if (u >= 1) { thrown++; if (!p[2]) miss++; } }); if (Lv <= 4) D.pts.forEach((p, i) => k.say(`q${i}`, p.bits.toString(2).padStart(D.bits, '0'), p.x * U, p.y * U + 0.3 + 0.62 * 2.9 / Lv, -2.45)); k.say('lost', 'red: landed on the wrong tile', 3.6, -3.1, -2.4, BAD);
+        hud.set('a', `${D.pts.length} tiles = ${D.bits} bits per ball; same average power for all boards`); hud.set('b', `${miss} of ${thrown} on the wrong tile (in the long run ${times(big || 1e-13)})`, big < 0.01 ? 'good' : 'bad');
+      },
+      ber(S, t) {
+        const e = deci(state.ebn0), { pts, bits } = scheme(state.sch), dm = state.sch === 'bpsk' ? 2 : Math.min(...pts.slice(1).map((p) => Math.hypot(p.x - pts[0].x, p.y - pts[0].y))), sg = Math.sqrt(1 / (2 * bits * e)), s = sg / (dm / 2) * 1.8, Z = -2.05, H = 3, bell = (x, m) => Math.exp(-(((x - m) / s) ** 2) / 2), xs = samples(-5, 5, 400), h = H * Math.min(1, 0.75 / Math.max(0.35, s)); S.L.set(xs, xs.map((x) => h * bell(x, -1.8)), 0.25, Z); S.R.set(xs, xs.map((x) => h * bell(x, 1.8)), 0.3, Z); const sp = xs.filter((x) => x >= 0); S.spill.set(sp, sp.map((x) => h * bell(x, -1.8)), 0.2, Z); S.wall.set(0, 0, Z + 1.5).fade(0.35); S.c.forEach((r, i) => r.between([i ? 1.8 : -1.8, 0.3, Z], [i ? 1.8 : -1.8, 0.3, Z + h]));
+        const G = once('g', '1', () => { const r = rng(21); return Array.from({ length: 60 }, () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(TAU * r())); }); S.balls.forEach((b, i) => { const u = (t - i * 0.18) / 0.6; if (u < 0) return b.show(false); const x = -1.8 + s * G[i]; if (Math.abs(x) > 5) return b.show(false); b.set(x, -0.35 - 0.16 * (i % 4), Z + 0.08 + 2.6 * Math.max(0, 1 - u * u)).color(x > 0 ? BAD : SIG); });
+        ax(0).set(-5, 5.2, 0, Z, [], ''); k.say('n', 'read as 0 ←', -0.9, 0, Z + 3.25, SIG); k.say('y', '→ read as 1', 0.9, 0, Z + 3.25, RF); k.say('sp', 'errors', 0.9, -0.5, Z - 0.75, BAD); k.say('c0', 'sent 0', -1.8, 0.3, Z + h + 0.2, SIG); k.say('c1', 'sent 1', 1.8, 0.3, Z + h + 0.2, RF); const b = berTheory(state.sch, e); hud.set('a', `${name(state.sch)} at ${fmt(state.ebn0)} dB: wrong bits ${times(b)}`, b < 1e-5 ? 'good' : ''); hud.set('b', `for 1 wrong bit in 100 000 it needs ${fmt(need(state.sch, 1e-5))} dB; BPSK needs 9.6 dB`); const q = samples(-2, 25, 120); plots.b.draw({ xlim: [-2, 25], ylim: [-7, 0], cursor: state.ebn0, series: SCHEMES.map(([id, l, color]) => ({ x: q, y: q.map((v) => Math.max(-7.5, Math.log10(berTheory(id, deci(v))))), color, label: id === 'bpsk' ? 'BPSK: log₁₀ of the error rate vs Eb/N0 (dB)' : l })) });
+      },
+      eye(S, t) {
+        const a = state.alpha, e = deci(state.ebn0), sps = 24, NS = 60, lv = state.pam === 4 ? [-3, -1, 1, 3].map((v) => v / Math.sqrt(5)) : [-1, 1], D = once('eye', [a, state.ebn0, state.pam].join(), () => shaped(NS, sps, a, lv, Math.sqrt(1 / (2 * Math.log2(state.pam) * e)) * 0.7)), u = 6 + (NS - 14) * clamp(t / 14), Zt = 1.35, A = 0.55, W = 6, px = (s) => 4.6 + (s - u) * 9.2 / W; const xs = samples(u - W, u, 300), at = (s) => { const f = clamp(s * sps, 0, D.y.length - 2), i = Math.floor(f); return D.y[i] + (f - i) * (D.y[i + 1] - D.y[i]); }; S.sum.set(xs.flatMap((s) => [px(s), -0.05, Zt + A * at(s)])); S.parts.forEach((c, i) => { const n = Math.floor(u) - 8 + i, q = samples(Math.max(u - W, n - 4), Math.min(u, n + 4), 250); if (n < 0 || q[0] >= q.at(-1)) return c.set([]); c.set(q.flatMap((s) => [px(s), 0.15, Zt + A * D.sym[n] * rcos(s - n, a)])); }); let i = 0; for (let n = Math.ceil(u - W); n <= u; n++) S.pins.set(i++, px(n), Zt, Zt + A * at(n), { glow: 0.5 }); S.pins.done(i);
+        const Ze = -1.25, E = 0.72, ex = (s) => 2.2 * s, seg = []; for (let n = 5; n <= u; n++) for (let j = -sps; j < sps; j++) { const s = n + j / sps; if (s + 1 / sps > u) break; seg.push(ex(j / sps), 0, Ze + E * at(s), ex((j + 1) / sps), 0, Ze + E * at(s + 1 / sps)); } S.eye.segments(seg); const f = u - Math.round(u); S.beam.set(ex(f), -0.05, Ze + E * at(u)).glow(1); const V = []; for (let n = 6; n < NS - 6; n++) V.push([D.sym[n], D.y[n * sps]]); const gap = lv[1] - lv[0], wd = Math.max(...V.map(([s, y]) => Math.abs(y - s))), open = Math.max(0, 1 - 2 * wd / gap); S.read.set(-0.07, 0.07, -0.1, 0.1, Ze - E * 1.5, Ze + E * 1.5); S.frame.segments([-2.2, 0, Ze - 1.2, 2.2, 0, Ze - 1.2, -2.2, 0, Ze + 1.2, 2.2, 0, Ze + 1.2, -2.2, 0, Ze - 1.2, -2.2, 0, Ze + 1.2, 2.2, 0, Ze - 1.2, 2.2, 0, Ze + 1.2]);
+        k.say('s', 'the signal is the sum of one pulse per symbol (grey)', -1.9, 0, Zt + 1.15, SIG); k.say('r', 'read here', 0, 0, Ze - 1.42, FREQ); k.say('e', 'all symbols overlaid', -3.7, 0, Ze, RF); hud.set('a', `bandwidth (1 + α)/2 = ${fmt((1 + a) / 2)} Hz for each symbol per second`); hud.set('b', open > 0 ? `at the reading instant the eye is ${fmt(100 * open, 2)} % open` : 'the eye is closed: some symbols will be read wrong', open > 0.3 ? 'good' : 'bad'); const q = samples(-4, 4, 240); plots.p.draw({ xlim: [-4, 4], ylim: [-0.3, 1.1], series: [{ x: q, y: q.map((v) => rcos(v, a)), color: SIG, label: 'one pulse vs t / T: zero at every other reading instant' }], markers: [-3, -2, -1, 0, 1, 2, 3].map((v) => ({ x: v, y: v ? 0 : 1, color: FREQ })) });
+      },
+      shannon(S, t) {
+        const snr = deci(state.snr), M = Math.sqrt(1 + snr), n = Math.max(1, Math.floor(M + 1e-9)), H = 4.1, Z = -2.1, sl = H / M, u = smooth(t / 4), r = (q) => Math.sin(q * 37.1) * 0.5 + Math.sin(q * 81.7 + 1) * 0.3 + Math.sin(q * 23.3 + 2) * 0.2; S.slab.forEach((b, i) => { if (i >= n) return b.show(false); const v = clamp(u * (n + 1) - i); if (v <= 0) return b.show(false); b.mesh.scale.set(3.4, 1, sl * 0.9); b.set(2.9, 0, Z + sl * (i + 0.5) + 1.2 * (1 - v)).color(i % 2 ? SIG : RF).fade(0.85); if (n <= 12) k.say(`l${i}`, v === 1 ? String(i + 1) : '', 4.95, 0, Z + sl * (i + 0.5)); }); for (let i = n > 12 ? 0 : n; i < 13; i++) k.say(`l${i}`, '');
+        const xs = samples(-5, 0.7, 690), lvl = (s) => { const c = Math.floor(s * 1.6 + 40), h = (Math.abs(Math.sin(c * 12.9898) * 43758.5453) % 1); return Math.min(n - 1, Math.floor(h * n)); }; S.w.set(xs.flatMap((x) => { const s = x - t * 0.75; return [x, 0, Z + sl * (lvl(s) + 0.5 + 0.42 * r(s))]; })); S.span.segments([1, 0, Z, 1, 0, Z + H, 0.92, 0, Z, 1.08, 0, Z, 0.92, 0, Z + H, 1.08, 0, Z + H]); k.say('n', 'each level is blurred by the noise', -2.6, 0, Z - 0.35, FREQ); k.say('m', `${n} level${n > 1 ? 's' : ''} fit`, 2.9, 0, Z + H + 0.3, RF); const eta = Math.log2(1 + snr);
+        hud.set('a', `levels √(1 + S/N) = ${fmt(M)}, so ${fmt(eta / 2)} bits per sample`); hud.set('b', `a 1 MHz channel gives 2 million samples per second: at most ${fmt(eta)} Mbit/s`); const q = samples(0.02, 10, 200); plots.s.draw({ xlim: [-2, 30], ylim: [0, 9], series: [{ x: q.map((h) => 10 * Math.log10(shannonEbN0(h))), y: q, color: BAD, label: 'Shannon: bits per second per hertz vs least Eb/N0 (dB)' }, ...SCHEMES.map(([, l, color]) => ({ x: [], y: [], color, label: l }))], markers: [{ x: 10 * Math.log10(shannonEbN0(eta)), y: eta, color: '--ink', r: 5 }, ...SCHEMES.map(([id, , color]) => ({ x: need(id, state.target), y: scheme(id).bits, color, r: 4 }))] });
+      },
+    };
+    return C.run(draw, { bpsk: 16, qpsk: 16, qam: 16, ber: 14, eye: 16, shannon: 12 });
   },
 };

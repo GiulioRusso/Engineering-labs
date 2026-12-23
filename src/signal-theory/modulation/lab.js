@@ -1,151 +1,80 @@
-// Analog modulation: why a carrier is needed, AM (envelope, sidebands, overmodulation, the envelope
-// detector, DSB-SC), FM (instantaneous frequency, Bessel sidebands, Carson's rule), PM against FM, and
-// the three side by side.
-import { createChart } from '../../lib/viz/chart.js';
-import { thin } from '../../lib/ui/schema.js';
-import { fft } from '../../lib/dsp.js';
-import { besselJ, modulate, envelope } from './model.js';
+// Radio: why a fast carrier is needed, and the three ways to write a message on it: in its size (AM), in its rhythm
+// (FM) or in its phase (PM). The waves travel from a transmitter to a receiver; under them, the frequencies they use.
+import * as THREE from 'three';
+import { createKit, KITCAMS, clamp, fmt, samples } from '../../lib/viz/kit.js';
+import { besselJ, message, slow, wave, sidebands } from './model.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? String(Number(v.toPrecision(d))) : '∞');
-const TL = [-4.3, 0.55, 4.0, 2.0], TR = [0.55, 0.55, 4.0, 2.0], BL = [-4.3, -2.35, 4.0, 2.0], BR = [0.55, -2.35, 4.0, 2.0];
-const ROW = (k, n, x = -4.3, w = 8.85) => [x, 2.55 - (k + 1) * (4.9 / n) + 0.25, w, 4.9 / n - 0.55];
-const FS = 2048, N = 2048, ts = Array.from({ length: N }, (_, i) => i / FS);
-const spec = (s) => { const re = Float64Array.from(s), im = new Float64Array(N); fft(re, im); const f = [], a = []; for (let k = 0; k <= N / 2; k++) { f.push(k * FS / N); a.push(2 * Math.hypot(re[k], im[k]) / N); } return { f, a }; };
-const win = (a, lo, hi) => a.f.map((f, i) => [f, a.a[i]]).filter(([f]) => f >= lo && f <= hi);
+const SIG = '--c-B', RF = '--c-v', FREQ = '--c-E', OUT = '--c-I', BAD = '--c-north', DIM = '--c-ref', XS = samples(-4.6, 4.6, 1100), PER = 2.6, len = (f) => 299792458 / f / 4;
+const metres = (v) => (v >= 1000 ? `${fmt(v / 1000)} km` : v >= 1 ? `${fmt(v)} m` : `${fmt(v * 100)} cm`), hertz = (f) => (f >= 1e9 ? `${fmt(f / 1e9)} GHz` : f >= 1e6 ? `${fmt(f / 1e6)} MHz` : `${fmt(f / 1e3)} kHz`);
 
 export default {
-  id: 'modulation', title: 'Modulation', size: 4.4, ortho: true, plain: true, cam: 'top', timeless: true,
-  defaults: { fc: 100, fm: 8, mu: 0.8, dsb: false, df: 20, kp: 2.5, msg: 'sine', span: 0.5 },
+  id: 'modulation', title: 'Modulation', size: 6, plain: true, cam: 'front', cameras: KITCAMS, duration: 12,
+  defaults: { fa: 1e8, fc: 100, fm: 8, mu: 0.8, dsb: false, df: 20, kp: 2.5, msg: 'sine' },
   cases: [
-    { id: 'carrier', label: 'Why a carrier', set: {}, examples: [
-      { id: 'slow', label: 'Carrier only 4× the message', controls: ['fc'], set: { fc: 32 } },
+    { id: 'carrier', label: 'Why a carrier', idea: 'An antenna works when it is about a quarter of a wave long. For a voice that means a mast of 75 km; ride on a fast wave and 75 cm are enough.', plots: ['a'], examples: [
+      { id: 'voice', label: 'The voice itself, 1 kHz', controls: ['fa'], set: { fa: 1e3 } }, { id: 'am', label: 'AM station, 1 MHz', controls: ['fa'], set: { fa: 1e6 } }, { id: 'wifi', label: 'Wi-Fi, 2.4 GHz', controls: ['fa'], set: { fa: 2.4e9 } },
     ] },
-    { id: 'am', label: 'AM', set: {}, examples: [
-      { id: 'full', label: 'μ = 1: envelope touches zero', controls: ['mu'], set: { mu: 1 } },
-      { id: 'over', label: 'μ = 1.4: overmodulation', controls: ['mu'], set: { mu: 1.4 } },
-      { id: 'dsb', label: 'DSB-SC: no carrier', controls: ['dsb'], set: { dsb: true } },
-      { id: 'square', label: 'Square message: many sidebands', controls: ['msg'], set: { msg: 'square' } },
+    { id: 'am', label: 'AM', idea: 'The message changes how tall the wave is. The receiver only has to follow the tops.', plots: [], examples: [
+      { id: 'full', label: 'μ = 1: the wave just touches zero', controls: ['mu'], set: { mu: 1 } },
+      { id: 'over', label: 'μ = 1.4: too much, it distorts', controls: ['mu'], set: { mu: 1.4 } },
+      { id: 'dsb', label: 'No carrier (DSB-SC)', controls: ['dsb'], set: { dsb: true } },
+      { id: 'square', label: 'Square message: many lines', controls: ['msg'], set: { msg: 'square' } },
+      { id: 'slow', label: 'A carrier that is too slow', controls: ['fc'], set: { fc: 32 } },
     ] },
-    { id: 'fm', label: 'FM', set: {}, examples: [
-      { id: 'narrow', label: 'β = 0.25: narrowband, like AM', controls: ['df'], set: { df: 2 } },
-      { id: 'null', label: 'β = 2.405: the carrier vanishes', controls: ['df'], set: { df: 19.24 } },
-      { id: 'wide', label: 'β = 6: wideband', controls: ['df'], set: { df: 48 } },
+    { id: 'fm', label: 'FM', idea: 'The wave always has the same height. The message squeezes and stretches it: loud means faster, quiet means slower.', plots: ['b'], examples: [
+      { id: 'narrow', label: 'Small swing: like AM', controls: ['df'], set: { df: 2 } },
+      { id: 'null', label: 'β = 2.405: the carrier line vanishes', controls: ['df'], set: { df: 19.24 } },
+      { id: 'wide', label: 'Big swing: many lines', controls: ['df'], set: { df: 48 } },
     ] },
-    { id: 'pm', label: 'PM vs FM', set: {}, examples: [
+    { id: 'pm', label: 'PM vs FM', idea: 'In FM the message sets how fast the wave runs. In PM it sets how far ahead it is: the speed changes only while the message is changing.', plots: ['c'], set: { msg: 'tri' }, examples: [
       { id: 'faster', label: 'Faster message: PM swings more', controls: ['fm'], set: { fm: 20 } },
-      { id: 'square', label: 'Square message: phase jumps vs frequency jumps', controls: ['msg'], set: { msg: 'square' } },
+      { id: 'square', label: 'Square message: PM jumps', controls: ['msg'], set: { msg: 'square' } },
     ] },
-    { id: 'compare', label: 'AM · FM · PM', set: {}, examples: [
-      { id: 'tri', label: 'Triangle message', controls: ['msg'], set: { msg: 'tri' } },
+    { id: 'compare', label: 'AM · FM · PM', idea: 'One message, three ways to write it on the same wave: in its height, in its rhythm, in its phase.', plots: [], examples: [
+      { id: 'tri', label: 'Triangle message', controls: ['msg'], set: { msg: 'tri' } }, { id: 'square', label: 'Square message', controls: ['msg'], set: { msg: 'square' } },
     ] },
   ],
   controls: [
-    { title: 'Message and carrier', items: [
-      { id: 'msg', label: 'Message', type: 'segmented', options: [['sine', 'Sine'], ['square', 'Square'], ['tri', 'Triangle']] },
-      { id: 'fm', label: 'Message frequency fm', unit: 'Hz', min: 1, max: 30, step: 1 },
-      { id: 'fc', label: 'Carrier frequency fc', unit: 'Hz', min: 20, max: 300, step: 5 },
-      { id: 'span', label: 'Time shown', unit: 's', min: 0.1, max: 1, step: 0.05 },
-    ] },
+    { title: 'Station', show: (s) => s.case === 'carrier', items: [{ id: 'fa', label: 'Frequency sent', unit: 'Hz', min: 1e3, max: 1e10, log: true }] },
     { title: 'Modulation', show: (s) => s.case !== 'carrier', items: [
-      { id: 'mu', label: 'AM index μ', unit: '', min: 0, max: 1.5, step: 0.05, show: (s) => s.case === 'am' || s.case === 'compare' },
-      { id: 'dsb', label: 'Suppress the carrier (DSB-SC)', type: 'check', show: (s) => s.case === 'am' },
-      { id: 'df', label: 'FM deviation Δf', unit: 'Hz', min: 1, max: 80, step: 0.01, show: (s) => ['fm', 'pm', 'compare'].includes(s.case) },
-      { id: 'kp', label: 'PM sensitivity kp', unit: 'rad', min: 0.1, max: 6, step: 0.1, show: (s) => s.case === 'pm' || s.case === 'compare' },
+      { id: 'mu', label: 'Depth μ', unit: '', min: 0, max: 1.5, step: 0.05, show: (s) => s.case === 'am' }, { id: 'dsb', label: 'Leave out the carrier', type: 'check', show: (s) => s.case === 'am' },
+      { id: 'df', label: 'Frequency swing Δf', unit: 'Hz', min: 1, max: 60, step: 0.01, show: (s) => ['fm', 'pm'].includes(s.case) }, { id: 'kp', label: 'Phase swing kp', unit: 'rad', min: 0.1, max: 6, step: 0.1, show: (s) => s.case === 'pm' },
+      { id: 'msg', label: 'Message', type: 'segmented', options: [['sine', 'Sine'], ['square', 'Square'], ['tri', 'Triangle']] },
     ] },
+    { title: 'Frequencies', fold: true, show: (s) => s.case !== 'carrier', items: [{ id: 'fm', label: 'Message fm', unit: 'Hz', min: 4, max: 24, step: 1 }, { id: 'fc', label: 'Carrier fc', unit: 'Hz', min: 24, max: 160, step: 1 }] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: ['a', 'b', 'c'].map((id) => ({ id, title: '', xLabel: '', xUnit: '', yUnit: '' })),
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, hud, plots, stage } = ctx;
-    stage.controls.enableRotate = false;
-    const tl = createChart(ctx, { box: TL }), tr = createChart(ctx, { box: TR }), bl = createChart(ctx, { box: BL }), br = createChart(ctx, { box: BR });
-    const rows = [0, 1, 2].map((k) => createChart(ctx, { box: ROW(k, 3) })), cl = [0, 1, 2].map((k) => createChart(ctx, { box: ROW(k, 3, -4.3, 5.0) })), cr = [0, 1, 2].map((k) => createChart(ctx, { box: ROW(k, 3, 1.25, 3.3) }));
-    const all = [tl, tr, bl, br, ...rows, ...cl, ...cr];
-    const N0 = (id) => ({ id, kind: 'node' });
-    const SCH = {
-      carrier: ctx.schema({ title: 'transmitter', items: [{ ...N0('m'), c: 0 }, { id: 'mx', kind: 'mixer', c: 1, label: 'modulator' }, { id: 'lo', kind: 'lo', c: 1, r: 1, label: 'carrier oscillator', labelAt: 't', dx: 0 }, { id: 'pa', kind: 'amp', c: 2, label: 'power amp' }, { id: 'ant', kind: 'antenna', c: 3 }],
-        wires: [['m', 'mx'], ['lo', 'mx', { v: true }], ['mx', 'pa'], ['pa', 'ant']], tiles: [{ id: 'm', wire: 0, cap: 'message m(t)' }, { id: 's', wire: 2, cap: 's(t)' }, { id: 'c', wire: 1, dx: 42, dy: 38, cap: 'carrier' }] }),
-      am: ctx.schema({ title: 'AM transmitter and envelope receiver', items: [{ ...N0('m'), c: 0 }, { id: 'off', kind: 'box', t: '1 + μ·m', c: 1 }, { id: 'mx', kind: 'mixer', c: 2 }, { id: 'lo', kind: 'lo', c: 2, r: 1, label: 'carrier', labelAt: 't' }, { id: 'det', kind: 'box', t: 'diode |·|', c: 3, label: 'rectifier' }, { id: 'lp', kind: 'filter', type: 'lp', c: 4, label: 'low-pass' }, { ...N0('out'), c: 5 }],
-        wires: [['m', 'off'], ['off', 'mx'], ['lo', 'mx', { v: true }], ['mx', 'det'], ['det', 'lp'], ['lp', 'out']], tiles: [{ id: 'm', wire: 0, cap: 'm(t)' }, { id: 'env', wire: 1, cap: 'envelope' }, { id: 's', wire: 3, cap: 'AM s(t)' }, { id: 'r', wire: 4, cap: '|s(t)|' }, { id: 'o', wire: 5, cap: 'recovered' }] }),
-      fm: ctx.schema({ title: 'FM transmitter and discriminator', items: [{ ...N0('m'), c: 0 }, { id: 'vco', kind: 'box', t: 'VCO', c: 1, label: 'f = fc + Δf·m' }, { id: 'lim', kind: 'box', t: 'limiter', c: 2 }, { id: 'dis', kind: 'box', t: 'discriminator', c: 3, label: 'frequency → volts' }, { ...N0('out'), c: 4 }],
-        wires: [['m', 'vco'], ['vco', 'lim'], ['lim', 'dis'], ['dis', 'out']], tiles: [{ id: 'm', wire: 0, cap: 'm(t)' }, { id: 's', wire: 1, cap: 'FM s(t)' }, { id: 'fi', wire: 3, cap: 'fᵢ(t) − fc' }] }),
-      pm: ctx.schema({ title: 'phase vs frequency modulator', items: [{ ...N0('m'), c: 0, dy: 38 }, { id: 'sp', kind: 'node', c: 1, dy: 38 }, { id: 'pm', kind: 'box', t: 'phase mod.', c: 2, label: 'φ = kp·m' }, { id: 'fm', kind: 'box', t: 'VCO', c: 2, r: 1, label: 'f = fc + Δf·m' }, { ...N0('o1'), c: 3 }, { ...N0('o2'), c: 3, r: 1 }],
-        wires: [['m', 'sp'], ['sp', 'pm'], ['sp', 'fm'], ['pm', 'o1'], ['fm', 'o2']], tiles: [{ id: 'm', wire: 0, cap: 'm(t)' }, { id: 'p', wire: 3, cap: 'PM' }, { id: 'f', wire: 4, cap: 'FM' }] }),
-      compare: ctx.schema({ title: 'one message, three modulators', items: [{ ...N0('m'), c: 0, r: 1 }, { id: 'sp', kind: 'node', c: 1, r: 1 }, { id: 'am', kind: 'box', t: 'AM', c: 2 }, { id: 'fm', kind: 'box', t: 'FM', c: 2, r: 1 }, { id: 'pm', kind: 'box', t: 'PM', c: 2, r: 2 }, { ...N0('a'), c: 3 }, { ...N0('f'), c: 3, r: 1 }, { ...N0('p'), c: 3, r: 2 }],
-        wires: [['m', 'sp'], ['sp', 'am'], ['sp', 'fm'], ['sp', 'pm'], ['am', 'a'], ['fm', 'f'], ['pm', 'p']], tiles: [{ id: 'm', wire: 0, cap: 'm(t)' }, { id: 'a', wire: 4 }, { id: 'f', wire: 5 }, { id: 'p', wire: 6 }] }),
+    const { state, hud, plots } = ctx, k = createKit(ctx, { floor: -2.5 }), C = k.cases(), ax = C.axis, curve = (g, color, o = {}) => k.curve({ parent: g, max: 1100, color, ...o });
+    // a mast with a glowing tip at each end of the scene
+    const masts = (g, z) => { for (const x of [-5, 5]) { k.rod({ parent: g, r: 0.05, color: '--c-ref' }).between([x, 0, -2.5], [x, 0, z]); k.ball({ parent: g, r: 0.11, color: x < 0 ? SIG : OUT }).set(x, 0, z + 0.05).glow(0.6); } };
+    C.on('carrier', (g) => ({ mast: k.rod({ parent: g, r: 0.06, color: '--c-south' }), tip: k.ball({ parent: g, r: 0.14, color: FREQ }), w: k.trace({ parent: g, color: RF, max: 400, width: 2.6, opacity: 0.18 }), q: curve(g, FREQ, { max: 8 }), body: k.solid(new THREE.CapsuleGeometry(0.22, 0.36, 8, 20).rotateX(Math.PI / 2), { parent: g, color: SIG }), head: k.ball({ parent: g, r: 0.12, color: SIG, shadow: 0 }), house: k.block({ parent: g, color: OUT }), roof: k.solid(new THREE.ConeGeometry(0.8, 0.4, 4).rotateX(Math.PI / 2).rotateZ(Math.PI / 4), { parent: g, color: BAD }), tower: k.solid(new THREE.CylinderGeometry(0.03, 0.2, 1, 4).rotateX(Math.PI / 2), { parent: g, color: DIM }), mount: k.solid(new THREE.ConeGeometry(1.1, 1, 7).rotateX(Math.PI / 2), { parent: g, color: DIM }), card: k.block({ parent: g, color: OUT }) }));
+    C.on('am fm', (g) => { masts(g, 0.45); return { m: curve(g, SIG, { width: 2.8 }), r: curve(g, OUT, { width: 2.2, dashed: true }), s: curve(g, RF), e: curve(g, SIG, { width: 1.8, dashed: true }), e2: curve(g, SIG, { width: 1.4, dashed: true }), bars: k.bars({ parent: g, n: 41, depth: 0.2 }), box: k.box({ parent: g, color: BAD, opacity: 0.07 }) }; });
+    C.on('pm compare', (g) => ({ m: curve(g, SIG, { width: 2.8 }), w: [0, 1, 2].map((i) => curve(g, [SIG, OUT, RF][i])) }));
+    const opt = () => ({ R: state.fc / state.fm, mu: state.mu, beta: state.df / state.fm, kp: state.kp, msg: state.msg, dsb: state.dsb }), line = (c, f, z, a = 1, y = 0) => c.set(XS.flatMap((x) => [x, y, z + a * f(x)]));
+
+    const link = (S, t, kind) => {
+      const o = opt(), sh = t / 3, P = (x) => sh - (x + 4.6) / PER, Zm = 2, Zs = 0.1, Zf = -2.05, am = kind === 'am', top = am ? Math.max(1, o.dsb ? 1 : 1 + o.mu) : 1, a = 0.95 / top, K = 20; line(S.m, (x) => message[o.msg](P(x)), Zm, 0.42); line(S.s, (x) => wave(kind, P(x), o), Zs, a); const env = (x) => slow('am', P(x), o)[0]; if (am) { line(S.e, (x) => Math.abs(env(x)), Zs, a, -0.02); line(S.e2, (x) => -Math.abs(env(x)), Zs, a, -0.02); line(S.r, (x) => (o.dsb ? 2 * Math.abs(env(x)) - 1 : o.mu ? (Math.abs(env(x)) - 1) / o.mu : 0), Zm, 0.42, -0.03); } else { S.e.set([]); S.e2.set([]); S.r.set([]); }
+      const b = sidebands(kind, o, K), span = am ? 5.5 * state.fm : Math.max(1.6 * (state.df + state.fm), 24), px = (f) => (f - state.fc) / span * 4.4, B = am ? state.fm : state.df + state.fm; let i = 0; b.forEach((v, j) => { const f = state.fc + (j - K) * state.fm; if (Math.abs(px(f)) < 4.6 && v > 0.004) S.bars.set(i++, px(f), 0, 0.12, 1.05 * v, ctx.cssVar(j === K ? DIM : FREQ), Zf); }); S.bars.done(i); S.box.set(px(state.fc - B) - 0.12, px(state.fc + B) + 0.12, -0.2, 0.2, Zf, Zf + 1.12);
+      ax(0).set(-4.7, 4.9, 0, Zf, [-span * 0.8, -span * 0.4, 0, span * 0.4, span * 0.8].map((f) => [px(state.fc + f), fmt(state.fc + f)]), 'f (Hz)'); k.say('m', 'message sent', -3.9, 0, Zm + 0.62, SIG); k.say('r', am ? 'what the receiver hears (dashed)' : '', 3.2, 0, Zm + 0.62, OUT); k.say('s', am ? 'the wave in the air' : 'the wave in the air: always the same height', am ? -3.9 : -3.2, 0, Zs + 1.12, RF); k.say('n', 'slow motion', 4.3, 0, Zs + 1.12); return { b, B, K };
     };
-    const tsel = () => { const n = Math.round(state.span * FS); return { t: ts.slice(0, n), n }; };
-    return {
-      changed() { const c = state.case; for (const [k, v] of Object.entries(SCH)) v.show(k === c); for (const k of all) k.show(false); (c === 'carrier' ? rows : c === 'compare' ? [...cl, ...cr] : [tl, tr, bl, br]).forEach((k) => k.show(true)); },
-      update() {
-        const c = state.case, p = { fc: state.fc, fm: state.fm, mu: state.mu, df: state.df, kp: state.kp, msg: state.msg, dsb: state.dsb }, { t, n } = tsel();
-        if (c === 'carrier') {
-          const A = modulate('am', { ...p, mu: 0.6 }, FS, N);
-          SCH.carrier.update({ tiles: { m: thin(A.m.slice(0, n)), s: [{ y: A.s.slice(0, n), color: '--c-v' }], c: [{ y: t.slice(0, 200).map((v) => Math.cos(2 * Math.PI * state.fc * v)), color: '--c-ref' }] } });
-          rows[0].range([0, state.span], [-1.3, 1.3]); rows[0].titles('', `message m(t), ${state.fm} Hz — baseband`); rows[0].line('m', t, A.m.slice(0, n), { color: '--c-B' });
-          rows[1].range([0, state.span], [-1.3, 1.3]); rows[1].titles('', `carrier cos 2π·${state.fc}·t — ${fmt(state.fc / state.fm)}× faster`); rows[1].line('c', t, t.map((v) => Math.cos(2 * Math.PI * state.fc * v)), { color: '--c-I', width: 1.2 });
-          rows[2].range([0, state.span], [-1.8, 1.8]); rows[2].titles('t (s)', 'message carried in the carrier’s amplitude: the envelope is m(t)'); rows[2].line('s', t, A.s.slice(0, n), { color: '--c-v', width: 1.2 }); rows[2].line('e', t, t.map((v, i) => 1 + 0.6 * A.m[i]), { color: '--c-B', dashed: true, width: 1.4 });
-          hud.set('a', 'an antenna works when it is about λ/4 long'); hud.set('b', 'a 1 kHz voice signal: λ/4 = 75 km of antenna ✗', 'bad'); hud.set('c', 'the same voice on a 100 MHz carrier: λ/4 = 0.75 m ✓ — and each station gets its own fc', 'good');
-          plots.aux.draw({ xlim: [1, 1e3], series: [{ x: Array.from({ length: 100 }, (_, i) => 10 ** (i * 0.03)), y: Array.from({ length: 100 }, (_, i) => 3e8 / (4 * 1e6 * 10 ** (i * 0.03))), color: '--c-I', label: 'λ/4 (m) vs frequency (MHz)' }] });
-        } else if (c === 'am') {
-          const A = modulate('am', p, FS, N), env = A.m.map((v) => (state.dsb ? v : 1 + state.mu * v)), det = envelope(A.s, FS, 3 * state.fm + 5);
-          SCH.am.update({ text: { off: state.dsb ? 'DSB: m' : '1 + μ·m' }, tiles: { m: thin(A.m.slice(0, n)), env: [{ y: thin(env.slice(0, n)), color: '--c-B' }], s: [{ y: A.s.slice(0, n), color: '--c-v' }], r: [{ y: A.s.slice(0, n).map(Math.abs), color: '--c-v' }], o: [{ y: thin(det.slice(0, n)), color: '--c-B' }] } });
-          const ym = Math.max(2, ...env.map(Math.abs)) * 1.1; tl.range([0, state.span], [-ym, ym]); tl.titles('t (s)', state.dsb ? 'DSB-SC: m(t)·cos — the phase flips where m < 0' : `AM: [1 + μ m(t)]·cos, μ = ${state.mu}`);
-          tl.line('s', t, A.s.slice(0, n), { color: '--c-v', width: 1.1 }); tl.line('e', t, env.slice(0, n), { color: '--c-B', dashed: true, width: 1.4 }); tl.line('e2', t, env.slice(0, n).map((v) => -v), { color: '--c-B', dashed: true, width: 1.4 });
-          const S = spec(A.s), W = win(S, state.fc - 6 * state.fm - 10, state.fc + 6 * state.fm + 10);
-          tr.range([W[0][0], W[W.length - 1][0]], [0, 1.15]); tr.titles('f (Hz)', state.dsb ? 'spectrum: two sidebands, no carrier' : 'spectrum: carrier + two sidebands at fc ± fm'); tr.stems('S', W.map((q) => q[0]), W.map((q) => q[1]), { color: '--c-E', width: 2.4 });
-          bl.range([0, state.span], [-0.2, ym]); bl.titles('t (s)', 'envelope detector (rectify + low-pass, blue) vs 1 + μm (dashed)'); bl.line('d', t, det.slice(0, n), { color: '--c-B' }); bl.line('m', t, env.slice(0, n).map(Math.abs), { color: '--c-ref', dashed: true, width: 1.2 });
-          const Pc = state.dsb ? 0 : 0.5, Ps = state.dsb ? 0.25 : state.mu ** 2 / 4, eff = Ps / (Pc + Ps);
-          br.range([-0.5, 1.5], [0, 0.6]); br.titles('carrier · sidebands', 'average power (norm.)'); br.line('pc', [0, 0], [0, Pc], { color: '--c-ref', width: 24 }); br.line('ps', [1, 1], [0, Math.min(0.6, Ps)], { color: '--c-v', width: 24 });
-          const over = !state.dsb && state.mu > 1;
-          hud.set('a', state.dsb ? 'DSB-SC: all power in the sidebands — but the envelope is |m|, so a plain detector fails' : `μ = ${state.mu}: sidebands at ${state.fc - state.fm} and ${state.fc + state.fm} Hz, each μ/2 = ${fmt(state.mu / 2)}`);
-          hud.set('b', over ? 'μ > 1: the envelope crosses zero → the detector distorts ✗' : `bandwidth 2·fm = ${2 * state.fm} Hz`, over ? 'bad' : '');
-          hud.set('c', `power efficiency (sidebands / total) = ${fmt(100 * eff)} %${state.dsb ? '' : ' — the carrier carries no information'}`);
-          const mus = Array.from({ length: 51 }, (_, i) => i / 50); plots.aux.draw({ xlim: [0, 1], cursor: Math.min(1, state.mu), series: [{ x: mus, y: mus.map((u) => 100 * (u * u / 4) / (0.5 + u * u / 4)), color: '--c-v', label: 'AM efficiency (%) vs μ: at most 33 %' }] });
-        } else if (c === 'fm') {
-          const F = modulate('fm', p, FS, N), beta = state.df / state.fm, carson = 2 * (state.df + state.fm);
-          SCH.fm.update({ tiles: { m: thin(F.m.slice(0, n)), s: [{ y: F.s.slice(0, n), color: '--c-v' }], fi: [{ y: thin(F.fi.slice(0, n)).map((v) => v - state.fc), color: '--c-I' }] } });
-          tl.range([0, state.span], [-1.4, 1.4]); tl.titles('t (s)', `FM: constant amplitude, the zero crossings bunch and spread`); tl.line('s', t, F.s.slice(0, n), { color: '--c-v', width: 1.1 }); tl.line('m', t, F.m.slice(0, n).map((v) => 1.2 * v), { color: '--c-B', dashed: true, width: 1 });
-          tr.range([0, state.span], [state.fc - state.df * 1.5 - 2, state.fc + state.df * 1.5 + 2]); tr.titles('t (s)', `instantaneous frequency fᵢ = fc + Δf·m(t)`); tr.line('fi', t, F.fi.slice(0, n), { color: '--c-I' }); tr.line('fc', [0, state.span], [state.fc, state.fc], { color: '--ink-dim', dashed: true, width: 1 });
-          const S = spec(F.s), lo = Math.max(0, state.fc - carson), hi = state.fc + carson, W = win(S, lo, hi);
-          bl.range([lo, hi], [0, 1.1]); bl.titles('f (Hz)', `|X| (norm.): lines every fm, heights |Jₙ(β)| (dots), Carson band dashed`); bl.stems('S', W.map((q) => q[0]), W.map((q) => q[1]), { color: '--c-E', width: 2 });
-          const ns = []; for (let k = -30; k <= 30; k++) if (state.fc + k * state.fm >= lo && state.fc + k * state.fm <= hi) ns.push(k);
-          bl.dots('J', ns.map((k) => state.fc + k * state.fm), ns.map((k) => Math.abs(besselJ(Math.abs(k), beta))), { color: '--accent', size: 7 });
-          bl.line('c1', [state.fc - carson / 2, state.fc - carson / 2], [0, 1.1], { color: '--c-north', dashed: true, width: 1 }); bl.line('c2', [state.fc + carson / 2, state.fc + carson / 2], [0, 1.1], { color: '--c-north', dashed: true, width: 1 });
-          const bs = Array.from({ length: 300 }, (_, i) => i * 10 / 299);
-          br.range([0, 10], [-0.5, 1.05]); br.titles('β = Δf / fm', 'J₀ (carrier), J₁, J₂, J₃ vs β');
-          [0, 1, 2, 3].forEach((k) => br.line(`J${k}`, bs, bs.map((b) => besselJ(k, b)), { color: ['--c-E', '--c-B', '--c-I', '--c-v'][k], width: 1.6 })); br.line('now', [beta, beta], [-0.5, 1.05], { color: '--accent', dashed: true, width: 1.4 });
-          let p98 = 0; for (const k of ns) if (Math.abs(k * state.fm) <= carson / 2) p98 += besselJ(Math.abs(k), beta) ** 2;
-          hud.set('a', `β = ${fmt(beta)} — carrier line J₀(β) = ${fmt(besselJ(0, beta))}${Math.abs(besselJ(0, beta)) < 0.02 ? ': gone!' : ''}`); hud.set('b', `Carson: B ≈ 2(Δf + fm) = ${fmt(carson)} Hz holds ${fmt(100 * p98)} % of the power`);
-          hud.set('c', beta < 0.5 ? 'narrowband: one pair of sidebands, like AM' : 'wideband: many sideband pairs — FM trades bandwidth for noise immunity');
-          plots.aux.draw({ xlim: [0, 10], cursor: beta, series: [{ x: bs, y: bs.map((b) => 2 * (b + 1)), color: '--c-north', label: 'Carson bandwidth / fm vs β' }] });
-        } else if (c === 'pm') {
-          const P = modulate('pm', p, FS, N), F = modulate('fm', p, FS, N);
-          SCH.pm.update({ tiles: { m: thin(P.m.slice(0, n)), p: [{ y: P.s.slice(0, n), color: '--c-v' }], f: [{ y: F.s.slice(0, n), color: '--c-I' }] } });
-          tl.range([0, state.span], [-1.4, 1.4]); tl.titles('t (s)', `PM: phase = kp·m(t), kp = ${state.kp} rad`); tl.line('s', t, P.s.slice(0, n), { color: '--c-v', width: 1.1 }); tl.line('m', t, P.m.slice(0, n).map((v) => 1.2 * v), { color: '--c-B', dashed: true, width: 1 });
-          tr.range([0, state.span], [-1.4, 1.4]); tr.titles('t (s)', `FM: frequency = fc + Δf·m(t), Δf = ${state.df} Hz`); tr.line('s', t, F.s.slice(0, n), { color: '--c-I', width: 1.1 }); tr.line('m', t, F.m.slice(0, n).map((v) => 1.2 * v), { color: '--c-B', dashed: true, width: 1 });
-          const clip = (v) => Math.max(state.fc - 150, Math.min(state.fc + 150, v)), r = Math.max(state.df, state.kp * state.fm) * 1.6 + 5;
-          bl.range([0, state.span], [state.fc - r, state.fc + r]); bl.titles('t (s)', 'instantaneous frequency (Hz): PM (green) follows dm/dt, FM (orange) follows m'); bl.line('p', t, P.fi.slice(0, n).map(clip), { color: '--c-v', width: 1.6 }); bl.line('f', t, F.fi.slice(0, n), { color: '--c-I', width: 1.6 });
-          const SP = spec(P.s), SF = spec(F.s), lo = Math.max(0, state.fc - 3 * r), hi = state.fc + 3 * r, WP = win(SP, lo, hi), WF = win(SF, lo, hi);
-          br.range([lo, hi], [0, 1.1]); br.titles('f (Hz)', '|X| (norm.): PM (green), FM (orange)'); br.line('P', WP.map((q) => q[0]), WP.map((q) => q[1]), { color: '--c-v', width: 1.4 }); br.line('F', WF.map((q) => q[0]), WF.map((q) => q[1]), { color: '--c-I', width: 1.4 });
-          hud.set('a', `peak frequency swing: PM kp·fm = ${fmt(state.kp * state.fm)} Hz (grows with fm), FM Δf = ${state.df} Hz (fixed)`);
-          hud.set('b', state.msg === 'square' ? 'square m: PM makes phase jumps (spikes in fᵢ), FM makes frequency jumps' : 'PM of m(t) is FM of dm/dt: the same family, angle modulation');
-          hud.set('c', 'digital PSK (BPSK, QPSK) is PM with a square message');
-          const fms = Array.from({ length: 30 }, (_, i) => i + 1); plots.aux.draw({ xlim: [1, 30], cursor: state.fm, series: [{ x: fms, y: fms.map((f) => state.kp * f), color: '--c-v', label: 'PM swing (Hz)' }, { x: [1, 30], y: [state.df, state.df], color: '--c-I', label: 'FM swing (Hz) vs fm (Hz)' }] });
-        } else {
-          const kinds = [['am', 'AM — amplitude', '--c-B'], ['fm', 'FM — frequency', '--c-I'], ['pm', 'PM — phase', '--c-v']];
-          { const g = (k) => modulate(k, p, FS, N).s.slice(0, n); SCH.compare.update({ tiles: { m: thin(modulate('am', p, FS, N).m.slice(0, n)), a: [{ y: g('am'), color: '--c-B' }], f: [{ y: g('fm'), color: '--c-I' }], p: [{ y: g('pm'), color: '--c-v' }] } }); }
-          kinds.forEach(([k, label, col], j) => {
-            const M = modulate(k, p, FS, N), ym = k === 'am' ? 1 + state.mu + 0.2 : 1.3;
-            cl[j].range([0, state.span], [-ym, ym]); cl[j].titles(j === 2 ? 't (s)' : '', label); cl[j].line('s', t, M.s.slice(0, n), { color: col, width: 1.1 }); cl[j].line('m', t, M.m.slice(0, n).map((v) => (k === 'am' ? 1 + state.mu * v : 1.15 * v)), { color: '--ink-dim', dashed: true, width: 1 });
-            const S = spec(M.s), W = win(S, Math.max(0, state.fc - 80), state.fc + 80); cr[j].range([W[0][0], W[W.length - 1][0]], [0, 1.1]); cr[j].titles(j === 2 ? 'f (Hz)' : '', '|S(f)|'); cr[j].stems('S', W.map((q) => q[0]), W.map((q) => q[1]), { color: col, width: 1.6 });
-          });
-          hud.set('a', `AM bandwidth 2fm = ${2 * state.fm} Hz`); hud.set('b', `FM ≈ 2(Δf + fm) = ${2 * (state.df + state.fm)} Hz`); hud.set('c', `PM ≈ 2(kp + 1)fm = ${fmt(2 * (state.kp + 1) * state.fm)} Hz`);
-          plots.aux.draw({ xlim: [0, state.span], series: [{ x: t, y: modulate('am', p, FS, N).m.slice(0, n), color: '--c-ref', label: 'message m(t)' }] });
-        }
+    const draw = {
+      carrier(S, t) {
+        const L = len(state.fa), H = 1.5, Z = -2.5, u = H / L, X = -3.2, lam = 4 * H; S.mast.between([X, 0, Z], [X, 0, Z + H]); S.tip.set(X, 0, Z + H).glow(0.5 + 0.5 * Math.cos(2 * Math.PI * t / 3)); const xs = samples(X, 5, 400); S.w.set(xs, xs.map((x) => 0.75 * Math.cos(2 * Math.PI * ((x - X) / lam - t / 3))), 0.6, 1.35); S.q.segments([X - 0.5, 0, Z, X - 0.5, 0, Z + H, X - 0.62, 0, Z, X - 0.38, 0, Z, X - 0.62, 0, Z + H, X - 0.38, 0, Z + H]);
+        const it = [['card', 0.054, 0.4, 'a bank card, 5 cm'], ['person', 1.8, -1.2, 'a person, 1.8 m'], ['house', 9, 0.9, 'a house, 9 m'], ['tower', 330, 2.7, 'the Eiffel Tower, 330 m'], ['mount', 8849, 2.4, 'Mount Everest, 8.8 km']]; for (const [id, h, x, name] of it) { const z = h * u, on = z > 0.05 && z < 3.9; for (const q of id === 'person' ? [S.body, S.head] : id === 'house' ? [S.house, S.roof] : [S[id]]) q.show(on); k.say(id, on ? name : '', x + 0.2, -0.4, Z - 0.3); if (!on) continue;
+          if (id === 'person') { S.body.mesh.scale.setScalar(z / 1.02); S.body.set(x, 0, Z + 0.39 * z); S.head.mesh.scale.setScalar(z / 1.02); S.head.set(x, 0, Z + 0.89 * z); } else if (id === 'house') { S.house.mesh.scale.set(1.2 * z, z, 0.65 * z); S.house.set(x, 0.3, Z + 0.325 * z); S.roof.mesh.scale.set(1.25 * z, 1.1 * z, 0.875 * z); S.roof.set(x, 0.3, Z + 0.825 * z); } else if (id === 'card') { S.card.mesh.scale.set(1.58 * z, 0.05, z); S.card.set(x, 0, Z + z / 2); } else { S[id].mesh.scale.set(id === 'mount' ? z : 1.1 * z, id === 'mount' ? z : 1.1 * z, z); S[id].set(x, 0.6, Z + z / 2); } }
+        k.say('L', `antenna ${metres(L)}`, X - 0.6, 0, Z + H + 0.42, FREQ); k.say('w', `one whole wave: ${metres(4 * L)}, four times the antenna`, 0.2, 0.6, 2.4, RF); hud.set('a', `${hertz(state.fa)}: quarter wave = c / 4f = ${metres(L)}`); hud.set('b', L > 400 ? 'taller than any mast: you cannot send it like this' : L > 20 ? 'a large mast in a field' : L > 0.2 ? 'fits on a roof or a car' : 'fits in a pocket', L > 400 ? 'bad' : 'good'); const q = samples(3, 10, 60); plots.a.draw({ xlim: [3, 10], cursor: Math.log10(state.fa), series: [{ x: q, y: q.map((v) => Math.log10(len(10 ** v))), color: FREQ, label: 'log₁₀ of the antenna length (m) vs log₁₀ of the frequency (Hz)' }] });
       },
-      theme() { for (const k of all) k.theme(); },
+      am(S, t) { const { b, K } = link(S, t, 'am'), o = opt(), over = !o.dsb && o.mu > 1, tot = b.reduce((a, v) => a + v * v, 0), eff = 1 - b[K] ** 2 / tot, slowC = o.R < 6; hud.set('a', `the message sits in the yellow lines, ${fmt(state.fc - state.fm)} and ${fmt(state.fc + state.fm)} Hz: ${fmt(100 * eff, 2)} % of the power`); hud.set('b', slowC ? 'too few waves per message: the tops no longer draw its shape' : o.dsb ? 'no power wasted, but following the tops gives the wrong message' : over ? 'the wave is crushed to zero: the message comes out bent' : 'the receiver hears exactly the message ✓', slowC || o.dsb || over ? 'bad' : 'good'); },
+      fm(S, t) { const { B } = link(S, t, 'fm'), beta = state.df / state.fm; hud.set('a', `the wave runs between ${fmt(state.fc - state.df)} and ${fmt(state.fc + state.df)} Hz; β = Δf / fm = ${fmt(beta)}`); hud.set('b', `red box, Carson: 2(Δf + fm) = ${fmt(2 * B)} Hz hold nearly all the power`); const q = samples(0, 8, 160); plots.b.draw({ xlim: [0, 8], ylim: [0, 1.05], cursor: beta, series: [0, 1, 2, 3].map((n) => ({ x: q, y: q.map((v) => Math.abs(besselJ(n, v))), color: [DIM, FREQ, OUT, RF][n], label: n ? `pair ${n}` : 'height of the carrier line vs β' })) }); },
+      pm(S, t) {
+        const o = opt(), sh = t / 3, P = (x) => sh - (x + 4.6) / PER; line(S.m, (x) => message[o.msg](P(x)), 1.95, 0.45); line(S.w[1], (x) => wave('fm', P(x), o), 0.3, 0.6); line(S.w[2], (x) => wave('pm', P(x), o), -1.45, 0.6); S.w[0].set([]); k.say('m', 'message', -4.1, 0, 2.6, SIG); k.say('f', 'FM: high message = fast wave', -3, 0, 1.12, OUT); k.say('p', 'PM: rising message = fast wave', -3, 0, -0.63, RF); k.say('n', 'slow motion', 4.3, 0, 2.6);
+        const f = { sine: 1, tri: 2 / Math.PI, square: NaN }[o.msg]; hud.set('a', `FM swings by Δf = ${fmt(state.df)} Hz, however fast the message is`); hud.set('b', state.msg === 'square' ? 'PM jumps ahead at every edge and runs at normal speed in between' : `PM swings by ${fmt(state.kp * state.fm * f)} Hz, and more for a faster message`); const q = samples(0, 2, 400), h = 1e-3; plots.c.draw({ xlim: [0, 2], ylim: [state.fc - 80, state.fc + 80], cursor: 1.999 - ((1 - (sh % 1)) % 1), series: [{ x: q, y: q.map((p) => state.fc + state.df * message[o.msg](p)), color: OUT, label: 'speed of the FM wave (Hz) vs time (message periods)' }, { x: q, y: q.map((p) => clamp(state.fc + state.kp * state.fm * (message[o.msg](p + h) - message[o.msg](p - h)) / (4 * Math.PI * h), state.fc - 80, state.fc + 80)), color: RF, label: 'PM wave' }] });
+      },
+      compare(S, t) { const o = opt(), sh = t / 3, P = (x) => sh - (x + 4.6) / PER; line(S.m, (x) => message[o.msg](P(x)), 2.15, 0.36); ['am', 'fm', 'pm'].forEach((kd, i) => { line(S.w[i], (x) => wave(kd, P(x), o), 0.85 - 1.4 * i, i ? 0.46 : 0.3); k.say(kd, ['AM: height', 'FM: rhythm', 'PM: phase'][i], -5.3, 0, 0.85 - 1.4 * i, [SIG, OUT, RF][i]); }); k.say('m', 'message', -5.3, 0, 2.15, SIG); k.say('n', 'slow motion', 4.3, 0, 2.75); hud.set('a', `room needed: AM ${fmt(2 * state.fm)} Hz, FM about ${fmt(2 * (state.df + state.fm))} Hz, PM about ${fmt(2 * (state.kp + 1) * state.fm)} Hz`); hud.set('b', 'AM is the simplest to receive; FM and PM ignore noise that changes the height'); },
     };
+    return C.run(draw, { carrier: 12, am: 12, fm: 12, pm: 12, compare: 12 });
   },
 };
