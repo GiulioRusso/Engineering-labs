@@ -10,26 +10,26 @@ export default {
   id: 'function-explorer', title: 'Functions', size: 5, ortho: true, plain: true, timeless: true, cam: 'top',
   defaults: { family: 'linear', x1: -2, y1: -1, x2: 2, y2: 2, a: 1, h: 0, k: 0, A: 1, base: 2, inverse: false, points: true },
   cases: [
-    { id: 'line', label: 'Line', set: { family: 'linear' }, examples: [
+    { id: 'line', label: 'Line', idea: 'Every step to the right climbs by the same amount. That amount is the slope.', set: { family: 'linear' }, examples: [
       { id: 'flat', label: 'Slope zero', set: { x1: -2, y1: 1, x2: 2, y2: 1 } },
       { id: 'origin', label: 'Through the origin', set: { x1: -2, y1: -2, x2: 2, y2: 2 } },
       { id: 'down', label: 'Negative slope', set: { x1: -2, y1: 2, x2: 2, y2: -1 } },
       { id: 'steep', label: 'Steep: m = 4', set: { x1: 0, y1: -2, x2: 1, y2: 2 } },
     ] },
-    { id: 'parabola', label: 'Parabola', set: { family: 'quadratic' }, examples: [
+    { id: 'parabola', label: 'Parabola', idea: 'A thrown ball draws this shape. It is a mirror image of itself on the two sides of its top or bottom point.', set: { family: 'quadratic' }, examples: [
       { id: 'two', label: 'Two roots: Δ > 0', set: { k: -2 } },
       { id: 'one', label: 'One root: Δ = 0', set: { h: 1, k: 0 } },
       { id: 'none', label: 'No roots: Δ < 0', set: { k: 1 } },
       { id: 'down', label: 'Opens down: a < 0', set: { a: -0.5, k: 2 } },
       { id: 'wide', label: 'Wider: small a', set: { a: 0.25, k: -1 } },
     ] },
-    { id: 'exponential', label: 'Exponential', set: { family: 'exponential' }, examples: [
+    { id: 'exponential', label: 'Exponential', idea: 'Every step to the right multiplies the height by the same number. That is how money at interest or bacteria grow.', set: { family: 'exponential' }, examples: [
       { id: 'decay', label: 'Decay: b < 1', set: { base: 0.5 } },
       { id: 'e', label: 'Base e', set: { base: 2.718 } },
       { id: 'scale', label: 'Start at A = 3', set: { A: 3 } },
       { id: 'inverse', label: 'Its inverse: log', set: { inverse: true } },
     ] },
-    { id: 'logarithm', label: 'Logarithm', set: { family: 'logarithm' }, examples: [
+    { id: 'logarithm', label: 'Logarithm', idea: 'The question asked backwards: to what power must I raise the base to get x? Each time x is multiplied by the base, the answer grows by 1.', set: { family: 'logarithm' }, examples: [
       { id: 'ln', label: 'Natural log: base e', set: { base: 2.718 } },
       { id: 'below', label: 'Base below 1', set: { base: 0.5 } },
       { id: 'inverse', label: 'Mirror of 2ˣ', set: { inverse: true } },
@@ -59,7 +59,7 @@ export default {
     const { scene, state, hud, handles, stage } = ctx;
     stage.controls.enableRotate = false;
     const graph = createGraph2D(stage, { x: X, y: Y });
-    const curve = createCurve(stage, { max: 1400, width: 3.2, color: '--c-B' });
+    const curve = createCurve(stage, { max: 1400, width: 5, color: '--c-B' });
     const inv = createCurve(stage, { max: 1400, width: 2, color: '--c-ref', dashed: true });
     const diag = createCurve(stage, { max: 2, width: 1, color: '--c-ref' });
     const asym = createCurve(stage, { max: 2, width: 1.4, color: '--c-E', dashed: true });

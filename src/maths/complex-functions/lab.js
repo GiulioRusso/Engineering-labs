@@ -12,16 +12,16 @@ export default {
   id: 'complex-functions', title: 'Complex functions', size: 4.4, ortho: true, plain: true, cam: 'top', duration: 8,
   defaults: { theta: 3.1416, nterms: 8, auto: true, fn: 'cube', mf: 'sq', zoom: 2 },
   cases: [
-    { id: 'euler', label: "Euler's formula", set: {}, examples: [
+    { id: 'euler', label: "Euler's formula", idea: 'Add the terms of e^(iθ) one after the other, tip to tail. Each turns by a quarter, and the path closes in on a point of the unit circle.', set: {}, examples: [
       { id: 'pi', label: 'θ = π: e^(iπ) = −1', controls: ['nterms'], set: { theta: 3.1416, auto: false, nterms: 14 } },
       { id: 'quarter', label: 'θ = π/2: i', controls: ['nterms'], set: { theta: 1.5708, auto: false, nterms: 10 } },
     ] },
-    { id: 'domain', label: 'Domain colouring', set: {}, examples: [
+    { id: 'domain', label: 'Domain colouring', idea: 'Give every direction a colour, and paint each point z with the colour of f(z). Around a zero all the colours appear.', set: {}, examples: [
       { id: 'sq', label: 'z²: colours go round twice', controls: ['fn'], set: { fn: 'sq' } },
       { id: 'pole', label: '1/z: a pole', controls: ['fn'], set: { fn: 'inv' } },
       { id: 'exp', label: 'eᶻ: periodic up the imaginary axis', controls: ['fn', 'zoom'], set: { fn: 'exp', zoom: 4 } },
     ] },
-    { id: 'mapping', label: 'Mapping a grid', set: {}, examples: [
+    { id: 'mapping', label: 'Mapping a grid', idea: 'Draw a grid, then move every point z to f(z). The lines bend, but they still cross at right angles.', set: {}, examples: [
       { id: 'exp', label: 'eᶻ: lines become circles and rays', controls: ['mf'], set: { mf: 'exp' } },
       { id: 'inv', label: '1/z: lines become circles', controls: ['mf'], set: { mf: 'inv' } },
     ] },

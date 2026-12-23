@@ -11,22 +11,22 @@ export default {
   id: 'triangles', title: 'Triangles and curves', size: 5, ortho: true, plain: true, cam: 'top', duration: 8,
   defaults: { tx: 3, ty: 2.2, ax: -3, ay: -2, bx: 3, by: -2, cx: 0.5, cy: 2.5, la: 1, lb: 2, ld: 90, lam: 3, pc: 'rose', pk: 3, trace: true },
   cases: [
-    { id: 'right', label: 'Right triangle', set: {}, examples: [
+    { id: 'right', label: 'Right triangle', idea: 'Make a right triangle bigger without changing its angles: every ratio of its sides stays the same. Sine, cosine and tangent are those ratios.', set: {}, examples: [
       { id: 'd30', label: '30°: opposite = half the hypotenuse', controls: ['tx', 'ty'], set: { tx: 3.464, ty: 2 } },
       { id: 'd45', label: '45°: opposite = adjacent', controls: ['tx', 'ty'], set: { tx: 3, ty: 3 } },
       { id: 'steep', label: 'Steep: tan > 1', controls: ['tx', 'ty'], set: { tx: 1.2, ty: 3.5 } },
     ] },
-    { id: 'solve', label: 'Any triangle', set: {}, examples: [
+    { id: 'solve', label: 'Any triangle', idea: 'In any triangle, a longer side faces a larger angle. The sine rule and the cosine rule say exactly how much.', set: {}, examples: [
       { id: 'equi', label: 'Equilateral: all 60°', controls: ['cx', 'cy'], set: { ax: -2.5, ay: -1.6, bx: 2.5, by: -1.6, cx: 0, cy: 2.73 } },
       { id: 'obtuse', label: 'Obtuse: centre outside', controls: ['cx', 'cy'], set: { cx: -1, cy: 0.6 } },
       { id: 'flat', label: 'Almost flat: area → 0', controls: ['cx', 'cy'], set: { cx: 0, cy: -1.8 } },
     ] },
-    { id: 'lissajous', label: 'Parametric curves', set: {}, examples: [
+    { id: 'lissajous', label: 'Parametric curves', idea: 'One motion sideways, one up and down, both at once. The point draws the combination of the two.', set: {}, examples: [
       { id: 'circle', label: '1 : 1 at 90°: a circle', controls: ['ld'], set: { la: 1, lb: 1, ld: 90 } },
       { id: 'line', label: '1 : 1 at 0°: a line', controls: ['ld'], set: { la: 1, lb: 1, ld: 0 } },
       { id: 'r32', label: '3 : 2', controls: ['la', 'lb'], set: { la: 3, lb: 2, ld: 90 } },
     ] },
-    { id: 'polar', label: 'Polar curves', set: {}, examples: [
+    { id: 'polar', label: 'Polar curves', idea: 'Instead of right and up, say which way to look and how far to go. Simple rules then draw flowers and spirals.', set: {}, examples: [
       { id: 'rose4', label: 'Rose k = 2: four petals', controls: ['pk'], set: { pc: 'rose', pk: 2 } },
       { id: 'cardioid', label: 'Cardioid', controls: ['pc'], set: { pc: 'cardioid' } },
       { id: 'loop', label: 'Limaçon with an inner loop', controls: ['pk'], set: { pc: 'limacon', pk: 0.5 } },
@@ -52,8 +52,8 @@ export default {
     const { scene, state, time, hud, handles, stage } = ctx;
     stage.controls.enableRotate = false;
     const graph = createGraph2D(stage, { x: X, y: Y });
-    const tri = createCurve(stage, { max: 20, width: 3, color: '--c-B' }), opp = createCurve(stage, { max: 4, width: 4, color: '--c-I' }), adj = createCurve(stage, { max: 4, width: 4, color: '--c-v' });
-    const arcs = createCurve(stage, { max: 400, width: 1.6, color: '--c-E' }), circ = createCurve(stage, { max: 400, width: 1.2, color: '--c-ref', dashed: true }), path = createCurve(stage, { max: 3000, width: 2.6, color: '--c-B' }), ray = createCurve(stage, { max: 4, width: 1.6, color: '--accent' });
+    const tri = createCurve(stage, { max: 20, width: 5, color: '--c-B' }), opp = createCurve(stage, { max: 4, width: 4, color: '--c-I' }), adj = createCurve(stage, { max: 4, width: 4, color: '--c-v' });
+    const arcs = createCurve(stage, { max: 400, width: 1.6, color: '--c-E' }), circ = createCurve(stage, { max: 400, width: 1.2, color: '--c-ref', dashed: true }), path = createCurve(stage, { max: 3000, width: 4.4, color: '--c-B' }), ray = createCurve(stage, { max: 4, width: 1.6, color: '--accent' });
     const dots = createDots(scene, 8, { r: 0.07, color: '--c-E' }), all = [tri, opp, adj, arcs, circ, path, ray];
     const kA = createKnob(scene, '--accent', 0.11), kB = createKnob(scene, '--accent', 0.11), kC = createKnob(scene, '--accent', 0.11), knobs = [kA, kB, kC];
     const labels = []; for (let i = 0; i < 8; i++) { const l = ctx.label('', 'tick'); scene.add(l); labels.push(l); }

@@ -16,7 +16,7 @@ export default {
   },
   defaults: { theta: 0.8, omega: 1, units: 'deg', helix: false, shadows: false, tangent: false, triangle: true },
   cases: [
-    { id: 'circle', label: 'Unit circle', cam: 'side', set: { omega: 0, theta: 0.6 }, examples: [
+    { id: 'circle', label: 'Unit circle', idea: 'Walk round a circle of radius 1. Your height is the sine of the angle, your distance to the side is the cosine.', cam: 'side', set: { omega: 0, theta: 0.6 }, examples: [
       { id: 'd30', label: '30°: sin = ½', set: { theta: Math.PI / 6 } },
       { id: 'd45', label: '45°: sin = cos', set: { theta: Math.PI / 4 } },
       { id: 'd90', label: '90°: cos = 0', set: { theta: Math.PI / 2 } },
@@ -24,12 +24,12 @@ export default {
       { id: 'rad', label: 'One radian', set: { theta: 1, units: 'rad' } },
       { id: 'spin', label: 'Let it turn', set: { omega: 1 } },
     ] },
-    { id: 'waves', label: 'Waves', cam: 'iso', set: { omega: 1, helix: true, shadows: true }, examples: [
+    { id: 'waves', label: 'Waves', idea: 'Let the point turn while time runs to the right: it draws a helix. Seen from the side it is a sine, seen from above a cosine.', cam: 'iso', set: { omega: 1, helix: true, shadows: true }, examples: [
       { id: 'side', label: 'From the side: a sine', cam: 'front' },
       { id: 'shift', label: 'Cosine leads by 90°', set: { omega: 0, theta: 0 } },
       { id: 'fast', label: 'Faster: higher frequency', set: { omega: 2.5 } },
     ] },
-    { id: 'tangent', label: 'Tangent', cam: 'side', set: { omega: 0, theta: 0.6, tangent: true }, examples: [
+    { id: 'tangent', label: 'Tangent', idea: 'Extend the radius until it meets a wall standing beside the circle. The height it reaches is the tangent; near 90° it runs off to infinity.', cam: 'side', set: { omega: 0, theta: 0.6, tangent: true }, examples: [
       { id: 't45', label: '45°: tan = 1', set: { theta: Math.PI / 4 } },
       { id: 't90', label: 'Near 90°: it blows up', set: { theta: 1.5 } },
       { id: 'neg', label: 'Second quadrant: tan < 0', set: { theta: 2.4 } },
@@ -54,13 +54,13 @@ export default {
   setup(ctx) {
     const { scene, state, time, hud, plots, stage, label } = ctx;
     stage.grid.position.z = -W - 0.01; stage.axes.visible = false;
-    const circle = createCurve(stage, { max: 200, width: 2.4, color: '--ink-dim' });
+    const circle = createCurve(stage, { max: 200, width: 4.5, color: '--ink-dim' });
     const cpts = []; for (let i = 0; i <= 128; i++) { const a = 2 * Math.PI * i / 128; cpts.push(0, Math.cos(a), Math.sin(a)); }
     circle.set(cpts);
     const axesC = createCurve(stage, { max: 4, width: 1, color: '--line' }); axesC.segments([0, -1.3, 0, 0, 1.3, 0, 0, 0, -1.3, 0, 0, 1.3]);
-    const helix = createCurve(stage, { max: 800, width: 2.6, color: '--c-B' });
-    const sine = createCurve(stage, { max: 800, width: 2.4, color: '--c-E' });
-    const cosine = createCurve(stage, { max: 800, width: 2.4, color: '--c-v' });
+    const helix = createCurve(stage, { max: 800, width: 4.5, color: '--c-B' });
+    const sine = createCurve(stage, { max: 800, width: 4.5, color: '--c-E' });
+    const cosine = createCurve(stage, { max: 800, width: 4.5, color: '--c-v' });
     const hpts = [], spts = [], cpts2 = [];
     for (let i = 0; i <= 600; i++) { const th = 2 * Math.PI * TURNS * i / 600, [x, y, z] = point(th); hpts.push(x, y, z); spts.push(x, -W, z); cpts2.push(x, y, -W); }
     helix.set(hpts); sine.set(spts); cosine.set(cpts2);
@@ -68,9 +68,9 @@ export default {
     const wallMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false });
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(XMAX + 0.4, 2.6), wallMat); wall.rotation.x = Math.PI / 2; wall.position.set(XMAX / 2, -W, 0); scene.add(wall);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(XMAX + 0.4, 2.6), wallMat); floor.position.set(XMAX / 2, 0, -W); scene.add(floor);
-    const sinLeg = createCurve(stage, { max: 1, width: 3, color: '--c-E' }), cosLeg = createCurve(stage, { max: 1, width: 3, color: '--c-v' });
-    const radius = createCurve(stage, { max: 1, width: 2.2, color: '--ink' });
-    const tanSeg = createCurve(stage, { max: 2, width: 3, color: '--c-F' });
+    const sinLeg = createCurve(stage, { max: 1, width: 5.5, color: '--c-E' }), cosLeg = createCurve(stage, { max: 1, width: 5.5, color: '--c-v' });
+    const radius = createCurve(stage, { max: 1, width: 4.5, color: '--ink' });
+    const tanSeg = createCurve(stage, { max: 2, width: 5.5, color: '--c-F' });
     const links = createCurve(stage, { max: 6, width: 1.2, color: '--c-ref', dashed: true });
     const unroll = createCurve(stage, { max: 1, width: 1.4, color: '--c-ref', dashed: true });
     const dots = createDots(scene, 3, { r: 0.045, color: '--accent' });

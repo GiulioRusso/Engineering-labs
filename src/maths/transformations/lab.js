@@ -14,7 +14,7 @@ export default {
   id: 'transformations', title: 'Working with functions', size: 5, ortho: true, plain: true, timeless: true, cam: 'top',
   defaults: { base: 'sq', a: 1, b: 1, h: 0, k: 0, f: 'sq', g: 'lin', x0: 1, restrict: false, n: 3, r1: -2, r2: 0.5, r3: 2, r4: 3, pa: 0.5, nz: 1, z1: 1, z2: 3, np: 1, p1: -1, p2: 2, ra: 1 },
   cases: [
-    { id: 'shift', label: 'Shift and stretch', set: {}, examples: [
+    { id: 'shift', label: 'Shift and stretch', idea: 'Change the numbers around a function and its whole graph slides, stretches or flips. Outside the brackets it moves up and down, inside it moves sideways, and the wrong way round.', set: {}, examples: [
       { id: 'right', label: 'f(x − 2): right by 2', controls: ['h'], set: { h: 2 } },
       { id: 'up', label: 'f(x) + 2: up by 2', controls: ['k'], set: { k: 2 } },
       { id: 'tall', label: '2 f(x): twice as tall', controls: ['a'], set: { a: 2 } },
@@ -22,23 +22,23 @@ export default {
       { id: 'squeeze', label: 'f(2x): squeezed sideways', controls: ['b'], set: { base: 'sin', b: 2 } },
       { id: 'mirror', label: 'f(−x): mirror left–right', controls: ['b'], set: { base: 'sqrt', b: -1 } },
     ] },
-    { id: 'compose', label: 'Composition', set: {}, examples: [
+    { id: 'compose', label: 'Composition', idea: 'Two machines in a row: the output of the first goes into the second. Swap them and you usually get something else.', set: {}, examples: [
       { id: 'order', label: '(x + 1)² vs x² + 1', controls: ['x0'], set: { f: 'sq', g: 'lin' } },
       { id: 'sin', label: 'sin(x²) vs (sin x)²', controls: ['x0'], set: { f: 'sin', g: 'sq' } },
       { id: 'undo', label: '√ after ²: |x|', controls: ['x0'], set: { f: 'sqrt', g: 'sq' } },
     ] },
-    { id: 'inverse', label: 'Inverse', set: { f: 'cube' }, examples: [
+    { id: 'inverse', label: 'Inverse', idea: 'Run the machine backwards: from the output find the input. It works only if no two inputs give the same output.', set: { f: 'cube' }, examples: [
       { id: 'exp', label: 'eˣ and ln x', controls: ['x0'], set: { f: 'exp', x0: 0.5 } },
       { id: 'square', label: 'x² fails the line test', controls: ['x0'], set: { f: 'sq', x0: 1.5, restrict: false } },
       { id: 'restrict', label: 'Keep x ≥ 0: now √', controls: ['restrict'], set: { f: 'sq', x0: 1.5, restrict: true } },
     ] },
-    { id: 'polynomial', label: 'Polynomials', set: {}, examples: [
+    { id: 'polynomial', label: 'Polynomials', idea: 'A polynomial is built from the points where it touches zero. Drag a root and the whole curve follows.', set: {}, examples: [
       { id: 'double', label: 'Double root: it touches', controls: ['r2'], set: { r2: -2 } },
       { id: 'neg', label: 'a < 0: ends flip', controls: ['pa'], set: { pa: -0.5 } },
       { id: 'quartic', label: 'Degree 4: both ends up', controls: ['n', 'r4'], set: { n: 4, pa: 0.25 } },
       { id: 'triple', label: 'Triple root: flat crossing', controls: ['r1', 'r2', 'r3'], set: { r1: 1, r2: 1, r3: 1, pa: 1 } },
     ] },
-    { id: 'rational', label: 'Rational functions', set: {}, examples: [
+    { id: 'rational', label: 'Rational functions', idea: 'One polynomial divided by another. Where the bottom is zero the curve shoots off along a wall.', set: {}, examples: [
       { id: 'recip', label: '1/x', controls: ['ra'], set: { nz: 0, np: 1, p1: 0, ra: 1 } },
       { id: 'two', label: '1/(x² − 1): two walls', controls: ['p1', 'p2'], set: { nz: 0, np: 2, p1: -1, p2: 1 } },
       { id: 'hole', label: 'Zero = pole: a hole', controls: ['z1', 'p1'], set: { nz: 1, np: 2, z1: 2, p1: -1, p2: 2 } },
@@ -72,7 +72,7 @@ export default {
     const { scene, state, hud, handles, stage } = ctx;
     stage.controls.enableRotate = false;
     const graph = createGraph2D(stage, { x: X, y: Y });
-    const main = createCurve(stage, { max: 1400, width: 3.2, color: '--c-B' }), second = createCurve(stage, { max: 1400, width: 2.6, color: '--c-I' });
+    const main = createCurve(stage, { max: 1400, width: 5, color: '--c-B' }), second = createCurve(stage, { max: 1400, width: 4.4, color: '--c-I' });
     const ghost = createCurve(stage, { max: 1400, width: 1.6, color: '--c-ref', dashed: true }), ghost2 = createCurve(stage, { max: 1400, width: 1.6, color: '--c-v', dashed: true });
     const lines = createCurve(stage, { max: 20, width: 1.4, color: '--c-E', dashed: true }), probe = createCurve(stage, { max: 20, width: 1.4, color: '--accent' });
     const dots = createDots(scene, 8, { r: 0.07, color: '--c-E' }), knob = createKnob(scene, '--accent', 0.11), all = [main, second, ghost, ghost2, lines, probe];

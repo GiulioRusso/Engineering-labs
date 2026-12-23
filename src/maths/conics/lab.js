@@ -16,17 +16,17 @@ export default {
   camOf: (s) => (s.case === 'cone' ? 'iso' : 'top'),
   defaults: { alpha: 30, beta: 25, h: 1, e: 0.6, p: 1.6, nrays: 9 },
   cases: [
-    { id: 'cone', label: 'Cutting a cone', set: {}, examples: [
+    { id: 'cone', label: 'Cutting a cone', idea: 'Cut a cone with a flat knife. Depending on the tilt, the edge of the cut is a circle, an ellipse, a parabola or a hyperbola.', set: {}, examples: [
       { id: 'circle', label: 'Flat cut: a circle', controls: ['beta'], set: { beta: 0 } },
       { id: 'parabola', label: 'Parallel to the side: a parabola', controls: ['beta'], set: { beta: 60 } },
       { id: 'hyperbola', label: 'Steep cut: both nappes', controls: ['beta'], set: { beta: 80 } },
     ] },
-    { id: 'focus', label: 'Focus and directrix', set: {}, examples: [
+    { id: 'focus', label: 'Focus and directrix', idea: 'One rule draws all these curves: the distance to a point is always the same multiple of the distance to a line.', set: {}, examples: [
       { id: 'circle', label: 'e → 0: a circle', controls: ['e'], set: { e: 0.05 } },
       { id: 'parabola', label: 'e = 1: parabola', controls: ['e'], set: { e: 1 } },
       { id: 'hyper', label: 'e = 1.5: hyperbola', controls: ['e'], set: { e: 1.5 } },
     ] },
-    { id: 'reflect', label: 'Reflection', set: {}, examples: [
+    { id: 'reflect', label: 'Reflection', idea: 'Light that leaves one focus bounces off the curve towards the other. In a parabola the other focus is infinitely far away, so the rays leave parallel.', set: {}, examples: [
       { id: 'dish', label: 'Parabola: a dish antenna', controls: ['e'], set: { e: 1 } },
       { id: 'gallery', label: 'Ellipse: focus to focus', controls: ['e'], set: { e: 0.6 } },
     ] },

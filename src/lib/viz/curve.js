@@ -13,6 +13,8 @@ export function createCurve(stage, { max = 2048, width = 2, color = '--c-B', opa
   const g = new LineSegmentsGeometry();
   g.setPositions(new Float32Array(max * 6));
   const mat = new LineMaterial({ linewidth: width, worldUnits: false, transparent: opacity < 1, opacity, dashed, dashSize: 0.01, gapSize: 0.008 });
+  // a thick solid line is lit like a wire: bright along the top, darker at the edges
+  if (width >= 3.5 && !dashed) mat.fragmentShader = mat.fragmentShader.replace('gl_FragColor = vec4( diffuseColor.rgb, alpha );', 'float e = clamp( vUv.x, - 1.0, 1.0 ); gl_FragColor = vec4( diffuseColor.rgb * ( 0.62 + 0.42 * sqrt( 1.0 - e * e ) ) + 0.22 * pow( max( 0.0, 1.0 - abs( e - 0.3 ) * 1.6 ), 2.0 ), alpha );');
   if (butt) mat.fragmentShader = mat.fragmentShader.replace('void main() {', 'void main() {\n\tif ( abs( vUv.y ) > 1.0 ) discard;');
   const obj = new LineSegments2(g, mat);
   obj.frustumCulled = false;
