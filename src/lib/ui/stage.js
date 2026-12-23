@@ -169,9 +169,11 @@ export function createStage(container, { size = 0.5, presets }) {
     preset(name, { instant = false } = {}) {
       const p = presets[name];
       if (!p) return;
+      // plane: a drawing seen straight on, without perspective and without turning; graphs stay 2D
+      const turned = !!p.plane !== !!api.plane; if (turned) { api.plane = !!p.plane; controls.enableRotate = !api.plane; api.setOrtho(api.plane); }
       const flat = overhead(p), swap = flat !== api.flat; api.flat = flat; api.onPreset?.(flat);
       fitted = { p: p.pos, q: p.target || [0, 0, 0] }; seen = []; const f = aim();
-      if (instant || reduced || (swap && flat)) { // no tumbling from a 3D view into a plane one
+      if (instant || reduced || turned || (swap && flat)) { // no tumbling from a 3D view into a plane one
         tween = null; camera.position.set(...f.p); controls.target.set(...f.q); controls.update(); resize(); return; }
       glide(f, 650);
     },

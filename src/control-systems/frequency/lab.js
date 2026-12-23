@@ -14,19 +14,19 @@ export default {
   id: 'frequency', title: 'Frequency response', size: 6, plain: true, cam: 'front', cameras: KITCAMS, duration: 12,
   defaults: { K: 1, int: false, w1: 1, pole2: false, w2: 10, zero: false, wz: 5, comp: 'none', cz: 1, cp: 20, lz: 0.05, lp: 0.005, w: 1, ...NET },
   cases: [
-    { id: 'bode', label: 'Bode', idea: 'Shake the bottom slowly and the top follows. Shake it fast and the top hardly moves, and moves late. The Bode plot is the list of all these answers.', plots: ['mag', 'ph'], examples: [
+    { id: 'bode', label: 'Bode', cam: 'flat', idea: 'Shake the bottom slowly and the top follows. Shake it fast and the top hardly moves, and moves late. The Bode plot is the list of all these answers.', plots: ['mag', 'ph'], examples: [
       { id: 'pole2', label: 'A second pole: falls twice as fast', controls: ['w', 'w2'], set: { pole2: true, w: 10 } }, { id: 'int', label: 'An integrator: falls everywhere', controls: ['w'], set: { int: true, w1: 50 } }, { id: 'zero', label: 'A zero bends it up again', controls: ['w', 'wz'], set: { pole2: true, zero: true } }, { id: 'gain', label: 'Gain: larger, not later', controls: ['w', 'K'], set: { K: 10 } },
     ] },
-    { id: 'nyquist', label: 'Nyquist', set: { ...NYQ }, idea: 'A signal goes round the loop and comes back. If it comes back upside down and as large as it left, the loop swings for ever by itself.', plots: ['y'], examples: [
+    { id: 'nyquist', label: 'Nyquist', cam: 'flat', set: { ...NYQ }, idea: 'A signal goes round the loop and comes back. If it comes back upside down and as large as it left, the loop swings for ever by itself.', plots: ['y'], examples: [
       { id: 'small', label: 'K = 0.3: far from −1, calm', controls: ['K'], set: { K: 0.3 } }, { id: 'more', label: 'K = 2: near −1, it rings', controls: ['K'], set: { K: 2 } }, { id: 'edge', label: 'K = 3: through −1', controls: ['K'], set: { K: 3 } }, { id: 'over', label: 'K = 5: round −1, unstable', controls: ['K'], set: { K: 5 } },
     ] },
-    { id: 'lead', label: 'Lead network', set: { w: 2.24 }, idea: 'The capacitor lets quick changes jump past R₁. The output reacts to where the input is going, so its wave comes early.', plots: ['cm', 'cp2'], examples: [
+    { id: 'lead', label: 'Lead network', cam: 'flat', set: { w: 2.24 }, idea: 'The capacitor lets quick changes jump past R₁. The output reacts to where the input is going, so its wave comes early.', plots: ['cm', 'cp2'], examples: [
       { id: 'strong', label: 'Smaller R₂: more lead, less signal', controls: ['R2', 'w'], set: { R2: 5, w: 4.6 } }, { id: 'slow', label: 'Far below the zero: no effect', controls: ['w'], set: { w: 0.1 } },
     ] },
-    { id: 'lag', label: 'Lag network', set: { R1: 90, R2: 10, w: 0.316 }, idea: 'The capacitor swallows the quick changes and lets the slow ones pass whole. The output is cut down at high frequency, and in between it comes late.', plots: ['cm', 'cp2'], examples: [
+    { id: 'lag', label: 'Lag network', cam: 'flat', set: { R1: 90, R2: 10, w: 0.316 }, idea: 'The capacitor swallows the quick changes and lets the slow ones pass whole. The output is cut down at high frequency, and in between it comes late.', plots: ['cm', 'cp2'], examples: [
       { id: 'high', label: 'Far above the zero: ten times smaller, not late', controls: ['w'], set: { w: 20 } }, { id: 'mild', label: 'Larger R₂: a milder cut', controls: ['R2', 'w'], set: { R2: 60, w: 0.12 } },
     ] },
-    { id: 'leadlag', label: 'Lead–lag network', set: { R1: 100, R2: 10, C1: 10, C2: 1000, w: 3.3 }, idea: 'One circuit, two jobs: late at low frequency, early at high frequency, and whole at both ends.', plots: ['cm', 'cp2'], examples: [
+    { id: 'leadlag', label: 'Lead–lag network', cam: 'flat', set: { R1: 100, R2: 10, C1: 10, C2: 1000, w: 3.3 }, idea: 'One circuit, two jobs: late at low frequency, early at high frequency, and whole at both ends.', plots: ['cm', 'cp2'], examples: [
       { id: 'low', label: 'In the lag part: the output is late', controls: ['w'], set: { w: 0.03 } }, { id: 'mid', label: 'In the middle: neither early nor late', controls: ['w'], set: { w: 0.316 } },
     ] },
     { id: 'design', label: 'Correct a loop', cam: 'above', set: { ...NYQ, K: 2.5, comp: 'lead' }, idea: 'Two equal carts must stop at the mark. The grey one has only gain and swings for long; the blue one has the network too.', plots: ['b', 's'], examples: [

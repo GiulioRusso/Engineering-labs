@@ -534,9 +534,9 @@ Each subject is one file, `web/<subject>.html`. Generated from `catalog.json` by
 | [Matter waves: electrons through two slits](web/modern-physics.html?lab=matter-waves) | One electron at a time, the dots build an interference pattern; watch which slit, and it is gone. | done |
 | [The uncertainty principle](web/modern-physics.html?lab=uncertainty) | Squeeze a wave packet in space and its momentum spreads: Δx·Δp ≥ ħ/2. | done |
 | [Particle in a box](web/modern-physics.html?lab=particle-in-a-box) | Allowed energies n²h²/8mL², stationary states, and a superposition that sloshes. | done |
-| [Quantum tunnelling](web/modern-physics.html?lab=tunnelling) | An electron leaks through a barrier it cannot climb, exponentially less with every nanometre. | done |
+| [Quantum tunnelling](web/modern-physics.html?lab=tunnelling) | An electron leaks through a wall it cannot climb, far less with every bit of thickness. | done |
 | [Hydrogen spectrum](web/modern-physics.html?lab=atomic-spectra) | Bohr levels and the Lyman, Balmer and Paschen series of lines. | done |
-| [Binding energy, fission and fusion](web/modern-physics.html?lab=binding-energy) | The curve of binding energy per nucleon, term by term, and why energy comes from both ends. | done |
+| [Binding energy, fission and fusion](web/modern-physics.html?lab=binding-energy) | Light nuclei join, a heavy one splits: why both give energy, and the curve that explains it. | done |
 | [Radioactive decay](web/modern-physics.html?lab=radioactive-decay) | Random decays, half-life, the exponential law, and parent–daughter chains. | done |
 
 ## Flight and space

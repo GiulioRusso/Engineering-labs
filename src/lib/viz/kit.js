@@ -15,6 +15,8 @@ export const fmt = (v, d = 3) => (Number.isFinite(v) ? String(Math.abs(v) < 1e-9
 export const samples = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
 // the view only comes closer than these to frame what is shown, so they start far
 export const KITCAMS = {
+  // a drawing: graphs and what happens in one plane. No perspective, no turning; depth (y) only says what is in front
+  flat: { pos: [0, -16, 0], target: [0, 0, 0], plane: true }, map: { pos: [0, -0.01, 17], plane: true },
   front: { pos: [0, -16, 3.6], target: [0, 0, 0] }, above: { pos: [0, -12.5, 10], target: [0, 0, -0.3] }, iso: { pos: [8.5, -13, 8], target: [0, 0, 0] }, field: { pos: [0, -11, 11.5], target: [0, 0.2, 0] }, helix: { pos: [6.5, -13.5, 6], target: [0, 0, 0] }, top: { pos: [0, -0.01, 17] }, side: { pos: [17, -3, 4], target: [0, 0, 0] },
 };
 

@@ -10,30 +10,30 @@ export default {
   id: 'analysis', title: 'Signal analysis', size: 6, plain: true, cam: 'front', cameras: { ...KITCAMS, helix: { pos: [5.5, -14, 6], target: [0, 0, 0] } }, duration: 12,
   defaults: { T: 0.128, pad: 8, view: 'zoom', f1: 100, f2: 110, a2: 0.01, win: 'hamming', fLO: 300, D: 4, aa: false, snr: 20, Ne: 128, sn: 0.05, thr: 0.4, bw: 0.06, sw: 21 },
   cases: [
-    { id: 'bins', label: 'FFT bins', set: { a2: 1, win: 'rect' }, idea: 'Two tones 10 Hz apart look like one until you have listened for 1/10 of a second. Only more time separates them.', plots: ['a'], examples: [
+    { id: 'bins', label: 'FFT bins', cam: 'flat', set: { a2: 1, win: 'rect' }, idea: 'Two tones 10 Hz apart look like one until you have listened for 1/10 of a second. Only more time separates them.', plots: ['a'], examples: [
       { id: 'resolve', label: 'Listen for half a second', controls: ['T'], set: { T: 0.512 } },
       { id: 'pad', label: 'Few bins or many: same hills', controls: ['pad'], set: { pad: 1 } },
       { id: 'raw', label: 'The order the computer gives', controls: ['view'], set: { view: 'raw', T: 0.256 } },
     ] },
-    { id: 'window', label: 'Hamming window', set: { a2: 0.01, f2: 130 }, idea: 'A loud tone splashes everywhere and covers a tone 100 times weaker. Fade the record in and out, and the splash goes away.', plots: [], examples: [
+    { id: 'window', label: 'Hamming window', cam: 'flat', set: { a2: 0.01, f2: 130 }, idea: 'A loud tone splashes everywhere and covers a tone 100 times weaker. Fade the record in and out, and the splash goes away.', plots: [], examples: [
       { id: 'rect', label: 'No fading: it stays covered', controls: ['win'], set: { win: 'rect' } },
       { id: 'hamming', label: 'Hamming: there it is', controls: ['win'], set: { win: 'hamming' } },
     ] },
-    { id: 'shift', label: 'RF → IF shift', cam: 'helix', idea: 'Multiply a signal by an arrow that turns, and its whole spectrum moves sideways without changing shape. Every radio receiver starts like this.', plots: [], examples: [
+    { id: 'shift', label: 'RF → IF shift', cam: 'flat', idea: 'Multiply a signal by an arrow that turns, and its whole spectrum moves sideways without changing shape. Every radio receiver starts like this.', plots: [], examples: [
       { id: 'dc', label: 'All the way to 0 Hz', controls: ['fLO'], set: { fLO: 400 } },
     ] },
-    { id: 'resample', label: 'Resampling', idea: 'Keep one sample in four and there is room only for the low frequencies. The others do not disappear: they fold back on top.', plots: [], examples: [
+    { id: 'resample', label: 'Resampling', cam: 'flat', idea: 'Keep one sample in four and there is room only for the low frequencies. The others do not disappear: they fold back on top.', plots: [], examples: [
       { id: 'alias', label: 'No filter: false tones', controls: ['D', 'aa'], set: { D: 4, aa: false } },
       { id: 'clean', label: 'Filter first: clean', controls: ['D', 'aa'], set: { D: 4, aa: true } },
     ] },
     { id: 'iq', label: 'I/Q → amplitude and phase', cam: 'helix', set: { sn: 0.01 }, idea: 'I and Q are the two coordinates of an arrow. Its length is the amplitude, its angle the phase, and how fast it turns is the frequency.', plots: ['f'], examples: [
       { id: 'noisy', label: 'With noise', controls: ['sn'], set: { sn: 0.06 } },
     ] },
-    { id: 'crlb', label: 'Frequency estimation', idea: 'Measure the same tone 200 times: the results form a small heap, much narrower than one FFT bin.', plots: ['c'], examples: [
+    { id: 'crlb', label: 'Frequency estimation', cam: 'flat', idea: 'Measure the same tone 200 times: the results form a small heap, much narrower than one FFT bin.', plots: ['c'], examples: [
       { id: 'low', label: 'As much noise as signal', controls: ['snr'], set: { snr: 0 } },
       { id: 'long', label: 'Four times longer: 8 times better', controls: ['Ne'], set: { Ne: 512 } },
     ] },
-    { id: 'plateau', label: 'Plateau detection', idea: 'Walk along the signal. Wherever the ground is flat, throw a pebble at the wall at that height: the piles show the levels.', plots: ['d'], examples: [
+    { id: 'plateau', label: 'Plateau detection', cam: 'flat', idea: 'Walk along the signal. Wherever the ground is flat, throw a pebble at the wall at that height: the piles show the levels.', plots: ['d'], examples: [
       { id: 'noisy', label: 'More noise: smooth more', controls: ['sn', 'sw'], set: { sn: 0.15, sw: 41 } },
       { id: 'narrow', label: 'Too fine a wall: false levels', controls: ['sn', 'bw'], set: { sn: 0.15, bw: 0.015 } },
     ] },
@@ -76,7 +76,7 @@ export default {
       },
       shift(S, t) {
         const f = state.fLO * sway(t / 12, 0.06, 0.32), fc = 400, pf = (v) => v / 1000 * 5.2, Zs = 0.5, fx = samples(-1000, 1000, 700), H = (v) => Math.exp(-(((v - fc) / 60) ** 2) / 2) + Math.exp(-(((v + fc) / 60) ** 2) / 2), q = samples(-1, 1, 880); S.G.set(fx.map(pf), fx.map((v) => 1.5 * H(v)), 0.3, Zs); S.S.set(fx.map(pf), fx.map((v) => 1.5 * H(v + f)), 0, Zs); S.zero.segments([0, -0.02, Zs, 0, -0.02, Zs + 1.9]); const fi = fc - f; S.h.set(q.flatMap((v) => { const e = 0.85 * Math.exp(-v * v / 0.18), a = TAU * (fi / fc) * 9 * v; return [5 * v, e * Math.sin(a), -1.3 + e * Math.cos(a)]; })); S.a.set([0, 0, -1.3], [0, 0, 1], 0.85);
-        ax(0).set(-5.3, 5.5, 0, Zs, [-800, -400, 0, 400, 800].map((v) => [pf(v), fmt(v)]), 'f (Hz)'); ax(1).set(-5.3, 5.5, 0, -1.3, [], 't'); k.say('a', `moved by ${fmt(-f, 3)} Hz`, pf(fi), 0, Zs + 1.75, FREQ); k.say('b', 'the wanted part of the pulse, as a turning arrow', -2.6, 0, -2.45, SIG); hud.set('a', `wanted signal: 400 − ${fmt(f, 3)} = ${fmt(fi, 3)} Hz; its twin at −400 goes to ${fmt(-fc - f, 4)} Hz`); hud.set('b', Math.abs(fi) < 8 ? 'at 0 Hz the arrow stands still: only the shape of the pulse is left' : 'fewer turns per second, same pulse', Math.abs(fi) < 8 ? 'good' : '');
+        ax(0).set(-5.3, 5.5, 0, Zs, [-800, -400, 0, 400, 800].map((v) => [pf(v), fmt(v)]), 'f (Hz)'); ax(1).set(-5.3, 5.5, 0, -1.3, [], 't'); k.say('a', `moved by ${fmt(-f, 3)} Hz`, pf(fi), 0, Zs + 1.75, FREQ); k.say('b', 'the wanted part of the pulse, as an arrow that turns, seen from the side', -2.6, 0, -2.45, SIG); hud.set('a', `wanted signal: 400 − ${fmt(f, 3)} = ${fmt(fi, 3)} Hz; its twin at −400 goes to ${fmt(-fc - f, 4)} Hz`); hud.set('b', Math.abs(fi) < 8 ? 'at 0 Hz the arrow stands still: only the shape of the pulse is left' : 'fewer turns per second, same pulse', Math.abs(fi) < 8 ? 'good' : '');
       },
       resample(S, t) {
         const D = state.D, fn = FS / D, tones = [[50, 1], [180, 0.6], [320, 0.4]], u = sway(t / 12, 0.1, 0.25), pass = (f) => !state.aa || f < 0.9 * fn / 2, v = (q, w = 1) => tones.reduce((a, [f, A]) => a + A * (pass(f) ? 1 : 1 - w) * Math.cos(TAU * f * q), 0), px = (q) => -5 + 100 * q, Zx = 1.2, Zs = -1.9, qs = samples(0, 0.1, 600), al = (f) => { const r = f % fn; return Math.min(r, fn - r); }, w = state.aa ? u : 0; S.x.set(qs.flatMap((q) => [px(q), 0.1, Zx + 0.42 * v(q, w)])); let i = 0; for (let n = 0; n <= 100; n++) { const keep = n % D === 0; if (!keep && u > 0.95) continue; const z = Zx + 0.42 * v(n / FS, w); S.pins.set(i++, px(n / FS), Zx, z, { color: keep ? SIG : DIM, glow: keep ? 0.35 : 0 }); } S.pins.done(i);

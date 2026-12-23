@@ -10,7 +10,7 @@ const X0 = -2, X1 = 5.2, tx = (t) => X0 + (X1 - X0) * t / T, at = (y, t) => y[Ma
 const isRC = (s) => s.sys === 'rc' && !ALWAYS2.includes(s.case);
 
 export default {
-  id: 'lti', title: 'LTI systems', size: 6, plain: true, cam: 'front', cameras: { ...KITCAMS, depth: { pos: [5, -14, 7], target: [0, 1, 0] } }, duration: 12,
+  id: 'lti', title: 'LTI systems', size: 6, plain: true, cam: 'flat', cameras: { ...KITCAMS, depth: { pos: [5, -14, 7], target: [0, 1, 0] } }, duration: 12,
   defaults: { sys: 'second', zeta: 0.3, wn: 2, tau: 1, a: 1, b: 0.5, d: 3, w: 0.5, strips: 8, om: 1 },
   cases: [
     { id: 'linear', label: 'Linearity', idea: 'Move two springs, each with its own hand. A third one, moved with the sum of the two, answers with the sum of the two answers.', plots: [], examples: [
@@ -24,7 +24,7 @@ export default {
       { id: 'wide', label: 'A long push: not h(t) yet', controls: ['w'], set: { w: 1.5 } },
       { id: 'narrow', label: 'A tap: h(t)', controls: ['w'], set: { w: 0.05 } },
     ] },
-    { id: 'decompose', label: 'Input = sum of taps', cam: 'depth', idea: 'Cut any input into short taps. Each one starts its own small answer; add the answers and you have the output. This is convolution.', plots: [], examples: [
+    { id: 'decompose', label: 'Input = sum of taps', idea: 'Cut any input into short taps. Each one starts its own small answer; add the answers and you have the output. This is convolution.', plots: [], examples: [
       { id: 'few', label: '4 taps: rough', controls: ['strips'], set: { strips: 4 } },
       { id: 'many', label: '40 taps: the true output', controls: ['strips'], set: { strips: 40 } },
     ] },

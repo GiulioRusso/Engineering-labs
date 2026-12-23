@@ -9,8 +9,8 @@ import { fromRoots, roots, step, simulate, stepInfo, evalTF, cabs } from '../tf.
 const cpx = cx(fmt), OUT = '--c-B', POLE = '--c-I', REF = '--c-ref', FORCE = '--c-F', DT = 5e-3, L1 = 24, L2 = 20, L3 = 12;
 
 export default {
-  id: 'response', title: 'Time response', size: 6, plain: true, cam: 'front', cameras: { ...KITCAMS, tent: { pos: [3, -14, 7], target: [0, 0, 0] } }, duration: 12,
-  defaults: { K: 1, tau: 1, zeta: 0.3, wn: 2, ps: -0.5, pw: 2, p3on: false, p3: -4 },
+  id: 'response', title: 'Time response', size: 6, plain: true, cam: 'flat', cameras: { ...KITCAMS, tent: { pos: [3, -14, 7], target: [0, 0, 0] } }, duration: 12, camOf: (s) => (s.case === 'poles' && s.view3d ? 'tent' : 'flat'),
+  defaults: { K: 1, tau: 1, zeta: 0.3, wn: 2, ps: -0.5, pw: 2, p3on: false, p3: -4, view3d: false },
   cases: [
     { id: 'first', label: 'First order', idea: 'The fuller the tank, the faster it leaks. So it fills quickly at first, then slower and slower, until as much runs out as runs in.', plots: ['y'], examples: [
       { id: 'fast', label: 'Small τ: fast', controls: ['tau'], set: { tau: 0.3 } }, { id: 'slow', label: 'Large τ: slow', controls: ['tau'], set: { tau: 3 } }, { id: 'gain', label: 'Twice the water: twice the level, same time', controls: ['K'], set: { K: 2 } },
@@ -18,14 +18,14 @@ export default {
     { id: 'second', label: 'Second order', idea: 'Push a block on a spring and it goes too far, comes back, and swings around the new place. The damper decides for how long.', plots: ['y'], examples: [
       { id: 'z0', label: 'ζ = 0: never settles', controls: ['zeta'], set: { zeta: 0 } }, { id: 'z07', label: 'ζ = 0.7: about 5 % too far', controls: ['zeta'], set: { zeta: 0.7 } }, { id: 'z1', label: 'ζ = 1: just no swing', controls: ['zeta'], set: { zeta: 1 } }, { id: 'z2', label: 'ζ = 2: it creeps', controls: ['zeta'], set: { zeta: 2 } }, { id: 'wn', label: 'Twice ωₙ: same shape, twice as fast', controls: ['wn'], set: { wn: 4 } },
     ] },
-    { id: 'poles', label: 'Poles', cam: 'tent', idea: 'Hit the block once and let it go. Where the poles stand tells you how it moves: left it dies out, right it grows, far from the axis it swings fast.', plots: ['y'], examples: [
+    { id: 'poles', label: 'Poles', idea: 'Hit the block once and let it go. Where the poles stand tells you how it moves: left it dies out, right it grows, far from the axis it swings fast.', plots: ['y'], examples: [
       { id: 'axis', label: 'On the axis: swings for ever', controls: ['ps', 'pw'], set: { ps: 0 } }, { id: 'rhp', label: 'On the right: it grows', controls: ['ps', 'pw'], set: { ps: 0.3 } }, { id: 'real', label: 'No imaginary part: no swing', controls: ['ps', 'pw'], set: { ps: -1, pw: 0 } }, { id: 'far', label: 'A third pole far away: hardly matters', controls: ['p3on', 'p3'], set: { p3on: true, p3: -4 } }, { id: 'near', label: 'A third pole near the axis: it decides', controls: ['p3on', 'p3'], set: { p3on: true, p3: -0.2 } },
     ] },
   ],
   controls: [
     { title: 'Tank', show: (s) => s.case === 'first', items: [{ id: 'tau', label: 'Time constant τ', unit: 's', min: 0.1, max: 3, log: true }, { id: 'K', label: 'Final level K', unit: 'm', min: 0.2, max: 2, step: 0.05 }] },
     { title: 'Block, spring and damper', show: (s) => s.case === 'second', items: [{ id: 'zeta', label: 'Damping ratio ζ', unit: '', min: 0, max: 2.5, step: 0.01 }, { id: 'wn', label: 'Natural frequency ωₙ', unit: 'rad/s', min: 0.5, max: 5, step: 0.01 }] },
-    { title: 'Poles', show: (s) => s.case === 'poles', items: [{ id: 'ps', label: 'Pair: real part σ', unit: '1/s', min: -4.5, max: 1, step: 0.01 }, { id: 'pw', label: 'Pair: imaginary part ω', unit: 'rad/s', min: 0, max: 3.4, step: 0.01 }, { id: 'p3on', label: 'Third pole (real)', type: 'check' }, { id: 'p3', label: 'Third pole at', unit: '1/s', min: -4.5, max: -0.05, step: 0.01, show: (s) => s.p3on }] },
+    { title: 'Poles', show: (s) => s.case === 'poles', items: [{ id: 'ps', label: 'Pair: real part σ', unit: '1/s', min: -4.5, max: 1, step: 0.01 }, { id: 'pw', label: 'Pair: imaginary part ω', unit: 'rad/s', min: 0, max: 3.4, step: 0.01 }, { id: 'p3on', label: 'Third pole (real)', type: 'check' }, { id: 'p3', label: 'Third pole at', unit: '1/s', min: -4.5, max: -0.05, step: 0.01, show: (s) => s.p3on }, { id: 'view3d', label: 'Show |G(s)| as a surface (3D)', type: 'check' }] },
   ],
   plots: [{ id: 'y', title: '', xLabel: 't', xUnit: 's', yUnit: '' }],
   hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
@@ -36,12 +36,15 @@ export default {
     const block = (S, x, z) => { S.base.set(x, 0, Z + 0.1); S.m.set(x, 0, z); S.s.between([x - 0.45, 0, Z + 0.2], [x - 0.45, 0, z - 0.375]); S.d.set([x + 0.45, 0, Z + 0.2], [x + 0.45, 0, z - 0.375]); S.rail.forEach((r, i) => { const q = x + (i ? 1 : -1) * 0.98; r.between([q, 0, Z + 0.2], [q, 0, 2.4]); }); };
     C.on('first', (g) => ({ glass: k.solid(new THREE.CylinderGeometry(1.5, 1.5, 1, 56, 1, true).rotateX(Math.PI / 2), { parent: g, color: REF }), water: k.solid(new THREE.CylinderGeometry(1.46, 1.46, 1, 56).rotateX(Math.PI / 2), { parent: g, color: OUT }), foot: k.disc({ parent: g, r: 1.6, h: 0.14, color: '--c-south', metal: 0.4 }), pipe: [0, 1].map(() => k.rod({ parent: g, r: 0.16, color: '--c-south', metal: 0.6 })), tap: k.rod({ parent: g, r: 0.09, color: REF }), wheel: k.wheel({ parent: g }), inn: k.rod({ parent: g, r: 0.1, color: OUT, metal: 0 }), out: Array.from({ length: 26 }, () => k.ball({ parent: g, r: 0.07, color: OUT, shadow: 0 })), lim: k.curve({ parent: g, max: 70, width: 2.2, color: '--c-v', dashed: true }), m63: k.curve({ parent: g, max: 70, width: 2.2, color: '--c-E', dashed: true }), pl: createPlane(k, { parent: g }) }));
     C.on('second', (g) => ({ ...bench(g), pl: createPlane(k, { parent: g }), arc: k.curve({ parent: g, max: 60, width: 1.4, color: '--c-E', dashed: true }) }));
-    C.on('poles', (g) => ({ ...bench(g), tent: k.sheet({ parent: g, nu: 70, nv: 70, color: '--c-E' }), bad: k.box({ parent: g, color: '--c-north', opacity: 0.12 }), ax: k.curve({ parent: g, max: 4, width: 1.8, color: '--ink-dim' }), X: Array.from({ length: 3 }, () => k.rod({ parent: g, r: 0.03, color: POLE })), knob: k.keep(createKnob(g, '--accent', 0.16)), hammer: k.ball({ parent: g, r: 0.26, color: '--c-south', shadow: 0 }), h2: k.rod({ parent: g, r: 0.06, color: REF }) }));
+    C.on('poles', (g0) => { const g = k.group(g0), m = k.group(g0); return { ...bench(g0), g3: g, g2: m, pl: createPlane(k, { parent: m }), knob2: k.keep(createKnob(m, '--accent', 0.16)), tent: k.sheet({ parent: g, nu: 70, nv: 70, color: '--c-E' }), bad: k.box({ parent: g, color: '--c-north', opacity: 0.12 }), ax: k.curve({ parent: g, max: 4, width: 1.8, color: '--ink-dim' }), X: Array.from({ length: 3 }, () => k.rod({ parent: g, r: 0.03, color: POLE })), knob: k.keep(createKnob(g, '--accent', 0.16)), hammer: k.ball({ parent: g0, r: 0.26, color: '--c-south', shadow: 0 }), h2: k.rod({ parent: g0, r: 0.06, color: REF }) }; });
     // the s-plane of the last case lies on the ground: σ from −5 to 1.5, ω from −3.5 to 3.5
     const U = 0.98, OX = 3.1, sp = (a, b, z = Z + 0.03) => [OX + U * a, 0.1 + 0.8 * b, z];
     const height = (G, a, b) => 0.95 * (clamp(Math.log10(cabs(evalTF(G, [a, b])) + 1e-9), -1.2, 1.5) + 1.2);
-    let sync = () => {};
-    const hk = { object: null }; sync = (S) => { if (hk.object) return; hk.object = S.knob.group; handles.add({ object: S.knob.group, axes: 'xy', hint: 'Drag the pole', get: () => S.knob.get(), set: ([x, y]) => { state.ps = clamp((x - OX) / U, -4.5, 1); state.pw = clamp(Math.abs((y - 0.1) / 0.8), 0, 3.4); ctx.requestUpdate(); ctx.panelSync(); } }); };
+    const PL = { x: 3.4, z: 0.1, u: 0.68, re: [-5, 1.5], im: [-3.5, 3.5] };
+    const pull = (a, b) => { state.ps = clamp(a, -4.5, 1); state.pw = clamp(Math.abs(b), 0, 3.4); ctx.requestUpdate(); ctx.panelSync(); }; let tied = false;
+    const sync = (S) => { if (tied) return; tied = true;
+      handles.add({ object: S.knob2.group, axes: 'xz', hint: 'Drag the pole', get: () => S.knob2.get(), set: ([x, , z]) => pull((x - PL.x) / PL.u, (z - PL.z) / PL.u) });
+      handles.add({ object: S.knob.group, axes: 'xy', hint: 'Drag the pole', get: () => S.knob.get(), set: ([x, y]) => pull((x - OX) / U, (y - 0.1) / 0.8) }); };
 
     const draw = {
       first(S, t) {
@@ -58,10 +61,14 @@ export default {
       },
       poles(S, t) {
         sync(S); const ps = [[state.ps, state.pw], [state.ps, -state.pw]]; if (state.p3on) ps.push([state.p3, 0]); const G = { num: [1], den: fromRoots(ps) }, key = ps.join(); const r = once('p', key, () => { const q = simulate({ num: [1, 0], den: G.den }, () => 1, L3, DT); const y = Array.from(q.y), w = Math.max(...y.slice(0, 3 / DT).map(Math.abs)); return y.map((v) => v / w); }), at = (v) => r[clamp(Math.round(v / DT), 0, r.length - 1)] ?? 0, y = clamp(at(t), -1.25, 1.25), x = -4.6, z0 = 0.15, stop = Math.abs(at(t)) > 1.25; block(S, x, z0 + 1.05 * y); S.F.set([0, 0, -9], [0, 0, 1], 0); S.mark.segments([x - 1.5, -0.6, z0, x + 1.5, -0.6, z0]); const hit = clamp(1 - Math.abs(t - 0.12) / 0.35), hz = z0 + 0.65 + 1.05 * y + (1 - hit) * 0.9; const vis = t < 0.8 || t > L3 - 0.5; S.hammer.show(vis); S.h2.show(vis); if (vis) { S.hammer.set(x, -0.1, hz); S.h2.between([x, -0.1, hz], [x + 1.3, -0.1, hz + 0.45]); }
-        once('tent', key, () => { S.tent.mold((u, v) => { const a = -5 + 6.5 * u, b = -3.5 + 7 * v; return [...sp(a, b).slice(0, 2), Z + 0.02 + height(G, a, b)]; }); return 1; }); S.tent.fade(0.55); S.bad.set(OX, OX + 1.5 * U, 0.1 - 2.8, 0.1 + 2.8, Z, Z + 0.03); S.ax.segments([...sp(-5, 0), ...sp(1.7, 0), ...sp(0, -3.5), ...sp(0, 3.7)]); S.X.forEach((c, i) => { if (ps[i]) c.between(sp(...ps[i]), sp(...ps[i], Z + 3.0)); else c.show(false); }); S.knob.set(sp(state.ps, state.pw, Z + 3.05)); k.say('s', 'σ', OX + 1.95 * U, 0.1, Z); k.say('w', 'jω', OX, 3.3, Z); k.say('g', 'grows', OX + 0.9, -3.1, Z, '--c-north'); k.say('d', 'dies out', OX - 2.4, -3.1, Z); k.say('t', 'each pole holds up the surface |G(s)| like a tent', OX - 1.6, 1.6, Z + 3.5); k.say('b', stop ? 'it hits the stop' : '', x, 0, 2.7, '--c-north');
+        const v3 = state.view3d; S.g3.visible = S.knob.group.visible = v3; S.g2.visible = S.knob2.group.visible = !v3;
+        if (v3) { once('tent', key, () => { S.tent.mold((u, v) => { const a = -5 + 6.5 * u, b = -3.5 + 7 * v; return [...sp(a, b).slice(0, 2), Z + 0.02 + height(G, a, b)]; }); return 1; }); S.tent.fade(0.55); S.bad.set(OX, OX + 1.5 * U, 0.1 - 2.8, 0.1 + 2.8, Z, Z + 0.03); S.ax.segments([...sp(-5, 0), ...sp(1.7, 0), ...sp(0, -3.5), ...sp(0, 3.7)]); S.X.forEach((c, i) => { if (ps[i]) c.between(sp(...ps[i]), sp(...ps[i], Z + 3.0)); else c.show(false); }); S.knob.set(sp(state.ps, state.pw, Z + 3.05)); k.say('s', 'σ', OX + 1.95 * U, 0.1, Z); k.say('w', 'jω', OX, 3.3, Z); k.say('g', 'grows', OX + 0.9, -3.1, Z, '--c-north'); k.say('d', 'dies out', OX - 2.4, -3.1, Z); k.say('t', 'each pole holds up the surface |G(s)| like a tent', OX - 1.6, 1.6, Z + 3.5); }
+        else { S.pl.place(PL); S.pl.poles(ps); S.knob2.set(S.pl.at(state.ps, state.pw, 0.2)); k.say('t', 'its poles: drag the ball', ...S.pl.at(-1.8, 4), POLE); }
+        k.say('b', stop ? 'it hits the stop' : '', x, 0, 2.7, '--c-north');
         const un = ps.some((p) => p[0] > 1e-9), mg = !un && ps.some((p) => Math.abs(p[0]) < 1e-9); hud.set('a', `${state.pw > 0 ? `one swing every ${fmt(2 * Math.PI / state.pw)} s` : 'no swing'}, size × e^(${fmt(state.ps)} t)${state.p3on ? ` plus a term e^(${fmt(state.p3)} t)` : ''}`); hud.set('b', un ? 'a pole on the right: unstable' : mg ? 'on the axis: it neither grows nor dies out' : 'all poles on the left: stable ✓', un ? 'bad' : mg ? '' : 'good'); const T = Array.from({ length: 480 }, (_, i) => L3 * i / 480), lim = Math.min(8, Math.max(1.25, ...T.map((v) => Math.abs(at(v))))); plots.y.draw({ xlim: [0, L3], ylim: [-lim, lim], cursor: t, series: [{ x: T, y: T.map((v) => clamp(at(v), -20, 20)), color: OUT, label: 'height after the blow vs time (s)' }] });
       },
     };
-    return C.run(draw, { first: L1, second: L2, poles: L3 });
+    const run = C.run(draw, { first: L1, second: L2, poles: L3 });
+    return { ...run, changed(id) { run.changed(id); if (id === 'view3d') k.clear(), ctx.stage.preset(state.view3d ? 'tent' : 'flat'); } };
   },
 };

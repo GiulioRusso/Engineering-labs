@@ -10,7 +10,7 @@ export default {
   id: 'digital', title: 'Digital control', size: 6, plain: true, cam: 'front', cameras: KITCAMS, duration: 12,
   defaults: { wn: 2, zeta: 0.1, T: 0.4, Kp: 4, Kd: 1, Tc: 0.2 },
   cases: [
-    { id: 'zplane', label: 'The z-plane', idea: 'A computer sees the block only at the ticks. From one tick to the next the swing turns by a fixed angle and shrinks by a fixed factor: that is one multiplication by z.', plots: ['s'], examples: [
+    { id: 'zplane', label: 'The z-plane', cam: 'flat', idea: 'A computer sees the block only at the ticks. From one tick to the next the swing turns by a fixed angle and shrinks by a fixed factor: that is one multiplication by z.', plots: ['s'], examples: [
       { id: 'fast', label: 'Quick ticks: z close to 1', controls: ['T'], set: { T: 0.1 } }, { id: 'nyquist', label: 'Two ticks per swing: z on the left', controls: ['T'], set: { T: Math.PI / (2 * Math.sqrt(1 - 0.01)) } }, { id: 'unstable', label: 'ζ < 0: out of the circle', controls: ['zeta'], set: { zeta: -0.06 } },
     ] },
     { id: 'discrete', label: 'A controller in a computer', idea: 'The computer looks at the cart, decides a push, and holds it until the next tick. If the ticks are slow, it pushes for a situation that is already gone.', plots: ['y', 'u'], examples: [

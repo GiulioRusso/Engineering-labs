@@ -9,16 +9,16 @@ export default {
   id: 'iqrx', title: 'I/Q receiver', size: 6, plain: true, cam: 'front', cameras: { ...KITCAMS, helix: { pos: [6.5, -13.5, 6], target: [0, 0, 0] } }, duration: 12,
   defaults: { fc: 600, w: 0.03, fLO: 600, cut: 150, phi: 0, dfb: 2, nb: 100 },
   cases: [
-    { id: 'pulse', label: 'The received pulse', idea: 'A radio pulse is a slow bump riding on a fast wave. In frequency it is the same small hill, carried far from zero by the wave.', plots: [], examples: [
+    { id: 'pulse', label: 'The received pulse', cam: 'flat', idea: 'A radio pulse is a slow bump riding on a fast wave. In frequency it is the same small hill, carried far from zero by the wave.', plots: [], examples: [
       { id: 'short', label: 'Shorter pulse: wider hills', controls: ['w'], set: { w: 0.008 } }, { id: 'move', label: 'Faster wave: the hills move away', controls: ['fc'], set: { fc: 1200 } },
     ] },
-    { id: 'mixing', label: 'Mixing', set: { fLO: 450, cut: 250 }, idea: 'The receiver slides everything down in frequency, then a filter keeps only the hill near zero.', plots: [], examples: [
+    { id: 'mixing', label: 'Mixing', cam: 'flat', set: { fLO: 450, cut: 250 }, idea: 'The receiver slides everything down in frequency, then a filter keeps only the hill near zero.', plots: [], examples: [
       { id: 'zero', label: 'Slide it exactly to zero', controls: ['fLO'], set: { fLO: 600 } }, { id: 'if', label: 'Stop at 150 Hz (an IF)', controls: ['fLO', 'cut'], set: { fLO: 450, cut: 250 } }, { id: 'tight', label: 'Filter too narrow: the pulse is cut', controls: ['cut'], set: { fLO: 600, cut: 5 } },
     ] },
     { id: 'residual', label: 'Residual Δf', cam: 'helix', set: { fLO: 590 }, idea: 'If the receiver is tuned a little off, the arrow does not stand still: it turns once per second for every hertz of error.', plots: ['p'], examples: [
       { id: 'tuned', label: 'Perfectly tuned: it stands still', controls: ['fLO'], set: { fLO: 600 } }, { id: 'phase', label: 'Tuned, arrow at 90°: all in Q', controls: ['phi'], set: { fLO: 600, phi: 90 } }, { id: 'far', label: '40 Hz off: many turns', controls: ['fLO'], set: { fLO: 560 } },
     ] },
-    { id: 'bins', label: 'Bin or leak', idea: 'If the arrow makes a whole number of turns while you listen, the tone falls into one bin. If it stops half way, it spills into all of them.', plots: ['s'], examples: [
+    { id: 'bins', label: 'Bin or leak', cam: 'flat', idea: 'If the arrow makes a whole number of turns while you listen, the tone falls into one bin. If it stops half way, it spills into all of them.', plots: ['s'], examples: [
       { id: 'on', label: '3 whole turns: one bin', controls: ['dfb'], set: { dfb: 3 } }, { id: 'half', label: '3 and a half turns: it spills', controls: ['dfb'], set: { dfb: 3.5 } }, { id: 'zero', label: 'No turn at all', controls: ['dfb'], set: { dfb: 0 } },
     ] },
   ],

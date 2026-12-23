@@ -8,7 +8,7 @@ export const shape = (t) => (t < 0 || t > 3 ? 0 : t < 0.6 ? t / 0.6 : (3 - t) / 
 export const other = (t) => 0.55 * Math.sin(2 * Math.PI * 0.9 * t) * Math.exp(-(((t - 1) / 2.2) ** 2));
 
 export default {
-  id: 'operations', title: 'Operations on signals', size: 6, plain: true, cam: 'front', cameras: KITCAMS, duration: D,
+  id: 'operations', title: 'Operations on signals', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: D,
   defaults: { t0: 2, a: 2, b: 0, g: 1 },
   cases: [
     { id: 'shift', label: 'Shift', idea: 'x(t − 2) is the same signal, two seconds later: it moves to the right.', examples: [{ id: 'early', label: 'x(t + 2): earlier, to the left', controls: ['t0'], set: { t0: -2 } }] },

@@ -13,23 +13,23 @@ export default {
   id: 'calculus-apps', title: 'Using calculus', size: 6, plain: true, cam: 'front', cameras: KITCAMS, duration: 12,
   defaults: { lim: 'removable', eps: 0.5, sk: 'cubic', nx0: 1, nf: 'sqrt2', af: 'lin', ag: 'sq', aa: 0, ab: 1, strips: 20, rf: 'vase', ra: 0, rb: 3, slices: 12 },
   cases: [
-    { id: 'limit', label: 'Limits', plots: [], idea: 'Two walkers go towards the hole from both sides. If they head for the same height, that height is the limit, even though there is no road at that point.', examples: [
+    { id: 'limit', label: 'Limits', cam: 'flat', plots: [], idea: 'Two walkers go towards the hole from both sides. If they head for the same height, that height is the limit, even though there is no road at that point.', examples: [
       { id: 'jump', label: 'A jump: left ≠ right', controls: ['lim'], set: { lim: 'jump' } },
       { id: 'inf', label: 'Blows up: infinite limit', controls: ['lim'], set: { lim: 'infinite' } },
       { id: 'sinc', label: 'sin x / x → 1', controls: ['lim'], set: { lim: 'sinc' } },
       { id: 'wild', label: 'sin(1/x): no limit', controls: ['lim'], set: { lim: 'wild' } },
     ] },
-    { id: 'sketch', label: 'Curve sketching', idea: 'Follow the ball along the curve. Where the slope is zero it is level: on a top, in a valley, or just on a flat step.', plots: ['d1', 'd2'], examples: [
+    { id: 'sketch', label: 'Curve sketching', cam: 'flat', idea: 'Follow the ball along the curve. Where the slope is zero it is level: on a top, in a valley, or just on a flat step.', plots: ['d1', 'd2'], examples: [
       { id: 'quartic', label: 'x⁴ − 2x²: two minima', controls: ['sk'], set: { sk: 'quartic' } },
       { id: 'flat', label: 'x³: flat but not a turn', controls: ['sk'], set: { sk: 'flat' } },
       { id: 'bump', label: 'x e^(−x²)', controls: ['sk'], set: { sk: 'bump' } },
     ] },
-    { id: 'newton', label: "Newton's method", plots: [], idea: 'Go up to the curve, slide down its tangent to the ground, and start again from there. Each landing is much closer to the root.', examples: [
+    { id: 'newton', label: "Newton's method", cam: 'flat', plots: [], idea: 'Go up to the curve, slide down its tangent to the ground, and start again from there. Each landing is much closer to the root.', examples: [
       { id: 'far', label: 'Start far away', controls: ['nx0'], set: { nx0: 4 } },
       { id: 'cube', label: 'x³ − 2x + 2: it cycles', controls: ['nx0'], set: { nf: 'cycle', nx0: 0 } },
       { id: 'cos', label: 'cos x = x', controls: ['nx0'], set: { nf: 'cosx', nx0: 1 } },
     ] },
-    { id: 'area', label: 'Area between curves', idea: 'Fill the space between the two curves with thin strips and add them up: the sum is the area.', plots: ['run'], examples: [
+    { id: 'area', label: 'Area between curves', cam: 'flat', idea: 'Fill the space between the two curves with thin strips and add them up: the sum is the area.', plots: ['run'], examples: [
       { id: 'sincos', label: 'sin and cos over [0, π]', controls: ['aa', 'ab'], set: { af: 'sin', ag: 'cos', aa: 0, ab: 3.1416 } },
       { id: 'sqrt', label: '√x and x²', controls: ['af', 'ag'], set: { af: 'sqrt', ag: 'sq', aa: 0, ab: 1 } },
     ] },
@@ -66,7 +66,8 @@ export default {
     C.on('area', (g) => ({ f: k.curve({ parent: g, max: 700, width: 3.4, color: F1 }), g: k.curve({ parent: g, max: 700, width: 3.4, color: F2 }), bars: k.bars({ parent: g, n: 80, depth: 0.7 }) }));
     C.on('revolve', (g) => ({ skin: k.sheet({ parent: g, nu: 72, nv: 60, color: F1, opacity: 0.22 }), prof: k.curve({ parent: g, max: 130, width: 4, color: F2 }), ax: k.curve({ parent: g, max: 1, width: 1.6, color: '--ink-dim', dashed: true }), d: Array.from({ length: 40 }, () => k.solid(new THREE.CylinderGeometry(1, 1, 1, 56).rotateX(Math.PI / 2), { parent: g, color: F1 })), r: k.curve({ parent: g, max: 1, width: 3, color: BALL }) }));
     // a strip of road seen from the front: height H(x) for x in [a, b]
-    const lay = (S, a, b, X, H, w = 0.8) => S.mold((u, v) => { const x = mix(a, b, u); return [X(x), (v - 0.5) * w, H(x)]; });
+    // the curve as a thick band in the plane of the drawing
+    const lay = (S, a, b, X, H, w = 0.09) => S.mold((u, v) => { const x = mix(a, b, u), e = (b - a) * 1e-4, dx = X(x + e) - X(x), dz = H(x + e) - H(x), L = Math.hypot(dx, dz) || 1, q = (v - 0.5) * w; return [X(x) - q * dz / L, 0, H(x) + q * dx / L]; });
 
     const draw = {
       limit(S, t) {

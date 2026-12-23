@@ -8,7 +8,7 @@ const SIG = '--c-B', RF = '--c-v', FREQ = '--c-E', OUT = '--c-I', BAD = '--c-nor
 const metres = (v) => (v >= 1000 ? `${fmt(v / 1000)} km` : v >= 1 ? `${fmt(v)} m` : `${fmt(v * 100)} cm`), hertz = (f) => (f >= 1e9 ? `${fmt(f / 1e9)} GHz` : f >= 1e6 ? `${fmt(f / 1e6)} MHz` : `${fmt(f / 1e3)} kHz`);
 
 export default {
-  id: 'modulation', title: 'Modulation', size: 6, plain: true, cam: 'front', cameras: KITCAMS, duration: 12,
+  id: 'modulation', title: 'Modulation', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: 12,
   defaults: { fa: 1e8, fc: 100, fm: 8, mu: 0.8, dsb: false, df: 20, kp: 2.5, msg: 'sine' },
   cases: [
     { id: 'carrier', label: 'Why a carrier', idea: 'An antenna works when it is about a quarter of a wave long. For a voice that means a mast of 75 km; ride on a fast wave and 75 cm are enough.', plots: ['a'], examples: [

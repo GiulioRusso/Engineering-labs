@@ -12,7 +12,8 @@ Working file for the branch `viz-overhaul`. It is deleted when the work is finis
 | 2 Signal theory | done |
 | 3 Control systems | done |
 | 4 Maths | done |
-| 5 Modern physics · 6 Structural mechanics · 7 Flight and space · 8 NLP · 9 the others | not started |
+| 5 Modern physics | done |
+| 6 Structural mechanics · 7 Flight and space · 8 NLP · 9 the others | not started |
 
 To continue in a new session: read this file and `docs/GUIDE.md`, take the first subject that is not done, finish it with the checks below, then update the table.
 
@@ -23,6 +24,7 @@ Checks per subject: `npm test`, `npm run build`, `npm run smoke`, `npm run captu
 Decided by the owner after the first pilot: **no guided steps, no "next", no story**.
 
 - **One continuous animation per case.** It is already running when the case opens, it loops, and the controls work at any moment. The student changes a slider and sees the scene change; nothing waits for a click.
+- **Graphs stay 2D.** Where the idea is a graph (a signal against time, a map of poles, a response), the scene is seen straight on with the kit's `flat` view (`map` from above): no perspective, no turning. 3D only for things that are spatial.
 - **The case explains itself in one sentence** above the scene; the rest is in `?`.
 - **Quality of the drawing** is part of the work, in both themes:
   - solid, lit objects that can be recognised (a jet, a dish, a beam, a flask) instead of dots and outlines, with a ground and shadows where height matters
@@ -35,7 +37,7 @@ Decided by the owner after the first pilot: **no guided steps, no "next", no sto
 
 - **Scene**: the topic opens on charts and gets a new main view. The line says what the student will see.
 - **Tidy**: the scene is already right, but there is too much around it. Same scene, plus the idea in one sentence, at most two charts at first, one or two numbers, the other controls folded, and the drawing brought to the quality above. No new model.
-- **Leave**: passes as it is.
+- **Leave**: passes as it is. After the maths the owner asked for the new style on every topic and subject, so these get it too, without changing what they teach.
 
 Judged on screenshots of every case of the 16 lab subjects, and of the first example of every topic of the 5 code-tracing subjects.
 

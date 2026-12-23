@@ -8,7 +8,7 @@ import { KINDS, euler, rk4 } from './model.js';
 const SOL = '--c-B', EU = '--c-F', ARR = '--ink-dim', HOT = '--c-north', GOOD = '--c-v', X = [0, 8], Y = [0, 3], W = 14;
 
 export default {
-  id: 'differential-equations', title: 'Differential equations', size: 6, plain: true, cam: 'front', cameras: KITCAMS, duration: W,
+  id: 'differential-equations', title: 'Differential equations', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: W,
   defaults: { kind: 'growth', k: 0.5, r: 1, K: 2, gamma: 0, x0: 0, y0: 0.4, h: 1, walk: true },
   cases: [
     { id: 'growth', label: 'Growth and decay', set: { kind: 'growth' }, idea: 'The rule says: the more there is, the faster it grows. It gives an arrow at every point; the solution is the path of a leaf that follows the arrows.', examples: [

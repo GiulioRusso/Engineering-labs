@@ -14,7 +14,7 @@ export default {
     { id: 'friis', label: 'Free-space link', idea: 'The same power spreads over a larger and larger sphere. Twice as far, the receiver catches one quarter.', plots: ['p'], examples: [
       { id: 'far', label: '10 km: too weak', controls: ['d'], set: { d: 10000 } }, { id: 'dish', label: 'Two dishes: 50 km', controls: ['Gt', 'Gr', 'd'], set: { Gt: 30, Gr: 30, d: 50000 } }, { id: 'mm', label: '60 GHz: smaller antennas catch less', controls: ['f'], set: { f: 60 } },
     ] },
-    { id: 'tworay', label: 'Ground reflection', idea: 'The ground works like a mirror: a second wave arrives and sometimes helps, sometimes cancels. Very far away it always cancels.', plots: [], examples: [
+    { id: 'tworay', label: 'Ground reflection', cam: 'flat', idea: 'The ground works like a mirror: a second wave arrives and sometimes helps, sometimes cancels. Very far away it always cancels.', plots: [], examples: [
       { id: 'tall', label: 'Taller mast: cancels later', controls: ['ht'], set: { ht: 50 } },
     ] },
     { id: 'yagi', label: 'Yagi–Uda', cam: 'field', idea: 'Only one rod is connected. The others answer to its wave a little late, and all the small waves add up in front and cancel behind.', plots: ['y'], examples: [

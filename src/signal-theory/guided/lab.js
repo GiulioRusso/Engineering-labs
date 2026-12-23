@@ -13,7 +13,7 @@ export default {
     { id: 'tem', label: 'TEM line', idea: 'In a coaxial cable the electric field points from the inner wire to the shield, the magnetic field circles around, and both run along together.', plots: ['z'], examples: [
       { id: 'tv', label: 'TV cable: 75 Ω', controls: ['ba', 'er'], set: { ba: 4.4, er: 1.4 } },
     ] },
-    { id: 'smith', label: 'Standing waves and Smith chart', cam: 'front', idea: 'If the end of the line does not fit, part of the wave comes back. The two add up to a wave that swings in place.', plots: [], examples: [
+    { id: 'smith', label: 'Standing waves and Smith chart', cam: 'flat', idea: 'If the end of the line does not fit, part of the wave comes back. The two add up to a wave that swings in place.', plots: [], examples: [
       { id: 'match', label: '50 Ω: nothing comes back', controls: ['RL', 'XL'], set: { RL: 50, XL: 0 } }, { id: 'short', label: 'Short circuit: all comes back', controls: ['RL', 'XL'], set: { RL: 0, XL: 0 } }, { id: 'reactive', label: 'A coil: it absorbs nothing', controls: ['RL', 'XL'], set: { RL: 0, XL: 80 } },
     ] },
     { id: 'cutoff', label: 'Waveguide cutoff', cam: 'field', idea: 'Half a wave must fit across the pipe. If the wave is too long to fit, it does not travel: it fades out just after the entrance.', plots: ['b'], examples: [
@@ -22,10 +22,10 @@ export default {
     { id: 'mode', label: 'Mode fields and slots', cam: 'pipe', idea: 'The wave pushes currents along the metal walls. A slot cut across those currents lets the wave out; one cut along them does nothing.', plots: [], examples: [
       { id: 'te20', label: 'TE20: two halves across', controls: ['m', 'n'], set: { m: 2, n: 0 } }, { id: 'te11', label: 'TE11: one half each way', controls: ['m', 'n'], set: { m: 1, n: 1 } }, { id: 'offset', label: 'Slot off the centre: it radiates', controls: ['slot'], set: { slot: 'offset' } },
     ] },
-    { id: 'dispersion', label: 'Dispersion', cam: 'front', idea: 'Two equal pulses start together. In the cable the pulse keeps its shape; in the pipe each frequency has its own speed, so it arrives late and stretched.', plots: ['v'], examples: [
+    { id: 'dispersion', label: 'Dispersion', cam: 'flat', idea: 'Two equal pulses start together. In the cable the pulse keeps its shape; in the pipe each frequency has its own speed, so it arrives late and stretched.', plots: ['v'], examples: [
       { id: 'near', label: '7 GHz: barely fits, very slow', controls: ['f'], set: { f: 7 } }, { id: 'far', label: '14 GHz: almost like the cable', controls: ['f'], set: { f: 14 } },
     ] },
-    { id: 'fibre', label: 'Dielectric guide', cam: 'field', idea: 'Light that hits the edge of the glass at a grazing angle is reflected completely, bounce after bounce. Too steep, and some escapes every time.', plots: ['m'], examples: [
+    { id: 'fibre', label: 'Dielectric guide', cam: 'map', idea: 'Light that hits the edge of the glass at a grazing angle is reflected completely, bounce after bounce. Too steep, and some escapes every time.', plots: ['m'], examples: [
       { id: 'leak', label: 'Too steep: it leaks', controls: ['ang'], set: { ang: 78 } }, { id: 'single', label: 'Thin core: one shape only', controls: ['h'], set: { h: 1 } },
     ] },
   ],

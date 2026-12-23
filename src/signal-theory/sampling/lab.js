@@ -8,7 +8,7 @@ const TAU = 2 * Math.PI, SIG = '--c-ref', DOT = '--c-E', COPY = '--c-I', GOOD = 
 const DUR = { tone: 12, rebuild: 12, alias: 12, wheel: 10, replicas: 0 };
 
 export default {
-  id: 'sampling', title: 'Sampling', size: 6, plain: true, cam: 'front', cameras: { ...KITCAMS, depth: { pos: [5, -14, 7], target: [0, 1, 0] } }, duration: 12,
+  id: 'sampling', title: 'Sampling', size: 6, plain: true, cam: 'flat', cameras: { ...KITCAMS, depth: { pos: [5, -14, 7], target: [0, 1, 0] } }, duration: 12,
   defaults: { f0: 4, fs: 22, fa: 7, fsa: 10, rps: 3, fps: 24, B: 3, fsb: 20 },
   cases: [
     { id: 'tone', label: 'Sample a tone', idea: 'A ball bobs in the dark and you see it only when a lamp flashes. Flash more than twice per bob and the flashes tell you the whole movement.', plots: ['a'], examples: [
@@ -16,7 +16,7 @@ export default {
       { id: 'edge', label: '2.1 per bob: still enough', controls: ['fs'], set: { fs: 8.5 } },
       { id: 'alias', label: '1.5 per bob: fooled', controls: ['fs'], set: { fs: 6 } },
     ] },
-    { id: 'rebuild', label: 'Sinc reconstruction', cam: 'depth', idea: 'Every sample raises one sinc, as tall as the sample. Add them all up and the curve between the samples comes back.', plots: ['b'], examples: [
+    { id: 'rebuild', label: 'Sinc reconstruction', idea: 'Every sample raises one sinc, as tall as the sample. Add them all up and the curve between the samples comes back.', plots: ['b'], examples: [
       { id: 'fine', label: 'Many samples per cycle', controls: ['fs'], set: { fs: 20 } },
       { id: 'tight', label: '2.25 per cycle: still exact', controls: ['fs'], set: { fs: 9 } },
       { id: 'under', label: 'Too few: rebuilds the wrong tone', controls: ['fs'], set: { fs: 6 } },

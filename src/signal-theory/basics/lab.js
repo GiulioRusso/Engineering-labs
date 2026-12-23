@@ -9,7 +9,7 @@ const TAU = 2 * Math.PI, D = 12, XO = -3.6, X0 = -1.7, X1 = 5.6, SPAN = 8, S = (
 const GLASS = { r: 0.72, h: 2.6 };
 
 export default {
-  id: 'basics', title: 'Basic signals', size: 6, plain: true, cam: 'front', cameras: KITCAMS, duration: D,
+  id: 'basics', title: 'Basic signals', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: D,
   defaults: { A: 1, f: 0.25, ph: 0, q: 0.5, w: 2, kind: 'exp', tau: 2, Dk: 0.12, W: 1, N: 12 },
   cases: [
     { id: 'sine', label: 'Sinusoid', idea: 'A point goes round at constant speed. Its height, written on a paper that slides by, is a sinusoid.', examples: [

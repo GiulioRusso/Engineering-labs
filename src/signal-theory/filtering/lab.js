@@ -10,7 +10,7 @@ const spec = (x) => { const re = Float64Array.from(x, (v, i) => v * (0.5 - 0.5 *
 const D = 12, I0 = 200, W = 620, T0 = I0 / FS, xt = (i) => -5 + 10 * (i - I0) / W, idx = Array.from({ length: W + 1 }, (_, i) => I0 + i);
 
 export default {
-  id: 'filtering', title: 'Filtering', size: 6, plain: true, cam: 'front', cameras: KITCAMS, duration: D,
+  id: 'filtering', title: 'Filtering', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: D,
   defaults: { kern: 'gauss', M: 31, mk: 'brick', fc: 20, order: 2, sig: 4, sn: 0.15, hum: 0.5, ftype: 'lowpass', ffc: 20, ffc2: 80, taps: 101 },
   cases: [
     { id: 'kernel', label: 'Smoothing in time', idea: 'Slide a window along a dirty signal and write down the average of what it covers. Fast wiggles cancel out; the price is that sharp edges become slopes.', plots: ['h'], examples: [

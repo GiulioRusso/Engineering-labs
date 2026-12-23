@@ -11,10 +11,10 @@ export default {
   id: 'statespace', title: 'State space', size: 6, plain: true, cam: 'front', cameras: { ...KITCAMS, low: { pos: [0, -16, 1.2], target: [0, 0, 0] } }, duration: T,
   defaults: { m: 1, k: 4, c: 0.4, x0: 1, v0: 0, wn: 3, zeta: 0.7, est: 'luen', wo: 6, lq: 0, sigma: 0.05, dist: 1 },
   cases: [
-    { id: 'model', label: 'State and eigenvalues', cam: 'low', idea: 'Position and speed together say all there is to know about the cart. Draw them as one point, and the whole motion becomes a path.', plots: ['x'], examples: [
+    { id: 'model', label: 'State and eigenvalues', cam: 'flat', idea: 'Position and speed together say all there is to know about the cart. Draw them as one point, and the whole motion becomes a path.', plots: ['x'], examples: [
       { id: 'undamped', label: 'No damping: round for ever', controls: ['c'], set: { c: 0 } }, { id: 'over', label: 'Heavy damping: slides in', controls: ['c'], set: { c: 5 } }, { id: 'negative', label: 'Negative damping: spirals out', controls: ['c'], set: { c: -0.3 } },
     ] },
-    { id: 'placement', label: 'Pole placement', idea: 'Measure position and speed, push accordingly, and you can put the poles where you like. Faster poles cost much more force.', plots: ['u'], examples: [
+    { id: 'placement', label: 'Pole placement', cam: 'flat', idea: 'Measure position and speed, push accordingly, and you can put the poles where you like. Faster poles cost much more force.', plots: ['u'], examples: [
       { id: 'fast', label: 'Twice as fast: four times the force', controls: ['wn'], set: { wn: 6 } }, { id: 'critical', label: 'ζ = 1: does not go too far', controls: ['zeta'], set: { zeta: 1 } }, { id: 'ringing', label: 'ζ = 0.2: swings', controls: ['zeta'], set: { zeta: 0.2 } },
     ] },
     { id: 'observer', label: 'Observers', idea: 'Nobody measures the speed. So a ghost cart, computed from the same push, runs along and is nudged towards every measured position: read the speed from the ghost.', plots: ['v'], examples: [

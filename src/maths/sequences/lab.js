@@ -10,22 +10,22 @@ export default {
   id: 'sequences', title: 'Sequences and series', size: 6, plain: true, cam: 'front', cameras: KITCAMS, duration: D,
   defaults: { kind: 'geometric', a: 1, r: 0.5, p: 2, N: 12, eps: 0.05 },
   cases: [
-    { id: 'geometric', label: 'Geometric', set: { kind: 'geometric' }, idea: 'Add a half, then a quarter, then an eighth… Each piece takes the same share of the room that is left, so there is always room for the next one, and the sum never passes the whole.', examples: [
+    { id: 'geometric', label: 'Geometric', cam: 'flat', set: { kind: 'geometric' }, idea: 'Add a half, then a quarter, then an eighth… Each piece takes the same share of the room that is left, so there is always room for the next one, and the sum never passes the whole.', examples: [
       { id: 'neg', label: 'r = −½: back and forth', controls: ['r'], set: { r: -0.5 } },
       { id: 'slow', label: 'r = 0.9: slow', controls: ['r', 'N'], set: { r: 0.9, N: 40 } },
       { id: 'one', label: 'r = 1: grows for ever', controls: ['r'], set: { r: 1 } },
       { id: 'diverge', label: 'r = 1.1: explodes', controls: ['r'], set: { r: 1.1, N: 30 } },
     ] },
-    { id: 'pseries', label: '1/nᵖ', set: { kind: 'pseries', N: 60 }, idea: 'Pile up blocks of height 1, 1/2ᵖ, 1/3ᵖ… With p = 2 the tower never touches the ceiling. With p = 1 the blocks also shrink to nothing, but the tower breaks through every ceiling.', examples: [
+    { id: 'pseries', label: '1/nᵖ', cam: 'flat', set: { kind: 'pseries', N: 60 }, idea: 'Pile up blocks of height 1, 1/2ᵖ, 1/3ᵖ… With p = 2 the tower never touches the ceiling. With p = 1 the blocks also shrink to nothing, but the tower breaks through every ceiling.', examples: [
       { id: 'harmonic', label: 'p = 1: no ceiling', controls: ['p'], set: { p: 1, N: 200 } },
       { id: 'p4', label: 'p = 4: almost all in the first block', controls: ['p'], set: { p: 4 } },
       { id: 'half', label: 'p = ½: grows faster', controls: ['p'], set: { p: 0.5 } },
     ] },
-    { id: 'alternating', label: 'Alternating', set: { kind: 'alternating', N: 40 }, idea: 'One jump to the right, a shorter one back, a shorter one again to the right… The landing places close in on one point from both sides.', examples: [
+    { id: 'alternating', label: 'Alternating', cam: 'flat', set: { kind: 'alternating', N: 40 }, idea: 'One jump to the right, a shorter one back, a shorter one again to the right… The landing places close in on one point from both sides.', examples: [
       { id: 'leibniz', label: 'Leibniz: π from odd numbers', controls: ['N'], set: { kind: 'leibniz', N: 60 } },
       { id: 'tight', label: 'Smaller ε: more jumps', controls: ['eps'], set: { eps: 0.01, N: 120 } },
     ] },
-    { id: 'limit', label: 'Limit of a sequence', set: { kind: 'euler', N: 60 }, idea: '1 € at 100 % a year. Paid once it becomes 2 €; paid in n small shares it becomes a little more. More shares help less and less: the columns get as close as you like to one height, e.', examples: [
+    { id: 'limit', label: 'Limit of a sequence', cam: 'flat', set: { kind: 'euler', N: 60 }, idea: '1 € at 100 % a year. Paid once it becomes 2 €; paid in n small shares it becomes a little more. More shares help less and less: the columns get as close as you like to one height, e.', examples: [
       { id: 'eps', label: 'Shrink ε: N grows', controls: ['eps'], set: { eps: 0.02, N: 120 } },
     ] },
   ],

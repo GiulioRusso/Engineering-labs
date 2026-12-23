@@ -6,7 +6,7 @@ import { height, signal, pick, speed, place } from './model.js';
 const D = 9, S = 1.15;
 
 export default {
-  id: 'dirac', title: 'The Dirac delta', size: 6, plain: true, cam: 'front', cameras: KITCAMS, duration: D,
+  id: 'dirac', title: 'The Dirac delta', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: D,
   defaults: { w: 0.5, t0: 1, wp: 0.6, slide: true },
   cases: [
     { id: 'squeeze', label: 'Shorter and stronger', idea: 'Push a cart for less time but harder, keeping force × time = 1. It always ends at the same speed. Shrink the time to zero and you get the Dirac delta.', examples: [

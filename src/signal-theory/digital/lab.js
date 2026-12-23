@@ -10,25 +10,25 @@ const SCHEMES = [['bpsk', 'BPSK', SIG], ['qpsk', 'QPSK', RF], ['8psk', '8-PSK', 
 const need = (k, target) => { let lo = -5, hi = 45; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (berTheory(k, deci(m)) > target) lo = m; else hi = m; } return hi; }, times = (b) => (b > 0.001 ? `${fmt(100 * b, 2)} %` : b > 1e-12 ? `1 in ${fmt(1 / b, 1)}` : 'practically never');
 
 export default {
-  id: 'digital', title: 'Digital modulation', size: 6, plain: true, cam: 'front', cameras: { ...KITCAMS, board: { pos: [0, -12, 11], target: [0, 0, -0.6] } }, duration: 16,
+  id: 'digital', title: 'Digital modulation', size: 6, plain: true, cam: 'front', cameras: { ...KITCAMS }, duration: 16,
   defaults: { ebn0: 10, M: '16qam', sch: 'qpsk', alpha: 0.35, pam: 2, target: 1e-5, snr: 12 },
   cases: [
-    { id: 'bpsk', label: 'BPSK', idea: 'To send a bit, keep the wave as it is or turn it upside down. Noise shakes the arrow, but as long as it points to the correct side the bit is right.', plots: [], examples: [
+    { id: 'bpsk', label: 'BPSK', cam: 'flat', idea: 'To send a bit, keep the wave as it is or turn it upside down. Noise shakes the arrow, but as long as it points to the correct side the bit is right.', plots: [], examples: [
       { id: 'clean', label: 'Little noise', controls: ['ebn0'], set: { ebn0: 15 } }, { id: 'noisy', label: 'A lot of noise: errors', controls: ['ebn0'], set: { ebn0: 0 } },
     ] },
-    { id: 'qpsk', label: 'QPSK', idea: 'Four directions instead of two: every arrow carries two bits, in the same time and the same bandwidth.', plots: [], examples: [
+    { id: 'qpsk', label: 'QPSK', cam: 'flat', idea: 'Four directions instead of two: every arrow carries two bits, in the same time and the same bandwidth.', plots: [], examples: [
       { id: 'noisy', label: 'More noise', controls: ['ebn0'], set: { ebn0: 3 } },
     ] },
-    { id: 'qam', label: 'M-QAM', cam: 'board', idea: 'Every symbol is a ball thrown at a tile. Smaller tiles carry more bits, but the noise makes you miss more often.', plots: [], set: { ebn0: 12 }, examples: [
+    { id: 'qam', label: 'M-QAM', cam: 'map', idea: 'Every symbol is a ball thrown at a tile. Smaller tiles carry more bits, but the noise makes you miss more often.', plots: [], set: { ebn0: 12 }, examples: [
       { id: 'q16', label: '16 tiles, 4 bits each', controls: ['M', 'ebn0'], set: { M: '16qam', ebn0: 10 } }, { id: 'q64', label: '64 tiles: too close', controls: ['M', 'ebn0'], set: { M: '64qam', ebn0: 10 } }, { id: 'q256', label: '256 tiles need a clean signal', controls: ['M', 'ebn0'], set: { M: '256qam', ebn0: 20 } },
     ] },
-    { id: 'ber', label: 'BER curves', idea: 'Noise spreads each symbol into a heap. The part of the heap that spills over the wall is the error rate: a little less noise makes it collapse.', plots: ['b'], set: { ebn0: 5 }, examples: [
+    { id: 'ber', label: 'BER curves', cam: 'flat', idea: 'Noise spreads each symbol into a heap. The part of the heap that spills over the wall is the error rate: a little less noise makes it collapse.', plots: ['b'], set: { ebn0: 5 }, examples: [
       { id: 'cost', label: '64-QAM at 10 dB', controls: ['sch', 'ebn0'], set: { sch: '64qam', ebn0: 10 } }, { id: 'good', label: 'QPSK at 10 dB', controls: ['sch', 'ebn0'], set: { sch: 'qpsk', ebn0: 10 } },
     ] },
-    { id: 'eye', label: 'Eye diagram', idea: 'Draw all the symbols on top of each other. Where the eye is open, every symbol can be read without disturbing its neighbours.', plots: ['p'], set: { ebn0: 20 }, examples: [
+    { id: 'eye', label: 'Eye diagram', cam: 'flat', idea: 'Draw all the symbols on top of each other. Where the eye is open, every symbol can be read without disturbing its neighbours.', plots: ['p'], set: { ebn0: 20 }, examples: [
       { id: 'sinc', label: 'α = 0: least bandwidth, narrow eye', controls: ['alpha'], set: { alpha: 0 } }, { id: 'wide', label: 'α = 1: wide open', controls: ['alpha'], set: { alpha: 1 } }, { id: 'pam', label: 'Four levels: three small eyes', controls: ['pam'], set: { pam: 4 } }, { id: 'noisy', label: 'Noise closes the eye', controls: ['ebn0'], set: { ebn0: 4 } },
     ] },
-    { id: 'shannon', label: 'Shannon limit', idea: 'Noise blurs every level. Count how many levels still fit without touching: that number says how many bits each sample can carry.', plots: ['s'], examples: [
+    { id: 'shannon', label: 'Shannon limit', cam: 'flat', idea: 'Noise blurs every level. Count how many levels still fit without touching: that number says how many bits each sample can carry.', plots: ['s'], examples: [
       { id: 'deep', label: 'Signal as weak as the noise', controls: ['snr'], set: { snr: 0 } }, { id: 'strict', label: 'Real schemes at BER 10⁻⁹', controls: ['target'], set: { target: 1e-9 } },
     ] },
   ],
@@ -60,7 +60,7 @@ export default {
       bpsk: psk, qpsk: psk,
       qam(S, t) {
         const e = deci(state.ebn0), N = 160, D = once('qam', `${state.M},${state.ebn0}`, () => simulate(state.M, e, N)), big = once('qamB', `${state.M},${state.ebn0}`, () => simulate(state.M, e, 4000).ser), Lv = Math.round(Math.sqrt(D.pts.length)), hw = Math.max(...D.pts.map((p) => p.x)) * Lv / (Lv - 1), U = 2.9 / hw, key = `${Lv}${ctx.cssVar('--panel')}`; S.print.place(-2.9, 2.9, -2.6, 3.2); if (S.key !== key) { S.key = key; const col = new THREE.Color(), hues = [SIG, RF].map((v) => { col.set(ctx.cssVar(v)); return [col.r, col.g, col.b]; }); S.print.paint((i, j, rgb) => { const a = Math.floor(i / 256 * Lv), b = Math.floor(j / 256 * Lv), fx = (i / 256 * Lv) % 1, fy = (j / 256 * Lv) % 1, w = Lv / 160, d = Math.hypot(fx - 0.5, fy - 0.5); rgb.splice(0, 3, ...hues[(a + b) % 2]); return fx < w || fy < w || fx > 1 - w || fy > 1 - w ? 0.7 : d < 0.07 ? 0.9 : 0.16; }); }
-        const rate = N / 13; let miss = 0, thrown = 0; S.balls.forEach((b, i) => { const u = (t - i / rate) / 0.7; if (u < 0) return b.show(false); const p = D.rx[i], h = 3.2 * Math.max(0, 1 - u * u), x = clamp(p[0] * U, -4, 4), y = clamp(p[1] * U, -3.7, 3.7) + 0.3; b.mesh.scale.setScalar(Lv > 8 ? 0.7 : 1); b.set(x, y, -2.5 + 0.08 + h).color(u < 1 ? OUT : p[2] ? SIG : BAD).glow(u < 1 ? 0.5 : 0.1); if (u >= 1) { thrown++; if (!p[2]) miss++; } }); if (Lv <= 4) D.pts.forEach((p, i) => k.say(`q${i}`, p.bits.toString(2).padStart(D.bits, '0'), p.x * U, p.y * U + 0.3 + 0.62 * 2.9 / Lv, -2.45)); k.say('lost', 'red: landed on the wrong tile', 3.6, -3.1, -2.4, BAD);
+        const rate = N / 13; let miss = 0, thrown = 0; S.balls.forEach((b, i) => { const u = (t - i / rate) / 0.7; if (u < 0) return b.show(false); const p = D.rx[i], h = 3.2 * Math.max(0, 1 - u * u), x = clamp(p[0] * U, -4, 4), y = clamp(p[1] * U, -3.7, 3.7) + 0.3; b.mesh.scale.setScalar((Lv > 8 ? 0.7 : 1) * (1 + 0.25 * h)); b.set(x, y, -2.5 + 0.08 + h).color(u < 1 ? OUT : p[2] ? SIG : BAD).glow(u < 1 ? 0.5 : 0.1); if (u >= 1) { thrown++; if (!p[2]) miss++; } }); if (Lv <= 4) D.pts.forEach((p, i) => k.say(`q${i}`, p.bits.toString(2).padStart(D.bits, '0'), p.x * U, p.y * U + 0.3 + 0.62 * 2.9 / Lv, -2.45)); k.say('lost', 'red: landed on the wrong tile', 3.6, -3.1, -2.4, BAD);
         hud.set('a', `${D.pts.length} tiles = ${D.bits} bits per ball; same average power for all boards`); hud.set('b', `${miss} of ${thrown} on the wrong tile (in the long run ${times(big || 1e-13)})`, big < 0.01 ? 'good' : 'bad');
       },
       ber(S, t) {

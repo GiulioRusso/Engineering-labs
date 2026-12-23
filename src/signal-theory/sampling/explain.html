@@ -18,7 +18,7 @@
 <section data-case="tone" data-example="alias"><h3>Below Nyquist</h3><p>fs = 6 Hz: the 4 Hz tone appears at |4 − 6| = 2 Hz. Every sample is exactly on the 2 Hz curve as well.</p></section>
 <section data-case="rebuild">
   <h3>Sinc reconstruction, kernel by kernel</h3>
-  <div class="look"><h4>What you are looking at</h4>Each sample (yellow) raises its own sinc in the back rows (orange), scaled by the value of the sample. In front, their sum grows; the dashed line is the original tone.</div>
+  <div class="look"><h4>What you are looking at</h4>Each sample (yellow) raises its own sinc (orange), scaled by the value of the sample. Their sum (green) grows; the dashed line is the original tone.</div>
   <div class="eq">$$\hat x(t) = \sum_{n} x[n]\;\text{sinc}\!\left(\frac{t - nT_s}{T_s}\right)$$</div>
   <ol class="steps">
     <li>Each kernel equals 1 at its own sample and 0 at every other sample: so the sum passes exactly through all the samples.</li>

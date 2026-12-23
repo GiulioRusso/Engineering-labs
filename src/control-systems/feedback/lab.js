@@ -15,7 +15,7 @@ export default {
     { id: 'error', label: 'Steady-state error', idea: 'The motor pushes in proportion to the error. If a spring pulls back, some error must stay, or nothing would push against the spring.', plots: ['y'], examples: [
       { id: 'gain', label: 'More gain: smaller error', controls: ['K'], set: { K: 20 } }, { id: 't1', label: 'No spring (type 1): no error', controls: ['K'], set: { type: 1 } }, { id: 'ramp1', label: 'The mark moves away: a steady lag', controls: ['K'], set: { type: 1, input: 'ramp' } }, { id: 'ramp0', label: 'Spring and moving mark: left behind', controls: ['K'], set: { input: 'ramp' } }, { id: 'para2', label: 'Type 2: even an accelerating mark', controls: ['K'], set: { type: 2, input: 'parabola' } },
     ] },
-    { id: 'locus', label: 'Root locus', set: { K: 0.2 }, idea: 'Turn up the gain and the poles walk along fixed paths. The cart gets quicker, then it swings, and past the red line it runs wild.', plots: ['y'], examples: [
+    { id: 'locus', label: 'Root locus', cam: 'flat', set: { K: 0.2 }, idea: 'Turn up the gain and the poles walk along fixed paths. The cart gets quicker, then it swings, and past the red line it runs wild.', plots: ['y'], examples: [
       { id: 'meet', label: 'K ≈ 0.63: the poles meet', controls: ['K'], set: { K: 0.631 } }, { id: 'under', label: 'K = 2: it swings', controls: ['K'], set: { K: 2 } }, { id: 'edge', label: 'K = 12: on the edge', controls: ['K'], set: { K: 12 } }, { id: 'unstable', label: 'K = 20: wild', controls: ['K'], set: { K: 20 } }, { id: 'zero', label: 'A zero pulls the paths to the left', controls: ['K'], set: { plant: 'zero', K: 10 } }, { id: 'two', label: 'Only two poles: never wild', controls: ['K'], set: { plant: 'p2', K: 50 } },
     ] },
   ],

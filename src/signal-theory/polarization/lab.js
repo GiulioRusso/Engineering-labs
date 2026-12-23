@@ -17,7 +17,7 @@ export default {
     { id: 'ellipse', label: 'The ellipse', set: { dl: 45, Ay: 0.6 }, idea: 'Put a screen in the way: during one period the tip of the arrow draws an ellipse. Lines and circles are special cases.', plots: ['x'], examples: [
       { id: 'tilt', label: 'In step: a tilted line', controls: ['Ay', 'dl'], set: { Ay: 0.5, dl: 0 } }, { id: 'axes', label: '90° apart: an upright ellipse', controls: ['Ay', 'dl'], set: { Ay: 0.5, dl: 90 } },
     ] },
-    { id: 'orient', label: 'Orientation and ellipticity', cam: 'head', set: { Ay: 0.7, dl: 60 }, idea: 'Two angles say everything about the drawing: how much it is tilted (ψ) and how fat it is (χ).', plots: ['o'], examples: [
+    { id: 'orient', label: 'Orientation and ellipticity', cam: 'flat', set: { Ay: 0.7, dl: 60 }, idea: 'Two angles say everything about the drawing: how much it is tilted (ψ) and how fat it is (χ).', plots: ['o'], examples: [
       { id: 'swap', label: 'Nearly a circle: the tilt jumps', controls: ['Ay', 'dl'], set: { Ay: 1, dl: 100 } },
     ] },
     { id: 'jones', label: 'Jones calculus', set: { Ax: 1, Ay: 0, dl: 0 }, idea: 'A plate has an axis. A polarizer lets only one direction pass; a wave plate lets everything pass but makes one direction late.', plots: [], examples: [
@@ -26,7 +26,7 @@ export default {
     { id: 'poincare', label: 'Poincaré sphere', cam: 'iso', set: { Ay: 0.8, dl: 40 }, idea: 'Every polarization has its own place on a globe: lines on the equator, circles at the poles, ellipses in between.', plots: [], examples: [
       { id: 'partial', label: 'Half random: inside the globe', controls: ['dop'], set: { dop: 0.5 } }, { id: 'pole', label: 'Circular: at a pole', controls: ['Ay', 'dl'], set: { Ay: 1, dl: 90 } },
     ] },
-    { id: 'circular', label: 'Circular basis', cam: 'head', idea: 'Two arrows turning in opposite directions add up to one that only goes back and forth along a line.', plots: [], examples: [
+    { id: 'circular', label: 'Circular basis', cam: 'flat', idea: 'Two arrows turning in opposite directions add up to one that only goes back and forth along a line.', plots: [], examples: [
       { id: 'rotate', label: 'Delay one by 120°: the line turns 60°', controls: ['phi'], set: { phi: 120 } }, { id: 'ellipse', label: 'Unequal arrows: an ellipse', controls: ['aR', 'aL'], set: { aR: 0.7, aL: 0.3 } },
     ] },
   ],

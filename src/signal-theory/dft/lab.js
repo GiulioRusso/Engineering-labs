@@ -20,7 +20,7 @@ function measure() {
 }
 
 export default {
-  id: 'dft', title: 'DFT and FFT', size: 6, plain: true, cam: 'front', cameras: KITCAMS, duration: 16,
+  id: 'dft', title: 'DFT and FFT', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: 16,
   defaults: { f: 4, auto: true, fw: 5, kmax: 47, pw: 0.5, Nb: 64, stage: 0 },
   cases: [
     { id: 'correlate', label: 'Correlation', idea: 'Is there a 4 Hz tone in this signal? Multiply it by a 4 Hz wave and add up. If it is there the sum is large, if not it cancels.', plots: ['a'], examples: [

@@ -1,6 +1,6 @@
 <section data-case="series">
   <h3>Fourier series: waves made of circles</h3>
-  <div class="look"><h4>What you are looking at</h4>On the left, wheels turning on the tip of other wheels. Each wheel is one harmonic: its radius is the amplitude \(b_n\) and it turns \(n\) times per period. The height of the last tip draws the blue wave; the dashed line is the target. Behind it, one row for each sinusoid: the blue wave is their sum. Seen from the side, the yellow bars are the sizes of the sinusoids: that is the <span class="key">spectrum</span>.</div>
+  <div class="look"><h4>What you are looking at</h4>On the left, wheels turning on the tip of other wheels. Each wheel is one harmonic: its radius is the amplitude \(b_n\) and it turns \(n\) times per period. The height of the last tip draws the blue wave; the dashed line is the target. Below it, one row for each sinusoid: the blue wave is their sum. The yellow bars on the right are the sizes of the sinusoids: that is the <span class="key">spectrum</span>.</div>
   <p>Any periodic signal of period \(T\) can be written as a sum of sines and cosines at multiples of the fundamental \(f_0 = 1/T\):</p>
   <div class="eq">$$x(t) = \frac{a_0}{2} + \sum_{n=1}^{\infty} \big[a_n\cos(2\pi n f_0 t) + b_n\sin(2\pi n f_0 t)\big]$$</div>
   <ol class="steps">
@@ -11,10 +11,10 @@
   <div class="worked"><h4>Worked example</h4>Square wave: \(b_n = 4/(n\pi)\) for odd \(n\): 1.27, 0.42, 0.25, 0.18… Only odd harmonics appear because the wave has half-wave symmetry: its second half is the first half flipped, and even harmonics cannot have that property.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Thinking the first harmonic has amplitude 1 for a square wave of height 1: it is 4/π ≈ 1.27, taller than the wave itself. Thinking more harmonics fix everything: at the jumps an overshoot remains (see the Gibbs case).</div>
   <div class="predict"><h4>Predict first</h4><p>A square wave is built from sines. Which harmonics does a symmetric (odd, 50 % duty) square wave contain?</p><ul class="choices"><li>All integers</li><li data-correct>Only odd harmonics, amplitudes 1/n</li><li>Only even harmonics</li><li>Only the fundamental</li></ul><div class="answer">Half-wave symmetry kills every even harmonic; the odd ones have amplitude 4/(πn). The 1/n decay comes from the jumps: a smoother wave would decay faster.</div></div>
-  <div class="try"><h4>Try it</h4>Start from one harmonic and add them one at a time: every new wheel corrects what the previous ones got wrong. Then drag the scene to look at the rows from the side.</div>
+  <div class="try"><h4>Try it</h4>Start from one harmonic and add them one at a time: every new wheel corrects what the previous ones got wrong.</div>
 </section>
 <section data-case="series" data-example="one"><h3>One harmonic</h3><p>A single circle: its tip moves up and down as a pure sine of amplitude 4/π. This is the best one-sine approximation of the square wave (in the least-squares sense).</p></section>
-<section data-case="series" data-example="three"><h3>Three harmonics</h3><p>n = 1, 3, 5. The third harmonic flattens the top and steepens the sides; the fifth flattens further. The orange rows behind are the three sinusoids; their sum is blue.</p></section>
+<section data-case="series" data-example="three"><h3>Three harmonics</h3><p>n = 1, 3, 5. The third harmonic flattens the top and steepens the sides; the fifth flattens further. The orange rows below are the three sinusoids; their sum is blue.</p></section>
 <section data-case="series" data-example="saw"><h3>Sawtooth</h3><p>All harmonics appear, alternating in sign, \(b_n = 2(-1)^{n+1}/(n\pi)\). There is one jump per period, so the decay is \(1/n\), like the square.</p></section>
 <section data-case="series" data-example="triangle"><h3>Triangle</h3><p>\(b_n \propto 1/n^2\): the third harmonic is only 1/9 of the first. Three circles already give an error you can hardly see — smooth waves need few harmonics.</p></section>
 <section data-case="project">

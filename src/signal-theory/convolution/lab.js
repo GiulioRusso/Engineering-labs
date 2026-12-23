@@ -10,7 +10,7 @@ const SEQ = { x: [1, 2, 3, 2, 1, 0, -1, -2, -1], h3: [1, 1, 1], diff: [1, -1], e
 const outOf = (h, g) => (cache[h + g] ??= (() => { const tau = grid(6, 0.01), ts = grid(5, 0.02); return { ts, ys: ts.map((t) => convAt(SIGS[h].f, SIGS[g].f, t, tau)) }; })());
 
 export default {
-  id: 'convolution', title: 'Convolution', size: 6, plain: true, cam: 'front', cameras: KITCAMS, duration: D,
+  id: 'convolution', title: 'Convolution', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: D,
   defaults: { auto: true, t: -0.7, h: 'rect', g: 'gauss', k: 'h3', n: 4, wr: 1, wh: 1 },
   cases: [
     { id: 'steps', label: 'Two rectangles', set: { h: 'rect', g: 'rect' }, idea: 'Slide one rectangle across the other and write down, at every position, how much they overlap. That curve is their convolution.', examples: [

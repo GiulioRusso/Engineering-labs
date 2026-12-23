@@ -10,7 +10,7 @@ const ONE = '--c-B', TWO = '--c-I', GOOD = '--c-v', BAD = '--c-north', DIM = '--
 const term = (c, v, first) => `${c < 0 ? (first ? '−' : ' − ') : first ? '' : ' + '}${Math.abs(c) === 1 ? '' : fmt(Math.abs(c))}${v}`;
 
 export default {
-  id: 'linear-2d', title: 'Linear algebra in the plane', size: 6, plain: true, cam: 'front', cameras: KITCAMS, duration: 12,
+  id: 'linear-2d', title: 'Linear algebra in the plane', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: 12,
   defaults: { a: 1, b: 1, e: 3, c: 1, d: -1, f: 1, m11: 2, m12: 1, m21: 1, m22: 2, px1: -4, py1: -2.5, px2: -2, py2: -1, px3: 0, py3: 0.5, px4: 2, py4: 0.8, px5: 4, py5: 3 },
   cases: [
     { id: 'system', label: 'Two equations', idea: 'Every point of the blue line is right for equation 1, every point of the orange line for equation 2. The solution is where both are right: the crossing.', examples: [

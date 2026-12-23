@@ -9,7 +9,7 @@ const FN = '--c-B', TAN = '--c-F', SEC = '--c-E', GOOD = '--c-v', BAD = '--c-nor
 const cl = (v) => clamp(v, -4.5, 4.5);
 
 export default {
-  id: 'calculus', title: 'Derivative, integral, Taylor', size: 6, plain: true, cam: 'front', cameras: KITCAMS, duration: 12,
+  id: 'calculus', title: 'Derivative, integral, Taylor', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: 12,
   defaults: { fn: 'sq', x0: 1, h: 2, a: 0, b: 3, n: 6, rule: 'left', N: 5 },
   cases: [
     { id: 'derivative', label: 'Derivative', idea: 'A lift moves up and down; the curve is its height as time passes. Compare its height at two moments: the closer they are, the better you know its speed right now. That speed is the slope.', plots: ['df'], examples: [
