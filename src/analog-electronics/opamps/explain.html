@@ -1,6 +1,6 @@
 <section data-case="ideal">
   <h3>The op-amp and the virtual short</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: an op-amp (the triangle) with resistors around it. Top right: input (grey) and output (blue) in time. Bottom right: output against input — the slope is the gain, the flat parts are the supply rails.</div>
+  <div class="look"><h4>What you are looking at</h4>Left: the op-amp (the triangle) with its two resistors. Right: the same thing as a lever. Heights are voltages and lengths are resistances. The green support is the point that the op-amp holds still. The red lines are the supply: the output cannot go further. Below: output against input.</div>
   <p>An op-amp amplifies the difference between its two inputs by an enormous factor A (100 000 or more). Connect its output back to the − input through resistors and something remarkable happens: since the output is a few volts and A is huge, the input difference must be microvolts. <b>The two inputs sit at the same voltage</b> — the "virtual short". Add the second rule, "no current flows into the inputs", and every op-amp circuit can be solved with Ohm's law.</p>
   <div class="eq">$$\text{inverting: } A_v=-\frac{R_2}{R_1}\qquad \text{non-inverting: } A_v=1+\frac{R_2}{R_1}\qquad\text{follower: } A_v=1$$</div>
   <ol class="steps">
@@ -11,14 +11,14 @@
   <div class="worked"><h4>Worked example</h4>R1 = 10 kΩ, R2 = 100 kΩ, 0.5 V in: 50 µA through both resistors, output −5 V. With 2 V in it would need −20 V: the op-amp stops at the rail (here ±12 V).</div>
   <div class="pitfall"><h4>Common mistakes</h4>Applying the virtual short without negative feedback (e.g. a comparator): it only holds when the output is fed back to the − input. Forgetting the rails.</div>
   <div class="predict"><h4>Predict first</h4><p>An inverting amplifier with R_f = 10 kΩ and R_in = 1 kΩ gets +0.5 V. The output is…</p><ul class="choices"><li>+5 V</li><li data-correct>−5 V</li><li>+5.5 V</li><li>−0.5 V</li></ul><div class="answer">Virtual short: v₋ = v₊ = 0, so the input current is 0.5 V/1 kΩ = 0.5 mA; it cannot enter the op-amp, so it flows through R_f, and v_out = −0.5 mA × 10 kΩ = −5 V.</div></div>
-  <div class="try"><h4>Try it</h4>Switch between the three configurations and watch the bottom slope.</div>
+  <div class="try"><h4>Try it</h4>Switch between the three configurations and watch where the lever is held.</div>
 </section>
 <section data-case="ideal" data-example="non"><h3>Non-inverting</h3><p>The input drives the + pin directly: input resistance practically infinite, gain 1 + R2/R1 = 11, no inversion.</p></section>
 <section data-case="ideal" data-example="fol"><h3>Follower</h3><p>Output tied to −: v_out = v_in. A buffer: it copies a voltage from a weak source to a heavy load.</p></section>
 <section data-case="ideal" data-example="clip"><h3>Into the rails</h3><p>2 V × 10 = 20 V is beyond ±12 V: the sine's tops are sliced off.</p></section>
 <section data-case="finite">
   <h3>Leak one: the gain is not infinite</h3>
-  <div class="look"><h4>What you are looking at</h4>Top: the actual closed-loop gain against the op-amp's open-loop gain A, approaching the ideal (dashed). Bottom: the error, on a log scale.</div>
+  <div class="look"><h4>What you are looking at</h4>The circuit with a wave at the input. The red screen shows the small difference between the two inputs, enlarged. The columns compare the gain you asked for with the gain you get. Below: the error against the op-amp's own gain, both logarithmic.</div>
   <p>The virtual short says v₊ − v₋ = 0. In reality it equals v_out/A. The resulting error depends only on the <b>loop gain</b> Aβ, where β = R1/(R1 + R2) is the fraction of the output fed back.</p>
   <div class="eq">$$A_{cl}=\frac{A}{1+A\beta},\qquad \frac{A_{cl}-1/\beta}{1/\beta}=-\frac1{1+A\beta}$$</div>
   <div class="worked"><h4>Worked example</h4>Ideal gain 11 (β = 1/11). A = 10³: error −1.09%. A = 10⁴: −0.11%. A = 10⁵: −0.011%. Each decade of A buys a decade of precision.</div>
@@ -29,7 +29,7 @@
 <section data-case="finite" data-example="strong"><h3>A = 100 dB</h3><p>Loop gain 9000: the error is about 0.01%. The resistors' tolerance now matters more than the op-amp.</p></section>
 <section data-case="speed">
   <h3>Leaks two and three: bandwidth and slew rate</h3>
-  <div class="look"><h4>What you are looking at</h4>Top: the ideal output G·v_in (grey) and the real one (blue). Bottom: the open-loop gain falling at 20 dB/decade and the closed-loop response, flat until it meets it.</div>
+  <div class="look"><h4>What you are looking at</h4>Two balls: the grey one shows where the output should be, the other where it is. The screen draws both as time goes on. Below: the gain for small waves against the frequency.</div>
   <p>An op-amp's gain falls with frequency so that <b>gain × bandwidth = GBW</b> is constant. Ask for gain 10 and you get GBW/10 of bandwidth. That is a small-signal, linear limit: the output is smaller and delayed, but still a sine.</p>
   <p>The slew rate is a different, large-signal limit: the output simply cannot change faster than SR volts per microsecond. A sine of amplitude V at frequency f needs a slope of 2πfV. If that exceeds SR, the sine turns into a triangle.</p>
   <div class="eq">$$f_{-3\text{dB}}=\frac{\text{GBW}}{G},\qquad \text{slew-free if } 2\pi f V_\text{out}\le SR,\qquad f_\text{FPBW}=\frac{SR}{2\pi V_\text{out}}$$</div>
@@ -42,7 +42,7 @@
 <section data-case="speed" data-example="slew"><h3>Slew-limited</h3><p>The output ramps at the maximum rate and turns into a triangle wave, smaller than it should be.</p></section>
 <section data-case="dc">
   <h3>Leak four: offset and bias currents</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: a non-inverting amplifier with its input grounded. Top right: the output error split into its two causes. Bottom right: total error against gain.</div>
+  <div class="look"><h4>What you are looking at</h4>The input is tied to ground, so the output should be 0 V. The small battery is the offset: the difference between the two inputs that every op-amp has. The columns show what each cause adds to the output. Below: the output at rest against the gain.</div>
   <p>Ground the input and an ideal op-amp outputs 0 V. A real one has a few millivolts of <b>input offset</b> V_os (its input transistors are not perfectly matched — the mirror mismatch again), amplified by the noise gain 1 + R2/R1. Its inputs also draw small <b>bias currents</b>, and I_B flowing through R2 makes another error.</p>
   <div class="eq">$$V_\text{out,err}=V_{os}\left(1+\frac{R_2}{R_1}\right)+I_B R_2$$</div>
   <div class="worked"><h4>Worked example</h4>V_os = 2 mV, gain 101: 202 mV. I_B = 100 nA through R2 = 100 kΩ: 10 mV. Total 212 mV out of nothing. Adding R1‖R2 in the + input makes both bias currents see the same resistance: only their difference (I_os ≈ 10 nA) remains, 1 mV.</div>
@@ -53,7 +53,7 @@
 <section data-case="dc" data-example="g1000"><h3>Gain 1000</h3><p>2 mV × 1000 = 2 V of pure error.</p></section>
 <section data-case="stability">
   <h3>Leak five: the loop can oscillate</h3>
-  <div class="look"><h4>What you are looking at</h4>Top: the loop gain |Aβ| (blue) and its phase (orange, shifted by +180° and halved to share the axis). The dots mark where the loop gain crosses 0 dB. Bottom: the response to a step.</div>
+  <div class="look"><h4>What you are looking at</h4>The goal jumps, and the ball follows it. The screen shows its path. Below: gain and lag of the signal after one trip round the loop; the vertical line marks where the gain is exactly 1, and there the lag must stay well away from 180°.</div>
   <p>Negative feedback means the signal returning around the loop opposes the input. Every pole adds up to 90° of phase lag. If the lag reaches 180° while the loop still has gain ≥ 1, opposition becomes reinforcement: the circuit rings or oscillates. The <b>phase margin</b> is how far from 180° the lag still is at the 0 dB crossing.</p>
   <div class="eq">$$\text{PM}=180°+\angle A\beta\big|_{|A\beta|=1}\qquad \text{PM}\gtrsim 60° \Rightarrow \text{little overshoot}$$</div>
   <div class="worked"><h4>Worked example</h4>First pole 10 Hz (GBW 1 MHz), second pole 2 MHz, follower (β = 1): the loop crosses 0 dB near 0.8 MHz with about 66° margin. Move the second pole to 0.3 MHz: margin about 30°, the step overshoots by ~40%.</div>
@@ -65,7 +65,7 @@
 <section data-case="stability" data-example="gain10"><h3>Gain 10</h3><p>β = 0.1 lowers the loop gain by 20 dB: the crossover moves below the second pole and the margin returns.</p></section>
 <section data-case="sallen">
   <h3>The Sallen-Key filter</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: two R's and two C's around an op-amp with gain K. Top right: the frequency response. Bottom right: the two poles in the complex plane, on a circle of radius ω₀.</div>
+  <div class="look"><h4>What you are looking at</h4>A wave whose frequency slowly rises and falls goes in on the left and comes out on the right. The more charge you see on the capacitors, the larger the wave across them. Below: the gain against the frequency; the vertical line is the frequency of now.</div>
   <p>Two passive RC filters in a row interact and cannot give a sharp corner. In the Sallen-Key circuit, the op-amp output feeds back through one capacitor and lifts the response near the corner: one stage makes a clean <b>second-order</b> low-pass, falling at 40 dB/decade. K sets how much lift (the Q).</p>
   <div class="eq">$$H(s)=\frac{K\omega_0^2}{s^2+\frac{\omega_0}{Q}s+\omega_0^2},\qquad \omega_0=\frac1{RC},\qquad Q=\frac{1}{3-K}$$</div>
   <ol class="steps"><li>Choose f₀ = 1/(2πRC) — your corner.</li><li>Choose Q: 0.5 (no overshoot), 0.707 (Butterworth, flattest), larger for a peak.</li><li>Set K = 3 − 1/Q with two resistors around the op-amp.</li></ol>

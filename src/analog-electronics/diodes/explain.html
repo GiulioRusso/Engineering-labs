@@ -1,6 +1,6 @@
 <section data-case="iv">
   <h3>The diode and its operating point</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: a supply, a resistor and a diode in series. Top right: the diode's current against its voltage (blue) and the resistor's load line (orange); where they cross is the operating point. Bottom right: the same curve with a logarithmic current axis — a straight line.</div>
+  <div class="look"><h4>What you are looking at</h4>Left: a supply, a resistor and the diode, with charges running round when the diode lets them. Right: what happens inside the diode. The charges on the left must climb a hill to get across, and the voltage on the diode lowers it. Below: the current against the voltage on the diode; the dashed line is what the supply and the resistor allow, and the dot is where both agree.</div>
   <p>A diode is a one-way valve for current. Forward biased, its current grows exponentially with voltage: each extra 60 mV multiplies the current by ten. That is why, in practice, the voltage across a conducting silicon diode stays close to 0.6–0.7 V whatever the current. Reverse biased, almost nothing flows.</p>
   <div class="eq">$$I = I_S\left(e^{V/V_T} - 1\right), \qquad V_T = \frac{kT}{q} \approx 25.9\ \text{mV at } 300\ \text{K}$$</div>
   <ol class="steps">
@@ -8,7 +8,7 @@
     <li>The diode says: I = I_S e^{V_D/V_T} — the curve.</li>
     <li>Both must hold at once: the crossing. Solve by trying V_D ≈ 0.7 V, then refine.</li>
   </ol>
-  <div class="worked"><h4>Worked example</h4>5 V and 1 kΩ: guess V_D = 0.7 V → I = 4.3 mA. The curve at 4.3 mA gives about 0.63 V → I = 4.37 mA. Done: the answer barely depends on the guess.</div>
+  <div class="worked"><h4>Worked example</h4>5 V and 1 kΩ: guess V_D = 0.7 V → I = 4.3 mA. The curve at 4.3 mA gives 0.69 V → I = 4.31 mA. Done: the answer barely depends on the guess.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Connecting a diode straight across a supply with no resistor: the exponential lets the current run away. Forgetting it is temperature sensitive: about −2 mV per kelvin at fixed current.</div>
   <div class="predict"><h4>Predict first</h4><p>A silicon diode conducts 1 mA at 0.60 V. Roughly what voltage gives 10 mA (n = 1, room temperature)?</p><ul class="choices"><li>6.0 V</li><li data-correct>0.66 V</li><li>0.70 V exactly</li><li>1.2 V</li></ul><div class="answer">I ∝ e^(V/V_T): a decade of current costs V_T ln 10 ≈ 26 mV × 2.3 ≈ 60 mV. So about 0.66 V. That is why "0.7 V" is a fair constant-drop model over a wide range of currents.</div></div>
   <div class="try"><h4>Try it</h4>Change R from 10 kΩ to 100 Ω: the current changes 100 times, the diode voltage by a few tenths of a volt.</div>
@@ -18,7 +18,7 @@
 <section data-case="iv" data-example="reverse"><h3>Reverse bias</h3><p>The valve is closed: only picoamperes leak through, and the whole supply appears across the diode.</p></section>
 <section data-case="rectifier">
   <h3>The rectifier: from AC to DC</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: the circuit (one diode, or a bridge of four). Top right: the AC input and the output across the load. Bottom right: ripple against capacitor size.</div>
+  <div class="look"><h4>What you are looking at</h4>The alternating source on the left, one diode (or four), a capacitor and a lamp. A diode turns green while it is open. Watch the capacitor: it fills in a short burst and then feeds the lamp alone. Below: the source and the voltage on the lamp.</div>
   <p>Every phone charger starts here. A diode passes only the positive half of the mains sine: a bumpy but one-way voltage. A capacitor across the load fills up at each peak and supplies the load in between, slowly drooping: what is left is DC with a small ripple. A bridge of four diodes flips the negative halves up too, so the capacitor is refilled twice as often.</p>
   <div class="eq">$$\Delta V \approx \frac{V_\text{peak}}{f\,R\,C} \;\;(\text{half wave}), \qquad \frac{V_\text{peak}}{2fRC}\;\;(\text{full wave})$$</div>
   <div class="worked"><h4>Worked example</h4>10 V peak, 1 kΩ, 100 µF, 50 Hz half-wave: ΔV ≈ 9.3/(50·1000·10⁻⁴) = 1.9 V. With 1000 µF: 0.19 V.</div>
@@ -31,7 +31,7 @@
 <section data-case="rectifier" data-example="bridge"><h3>Full-wave bridge</h3><p>Two diodes conduct on each half-cycle: twice the refills, half the ripple.</p></section>
 <section data-case="zener">
   <h3>The Zener regulator</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: supply, series resistor, Zener diode and load. Right: the output against the supply voltage and against the load.</div>
+  <div class="look"><h4>What you are looking at</h4>The supply sends current through the resistor. At the junction it splits: part goes to the lamp, the rest runs off through the Zener diode. The voltage at the junction is written above it; it is slightly above the mark because a real Zener has a little resistance. Below: that voltage against the supply, with and without the Zener.</div>
   <p>A Zener is a diode made to break down at a precise reverse voltage V_Z. Above it, it conducts as much current as needed to hold V_Z. Put it across the load with a series resistor: the resistor drops the excess supply, and the Zener soaks up whatever current the load does not take.</p>
   <div class="eq">$$I_{R_s} = \frac{V_S - V_Z}{R_s} = I_\text{load} + I_Z \quad (I_Z \ge 0)$$</div>
   <div class="worked"><h4>Worked example</h4>12 V, 220 Ω, 5.1 V Zener: I_Rs = 31 mA. A 1 kΩ load takes 5.1 mA, the Zener 26 mA. Below 5.1/0.031 = 163 Ω the load wants more than 31 mA: the Zener turns off and regulation is lost.</div>

@@ -1,52 +1,46 @@
-// Transistors: the BJT's exponential control and output curves, the MOSFET's three regions (also as a
-// 3D surface I_D(V_GS, V_DS)), transconductance of both, the bias point on a load line and why an
-// emitter resistor stabilises it, the small-signal tangent, and the current mirror.
-import { createChart } from '../../lib/viz/chart.js';
-import { createCurve } from '../../lib/viz/curve.js';
+// Transistors: a small push that steers a large flow (bipolar), a gate that draws a channel of electrons under itself
+// (MOSFET, cut open, and as a surface), how hard each reacts to a nudge, the point of rest and how warmth moves it,
+// small signals against the true curve, and a mirror that copies a current.
+import { createKit, KITCAMS, clamp, fmt, samples } from '../../lib/viz/kit.js';
+import { createCircuit, createScope } from '../../lib/viz/circuit.js';
 import { createSurface } from '../../lib/viz/surface.js';
-import { createSchematic } from '../../lib/viz/schematic.js';
+import { createColumns, createCut } from '../../physics/scene.js';
 import { VT, KN, VTH, VA, bjtIc, mosId, mosRegion, gmBjt, gmMos, solveBias, smallSignal, mirror } from './model.js';
+import { TAU, ampere, ohm, pace, recent } from '../scene.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? (Math.abs(v) < 1e-12 ? '0' : String(Number(v.toPrecision(d)))) : '—');
-const TR = [0.3, 0.55, 4.3, 2.0], BR = [0.3, -2.35, 4.3, 2.0];
-const lin = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
-const kOhm = (r) => (r >= 1000 ? `${fmt(r / 1000)} kΩ` : `${fmt(r)} Ω`);
-// surface frame: V_DS 0..5 → x −3..3, V_GS 0..4 → y −2.4..2.4, I_D (mA) × 0.25 → z
-const SX = (v) => -3 + 6 * v / 5, SY = (v) => -2.4 + 4.8 * v / 4, SZ = 0.25;
+const D = 12, SX = (v) => -3 + 6 * v / 5, SY = (v) => -2.4 + 4.8 * v / 4, SZ = 0.25, F0 = -1.6; // the surface: V_DS along x, V_GS along y, current up
 
 export default {
-  id: 'transistors', title: 'Transistors', size: 4.4, ortho: true, plain: true, cam: 'top', duration: 4,
-  cameras: { top: { pos: [0, -0.01, 12] }, iso: { pos: [7.5, -7.5, 6], target: [0, 0, 0.8] } },
-  camOf: (s) => (s.case === 'surface' ? 'iso' : 'top'),
+  id: 'transistors', title: 'Transistors', size: 6, plain: true, cam: 'flat', cameras: { ...KITCAMS, surf: { pos: [9, -13, 8.5], target: [0, 0, 0] } }, duration: D,
   defaults: { vbe: 0.66, vce: 5, vgs: 2.5, vds: 3, vth: 1, I: 1, Vcc: 12, Rc: 4700, Re: 1000, Vb: 2, dT: 0, Ic0: 1, amp: 5, dev: 'bjt', Vm: 2.5, dv: 0, beta: 150 },
   cases: [
-    { id: 'bjt', label: 'BJT: exponential control', set: {}, examples: [
+    { id: 'bjt', label: 'BJT: exponential control', idea: 'A trickle into the base opens the way for a flood from the collector. The base voltage decides: 60 mV more, and ten times the current flows.', plots: ['a', 'b'], set: {}, examples: [
       { id: 'decade', label: '+60 mV: ten times the current', controls: ['vbe'], set: { vbe: 0.72 } },
       { id: 'sat', label: 'Saturation: V_CE too small', controls: ['vce'], set: { vce: 0.1 } },
     ] },
-    { id: 'mosfet', label: 'MOSFET: three regions', set: {}, examples: [
+    { id: 'mosfet', label: 'MOSFET: three regions', idea: 'Cut a MOSFET open. A voltage on the gate pulls electrons up under it, and they form a channel from source to drain. No gate voltage, no channel, no current.', plots: ['a'], set: {}, examples: [
       { id: 'cutoff', label: 'Below threshold: off', controls: ['vgs'], set: { vgs: 0.8 } },
       { id: 'triode', label: 'Small V_DS: a resistor', controls: ['vds'], set: { vds: 0.4 } },
       { id: 'sat', label: 'Large V_DS: a current source', controls: ['vds'], set: { vds: 4 } },
     ] },
-    { id: 'surface', label: 'MOSFET in 3D', set: {}, examples: [
+    { id: 'surface', label: 'MOSFET in 3D', idea: 'Both voltages at once: the gate voltage along one side, the drain voltage along the other, and the height is the current. Up a slope first, then a flat roof: there the drain voltage no longer matters.', cam: 'surf', plots: [], set: {}, examples: [
       { id: 'edge', label: 'On the region boundary', controls: ['vds'], set: { vgs: 3, vds: 2 } },
     ] },
-    { id: 'gm', label: 'Transconductance', set: {}, examples: [
+    { id: 'gm', label: 'Transconductance', idea: 'Give both transistors the same tiny nudge at the input. The one whose current jumps more is the better amplifier: at the same current that is always the bipolar one.', plots: ['a'], set: {}, examples: [
       { id: 'low', label: '10 µA: the two are close', controls: ['I'], set: { I: 0.01 } },
       { id: 'high', label: '20 mA: the BJT wins by far', controls: ['I'], set: { I: 20 } },
     ] },
-    { id: 'bias', label: 'Bias point', set: {}, examples: [
+    { id: 'bias', label: 'Bias point', idea: 'An amplifier needs a point of rest in the middle, so that it can move both ways. Warmth pushes the current up; the resistor under the transistor pushes it back.', plots: ['a'], set: {}, examples: [
       { id: 'hot', label: '+50 K: stable thanks to R_E', controls: ['dT'], set: { dT: 50 } },
       { id: 'nore', label: 'No R_E: runaway', controls: ['dT'], set: { Re: 0, Vb: 0.62, dT: 20 } },
       { id: 'sat', label: 'Too much R_C: saturated', controls: ['Rc'], set: { Rc: 12000 } },
     ] },
-    { id: 'small', label: 'Small signal', set: {}, examples: [
+    { id: 'small', label: 'Small signal', idea: 'Wiggle the input only a little and the curve looks straight: the output is a faithful, larger copy. Wiggle too much and the curve bends the copy.', plots: ['a'], set: {}, examples: [
       { id: 'tiny', label: '1 mV: perfectly linear', controls: ['amp'], set: { amp: 1 } },
       { id: 'big', label: '40 mV: badly distorted', controls: ['amp'], set: { amp: 40 } },
       { id: 'mos', label: 'MOSFET: linear for longer', controls: ['amp'], set: { dev: 'mos', amp: 200 } },
     ] },
-    { id: 'mirror', label: 'Current mirror', set: {}, examples: [
+    { id: 'mirror', label: 'Current mirror', idea: 'The left transistor finds the base voltage that fits its current. The right one gets the same voltage, so it carries the same current: a copy, without touching the original.', plots: ['a'], set: {}, examples: [
       { id: 'mismatch', label: '5 mV mismatch: 20% error', controls: ['dv'], set: { dv: 5 } },
       { id: 'lowbeta', label: 'Low β: base currents steal', controls: ['beta'], set: { beta: 20 } },
     ] },
@@ -69,110 +63,74 @@ export default {
       { id: 'Vm', label: 'Output voltage', unit: 'V', min: 0, max: 5, step: 0.02 }, { id: 'dv', label: 'V_BE mismatch', unit: 'mV', min: -20, max: 20, step: 0.1 }, { id: 'beta', label: 'β', unit: '', min: 10, max: 400, step: 1 },
     ] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: [{ id: 'a', title: '', xLabel: '', xUnit: '', yUnit: '' }, { id: 'b', title: '', xLabel: '', xUnit: '', yUnit: '' }],
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, time, hud, plots, stage, scene } = ctx;
-    const tr = createChart(ctx, { box: TR }), br = createChart(ctx, { box: BR }), sch = createSchematic(ctx);
-    const surf = createSurface(scene, { nx: 90, ny: 90, x: [-3, 3], y: [-2.4, 2.4], opacity: 0.9 }), edge = createCurve(stage, { max: 200, width: 3, color: '--c-I' }), op = createCurve(stage, { max: 40, width: 3, color: '--accent' });
-    const axl = ['V_DS →', 'V_GS →', 'I_D ↑'].map((t) => { const l = ctx.label(t, 'tick'); scene.add(l); return l; });
-    axl[0].position.set(0, -2.9, 0); axl[1].position.set(3.6, 0, 0); axl[2].position.set(-3, 2.4, 2.8);
-    let sk = '';
-    return {
-      changed() {
-        const v3 = state.case === 'surface'; stage.setOrtho(!v3); stage.controls.enableRotate = v3; stage.preset(v3 ? 'iso' : 'top');
-        tr.show(!v3); br.show(!v3); sch.show(!v3); surf.mesh.visible = edge.object.visible = op.object.visible = v3; axl.forEach((l) => { l.visible = v3; });
-        ctx.setClock(state.case === 'small' ? 4 : 0);
+    const { state, hud, plots, scene } = ctx, k = createKit(ctx, { floor: -2.7 }), C = k.cases(); let sk = '';
+    const surf = createSurface(scene, { nx: 90, ny: 90, x: [-3, 3], y: [-2.4, 2.4], opacity: 0.92 }); surf.mesh.position.z = F0;
+    C.on('bjt gm bias small mirror', (g) => ({ c: createCircuit(k, { parent: g }), cols: createColumns(k, { parent: g }), s: [0, 1].map((i) => createScope(k, { parent: g, id: `ts${i}` })) }));
+    C.on('mosfet', (g) => ({ c: createCircuit(k, { parent: g }), body: createCut(k, { parent: g, color: '--c-F', d: 0.8, y: 0.2 }), n1: createCut(k, { parent: g, color: '--c-B', d: 0.7, y: 0.05 }), n2: createCut(k, { parent: g, color: '--c-B', d: 0.7, y: 0.05 }), ch: createCut(k, { parent: g, color: '--c-B', d: 0.6, y: -0.05 }), ox: createCut(k, { parent: g, color: '--c-ref', d: 0.7, y: 0.1 }), gate: createCut(k, { parent: g, color: '--c-I', d: 0.8, y: 0.05, metal: 0.5 }) }));
+    C.on('surface', (g) => ({ edge: k.curve({ parent: g, max: 200, width: 4, color: '--c-I' }), dot: k.ball({ parent: g, r: 0.15, color: '--accent' }), pole: k.rod({ parent: g, r: 0.025, color: '--ink-dim' }), path: k.curve({ parent: g, max: 200, width: 4, color: '--ink' }) }));
+    const tidy = (S) => { S.cols.show(false); S.s.forEach((s) => s.show(false)); };
+    const draw = {
+      bjt(S, t) {
+        tidy(S); const { vbe, vce } = state, I = bjtIc(vbe, vce), Ib = I / 150 * (vce < 0.2 ? 5 : 1), c = S.c, x = -1.2, r = 0.85, a = -4.4, b = 2.2, z = 1.9, P = pace(I, 8e-3), sm = { r: 0.05, sp: 0.55 }; c.begin(); const q = c.npn([x, 0], '', { on: clamp(P / 2.6), r }), ub = 0.55, uc = clamp(0.5 + vce / 24);
+        c.wire([[a, 0.5], [a, 0.9], [-3, 0.9], [-3, 0], q.B], ub).source([a, -0.7], [a, 0.5], `${fmt(vbe)} V`, { u0: 0.5, u1: ub }).wire([[a, -0.7], [a, -z], [b, -z], [b, -0.6]], 0.5).wire([q.E, [q.E[0], -z]], 0.5).wire([q.C, [q.C[0], z], [b, z], [b, 0.6]], uc).source([b, -0.6], [b, 0.6], `${fmt(vce)} V`, { side: 1, u0: 0.5, u1: uc }).dot([q.E[0], -z], 0.5);
+        c.flow([[b, 0.6], [b, z], [q.C[0], z], q.C], P * t).flow([q.E, [q.E[0], -z], [b, -z], [b, -0.6]], P * t).flow([q.C, [x - 0.1, 0.25], [x - 0.1, -0.25], q.E], P * t, { sp: 0.36 }).flow([[a, 0.5], [a, 0.9], [-3, 0.9], [-3, 0], q.B, [x - 0.26, 0]], P * 0.3 * t, sm).text('base', q.B[0] - 0.45, 0.28).text('collector', q.C[0] + 0.15, 1.35, '', 0).text('emitter', q.E[0] + 0.15, -1.35, '', 0).text(`${ampere(I)} →`, 1, z + 0.35, '--c-E').text(`${ampere(Ib)}`, -3.6, 1.25, '--c-E').end();
+        const v = samples(0.5, 0.78, 250), top = Math.min(20, Math.max(1, bjtIc(0.78, vce) * 1e3)); plots.a.draw({ xlim: [0.5, 0.78], ylim: [0, top], cursor: vbe, series: [{ x: v, y: v.map((x) => Math.min(top * 1.1, bjtIc(x, vce) * 1e3)), color: '--c-E', label: 'collector current (mA) vs base voltage (V)' }] });
+        const w = samples(0, 12, 200); plots.b.draw({ xlim: [0, 12], cursor: vce, series: [{ x: w, y: w.map((x) => bjtIc(vbe, x) * 1e3), color: '--c-E', label: 'collector current (mA) vs collector voltage (V)' }] });
+        hud.set('a', vce < 0.2 ? `Collector voltage too low (${fmt(vce)} V): saturated, the flood dries up` : `Base ${fmt(vbe)} V: ${ampere(I)} flow, for ${ampere(Ib)} into the base`, vce < 0.2 ? 'bad' : 'good'); hud.set('b', `I_C = I_S·e^(V_BE/V_T): each ${fmt(VT * Math.LN10 * 1e3)} mV more multiplies it by ten. The collector voltage hardly matters once it is above 0.2 V.`);
       },
-      update() {
-        const c = state.case; sch.begin();
-        if (c === 'bjt') {
-          const Ic = bjtIc(state.vbe, state.vce), Q = sch.npn([-2.4, 0]);
-          sch.wire(Q.B, [-3.8, 0]).source([-3.8, -1.4], [-3.8, 0], `V_BE ${fmt(state.vbe)} V`, false).wire([-3.8, -1.4], [-0.8, -1.4]).wire(Q.E, [Q.E[0], -1.4]).wire(Q.C, [Q.C[0], 1.4], [-0.8, 1.4]).source([-0.8, -1.4], [-0.8, 1.4], `V_CE ${fmt(state.vce)} V`, false).ground([-2.28, -1.4]).arrowI([Q.C[0], 1.4], [-0.8, 1.4], `I_C ${fmt(Ic * 1e3)} mA`);
-          const vb = lin(0.5, 0.78, 300), top = Math.max(1, bjtIc(0.78, state.vce) * 1e3); tr.range([0.5, 0.78], [0, Math.min(top, 20)]); tr.titles('V_BE (V)', 'I_C (mA): exponential in V_BE');
-          tr.line('c', vb, vb.map((v) => bjtIc(v, state.vce) * 1e3), { color: '--c-B' }); tr.dots('q', [state.vbe], [Ic * 1e3], { color: '--accent', size: 12 });
-          const vc = lin(0, 12, 300), fam = [0.6, 0.62, 0.64, 0.66, 0.68, 0.7], ymax = 1.15 * bjtIc(0.7, 12) * 1e3;
-          br.range([0, 12], [0, Math.max(ymax, Ic * 1.2e3)]); br.titles('V_CE (V)', 'I_C (mA) for V_BE = 0.60 … 0.70 V');
-          fam.forEach((v, i) => br.line(`f${i}`, vc, vc.map((x) => bjtIc(v, x) * 1e3), { color: '--c-ref', width: 1.1 })); br.line('me', vc, vc.map((x) => bjtIc(state.vbe, x) * 1e3), { color: '--c-B' }); br.dots('q', [state.vce], [Ic * 1e3], { color: '--accent', size: 12 });
-          hud.set('a', `I_C = ${fmt(Ic * 1e3)} mA at V_BE = ${fmt(state.vbe)} V`); hud.set('b', `every +${fmt(VT * Math.LN10 * 1e3)} mV of V_BE multiplies I_C by 10 (V_T = ${VT * 1e3} mV)`);
-          hud.set('c', state.vce < 0.2 ? 'saturated: V_CE too small, the collector stops collecting' : 'active: the curves are almost flat — I_C barely depends on V_CE (slight slope = Early effect)', state.vce < 0.2 ? 'bad' : '');
-          plots.aux.draw({ xlim: [0.5, 0.78], cursor: state.vbe, series: [{ x: vb, y: vb.map((v) => Math.log10(bjtIc(v, state.vce))), color: '--c-B', label: 'log₁₀ I_C (A) vs V_BE (V): a straight line' }] });
-        } else if (c === 'mosfet' || c === 'surface') {
-          const p = { vth: state.vth }, Id = mosId(state.vgs, state.vds, p), reg = mosRegion(state.vgs, state.vds, state.vth), vov = state.vgs - state.vth;
-          if (c === 'mosfet') {
-            const Q = sch.mos([-2.4, 0]);
-            sch.wire(Q.G, [-3.8, 0]).source([-3.8, -1.4], [-3.8, 0], `V_GS ${fmt(state.vgs)} V`, false).wire([-3.8, -1.4], [-0.8, -1.4]).wire(Q.S, [Q.S[0], -1.4]).wire(Q.D, [Q.D[0], 1.4], [-0.8, 1.4]).source([-0.8, -1.4], [-0.8, 1.4], `V_DS ${fmt(state.vds)} V`, false).ground([-2.26, -1.4]).arrowI([Q.D[0], 1.4], [-0.8, 1.4], `I_D ${fmt(Id * 1e3)} mA`);
-            const vg = lin(0, 4, 300), Imax = 1e3 * mosId(4, 5, p) * 1.1 || 1; tr.range([0, 4], [0, Imax]); tr.titles('V_GS (V)', `I_D (mA) at V_DS = ${fmt(state.vds)} V`);
-            tr.line('t', vg, vg.map((v) => mosId(v, state.vds, p) * 1e3), { color: '--c-B' }); tr.line('th', [state.vth, state.vth], [0, Imax], { color: '--ink-dim', dashed: true, width: 1.2 }); tr.dots('q', [state.vgs], [Id * 1e3], { color: '--accent', size: 12 });
-            const vd = lin(0, 5, 300); br.range([0, 5], [0, Imax]); br.titles('V_DS (V)', 'I_D (mA): dashed = edge of saturation');
-            [1.5, 2, 2.5, 3, 3.5, 4].forEach((v, i) => br.line(`f${i}`, vd, vd.map((x) => mosId(v, x, p) * 1e3), { color: '--c-ref', width: 1.1 }));
-            br.line('me', vd, vd.map((x) => mosId(state.vgs, x, p) * 1e3), { color: '--c-B' }); br.line('edge', vd, vd.map((x) => 0.5 * KN * x * x * 1e3), { color: '--c-I', dashed: true, width: 1.4 }); br.dots('q', [state.vds], [Id * 1e3], { color: '--accent', size: 12 });
-            plots.aux.draw({ xlim: [0, 5], cursor: state.vds, series: [{ x: vd, y: vd.map((x) => { const i = mosId(state.vgs, x, p); return i > 0 ? x / i / 1e3 : NaN; }), color: '--c-E', label: 'V_DS / I_D (kΩ): a resistor in triode, a rising wall in saturation' }] });
-          } else {
-            const k = `${state.vth}`;
-            if (k !== sk) { sk = k; surf.set((x, y) => 1e3 * mosId((y + 2.4) / 4.8 * 4, (x + 3) / 6 * 5, p), { zScale: SZ, color: (x, y) => { const r = mosRegion((y + 2.4) / 4.8 * 4, (x + 3) / 6 * 5, state.vth); return r === 'cutoff' ? 0.05 : r === 'triode' ? 0.45 : 0.85; } });
-              const e = []; for (let i = 0; i < 60; i++) { const a = state.vth + (4 - state.vth) * i / 60, b = state.vth + (4 - state.vth) * (i + 1) / 60; e.push(SX(a - state.vth), SY(a), 1e3 * mosId(a, a - state.vth, p) * SZ + 0.02, SX(b - state.vth), SY(b), 1e3 * mosId(b, b - state.vth, p) * SZ + 0.02); } edge.segments(e); }
-            const z = Id * 1e3 * SZ, X = SX(state.vds), Y = SY(state.vgs); op.segments([X, Y, 0, X, Y, z + 0.4, X - 0.15, Y, z + 0.02, X + 0.15, Y, z + 0.02, X, Y - 0.15, z + 0.02, X, Y + 0.15, z + 0.02]);
-            plots.aux.draw({ xlim: [0, 5], cursor: state.vds, series: [{ x: lin(0, 5, 200), y: lin(0, 5, 200).map((x) => mosId(state.vgs, x, p) * 1e3), color: '--c-B', label: `slice at V_GS = ${fmt(state.vgs)} V: I_D (mA) vs V_DS` }] });
-          }
-          hud.set('a', `${reg}: I_D = ${fmt(Id * 1e3)} mA (V_ov = V_GS − V_th = ${fmt(vov)} V)`, reg === 'cutoff' ? 'bad' : 'good');
-          hud.set('b', reg === 'triode' ? 'triode: V_DS < V_ov, the channel acts like a resistor set by V_GS' : reg === 'saturation' ? `saturation: V_DS ≥ V_ov, I_D = ½k V_ov² ≈ ${fmt(0.5 * KN * vov * vov * 1e3)} mA whatever V_DS` : 'cutoff: no channel, no current');
-          hud.set('c', c === 'surface' ? 'purple: off · teal: triode · yellow: saturation · orange line: the boundary V_DS = V_ov' : 'the gate takes no current at all: control by voltage alone');
-        } else if (c === 'gm') {
-          const I = state.I * 1e-3, gb = gmBjt(I), gmo = gmMos(I), Q = sch.npn([-3.4, 0.3]), M = sch.mos([-1.4, 0.3]);
-          sch.text('BJT: g_m = I/V_T', [-3.3, -0.8]).text('MOS: g_m = √(2kI)', [-1.3, -0.8]).text(`${fmt(gb * 1e3)} mS`, [-3.3, -1.2]).text(`${fmt(gmo * 1e3)} mS`, [-1.3, -1.2]);
-          sch.wire(Q.C, [Q.C[0], 1.2]).wire(Q.E, [Q.E[0], -0.4]).wire(M.D, [M.D[0], 1.2]).wire(M.S, [M.S[0], -0.4]);
-          const li = lin(-3, 1.6, 200); tr.range([-3, 1.6], [-2, 3.5]); tr.titles('log₁₀ I (mA)', 'log₁₀ g_m (mS): BJT blue, MOSFET orange');
-          tr.line('b', li, li.map((l) => Math.log10(gmBjt(10 ** l * 1e-3) * 1e3)), { color: '--c-B' }); tr.line('m', li, li.map((l) => Math.log10(gmMos(10 ** l * 1e-3) * 1e3)), { color: '--c-I' }); tr.dots('q', [Math.log10(state.I), Math.log10(state.I)], [Math.log10(gb * 1e3), Math.log10(gmo * 1e3)], { color: '--accent', size: 11 });
-          br.range([-3, 1.6], [0, 45]); br.titles('log₁₀ I (mA)', 'g_m / I (1/V): what each milliamp buys');
-          br.line('b', li, li.map(() => 1 / VT), { color: '--c-B' }); br.line('m', li, li.map((l) => gmMos(10 ** l * 1e-3) / (10 ** l * 1e-3)), { color: '--c-I' }); br.dots('q', [Math.log10(state.I), Math.log10(state.I)], [gb / I, gmo / I], { color: '--accent', size: 11 });
-          hud.set('a', `at ${fmt(state.I)} mA: BJT ${fmt(gb * 1e3)} mS, MOSFET ${fmt(gmo * 1e3)} mS (${fmt(gb / gmo)}× less)`); hud.set('b', 'BJT: g_m grows in proportion to I (slope 1); MOSFET: as √I (slope ½)');
-          hud.set('c', `MOSFET overdrive needed: V_ov = √(2I/k) = ${fmt(Math.sqrt(2 * I / KN))} V`);
-          plots.aux.draw({ xlim: [-3, 1.6], cursor: Math.log10(state.I), series: [{ x: li, y: li.map((l) => gmBjt(10 ** l * 1e-3) / gmMos(10 ** l * 1e-3)), color: '--c-E', label: 'ratio g_m,BJT / g_m,MOS vs log₁₀ I (mA)' }] });
-        } else if (c === 'bias') {
-          const B = solveBias({ Vcc: state.Vcc, Rc: state.Rc, Re: state.Re, Vb: state.Vb, dT: state.dT }), Vce = Math.max(B.Vce, 0.05), Q = sch.npn([-2.3, 0]);
-          sch.wire(Q.B, [-3.8, 0]).source([-3.8, -1.6], [-3.8, 0], `V_B ${fmt(state.Vb)} V`, false).ground([-3.8, -1.6]).resistor(Q.C, [Q.C[0], 1.6], `R_C ${kOhm(state.Rc)}`).supply([Q.C[0], 1.6], `V_CC ${state.Vcc} V`);
-          if (state.Re > 0) sch.resistor(Q.E, [Q.E[0], -1.6], `R_E ${kOhm(state.Re)}`).ground([Q.E[0], -1.6]); else sch.wire(Q.E, [Q.E[0], -1.6]).ground([Q.E[0], -1.6]);
-          sch.wire(Q.C, [-0.9, Q.C[1]]).dot([Q.C[0], Q.C[1]]).text(`V_C ${fmt(state.Vcc - B.Ic * state.Rc)} V`, [-0.9, 0.75]);
-          const vc = lin(0, state.Vcc, 200), Imax = 1.25 * state.Vcc / (state.Rc + state.Re) * 1e3; tr.range([0, state.Vcc], [0, Imax]); tr.titles('V_CE (V)', 'I_C (mA): load line meets the device curve');
-          tr.line('ll', [0, state.Vcc], [state.Vcc / (state.Rc + state.Re) * 1e3, 0], { color: '--c-I', width: 1.6 }); tr.line('dev', vc, vc.map((x) => B.Ic * 1e3 * (1 + x / VA) / (1 + Vce / VA) * (1 - Math.exp(-x / 0.06))), { color: '--c-B' }); tr.dots('q', [Vce], [B.Ic * 1e3], { color: '--accent', size: 12 });
-          const dts = lin(-40, 100, 141), re = Math.max(state.Re, 1), base = solveBias({ Vcc: 1e3, Rc: 0, Re: re, Vb: state.Vb }).Ic, now = solveBias({ Vcc: 1e3, Rc: 0, Re: state.Re, Vb: state.Vb, dT: state.dT }).Ic / solveBias({ Vcc: 1e3, Rc: 0, Re: state.Re, Vb: state.Vb }).Ic;
-          br.range([-40, 100], [0, 3]); br.titles('warming (K)', 'I_C / I_C(0 K): with R_E (blue), without (red)');
-          br.line('re', dts, dts.map((d) => solveBias({ Vcc: 1e3, Rc: 0, Re: re, Vb: state.Vb, dT: d }).Ic / base), { color: '--c-B' });
-          br.line('no', dts, dts.map((d) => Math.min(3.2, Math.exp(2e-3 * d / VT))), { color: '--c-north' }); br.dots('q', [state.dT], [Math.min(3, now)], { color: '--accent', size: 11 });
-          hud.set('a', B.sat ? `saturated: V_CE ≈ ${fmt(Math.max(B.Vce, 0))} V — no room to swing` : `I_C = ${fmt(B.Ic * 1e3)} mA, V_CE = ${fmt(B.Vce)} V`, B.sat ? 'bad' : 'good');
-          hud.set('b', state.Re > 0 ? `R_E sets the current: I_E ≈ (V_B − 0.7)/R_E = ${fmt((state.Vb - 0.7) / state.Re * 1e3)} mA` : 'no R_E: the current is exponential in (V_B − V_BE(T)) — 2 mV/K moves it 8% per kelvin');
-          hud.set('c', `best swing: V_CE near the middle of 0 … ${state.Vcc} V`);
-          const vbs = lin(0.5, 5, 200); plots.aux.draw({ xlim: [0.5, 5], cursor: state.Vb, series: [{ x: vbs, y: vbs.map((v) => Math.max(0.1, solveBias({ Vcc: state.Vcc, Rc: state.Rc, Re: state.Re, Vb: v, dT: state.dT }).Vce)), color: '--c-B', label: 'V_CE (V) vs base voltage (V)' }] });
-        } else if (c === 'small') {
-          const bjt = state.dev === 'bjt', I0 = state.Ic0 * 1e-3, A = state.amp * 1e-3, ph = 2 * Math.PI * (time.t % 4) / 2, v = A * Math.sin(ph), S = smallSignal(state.dev, I0, v), gm = S.gm;
-          const V0 = bjt ? VT * Math.log(I0 / 1e-15) : VTH + Math.sqrt(2 * I0 / KN), Q = bjt ? sch.npn([-2.3, 0]) : sch.mos([-2.3, 0]), inp = bjt ? Q.B : Q.G, out = bjt ? Q.C : Q.D, gnd = bjt ? Q.E : Q.S;
-          sch.wire(inp, [-3.2, 0]).source([-3.2, -0.2], [-3.2, 0], '', true).wire([-3.2, -0.2], [-3.2, -0.5]).source([-3.2, -1.6], [-3.2, -0.5], `bias ${fmt(V0)} V`, false).ground([-3.2, -1.6]).text(`v_in ${fmt(state.amp)} mV`, [-4.0, 0.15]).wire(gnd, [gnd[0], -1.6]).ground([gnd[0], -1.6]).wire(out, [out[0], 1.3]).arrowI([out[0], 1.0], [out[0], 1.3], `I ${fmt((I0 + S.exact) * 1e3)} mA`);
-          const W = 4 * Math.max(A, bjt ? 0.004 : 0.05), vv = lin(V0 - W, V0 + W, 300), f = (x) => (bjt ? 1e-15 * Math.exp(x / VT) : 0.5 * KN * Math.max(x - VTH, 0) ** 2) * 1e3;
-          tr.range([V0 - W, V0 + W], [0, f(V0 + W) * 1.05]); tr.titles(bjt ? 'V_BE (V)' : 'V_GS (V)', 'curve (blue) and its tangent at the bias (orange)');
-          tr.line('c', vv, vv.map(f), { color: '--c-B' }); tr.line('t', vv, vv.map((x) => (I0 + gm * (x - V0)) * 1e3), { color: '--c-I', width: 1.4 }); tr.line('sw', [V0 - A, V0 + A], [0, 0], { color: '--accent', width: 4 }); tr.dots('q', [V0 + v], [(I0 + S.exact) * 1e3], { color: '--accent', size: 12 });
-          const ts = lin(0, 4, 400), ex = ts.map((t) => smallSignal(state.dev, I0, A * Math.sin(Math.PI * t)).exact * 1e3), ln = ts.map((t) => gm * A * Math.sin(Math.PI * t) * 1e3), M = Math.max(...ex.map(Math.abs), ...ln.map(Math.abs)) * 1.1;
-          br.range([0, 4], [-M, M]); br.titles('time (one period = 2)', 'signal current (mA): real (blue) vs g_m·v (orange)'); br.line('e', ts, ex, { color: '--c-B' }); br.line('l', ts, ln, { color: '--c-I', dashed: true, width: 1.4 }); br.dots('n', [time.t % 4], [S.exact * 1e3], { color: '--accent', size: 10 });
-          const up = smallSignal(state.dev, I0, A).exact, dn = -smallSignal(state.dev, I0, -A).exact, asym = (up - dn) / (up + dn) * 100;
-          hud.set('a', `g_m = ${fmt(gm * 1e3)} mS at ${fmt(state.Ic0)} mA: the slope of the curve at the bias point`); hud.set('b', `peak up ${fmt(up * 1e3)} mA vs peak down ${fmt(dn * 1e3)} mA: ${fmt(Math.abs(asym), 2)}% lopsided`, Math.abs(asym) < 5 ? 'good' : 'bad');
-          hud.set('c', bjt ? `linear only while v ≪ V_T = ${VT * 1e3} mV` : `linear while v ≪ 2V_ov = ${fmt(2 * Math.sqrt(2 * I0 / KN) * 1e3)} mV — much wider than the BJT`);
-          const aa = lin(-0.3, 2.6, 120); plots.aux.draw({ xlim: [-0.3, 2.6], cursor: Math.log10(state.amp), series: [{ x: aa, y: aa.map((l) => { const a = 10 ** l * 1e-3, u = smallSignal(state.dev, I0, a).exact, d = -smallSignal(state.dev, I0, -a).exact; return (u - d) / (u + d) * 100; }), color: '--c-north', label: 'distortion (% lopsided) vs log₁₀ amplitude (mV)' }] });
-        } else {
-          const M = mirror({ Vout: state.Vm, dvbe: state.dv * 1e-3, beta: state.beta }), Q1 = sch.npn([-3.3, 0]), Q2 = sch.npn([-2.0, 0]), N = [Q1.C[0], 0.8];
-          sch.wire(Q1.C, N).wire(Q1.B, [Q1.B[0], 0.8], N).wire(N, [-2.6, 0.8], [-2.6, 0], Q2.B).dot(N).resistor(N, [N[0], 1.8], `R ${kOhm(4300)}`).supply([N[0], 1.8], 'V_CC 5 V')
-            .wire(Q1.E, [Q1.E[0], -1.4]).wire(Q2.E, [Q2.E[0], -1.4]).wire([Q1.E[0], -1.4], [-0.6, -1.4]).ground([-2.6, -1.4]).wire(Q2.C, [Q2.C[0], 1.4], [-0.6, 1.4]).source([-0.6, -1.4], [-0.6, 1.4], `${fmt(state.Vm)} V`, false)
-            .arrowI([Q2.C[0], 1.4], [-0.6, 1.4], `I_out ${fmt(M.iout * 1e3)} mA`);
-          const vo = lin(0, 5, 200); tr.range([0, 5], [0, M.iref * 1.6e3]); tr.titles('V_out (V)', 'I_out (mA): flat = a current source; dashed = I_ref');
-          tr.line('o', vo, vo.map((x) => mirror({ Vout: x, dvbe: state.dv * 1e-3, beta: state.beta }).iout * 1e3), { color: '--c-B' }); tr.line('r', [0, 5], [M.iref * 1e3, M.iref * 1e3], { color: '--ink-dim', dashed: true, width: 1.2 }); tr.dots('q', [state.Vm], [M.iout * 1e3], { color: '--accent', size: 12 });
-          const dvs = lin(-20, 20, 200); br.range([-20, 20], [0, 2.4]); br.titles('mismatch (mV)', 'I_out / I_ref = e^(ΔV/V_T)'); br.line('m', dvs, dvs.map((d) => mirror({ Vout: state.Vm, dvbe: d * 1e-3, beta: state.beta }).iout / M.iref), { color: '--c-E' }); br.dots('q', [state.dv], [M.iout / M.iref], { color: '--accent', size: 11 });
-          hud.set('a', `I_ref = ${fmt(M.iref * 1e3)} mA → I_out = ${fmt(M.iout * 1e3)} mA (ratio ${fmt(M.iout / M.iref)})`, Math.abs(M.iout / M.iref - 1) < 0.05 ? 'good' : 'bad'); hud.set('b', 'Q1 is wired as a diode: it finds the V_BE that carries I_ref; Q2 gets the same V_BE, so the same current');
-          hud.set('c', `errors: Early effect (V_out vs V_BE, slope 1/V_A), base currents 2/β = ${fmt(200 / state.beta)}%, mismatch (×${fmt(Math.exp(state.dv * 1e-3 / VT))})`);
-          const bs = lin(10, 400, 200); plots.aux.draw({ xlim: [10, 400], cursor: state.beta, series: [{ x: bs, y: bs.map((b) => mirror({ Vout: state.Vm, dvbe: state.dv * 1e-3, beta: b }).iout / M.iref), color: '--c-B', label: 'I_out / I_ref vs β' }] });
-        }
-        sch.end();
+      mosfet(S, t) {
+        const { vgs, vds, vth } = state, p = { vth }, I = mosId(vgs, vds, p), reg = mosRegion(vgs, vds, vth), ov = vgs - vth, c = S.c, x0 = -1.7, x1 = 1.7, top = 0, L = x1 - x0, h = 0.34, sat = vds >= ov, vd = Math.min(vds, Math.max(ov, 0)), Lx = sat && ov > 0 ? L * (0.97 - 0.12 * clamp((vds - ov) / 4)) : L;
+        S.body.cut([[-4.2, -2.3], [4.2, -2.3], [4.2, top], [-4.2, top]]); S.body.fade(0.55); const well = (a, b) => [[a, top], [b, top], [b, -0.65], [b - 0.2, -0.9], [a + 0.2, -0.9], [a, -0.65]]; S.n1.cut(well(-3.7, x0 + 0.05)); S.n2.cut(well(x1 - 0.05, 3.7)); S.ox.cut([[x0 - 0.1, 0.02], [x1 + 0.1, 0.02], [x1 + 0.1, 0.17], [x0 - 0.1, 0.17]]); S.gate.cut([[x0 - 0.05, 0.18], [x1 + 0.05, 0.18], [x1 + 0.05, 0.55], [x0 - 0.05, 0.55]]);
+        // depth of the channel: what is left of the gate voltage at each place, along a square-root profile
+        const k2 = ov > 0 && vd > 0 ? (2 * ov * vd - vd * vd) / Lx : 0, dep = (x) => (ov <= 0 ? 0 : h * Math.sqrt(Math.max(0, ov * ov - k2 * Math.min(Lx, x))) / 2); if (ov > 0) { const X = samples(0, Lx, 40); S.ch.cut([...X.map((x) => [x0 + x, 0]), ...X.reverse().map((x) => [x0 + x, -0.03 - dep(x)])]); } else S.ch.show(false);
+        c.begin(); const nG = Math.round(clamp(ov / 3) * 26); for (let i = 0; i < nG; i++) { const x = (i + 0.5) / nG * Lx, d = dep(x); c.ball([x0 + x, -0.4, -0.05 - d * (0.25 + 0.6 * ((i * 7) % 5) / 5)], 0.055, '--c-E'); }
+        for (let i = 0; i < Math.round(clamp(vgs / 4) * 14); i++) c.text('+', x0 + 0.1 + i * 0.245, 0.36, 'white'); for (let i = 0; i < 14; i++) for (const s of [-1, 1]) c.ball([s * 2.7 + ((i % 7) - 3) * 0.25, -0.4, -0.28 - 0.3 * Math.floor(i / 7)], 0.055, '--c-E');
+        const v = pace(I, 8e-3) * t, wire = [[-2.7, 0.05], [-2.7, 1.5]], w2 = [[2.7, 1.5], [2.7, 0.05]], u = clamp(0.5 + vds / 10); c.wire(wire, 0.5).wire(w2, u).wire([[0, 0.55], [0, 1.5]], clamp(0.5 + vgs / 10)); if (I > 0) c.flow([[-2.7, 1.5], [-2.7, -0.15], [x0 + 0.1, -0.09], [x0 + Lx, -0.06], [2.7, -0.15], [2.7, 1.5]], v, { sp: 0.42, r: 0.075 });
+        c.text('source, 0 V', -2.7, 1.75).text(`gate, ${fmt(vgs)} V`, 0, 1.75, '--c-I').text(`drain, ${fmt(vds)} V`, 2.7, 1.75, '--c-north').text('p silicon: no free electrons', 0, -1.7, 'white').text('n', -3.3, -0.75, 'white').text('n', 3.3, -0.75, 'white'); if (I > 0) c.text('electrons →', 0, -0.75, '--c-E'); c.end();
+        const x = samples(0, 5, 200), M = 1.05e3 * mosId(4, 5, p); plots.a.draw({ xlim: [0, 5], ylim: [0, M], cursor: vds, series: [{ x, y: x.map((q) => mosId(vgs, q, p) * 1e3), color: '--c-E', label: 'current (mA) vs drain voltage (V): this gate voltage' }, { x, y: x.map((q) => mosId(Math.min(4, vgs + 0.5), q, p) * 1e3), color: '--c-ref', width: 1.3, label: '0.5 V more' }] });
+        hud.set('a', reg === 'cutoff' ? `Gate below ${fmt(vth)} V: no channel, no current` : reg === 'triode' ? `The channel reaches the drain: it works like a resistor, ${ampere(I)}` : `The channel ends just before the drain: ${ampere(I)}, whatever the drain voltage`, reg === 'cutoff' ? 'bad' : 'good'); hud.set('b', reg === 'saturation' ? `I = ½·k·(V_GS − V_th)² = ½ × 2 mA/V² × ${fmt(ov)}² = ${fmt(1e3 * KN * ov * ov / 2)} mA, plus a little for the shorter channel. No current enters the gate.` : reg === 'triode' ? `V_DS = ${fmt(vds)} V is less than V_GS − V_th = ${fmt(ov)} V. No current enters the gate. Not to scale.` : 'The threshold V_th is the gate voltage where the first electrons gather. Not to scale.');
       },
-      theme() { tr.theme(); br.theme(); sch.theme(); edge.theme(); op.theme(); sk = ''; },
+      surface(S) {
+        const p = { vth: state.vth }, H = (g, d) => F0 + 1e3 * mosId(g, d, p) * SZ, key = `${state.vth}`;
+        if (key !== sk) { sk = key; surf.set((x, y) => 1e3 * mosId((y + 2.4) / 4.8 * 4, (x + 3) / 6 * 5, p), { zScale: SZ, color: (x, y) => ({ cutoff: 0.05, triode: 0.45, saturation: 0.85 })[mosRegion((y + 2.4) / 4.8 * 4, (x + 3) / 6 * 5, state.vth)] }); }
+        const g = samples(state.vth, 4, 60); S.edge.set(g.flatMap((v) => [SX(v - state.vth), SY(v), H(v, v - state.vth) + 0.03])); const x = SX(state.vds), y = SY(state.vgs), z = H(state.vgs, state.vds); S.dot.set(x, y, z + 0.1).glow(0.4); S.pole.between([x, y, F0], [x, y, z]);
+        S.path.set(samples(0, 5, 80).flatMap((v) => [SX(v), y, H(state.vgs, v) + 0.03])); k.say('d', 'drain voltage 0 … 5 V →', 0, -2.9, F0); k.say('g', 'gate voltage 0 … 4 V →', 3.7, 0.4, F0, '', 0); k.say('i', `${ampere(mosId(state.vgs, state.vds, p))}`, x, y, z + 0.5, '--accent');
+        const reg = mosRegion(state.vgs, state.vds, state.vth); hud.set('a', `${{ cutoff: 'Off: the flat floor', triode: 'On the slope: like a resistor', saturation: 'On the roof: a steady current' }[reg]}, ${ampere(mosId(state.vgs, state.vds, p))}`, reg === 'cutoff' ? 'bad' : 'good'); hud.set('b', 'The orange line is the border V_DS = V_GS − V_th between slope and roof. The black or white line is the curve for the gate voltage of now.');
+      },
+      gm(S, t) {
+        tidy(S); const I = state.I * 1e-3, gb = gmBjt(I), gm = gmMos(I), c = S.c, th = TAU * t / 3, sh = pace(I, 0.04), u = 0.65; c.begin();
+        const one = (z, kind, g, name) => { const x = -2.4, i = g / gb, q = kind === 'b' ? c.npn([x, z], '', { on: 0.6, r: 0.6 }) : c.mos([x, z], '', { on: 0.9, r: 0.6 }), A = kind === 'b' ? [q.B, q.C, q.E] : [q.G, q.D, q.S]; c.wire([[-4.6, z], A[0]], 0.55).wire([A[1], [A[1][0], z + 1.05]], u).wire([A[2], [A[2][0], z - 1.05]], 0.5); const d = sh * t - i * 0.55 * Math.cos(th); c.flow([[A[1][0], z + 1.05], A[1]], d).flow([A[2], [A[2][0], z - 1.05]], d).text(name, x + 0.75, z + 0.3, '', 0).text(`${fmt(g)} mA per mV`, x + 0.75, z - 0.05, '--c-v', 0).text('1 mV', -4.2, z + 0.62); return i; };
+        const a = one(1.4, 'b', gb, 'bipolar'), b = one(-1.4, 'm', gm, 'MOSFET'); c.end(); S.s[0].set(3.2, 1.4, 3.6, 1.9, [[recent((q) => 0.95 * a * Math.sin(q), th), '--c-v']], { title: 'how its current wiggles', now: 1 }); S.s[1].set(3.2, -1.4, 3.6, 1.9, [[recent((q) => 0.95 * b * Math.sin(q), th), '--c-v']], { title: 'same scale', now: 1 });
+        const l = samples(-3, 1.6, 150); plots.a.draw({ xlim: [-3, 1.6], cursor: Math.log10(state.I), series: [{ x: l, y: l.map((q) => Math.log10(gmBjt(10 ** q * 1e-3) * 1e3)), color: '--c-B', label: 'log₁₀ of g_m (mA/V) vs log₁₀ of the current (mA): bipolar' }, { x: l, y: l.map((q) => Math.log10(gmMos(10 ** q * 1e-3) * 1e3)), color: '--c-I', label: 'MOSFET' }] });
+        hud.set('a', `At ${ampere(I)} the bipolar one reacts ${fmt(gb / gm)} times as strongly`, 'good'); hud.set('b', `g_m = change of current / change of input. Bipolar: I/V_T = ${fmt(gb * 1e3)} mA/V. MOSFET: √(2·k·I) = ${fmt(gm * 1e3)} mA/V: four times the current gives only twice as much.`);
+      },
+      bias(S, t) {
+        tidy(S); const { Vcc, Rc, Re, Vb, dT } = state, B = solveBias({ Vcc, Rc, Re, Vb, dT }), c = S.c, x = -2.6, I = B.sat ? Math.min(B.Ic, Vcc / (Rc + Re)) : B.Ic, vRc = Math.min(Vcc, I * Rc), vRe = I * Re, vce = Math.max(0.05, Vcc - vRc - vRe), P = pace(I, 8e-3) * t, u = (v) => clamp(0.5 + v / Vcc / 2); c.begin(); const q = c.npn([x, 0], '', { on: clamp(I / 3e-3), r: 0.6 }), X = q.C[0];
+        if (dT > 2) c.halo([x, 0.3, 0], 0.7 + dT / 70, '--c-north'); c.supply([X, 2.4], `${fmt(Vcc)} V`).resistor([X, 2.4], q.C, ohm(Rc), { u0: 1, u1: u(vRe + vce), half: 0.42, heat: clamp(I * vRc * 20) }); if (Re > 0) c.resistor(q.E, [X, -2.2], ohm(Re), { u0: u(vRe), u1: 0.5, half: 0.4 }); else c.wire([q.E, [X, -2.2]], 0.5); c.ground([X, -2.2]).wire([[-4.6, 0], q.B], u(Vb)).source([-4.6, -1.3], [-4.6, 0], `${fmt(Vb)} V`, { u0: 0.5, u1: u(Vb), side: -1 }).wire([[-4.6, -1.3], [-4.6, -2.2]], 0.5).ground([-4.6, -2.2]).flow([[X, 2.4], q.C], P).flow([q.C, [x, 0.2], [x, -0.2], q.E], P).flow([q.E, [X, -2.2]], P).end();
+        S.cols.set(0.6, -2.1, 3.9, Vcc, [['R_C', vRc, '--c-B'], ['transistor', vce, B.sat ? '--c-north' : '--c-v'], ['R_E', vRe, '--c-I'], ['supply', Vcc, '--c-ref']], 'V', 1.15);
+        const v = samples(0, Vcc, 200), Im = 1.25e3 * Vcc / (Rc + Re), sc = B.Ic / (1 + Math.max(vce, 0.05) / VA); plots.a.draw({ xlim: [0, Vcc], ylim: [0, Im], series: [{ x: v, y: v.map((q2) => Math.min(Im * 1.1, sc * 1e3 * (1 + q2 / VA) * (1 - Math.exp(-q2 / 0.06)))), color: '--c-v', label: 'current (mA) vs voltage on the transistor (V): transistor' }, { x: [0, Vcc], y: [1e3 * Vcc / (Rc + Re), 0], color: '--c-ref', dash: [5, 4], label: 'what the resistors leave' }], markers: [{ x: vce, y: I * 1e3, color: '--c-E', r: 5 }] });
+        const cold = solveBias({ Vcc, Rc, Re, Vb }); hud.set('a', B.sat ? 'Saturated: almost no voltage is left on the transistor, it cannot move' : `${ampere(I)}, and ${fmt(vce)} V on the transistor: room to move both ways`, B.sat ? 'bad' : 'good'); hud.set('b', Re > 0 ? `R_E holds the current: I ≈ (V_B − 0.7 V)/R_E = ${ampere(Math.max(0, (Vb - 0.7) / Re))}.${dT ? ` ${fmt(Math.abs(dT))} K ${dT > 0 ? 'warmer' : 'colder'}: only ×${fmt(B.Ic / cold.Ic, 3)}.` : ''}` : `No R_E: ${fmt(dT)} K warmer multiplies the current by ${fmt(B.Ic / cold.Ic)}. More current, more heat, more current.`);
+      },
+      small(S, t) {
+        tidy(S); const bj = state.dev === 'bjt', I0 = state.Ic0 * 1e-3, A = state.amp * 1e-3, th = TAU * t / 3, f = (v) => smallSignal(state.dev, I0, v), v = A * Math.sin(th), s = f(v), gm = s.gm, c = S.c, M = Math.max(Math.abs(f(A).exact), gm * A) * 1.02, V0 = bj ? VT * Math.log(I0 / 1e-15) : VTH + Math.sqrt(2 * I0 / KN); c.begin(); const q = bj ? c.npn([0, 0], '', { on: 0.5, r: 0.75 }) : c.mos([0, 0], '', { on: 0.9, r: 0.75 }), a = bj ? [q.B, q.C, q.E] : [q.G, q.D, q.S], d = pace(I0, 0.01) * t - 0.4 * Math.cos(th) * clamp(gm * A / I0);
+        c.wire([[-2, 0], a[0]], 0.5 + 0.4 * Math.sin(th)).wire([a[1], [a[1][0], 2], [2, 2]], 0.7).wire([a[2], [a[2][0], -2]], 0.5).ground([a[2][0], -2]).flow([[2, 2], [a[1][0], 2], a[1]], d).flow([a[1], [0.05, 0.2], [0.05, -0.2], a[2]], d).flow([a[2], [a[2][0], -2]], d).end();
+        S.s[0].set(-3.8, 0, 3, 2.4, [[recent((p) => 0.9 * Math.sin(p), th), '--c-B']], { title: `in: ± ${fmt(state.amp)} mV`, now: 1 }); S.s[1].set(3.9, 0, 3.2, 3.2, [[recent((p) => f(A * Math.sin(p)).exact / M, th), '--c-v'], [recent((p) => gm * A * Math.sin(p) / M, th), '--c-ref']], { title: 'current (grey: a perfect copy)', now: 1 });
+        const W = 4 * Math.max(A, bj ? 0.004 : 0.05), x = samples(-W, W, 250); plots.a.draw({ xlim: [-W * 1e3, W * 1e3], ylim: [0, Math.min((I0 + f(W).exact) * 1e3, state.Ic0 * 6)], series: [{ x: x.map((q2) => q2 * 1e3), y: x.map((q2) => (I0 + f(q2).exact) * 1e3), color: '--c-v', label: 'current (mA) vs input around the point of rest (mV): transistor' }, { x: [-W * 1e3, W * 1e3], y: [(I0 - gm * W) * 1e3, (I0 + gm * W) * 1e3], color: '--c-ref', dash: [5, 4], label: 'straight line' }], markers: [{ x: v * 1e3, y: (I0 + s.exact) * 1e3, color: '--c-E', r: 5 }] });
+        const up = f(A).exact, dn = -f(-A).exact, as = Math.abs(up - dn) / (up + dn) * 100; hud.set('a', `Up ${ampere(up)}, down ${ampere(dn)}: ${fmt(as, 2)} % lopsided`, as < 5 ? 'good' : 'bad'); hud.set('b', `Slope g_m = ${fmt(gm * 1e3)} mA/V at rest (${fmt(V0)} V, ${ampere(I0)}). The straight line is good while the wiggle is far below ${bj ? 'V_T = 26 mV' : `2·(V_GS − V_th) = ${fmt(2e3 * Math.sqrt(2 * I0 / KN))} mV`}.`);
+      },
+      mirror(S, t) {
+        tidy(S); const m = mirror({ Vout: state.Vm, dvbe: state.dv * 1e-3, beta: state.beta }), c = S.c, x1 = -3.4, x2 = -0.6, r = 0.6; c.begin(); const a = c.npn([x1, -0.5], '', { on: 0.6, r }), b = c.npn([x2, -0.5], '', { on: clamp(0.6 * m.iout / m.iref), r }), n = [a.C[0], 0.75], P = pace(m.iref, 6e-3) * t, Q = pace(m.iout, 6e-3) * t, ub = 0.58, L = 1.6, uo = clamp(0.5 + state.Vm / 10);
+        c.supply([n[0], 2.3], '5 V').resistor([n[0], 2.3], n, '4.3 kΩ', { u0: 1, u1: ub, half: 0.4 }).wire([n, a.C], ub).wire([n, [-4.4, 0.75], [-4.4, -0.5], a.B], ub).wire([[-4.4, -0.5], [-4.4, 1.05], [-1.9, 1.05], [-1.9, -0.5], b.B], ub).dot(n, ub).wire([a.E, [a.E[0], -2.1]], 0.5).wire([b.E, [b.E[0], -2.1]], 0.5).wire([[a.E[0], -2.1], [L, -2.1], [L, -0.6]], 0.5).ground([-2, -2.1]).wire([b.C, [b.C[0], 1.8], [L, 1.8], [L, 0.6]], uo).source([L, -0.6], [L, 0.6], `${fmt(state.Vm)} V`, { side: 1, u0: 0.5, u1: uo });
+        c.flow([[n[0], 2.3], n, a.C], P).flow([a.C, [x1, -0.3], [x1, -0.7], a.E], P).flow([a.E, [a.E[0], -2.1]], P).flow([[L, 0.6], [L, 1.8], [b.C[0], 1.8], b.C], Q).flow([b.C, [x2, -0.3], [x2, -0.7], b.E], Q).flow([b.E, [b.E[0], -2.1], [L, -2.1], [L, -0.6]], Q).end(); S.cols.set(3.6, -2.1, 3.4, 1.3e3 * Math.max(m.iref, m.iout) / 1.3, [['original', m.iref * 1e3, '--c-B'], ['copy', m.iout * 1e3, '--c-v']], 'mA', 1.2);
+        const v = samples(0, 5, 200); plots.a.draw({ xlim: [0, 5], ylim: [0, m.iref * 1.6e3], cursor: state.Vm, series: [{ x: v, y: v.map((q) => mirror({ Vout: q, dvbe: state.dv * 1e-3, beta: state.beta }).iout * 1e3), color: '--c-v', label: 'current (mA) vs output voltage (V): copy' }, { x: [0, 5], y: [m.iref * 1e3, m.iref * 1e3], color: '--c-B', dash: [5, 4], label: 'original' }] });
+        const e = m.iout / m.iref; hud.set('a', `Copy / original = ${fmt(m.iout * 1e3)} / ${fmt(m.iref * 1e3)} = ${fmt(e)}`, Math.abs(e - 1) < 0.07 ? 'good' : 'bad'); hud.set('b', `What spoils it: ${state.dv ? `a mismatch of ${fmt(state.dv)} mV gives ×${fmt(Math.exp(state.dv * 1e-3 / VT))}; ` : ''}the base currents take 2/β = ${fmt(200 / state.beta)} %; the output voltage adds about 2 % per volt.`);
+      },
     };
+    const run = C.run(draw, Object.fromEntries(['bjt', 'mosfet', 'surface', 'gm', 'bias', 'small', 'mirror'].map((c) => [c, D])), { ambient: ['bjt', 'mosfet', 'surface', 'bias', 'mirror', 'gm', 'small'] }), ch = run.changed, th = run.theme;
+    run.changed = (id) => { surf.mesh.visible = state.case === 'surface'; ch(id); }; run.theme = () => { sk = ''; th(); }; return run;
   },
 };

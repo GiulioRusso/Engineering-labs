@@ -63,11 +63,12 @@ export function createKit(ctx, { floor: FLOOR = -1.6, center = [0, 0.5], radius 
         ticks.forEach(([x, t], i) => api.say(`${id}${i}`, t, x, y, z - 0.24)); for (let i = ticks.length; i < n; i++) api.say(`${id}${i}`, ''); n = ticks.length; api.say(`${id}t`, title, x1 + 0.12, y, z + 0.2);
       } };
     },
-    // text at a point; the same id moves its label; an empty text hides it; colour 'white': written on a solid
-    say(id, text, x = 0, y = 0, z = 0, color = '') {
+    // text at a point; the same id moves its label; an empty text hides it; colour 'white': written on a solid;
+    // ax: which part of the text sits at the point (0 its left edge, 1 its right edge)
+    say(id, text, x = 0, y = 0, z = 0, color = '', ax = 0.5) {
       const l = labels[id] || (labels[id] = (() => { const n = ctx.label('', 'tick blk'); root.add(n); return n; })());
       l.visible = !!text; if (!text) return;
-      if (l.element.textContent !== text) l.element.textContent = text; l.element.style.color = color === 'white' ? '#fff' : color ? `var(${color})` : ''; l.element.style.textShadow = color === 'white' ? 'none' : ''; l.position.set(x, y, z);
+      if (l.element.textContent !== text) l.element.textContent = text; l.element.style.color = color === 'white' ? '#fff' : color ? `var(${color})` : ''; l.element.style.textShadow = color === 'white' ? 'none' : ''; l.position.set(x, y, z); l.center.set(ax, 0.5);
     },
     clear() { for (const l of Object.values(labels)) l.visible = false; },
     // a measured signal standing on the ground along y = const: a filled curve. set(xs, heights, y, height of its zero)

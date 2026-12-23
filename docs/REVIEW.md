@@ -17,8 +17,9 @@ Working file for the branch `viz-overhaul`. It is deleted when the work is finis
 | 7 Flight and space | done |
 | 8 NLP | done |
 | 9 Physics | done |
-| 9 Circuits | done (shared kit: `src/lib/viz/circuit.js`; analog electronics can reuse its transistors, op-amp and diode). To fix: in a small window (1000 × 700) names beside upright parts overlap the part; anchor them at their edge in `tag` of `circuit.js` |
-| 9 the others | not started; next: analog electronics |
+| 9 Circuits | done (shared kit: `src/lib/viz/circuit.js`) |
+| 9 Analog electronics | done |
+| 9 the others | not started; next: information theory |
 
 To continue in a new session: read this file and `docs/GUIDE.md`, take the first subject that is not done, finish it with the checks below, then update the table.
 

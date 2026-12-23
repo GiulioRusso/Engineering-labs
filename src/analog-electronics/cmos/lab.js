@@ -1,51 +1,34 @@
-// CMOS logic seen as analog circuits: the inverter (transfer curve, threshold, crowbar current), noise
-// margins and how a chain of gates restores a noisy signal, gate delay, dynamic power against supply
-// voltage, and the cross-coupled latch that stores a bit.
-import { createChart } from '../../lib/viz/chart.js';
-import { createSchematic } from '../../lib/viz/schematic.js';
+// CMOS: two switches that take turns, a chain of gates that cleans a dirty signal, a load that must be filled, the energy
+// thrown away at every beat, and a memory that is a ball between two valleys.
+import { createKit, KITCAMS, clamp, fmt, samples } from '../../lib/viz/kit.js';
+import { createCircuit, createScope } from '../../lib/viz/circuit.js';
+import { createColumns } from '../../physics/scene.js';
 import { VTN, VTP, invOut, crowbar, threshold, margins, gateDelay, dynPower, latch } from './model.js';
+import { TAU, createHill, hz, pace } from '../scene.js';
 
-const fmt = (v, d = 3) => (Number.isFinite(v) ? (Math.abs(v) < 1e-12 ? '0' : String(Number(v.toPrecision(d)))) : '—');
-const TR = [0.3, 0.55, 4.3, 2.0], BR = [0.3, -2.35, 4.3, 2.0];
-const lin = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
-const ps = (t) => (t >= 1e-9 ? `${fmt(t * 1e9)} ns` : `${fmt(t * 1e12)} ps`);
-
-// CMOS inverter at x: PMOS on top, NMOS below, shared gate and drain; returns its in/out points
-function inverter(sch, x, pOn, nOn) {
-  const P = sch.mos([x, 0.8], '', true), N = sch.mos([x, -0.8]), xi = x - 0.7, xo = P.S[0];
-  sch.wire(P.S, N.D).wire(P.G, [xi, 0.8], [xi, -0.8], N.G).supply(P.D, 'V_DD').ground(N.S).dot([xo, 0]).dot([xi, 0]);
-  sch.text(pOn ? 'on' : 'off', [x + 0.55, 0.8]).text(nOn ? 'on' : 'off', [x + 0.55, -0.8]);
-  if (pOn) sch.hotWire(P.D, P.S, [xo, 0]); if (nOn) sch.hotWire([xo, 0], N.D, N.S);
-  return { in: [xi, 0], out: [xo, 0] };
-}
-// logic-symbol inverter (triangle + bubble) pointing right (dir 1) or left (−1)
-function gate(sch, c, dir = 1, s = 0.32) {
-  const a = [c[0] - dir * s, c[1] + s], b = [c[0] - dir * s, c[1] - s], o = [c[0] + dir * s, c[1]];
-  sch.wire(a, b, o, a).dot([o[0] + dir * 0.06, o[1]], 0.06);
-  return { in: [c[0] - dir * s, c[1]], out: [o[0] + dir * 0.12, o[1]] };
-}
+const D = 12, V0 = 3.3;
 
 export default {
-  id: 'cmos', title: 'CMOS logic', size: 4.4, ortho: true, plain: true, cam: 'top', duration: 4,
+  id: 'cmos', title: 'CMOS logic', size: 6, plain: true, cam: 'flat', cameras: KITCAMS, duration: D,
   defaults: { vin: 1, auto: true, r: 2, vdd: 3.3, noise: 400, W: 1, fan: 2, Cg: 2, Cw: 1, Cp: 100, fMHz: 100, alpha: 0.1, leak: 10, off: 1, Cn: 10 },
   cases: [
-    { id: 'inverter', label: 'The inverter', set: {}, examples: [
+    { id: 'inverter', label: 'The inverter', idea: 'Two switches, one input. A high input opens the lower one and shuts the upper one, so the output is pulled down; a low input does the opposite. High in, low out.', plots: ['a', 'b'], set: {}, examples: [
       { id: 'mid', label: 'Input at V_DD/2: both on', controls: ['vin'], set: { auto: false, vin: 1.65 } },
       { id: 'skew', label: 'Equal-size PMOS: threshold drops', controls: ['r'], set: { r: 1 } },
     ] },
-    { id: 'margins', label: 'Noise margins', set: {}, examples: [
+    { id: 'margins', label: 'Noise margins', idea: 'Every gate pushes its output hard to 0 or to the full voltage. So noise that comes in does not go out: after a few gates the signal is clean again.', plots: ['a'], set: {}, examples: [
       { id: 'loud', label: 'Big noise: still restored', controls: ['noise'], set: { noise: 900 } },
       { id: 'skew', label: 'Skewed gate: one margin shrinks', controls: ['r'], set: { r: 0.6 } },
     ] },
-    { id: 'delay', label: 'Gate delay', set: {}, examples: [
+    { id: 'delay', label: 'Gate delay', idea: 'The next gates are small buckets of charge, and the driver must fill them all. More buckets, or a thinner pipe, and the signal arrives later.', plots: ['a'], set: {}, examples: [
       { id: 'fanout', label: 'Fan-out 8: 3.4× slower', controls: ['fan'], set: { fan: 8 } },
       { id: 'wide', label: 'Wider driver', controls: ['W'], set: { W: 4, fan: 8 } },
     ] },
-    { id: 'power', label: 'Power', set: {}, examples: [
+    { id: 'power', label: 'Power', idea: 'At every beat the load is filled from the supply and then emptied to ground. That charge is lost as heat. Halve the voltage, and a quarter of the power is enough.', plots: ['a'], set: {}, examples: [
       { id: 'lowv', label: '1.2 V: power ÷ 7.6', controls: ['vdd'], set: { vdd: 1.2 } },
       { id: 'leaky', label: 'Leakage dominates when idle', controls: ['alpha'], set: { alpha: 0.001, leak: 200 } },
     ] },
-    { id: 'latch', label: 'Memory: the latch', set: {}, examples: [
+    { id: 'latch', label: 'Memory: the latch', idea: 'Two inverters in a ring hold each other in place. It is like a ball between two valleys: the smallest push decides the side, and there it stays. That is one bit of memory.', plots: ['a'], set: {}, examples: [
       { id: 'tiny', label: '1 µV push: slow decision', controls: ['off'], set: { off: 0.001 } },
       { id: 'neg', label: 'Push the other way', controls: ['off'], set: { off: -1 } },
     ] },
@@ -61,77 +44,52 @@ export default {
     ] },
     { title: 'Latch', show: (s) => s.case === 'latch', items: [{ id: 'off', label: 'Initial imbalance', unit: 'mV', min: -10, max: 10, step: 0.001 }, { id: 'Cn', label: 'Node capacitance', unit: 'fF', min: 1, max: 50, step: 0.5 }, { id: 'r', label: 'PMOS / NMOS width', unit: '', min: 0.5, max: 4, step: 0.05 }] },
   ],
-  plots: [{ id: 'aux', title: '', xLabel: '', xUnit: '', yUnit: '' }],
-  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }, { id: 'c', label: '' }],
+  plots: [{ id: 'a', title: '', xLabel: '', xUnit: '', yUnit: '' }, { id: 'b', title: '', xLabel: '', xUnit: '', yUnit: '' }],
+  hud: [{ id: 'a', label: '' }, { id: 'b', label: '' }],
 
   setup(ctx) {
-    const { state, time, hud, plots, stage } = ctx;
-    stage.controls.enableRotate = false;
-    let ek = '', energy = [];
-    const tr = createChart(ctx, { box: TR }), br = createChart(ctx, { box: BR }), sch = createSchematic(ctx, { labelPool: 30 });
-    return {
-      changed() { ctx.setClock(state.case === 'inverter' ? 4 : 0); },
-      update() {
-        const c = state.case, t = time.t % 4, V = 3.3; sch.begin();
-        if (c === 'inverter') {
-          const vin = state.auto ? V * (0.5 - 0.5 * Math.cos(Math.PI * t / 2)) : state.vin, vo = invOut(vin, state.r), I = crowbar(vin, state.r), Vm = threshold(state.r);
-          const g = inverter(sch, -2.4, vin < V - VTP, vin > VTN); sch.wire(g.in, [-3.8, 0]).text(`in ${fmt(vin)} V`, [-3.9, 0.25]).wire(g.out, [-0.8, 0]).text(`out ${fmt(vo)} V`, [-0.9, 0.25]);
-          const vi = lin(0, V, 300); tr.range([0, V], [0, V]); tr.titles('v_in (V)', 'v_out (V); dashed: v_out = v_in');
-          tr.line('vtc', vi, vi.map((v) => invOut(v, state.r)), { color: '--c-B' }); tr.line('d', [0, V], [0, V], { color: '--ink-dim', dashed: true, width: 1 }); tr.dots('q', [vin], [vo], { color: '--accent', size: 12 });
-          br.range([0, V], [0, crowbar(Vm, state.r) * 1.25e6]); br.titles('v_in (V)', 'current from V_DD to ground (µA)');
-          br.line('i', vi, vi.map((v) => crowbar(v, state.r) * 1e6), { color: '--c-north' }); br.dots('q', [vin], [I * 1e6], { color: '--accent', size: 11 });
-          hud.set('a', vin < VTN ? 'input low: NMOS off, PMOS on → output pulled to V_DD' : vin > V - VTP ? 'input high: PMOS off, NMOS on → output pulled to ground' : 'in between: both transistors conduct', vin < VTN || vin > V - VTP ? 'good' : 'bad');
-          hud.set('b', `switching threshold V_M = ${fmt(Vm)} V (where v_out = v_in)`); hud.set('c', `${fmt(I * 1e6)} µA flows straight through ("crowbar") — zero in both stable states`);
-          const tr2 = lin(-1, 2, 60); if (ek !== `${state.r}`) { ek = `${state.r}`; let E1 = 0; for (let k = 0; k < 100; k++) E1 += crowbar(V * (k + 0.5) / 100, state.r) * V / 100; energy = tr2.map((l) => E1 * 10 ** l * 1e-9 * 1e15); }
-          plots.aux.draw({ xlim: [-1, 2], series: [{ x: tr2, y: energy, color: '--c-north', label: 'crowbar energy per edge (fJ) vs log₁₀ input rise time (ns): slow edges waste energy' }] });
-        } else if (c === 'margins') {
-          const M = margins(state.r), Vm = threshold(state.r), xs = [-4.1, -3.2, -2.3, -1.4, -0.5];
-          xs.slice(0, 4).forEach((x, i) => { const gg = gate(sch, [x + 0.45, 0]); sch.wire([x, 0], gg.in); if (i === 0) sch.text('noisy in', [x - 0.1, 0.45]); sch.text(`${i + 1}`, [x + 0.4, -0.55]); });
-          sch.wire([-0.6, 0], [-0.4, 0]).text('clean', [-0.5, 0.45]);
-          const vi = lin(0, V, 300), vtc = vi.map((v) => invOut(v, state.r)); tr.range([0, V], [0, V]); tr.titles('v_in (V)', 'v_out (V): transfer curve, slope −1 at V_IL and V_IH');
-          tr.line('vtc', vi, vtc, { color: '--c-B' }); tr.dots('m', [M.VIL, M.VIH], [M.VOH, M.VOL], { color: '--accent', size: 11 }); tr.line('il', [M.VIL, M.VIL], [0, V], { color: '--c-v', dashed: true, width: 1 }); tr.line('ih', [M.VIH, M.VIH], [0, V], { color: '--c-v', dashed: true, width: 1 });
-          const ts = lin(0, 4, 800), n = state.noise / 1000, sig = ts.map((x, i) => Math.min(V, Math.max(0, (Math.floor(x) % 2 ? V : 0) + n * (Math.sin(37 * x + 1) * 0.6 + Math.sin(91 * x) * 0.4) * (Math.floor(x) % 2 ? -1 : 1) * (0.6 + 0.4 * Math.sin(i)))));
-          const s1 = sig.map((v) => invOut(v, state.r)), s2 = s1.map((v) => invOut(v, state.r)), s4 = s2.map((v) => invOut(invOut(v, state.r), state.r));
-          br.range([0, 4], [-0.2, V + 0.2]); br.titles('t (bit periods)', 'voltage (V): input grey → after 2 gates orange → after 4 blue'); br.line('i', ts, sig, { color: '--c-ref', width: 1 }); br.line('2', ts, s2, { color: '--c-I', width: 1.3 }); br.line('4', ts, s4, { color: '--c-B' });
-          hud.set('a', `NM_L = V_IL − V_OL = ${fmt(M.NML)} V · NM_H = V_OH − V_IH = ${fmt(M.NMH)} V`, Math.min(M.NML, M.NMH) > 0.5 ? 'good' : 'bad'); hud.set('b', `V_IL ${fmt(M.VIL)} V, V_IH ${fmt(M.VIH)} V, V_M ${fmt(Vm)} V`);
-          hud.set('c', 'outside the steep middle the gain is below 1: each gate squeezes noise out instead of passing it on');
-          plots.aux.draw({ xlim: [0.5, 4], cursor: state.r, series: [{ x: lin(0.5, 4, 40), y: lin(0.5, 4, 40).map((r) => margins(r).NML), color: '--c-B', label: 'NM_L (V) vs PMOS/NMOS width' }, { x: lin(0.5, 4, 40), y: lin(0.5, 4, 40).map((r) => margins(r).NMH), color: '--c-I', label: 'NM_H (V)' }] });
-        } else if (c === 'delay') {
-          const CL = (state.fan * state.Cg + state.Cw) * 1e-15, D = gateDelay(state.vdd, state.W, CL), tau = D.Ron * CL;
-          const g = inverter(sch, -3.0, false, true); sch.wire(g.in, [-4.2, 0]).text('in ↑', [-4.2, 0.25]).wire(g.out, [-1.6, 0]).capacitor([-1.6, 0], [-1.6, -1.4], `C_L ${fmt(CL * 1e15)} fF`).ground([-1.6, -1.4]);
-          for (let i = 0; i < Math.min(state.fan, 4); i++) { const gg = gate(sch, [-0.8, 1.2 - 0.55 * i], 1, 0.2); sch.wire([-1.6, 0], [-1.2, 0], [-1.2, 1.2 - 0.55 * i], gg.in); }
-          if (state.fan > 4) sch.text(`… ${state.fan} gates`, [-0.8, -1.1]);
-          const ts = lin(0, 6 * tau, 300); tr.range([0, 6 * tau * 1e12], [0, state.vdd * 1.05]); tr.titles('t (ps)', 'v_out (V): C_L discharging via R_on');
-          tr.line('v', ts.map((x) => x * 1e12), ts.map((x) => state.vdd * Math.exp(-x / tau)), { color: '--c-B' }); tr.line('h', [0, 6 * tau * 1e12], [state.vdd / 2, state.vdd / 2], { color: '--ink-dim', dashed: true, width: 1 }); tr.dots('tp', [D.tp * 1e12], [state.vdd / 2], { color: '--accent', size: 12 });
-          const fo = lin(1, 12, 12); br.range([1, 12], [0, gateDelay(state.vdd, state.W, (12 * state.Cg + state.Cw) * 1e-15).tp * 1.1e12]); br.titles('fan-out', 't_p (ps): grows linearly with the load');
-          br.line('t', fo, fo.map((f) => gateDelay(state.vdd, state.W, (f * state.Cg + state.Cw) * 1e-15).tp * 1e12), { color: '--c-B' }); br.dots('q', [state.fan], [D.tp * 1e12], { color: '--accent', size: 11 });
-          hud.set('a', `t_p = 0.69 R_on C_L = 0.69 × ${fmt(D.Ron / 1e3)} kΩ × ${fmt(CL * 1e15)} fF = ${ps(D.tp)}`); hud.set('b', `R_on = 1/(k W (V_DD − V_th)): a wider or harder-driven transistor is a smaller resistor`);
-          hud.set('c', 'but a wider driver has a bigger input capacitance: it loads the gate before it');
-          const vs = lin(1, 5, 100); plots.aux.draw({ xlim: [1, 5], cursor: state.vdd, series: [{ x: vs, y: vs.map((v) => gateDelay(v, state.W, CL).tp * 1e12), color: '--c-I', label: 't_p (ps) vs V_DD (V): low supply, slow gates' }] });
-        } else if (c === 'power') {
-          const P = dynPower({ alpha: state.alpha, C: state.Cp * 1e-12, vdd: state.vdd, f: state.fMHz * 1e6, Ileak: state.leak * 1e-6 }), tot = P.dyn + P.leak;
-          const g = inverter(sch, -3.0, true, false); sch.wire(g.in, [-4.2, 0]).text('clock', [-4.2, 0.25]).wire(g.out, [-1.6, 0]).capacitor([-1.6, 0], [-1.6, -1.4], 'C').ground([-1.6, -1.4]).text('E = C V_DD² per cycle', [-1.4, 1.5]);
-          const vs = lin(0.8, 5, 200), pw = (v) => { const q = dynPower({ alpha: state.alpha, C: state.Cp * 1e-12, vdd: v, f: state.fMHz * 1e6, Ileak: state.leak * 1e-6 }); return (q.dyn + q.leak) * 1e3; };
-          tr.range([0.8, 5], [0, pw(5) * 1.05]); tr.titles('V_DD (V)', 'power (mW) = α C V² f + I_leak V'); tr.line('p', vs, vs.map(pw), { color: '--c-north' }); tr.dots('q', [state.vdd], [tot * 1e3], { color: '--accent', size: 12 });
-          const td = (v) => gateDelay(v, 1, 10e-15).tp * 1e12; br.range([0.8, 5], [0, td(0.8) * 1.05]); br.titles('V_DD (V)', 'gate delay (ps): the price of a low supply');
-          br.line('d', vs, vs.map(td), { color: '--c-B' }); br.dots('q', [state.vdd], [td(state.vdd)], { color: '--accent', size: 11 });
-          hud.set('a', `${fmt(tot * 1e3)} mW: switching ${fmt(P.dyn * 1e3)} mW + leakage ${fmt(P.leak * 1e3)} mW`, P.leak > P.dyn ? 'bad' : ''); hud.set('b', `halving V_DD quarters the switching power: (${fmt(state.vdd)} V)² vs (3.3 V)² = ×${fmt((state.vdd / 3.3) ** 2)}`);
-          hud.set('c', 'every transition charges C to V_DD and dumps it: ½CV² lost in each switch');
-          plots.aux.draw({ xlim: [0.8, 5], cursor: state.vdd, series: [{ x: vs, y: vs.map((v) => pw(v) * td(v)), color: '--c-E', label: 'power × delay (energy per operation, arb.) vs V_DD' }] });
-        } else {
-          const L = latch(state.off * 1e-3, { r: state.r, C: state.Cn * 1e-15 }), tps = L.ta.map((_, i) => i * L.dt * 1e12).filter((_, i) => i % 2 === 0), A = L.ta.filter((_, i) => i % 2 === 0), B = L.tb.filter((_, i) => i % 2 === 0);
-          const g1 = gate(sch, [-2.6, 0.6], 1), g2 = gate(sch, [-2.6, -0.6], -1); sch.wire(g1.out, [-1.6, 0.6], [-1.6, -0.6], g2.in).wire(g2.out, [-3.6, -0.6], [-3.6, 0.6], g1.in).dot([-1.6, 0.6]).dot([-3.6, -0.6]).text('A', [-1.35, 0.6]).text('B', [-3.85, -0.6]).text(`A = ${fmt(A.at(-1), 2)} V, B = ${fmt(B.at(-1), 2)} V`, [-2.6, -1.4]);
-          tr.range([0, tps.at(-1)], [0, V]); tr.titles('t (ps)', 'node A (blue), node B (orange)');
-          tr.line('a', tps, A, { color: '--c-B' }); tr.line('b', tps, B, { color: '--c-I' }); if (Number.isFinite(L.res)) tr.dots('r', [L.res * 1e12], [V / 2], { color: '--accent', size: 11 }); else tr.hide('r');
-          const vi = lin(0, V, 200); br.range([0, V], [0, V]); br.titles('V_A (V)', 'V_B (V): butterfly, the curves cross 3 times');
-          br.line('f', vi, vi.map((v) => invOut(v, state.r)), { color: '--c-B' }); br.line('g', vi.map((v) => invOut(v, state.r)), vi, { color: '--c-I' }); br.dots('fp', [0, L.Vm, V], [V, L.Vm, 0], { color: '--accent', size: 11 });
-          hud.set('a', Number.isFinite(L.res) ? `decided in ${ps(L.res)}: A went ${A.at(-1) > V / 2 ? 'high' : 'low'}` : 'still undecided (metastable)', Number.isFinite(L.res) ? 'good' : 'bad');
-          hud.set('b', 'two stable points (the rails) and one unstable in the middle: a bit of memory'); hud.set('c', 'resolution time grows only with log(1/imbalance) — but a perfect tie never resolves');
-          const lo = lin(-6, 1, 30); plots.aux.draw({ xlim: [-6, 1], cursor: Math.log10(Math.abs(state.off) * 1e-3 + 1e-12), series: [{ x: lo, y: lo.map((l) => latch(10 ** l, { r: state.r, C: state.Cn * 1e-15 }).res * 1e12), color: '--c-B', label: 'decision time (ps) vs log₁₀ imbalance (V): a straight line' }] });
-        }
-        sch.end();
+    const { state, hud, plots } = ctx, k = createKit(ctx, { floor: -2.7 }), C = k.cases(), memo = {}, once = (id, key, f) => (memo[id]?.key === key ? memo[id] : (memo[id] = { key, ...f() }));
+    C.on('inverter margins delay power latch', (g) => ({ c: createCircuit(k, { parent: g }), cols: createColumns(k, { parent: g }), s: [0, 1, 2, 3].map((i) => createScope(k, { parent: g, id: `cs${i}` })), hill: createHill(k, { parent: g }) }));
+    const tidy = (S) => { S.cols.show(false); S.s.forEach((s) => s.show(false)); S.hill.show(false); };
+    // the two transistors on top of each other, with the input on the left and the output on the right; returns the output
+    const pair = (c, x, up, dn, ui, uo, name) => { const p = c.mos([x, 1], '', { p: true, on: up, r: 0.52 }), n = c.mos([x, -1], '', { on: dn, r: 0.52 }), X = p.D[0]; c.supply([X, 2.1], name).wire([[X, 2.1], p.S], 1).wire([p.D, n.D], uo).wire([n.S, [X, -2.1]], 0).ground([X, -2.1]).wire([p.G, [x - 1, 1], [x - 1, -1], n.G], ui).wire([[x - 1.8, 0], [x - 1, 0]], ui).dot([x - 1, 0], ui).dot([X, 0], uo); return X; };
+    const draw = {
+      inverter(S, t) {
+        tidy(S); const r = state.r, v = state.auto ? V0 * (0.5 - 0.5 * Math.cos(TAU * t / D)) : state.vin, o = invOut(v, r), I = crowbar(v, r), up = clamp((V0 - v - VTP) / 1.2), dn = clamp((v - VTN) / 1.2), c = S.c; c.begin(); const X = pair(c, -0.6, up, dn, v / V0, o / V0, '3.3 V'); c.wire([[X, 0], [1.6, 0]], o / V0).text(up > 0 ? 'open' : 'shut', 0.15, 1, up > 0 ? '--c-v' : '--c-north', 0).text(dn > 0 ? 'open' : 'shut', 0.15, -1, dn > 0 ? '--c-v' : '--c-north', 0).text('in', -2.6, 0.3).text('out', 1.3, 0.3); const q = state.auto ? 2.2 * samples(0, clamp(t / D), 60).reduce((s, x) => s + crowbar(V0 * (0.5 - 0.5 * Math.cos(TAU * x)), r) / 1e-4, 0) * clamp(t / D) * D / 60 * 0.4 : pace(I, 3e-4) * t; if (I > 1e-7) c.flow([[X, 2.1], [X, -2.1]], q); c.end();
+        S.cols.set(-4.6, -1.9, 3.8, V0, [['input', v, '--c-B']], 'V'); const x = samples(0, V0, 200); plots.a.draw({ xlim: [0, V0], ylim: [0, 3.5], cursor: v, series: [{ x, y: x.map((a) => invOut(a, r)), color: '--c-v', label: 'output (V) vs input (V)' }] }); plots.b.draw({ xlim: [0, V0], cursor: v, series: [{ x, y: x.map((a) => crowbar(a, r) * 1e6), color: '--c-E', label: 'current straight to ground (µA) vs input (V)' }] });
+        S.s[0].set(3.9, 0, 3.4, 3.8, [[samples(0, 1, 120).map((a) => 0.95 * (2 * invOut(state.auto ? V0 * (0.5 - 0.5 * Math.cos(TAU * (t / D - 0.6 * (1 - a)))) : v, r) / V0 - 1)), '--c-v'], [samples(0, 1, 120).map((a) => 0.95 * (state.auto ? -Math.cos(TAU * (t / D - 0.6 * (1 - a))) : 2 * v / V0 - 1)), '--c-B']], { title: `output ${fmt(o, 2)} V`, now: 1 });
+        const Vm = threshold(r); hud.set('a', I > 1e-6 ? `Both are open: ${fmt(I * 1e6)} µA run straight from supply to ground` : v < Vm ? 'Low in: only the upper switch is open, the output is high' : 'High in: only the lower switch is open, the output is low', I > 1e-6 ? 'bad' : 'good'); hud.set('b', `It tips over at ${fmt(Vm)} V. At rest one switch is always shut, so no current flows. A PMOS ${fmt(r)} times as wide makes up for its slower charges${r === 2 ? ': the middle' : ''}.`);
       },
-      theme() { tr.theme(); br.theme(); sch.theme(); },
+      margins(S, t) {
+        tidy(S); const r = state.r, N = state.noise * 1e-3, m = once('m', `${r}`, () => margins(r)), tab = once('tab', `${r}`, () => ({ y: samples(-2, 5.3, 700).map((v) => invOut(clamp(v, 0, V0), r)) })).y, inv = (v) => tab[Math.round(clamp((v + 2) / 7.3) * 699)], n = (x) => N * (0.55 * Math.sin(23 * x + 1) + 0.45 * Math.sin(41.3 * x)), s0 = (x) => (Math.sin(TAU * x / 4) > 0 ? V0 : 0) + n(x), T = 6, X = samples(0, 1, 260).map((u) => s0(t + 20 - T * (1 - u))), A = X.map(inv), B = A.map(inv), sc = (y) => y.map((v) => 0.62 * (2 * v / V0 - 1)), c = S.c, now = [X, A, B].map((y) => clamp(y.at(-1) / V0)); c.begin();
+        c.wire([[-3.6, 0], [-2.6, 0]], now[0]).wire([[-1.6, 0], [-1.4, 0]], now[1]).wire([[1.4, 0], [1.7, 0]], now[1]); c.gate([-2.1, 0], 1, now[1], 0.42); c.gate([2.15, 0], 1, now[2], 0.42); c.wire([[2.75, 0], [3.1, 0]], now[2]).end();
+        S.s[0].set(-4.9, 0, 2.9, 3.2, [[sc(X), '--c-north']], { title: 'dirty signal', now: 1 }); S.s[1].set(0, 0, 2.7, 3.2, [[sc(A), '--c-B']], { title: 'after one gate', now: 1 }); S.s[2].set(4.5, 0, 2.7, 3.2, [[sc(B), '--c-v']], { title: 'after two gates', now: 1 });
+        const x = samples(0, V0, 200), ok = N <= Math.min(m.NML + m.VOL, V0 - m.VIH); plots.a.draw({ xlim: [0, V0], ylim: [0, 3.5], series: [{ x, y: x.map((v) => invOut(v, r)), color: '--c-v', label: 'output (V) vs input (V)' }], markers: [{ x: m.VIL, y: m.VOH, color: '--c-B', r: 5 }, { x: m.VIH, y: m.VOL, color: '--c-I', r: 5 }] });
+        hud.set('a', ok ? `${fmt(state.noise)} mV of noise at the input, and none left after two gates` : `${fmt(state.noise)} mV of noise is more than the safe margin: watch the edges`, ok ? 'good' : 'bad'); hud.set('b', `Below ${fmt(m.VIL)} V counts as low, above ${fmt(m.VIH)} V as high (the two dots). Room for noise: ${fmt(m.NML)} V on a low, ${fmt(m.NMH)} V on a high.`);
+      },
+      delay(S, t) {
+        tidy(S); const n = state.fan, CL = (n * state.Cg + state.Cw) * 1e-15, q = gateDelay(state.vdd, state.W, CL), tau = q.Ron * CL, ps = 80, half = D / 2, x = t % half, hi = t < half, T = x / half * ps * 1e-12, f = Math.exp(-T / tau), v = hi ? 1 - f : f, c = S.c, w = clamp(0.05 + 0.03 * state.W, 0.05, 0.24); c.begin();
+        const ui = hi ? 0 : 1; c.wire([[-5.6, 0], [-4.7, 0]], ui); c.gate([-4, 0], 1, v, 0.45 + 0.06 * state.W); c.wire([[-3.2, 0], [-1.2, 0]], v, w).text(`driver × ${fmt(state.W)}`, -4, 1.2 + 0.05 * state.W); const H = 4.4, sp = Math.min(1.1, H / n), z = (i) => (i - (n - 1) / 2) * sp, L = clamp(0.35 + 0.12 * state.Cg, 0.4, 1.4), h = Math.min(0.4, sp * 0.4); if (n > 1) c.wire([[-1.2, z(0)], [-1.2, z(n - 1)]], v, 0.05);
+        const sh = (hi ? 1 : -1) * 6 * (1 - f) * Math.min(3, CL / 5e-15); c.flow([[-3.2, 0], [-1.2, 0]], sh); for (let i = 0; i < n; i++) { c.wire([[-1.2, z(i)], [-0.4, z(i)]], v, 0.05).flow([[-1.2, z(i)], [-0.4, z(i)]], sh / n, { r: 0.06 }); c.block([-0.4 + L / 2, 0.1, z(i)], L, 0.3, 2 * h, '--c-ref'); if (v > 0.01) c.block([-0.4 + L * v / 2, -0.1, z(i)], L * v, 0.3, 1.7 * h, c.volt(v)); c.gate([0.4 + L, z(i)], 1, v > 0.5 ? 0 : 1, h * 0.8); } c.end();
+        const Y = samples(0, 1, 200).map((u) => { const a = u * x / half * ps * 1e-12; return 0.9 * (2 * (hi ? 1 - Math.exp(-a / tau) : Math.exp(-a / tau)) - 1); }); S.s[0].set(4.6, 0, 3.2, 3.2, [[Y, '--c-v', 199 * half / Math.max(x, 0.05)], [[0, 0], '--c-ref', 1]], { title: `load ${fmt(100 * v, 2)} % full` });
+        const l = samples(1, 12, 12); plots.a.draw({ xlim: [1, 12], cursor: n, series: [{ x: l, y: l.map((a) => gateDelay(state.vdd, state.W, (a * state.Cg + state.Cw) * 1e-15).tp * 1e12), color: '--c-E', label: 'delay (ps) vs gates driven' }] });
+        hud.set('a', `${fmt(q.tp * 1e12)} ps until the load is half full and the next gates notice`, q.tp < 1.2e-11 ? 'good' : 'bad'); hud.set('b', `t = 0.69·R·C, with R = ${fmt(q.Ron / 1e3)} kΩ in the driver and C = ${n} × ${fmt(state.Cg)} + ${fmt(state.Cw)} = ${fmt(CL * 1e15)} fF. Slowed down 75 thousand million times.`);
+      },
+      power(S, t) {
+        tidy(S); const { vdd, alpha, leak } = state, p = dynPower({ alpha, C: state.Cp * 1e-12, vdd, f: state.fMHz * 1e6, Ileak: leak * 1e-6 }), per = 3, x = (t % per) / per, up = x < 0.5, y = clamp((up ? x : x - 0.5) / 0.3), e = 1 - (1 - y) ** 3, v = up ? e : 1 - e, s = vdd / 5, c = S.c, tot = p.dyn + p.leak, heat = clamp((Math.log10(Math.max(tot, 1e-6)) + 4) / 4); c.begin(); const X = pair(c, -3.4, up ? 1 : 0, up ? 0 : 1, up ? 0 : 1, v, `${fmt(vdd)} V`), n = 1 + Math.round(9 * s);
+        c.wire([[X, 0], [-0.8, 0], [-0.8, -0.5]], v).capacitor([-0.8, -0.5], [-0.8, -1.7], 'load', { q: v * clamp(0.2 + s), u0: v, u1: 0, n: 10, w: 0.6, gap: 0.2 }).ground([-0.8, -1.7]); for (let i = 0; i < n; i++) { const u = clamp((y * 1.25 - i / n * 0.25) / 1) ** 0.8, P = up ? [[X, 2.1], [X, 0], [-0.8, 0], [-0.8, -0.7]] : [[-0.8, -0.7], [-0.8, 0], [X, 0], [X, -2.1]], L = P.slice(1).map((b, j) => Math.hypot(b[0] - P[j][0], b[1] - P[j][1])), A = L.reduce((a, b) => a + b, 0); let d = clamp(u - i * 0.035) * A, j = 0; while (j < 2 && d > L[j]) d -= L[j++]; const f = Math.min(1, d / L[j]); if (y > 0 && y < 1) c.ball([P[j][0] + f * (P[j + 1][0] - P[j][0]), -0.15, P[j][1] + f * (P[j + 1][1] - P[j][1])], 0.095, '--c-E'); }
+        c.halo([X, -0.3, up ? 1 : -1], 0.5 + 1.5 * heat * (1 - y), '--c-north'); c.text(up ? 'filling from the supply' : 'emptying to ground', -0.4, 0.55, up ? '--c-north' : '--c-B', 0).end(); const u = tot >= 1 ? ['W', 1] : tot >= 1e-3 ? ['mW', 1e3] : ['µW', 1e6]; S.cols.set(2.4, -1.9, 3.6, tot * u[1], [['switching', p.dyn * u[1], '--c-E'], ['leaking', p.leak * u[1], '--c-I'], ['total', tot * u[1], '--c-north']], u[0], 1.3);
+        const l = samples(0.8, 5, 120); plots.a.draw({ xlim: [0.8, 5], cursor: vdd, series: [{ x: l, y: l.map((a) => 1e3 * dynPower({ alpha, C: state.Cp * 1e-12, vdd: a, f: state.fMHz * 1e6 }).dyn), color: '--c-E', label: 'power (mW) vs supply voltage (V): switching' }, { x: l, y: l.map((a) => a * leak * 1e-3), color: '--c-I', label: 'leaking' }] });
+        hud.set('a', p.leak > p.dyn ? `${fmt(tot * u[1])} ${u[0]}, most of it leaking away while nothing happens` : `${fmt(tot * u[1])} ${u[0]}, almost all of it from switching`, p.leak > p.dyn ? 'bad' : 'good'); hud.set('b', `P = α·C·V²·f = ${fmt(alpha)} × ${fmt(state.Cp)} pF × (${fmt(vdd)} V)² × ${hz(state.fMHz * 1e6)} = ${fmt(p.dyn * u[1])} ${u[0]}, plus leakage ${fmt(leak)} µA × ${fmt(vdd)} V. One beat is shown very slowly.`);
+      },
+      latch(S, t) {
+        tidy(S); const q = once('latch', `${state.off},${state.Cn},${state.r}`, () => { const a = { r: state.r, C: state.Cn * 1e-15 }; let l = latch(state.off * 1e-3, { ...a, dt: 2e-12 * state.Cn / 10, n: 3000 }); const res = l.res; if (Number.isFinite(res)) l = latch(state.off * 1e-3, { ...a, dt: res * 1.35 / 3000, n: 3000 }); return { l, res }; }), { l, res } = q, N = l.ta.length, i = Math.min(N - 1, Math.floor(clamp(t / (D - 1.5)) * N)), a = l.ta[i], b = l.tb[i], c = S.c, y = clamp((a - b) / V0, -1, 1), z = (x) => -2 + 2.1 * (1 - Math.min(1.35, Math.abs(x)) ** 2) ** 2; c.begin();
+        const ua = a / V0, ub = b / V0, g1 = c.gate([-3.6, 0.9], 1, ub, 0.5), g2 = c.gate([-3.6, -0.9], -1, ua, 0.5); c.wire([g1.out, [-2, 0.9], [-2, -0.9], g2.in], ub).wire([g2.out, [-5.2, -0.9], [-5.2, 0.9], g1.in], ua).text(`A: ${fmt(a, 3)} V`, -5.2, 1.3).text(`B: ${fmt(b, 3)} V`, -2, 1.3).flow([g1.out, [-2, 0.9], [-2, -0.9], g2.in], 0.8 * t).flow([g2.out, [-5.2, -0.9], [-5.2, 0.9], g1.in], 0.8 * t);
+        const cx = 2.8, w = 2.1; S.hill.set((x) => z((x - cx) / w), cx - w * 1.33, cx + w * 1.33, -2.6); c.ball([cx + w * y, -0.35, z(y) + 0.22], 0.22, '--accent'); c.text('A low: stores 0', cx - w, -2.85).text('A high: stores 1', cx + w, -2.85).text('undecided', cx, 0.75).end(); const st = 15, T = l.dt * 1e12, x = l.ta.filter((_, j) => j % st === 0).map((_, j) => j * st * T), cut = (s) => s.filter((_, j) => j % st === 0);
+        plots.a.draw({ xlim: [0, x.at(-1)], ylim: [0, 3.5], cursor: i * T, series: [{ x, y: cut(l.ta), color: '--c-B', label: 'voltage (V) vs time (ps): A' }, { x, y: cut(l.tb), color: '--c-I', label: 'B' }] });
+        hud.set('a', Number.isFinite(res) ? `Pushed by ${fmt(Math.abs(state.off) * 1e3)} µV: it takes ${fmt(res * 1e12)} ps to decide for ${state.off > 0 ? 1 : 0}` : 'No push at all: it stays on the hilltop, undecided', Number.isFinite(res) ? 'good' : 'bad'); hud.set('b', `The imbalance grows by the same factor in every picosecond. So a push 1000 times smaller does not take 1000 times longer, only a fixed time more. Both start at ${fmt(l.Vm)} V; time is slowed down.`);
+      },
     };
+    return C.run(draw, Object.fromEntries(['inverter', 'margins', 'delay', 'power', 'latch'].map((c) => [c, D])), { ambient: ['margins', 'power'] });
   },
 };
