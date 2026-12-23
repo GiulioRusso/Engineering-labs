@@ -6,6 +6,14 @@ export const ladderG = (n) => Array.from({ length: n }, (_, k) => 2 * Math.sin((
 // scaled to R0 and fc: odd positions shunt C, even series L (starting with a shunt capacitor)
 export const ladder = (n, R0, fc) => ladderG(n).map((g, k) => (k % 2 === 0 ? { kind: 'C', value: g / (R0 * 2 * Math.PI * fc) } : { kind: 'L', value: g * R0 / (2 * Math.PI * fc) }));
 
+// how much of a wave of frequency f is left at each capacitor of the ladder and at its load (1: all that can arrive),
+// found by walking back from the load to the source
+export function ladderNodes(n, R0, fc, f) {
+  const w = 2 * Math.PI * f, P = ladder(n, R0, fc), add = (a, b) => [a[0] + b[0], a[1] + b[1]], j = (a, x) => [-a[1] * x, a[0] * x], out = []; let V = [1, 0], I = [1 / R0, 0];
+  for (let k = n - 1; k >= 0; k--) { if (P[k].kind === 'C') { out.unshift(Math.hypot(...V)); I = add(I, j(V, w * P[k].value)); } else V = add(V, j(I, w * P[k].value)); }
+  const s = Math.hypot(...add(V, I.map((x) => x * R0))) / 2; return { nodes: out.map((v) => v / s), out: 1 / s };
+}
+
 // L-network matching a resistive load RL to a source Rs at f0 (RL > Rs: shunt C across the load, series L)
 export function lMatch(Rs, RL, f0) {
   const hi = Math.max(Rs, RL), lo = Math.min(Rs, RL), Q = Math.sqrt(hi / lo - 1), w = 2 * Math.PI * f0;
