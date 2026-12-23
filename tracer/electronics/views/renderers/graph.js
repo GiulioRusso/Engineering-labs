@@ -31,16 +31,18 @@
 
       const layout = opts.layout || {};
       const ids = Object.keys(layout);
+      if (!compact && ids.some((k) => k.length > 3)) R = 30; // room for a name
       const xs = ids.map((k) => layout[k].x);
       const ys = ids.map((k) => layout[k].y);
       const minX = Math.min(...xs, 0), maxX = Math.max(...xs, 0);
       const minY = Math.min(...ys, 0), maxY = Math.max(...ys, 0);
       const pad = R + (compact ? 14 : 22);
       const width = (maxX - minX) + pad * 2;
-      const height = (maxY - minY) + pad * 2;
+      // room above for the arrow that leaves a state and comes back to it, and below for the note of such a state
+      const loops = compact ? 28 : 40, height = (maxY - minY) + pad * 2 + 2 * loops;
 
       pos = {};
-      for (const id of ids) pos[id] = { x: layout[id].x - minX + pad, y: layout[id].y - minY + pad };
+      for (const id of ids) pos[id] = { x: layout[id].x - minX + pad, y: layout[id].y - minY + pad + loops };
 
       // Hovering an edge jumps to the step that edge belongs to. That is what
       // makes the adjacency view explorable rather than only playable.
@@ -53,7 +55,7 @@
       });
 
       container.innerHTML = '';
-      svg = el('svg', { viewBox: `0 0 ${width} ${height}`, width, height }, container);
+      svg = el('svg', { viewBox: `0 0 ${width} ${height}`, width, height, style: `max-width:min(100%, ${1.7 * width}px)` }, container);
       const defs = el('defs', {}, svg);
       [['g-arrow', 'var(--ink-dim)'], ['g-arrow-hot', 'var(--c-selected)'],
        ['g-arrow-ok', 'var(--c-sorted)'], ['g-arrow-off', 'var(--c-excluded)']].forEach(([id, color]) => {
@@ -149,7 +151,8 @@
         }
 
         if (e.label) {
-          const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+          // on a slanting arrow the label sits nearer its start, where two crossing arrows are apart
+          const f = Math.abs(ux) > 0.2 && Math.abs(uy) > 0.2 ? 0.28 : 0.5, mx = x1 + (x2 - x1) * f, my = y1 + (y2 - y1) * f;
           const nx = -uy, ny = ux;                       // offset off the line
           const off = compact ? 8 : 11;
           const t = el('text', { class: 'glabel ' + (e.state || ''),
@@ -170,7 +173,8 @@
         t.textContent = id;
         if (compact) t.setAttribute('font-size', '10');
         if (G.nodes[id].label) {
-          const l = el('text', { class: 'glabel-node', y: -R - 6, 'text-anchor': 'middle' }, g);
+          const looped = (G.edges || []).some((e) => e.from === id && e.to === id);
+          const l = el('text', { class: 'glabel-node', y: looped ? R + 15 : -R - 6, 'text-anchor': 'middle' }, g);
           l.textContent = G.nodes[id].label;
           if (compact) l.setAttribute('font-size', '8');
         }
@@ -179,11 +183,8 @@
 
     function legend() {
       return [
-        { color: 'var(--c-neutral)',  label: 'unvisited' },
-        { color: 'var(--c-frontier)', label: 'in the frontier' },
-        { color: 'var(--c-visited)',  label: 'visited' },
-        { color: 'var(--c-selected)', label: 'current node or edge' },
-        { color: 'var(--c-sorted)',   label: 'on the path / accepted' },
+        { color: 'var(--c-neutral)',  label: 'state' },
+        { color: 'var(--c-selected)', label: 'the machine is here, and the arrow it just took' },
       ];
     }
 

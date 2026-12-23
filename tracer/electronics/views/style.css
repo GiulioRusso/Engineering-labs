@@ -349,13 +349,16 @@ text.gantt-tick { fill: var(--ink-dim); font: 10px var(--mono); }
 
 /* ----------------------------------------------------------- schematic --- */
 
-.gatebox rect { fill: var(--panel-2); stroke: var(--ink-dim); stroke-width: 1.4; }
+.gatebox .gbody { stroke: var(--ink-dim); stroke-width: 1.4; filter: drop-shadow(0 2px 2px rgb(0 0 0 / .35)); }
+.gatebox .gback { fill: none; stroke: var(--ink-dim); stroke-width: 2; }
+.gatebox.active .gbody { stroke: var(--c-selected); filter: drop-shadow(0 0 7px var(--c-selected)); }
 .gatebox text { fill: var(--ink); font: 700 11px var(--mono); text-anchor: middle; }
-.gatebox.active rect { fill: var(--c-selected); }
 .gatebox.active text { fill: #fff; }
 
 .wire { fill: none; stroke: var(--c-lo); stroke-width: 1.6; }
-.wire.hi { stroke: var(--c-hi); stroke-width: 2.6; }
+.wire.hi { stroke: var(--c-hi); stroke-width: 3.4; }
+.wireflow { fill: none; stroke: color-mix(in srgb, var(--c-hi) 35%, white); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 0.1 13; animation: wireflow .9s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .wireflow { animation: none; } }
 .wire.z  { stroke: var(--c-z); stroke-width: 1.6; stroke-dasharray: 4 3; }
 
 .pin circle { stroke: var(--line); stroke-width: 1; fill: var(--c-lo); }
@@ -373,6 +376,7 @@ text.gantt-tick { fill: var(--ink-dim); font: 10px var(--mono); }
 .wavesig.data { stroke: var(--ink); }
 .wavesig.out  { stroke: var(--c-sorted); }
 text.wave-label { fill: var(--ink-dim); font: 12px var(--mono); }
+.wavedot { fill: var(--ink); stroke: var(--panel); stroke-width: 1.5; } .wavedot.clk { fill: var(--c-frontier); } .wavedot.out { fill: var(--c-sorted); }
 .wavecursor { stroke: var(--c-selected); stroke-width: 1.5; }
 .wave-window rect { fill: var(--c-compare); opacity: .16; }
 .wave-window text { fill: var(--c-compare); font: 600 10px var(--mono); }

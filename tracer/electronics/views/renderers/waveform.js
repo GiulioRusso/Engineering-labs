@@ -16,7 +16,7 @@
   window.RENDERERS = window.RENDERERS || {};
 
   window.RENDERERS.waveform = function createWaveformRenderer() {
-    let svg, compact, cellW, laneH, labelW;
+    let svg, compact, cellW, laneH, labelW, box;
 
     const waveOf = (step, opts) =>
       opts && opts.source ? (step.waves || {})[opts.source] : step.wave;
@@ -33,10 +33,11 @@
       cellW = compact ? 22 : 32;
       laneH = compact ? 24 : 34;
       labelW = compact ? 34 : 50;
-      container.innerHTML = '';
+      box = container; container.innerHTML = '';
       svg = el('svg', {}, container);
     }
 
+    const trace1 = (step) => !step.circuit && !step.circuits && !step.graph;
     // 1 -> top, 0 -> bottom, -1 (high impedance) -> a mid-height line.
     const levelOf = (v) => (v === 1 ? 0 : v === 0 ? 1 : 0.5);
 
@@ -56,6 +57,10 @@
       if (!W || !W.signals || !W.signals.length) return;
 
       const n = Math.max(...W.signals.map((s) => s.values.length));
+      if (!compact) { // drawn at its true size, so that the names stay readable: the lanes share the height, the steps the width
+        const view = box.closest('.tview'), solo = trace1(step), room = (view?.clientHeight || 700) * (solo ? 0.72 : 0.36);
+        laneH = Math.max(17, Math.min(40, room / W.signals.length)); labelW = 16 + 7.4 * Math.max(4, ...W.signals.map((s) => s.name.length)); cellW = Math.max(9, Math.min(64, ((box.clientWidth || 900) - labelW - 40) / n));
+      }
       const ampl = laneH * 0.62;
       const topPad = compact ? 8 : 12;
       const width = labelW + n * cellW + (compact ? 6 : 12);
@@ -104,8 +109,10 @@
         }
       });
 
+      const now = labelW + (W.t + 0.5) * cellW, rowOf = (sig, row) => topPad + row * laneH + levelOf(sig.values[W.t] ?? 0) * ampl;
       const cx = labelW + (W.t + 0.5) * cellW;
       el('line', { class: 'wavecursor', x1: cx, y1: topPad - 4, x2: cx, y2: height - 2 }, svg);
+      W.signals.forEach((sig, row) => el('circle', { class: 'wavedot ' + (sig.kind || 'data'), cx: now, cy: rowOf(sig, row), r: compact ? 3 : 4 }, svg));
     }
 
     function legend() {

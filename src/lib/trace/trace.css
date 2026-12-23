@@ -37,6 +37,12 @@
 .trace .tnote { padding: 10px 13px; line-height: 1.55; border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 10px 10px 0; min-height: 44px; }
 @media (max-width: 1000px) { .trace { grid-template-columns: 1fr; grid-template-rows: 34% 1fr; } }
 .trace .tprimary svg { width: min(100%, 760px); }
+/* the same light from above as in the 3D labs */
+.trace .tcard, .trace .tcode { box-shadow: 0 6px 18px rgb(0 0 0 / .18); }
+.trace .gnode circle { filter: drop-shadow(0 2px 3px rgb(0 0 0 / .4)); }
+.trace.objects { grid-template-columns: minmax(0, 0.56fr) minmax(0, 1.44fr); }
+@media (max-width: 1000px) { .trace.objects { grid-template-columns: 1fr; } }
+.trace.objects .tprimary svg { width: auto; max-height: 56vh; }
 /* editor colours (dark / light) */
 .trace { --k-kw: #c792ea; --k-ty: #82aaff; --k-fn: #ffcb6b; --k-str: #c3e88d; --k-num: #f78c6c; --k-com: #6b7a8f; --k-pre: #89ddff; }
 :root[data-theme="light"] .trace { --k-kw: #7c3aed; --k-ty: #1d4ed8; --k-fn: #b45309; --k-str: #15803d; --k-num: #c2410c; --k-com: #8a94a3; --k-pre: #0e7490; }
@@ -48,7 +54,9 @@
 .trace.nocode .tview { display: flex; flex-direction: column; gap: 12px; }
 .trace.nocode .tpanels { display: contents; }
 .trace.nocode .tbadges { order: -2; } .trace.nocode .tnote { order: -1; font-size: 15px; } .trace.nocode .tvars { order: 9; }
-.trace.nocode .viewbox svg { width: min(100%, 980px); height: auto; max-height: 36vh; }
+.trace.nocode .tprimary svg, .trace.nocode .viewbox svg:has(.gatebox, .gnode) { width: min(100%, 980px); height: auto; max-height: 33vh; }
+.trace.nocode .viewbox svg:has(.wavesig) { width: auto; max-width: 100%; max-height: none; }
+@keyframes wireflow { to { stroke-dashoffset: -26; } }
 /* coding: the language switch and the program's memory (renderer "program") */
 .trace .tlangs { display: inline-flex; gap: 2px; margin-left: 8px; vertical-align: middle; }
 .trace .tlangs button { font: 11px var(--mono); text-transform: none; letter-spacing: 0; background: none; color: var(--ink-dim); border: 1px solid var(--line); border-radius: 5px; padding: 1px 7px; cursor: pointer; }

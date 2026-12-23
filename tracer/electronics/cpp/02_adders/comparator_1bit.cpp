@@ -16,8 +16,8 @@ static Schematic layout() {
     Schematic S;
     S.gate("g1", "NOT",  1.6, 0.5);   // notA
     S.gate("g2", "NOT",  1.6, 2.3);   // notB
-    S.gate("g3", "AND",  3.8, 0.8);   // GT = A and notB
-    S.gate("g4", "AND",  3.8, 2.0);   // LT = notA and B
+    S.gate("g3", "AND",  3.8, 0.4);   // GT = A and notB
+    S.gate("g4", "AND",  3.8, 2.4);   // LT = notA and B
     S.gate("g5", "XNOR", 3.8, 1.4);   // EQ
     S.pin("A", 0.0, 0.5, "left");
     S.pin("B", 0.0, 2.3, "left");
@@ -29,9 +29,9 @@ static Schematic layout() {
     S.wire("B", "g4.b");
     S.wire("A", "g5.a");
     S.wire("B", "g5.b");
-    S.pin("GT", 5.6, 0.8, "right");
+    S.pin("GT", 5.6, 0.4, "right");
     S.pin("EQ", 5.6, 1.4, "right");
-    S.pin("LT", 5.6, 2.0, "right");
+    S.pin("LT", 5.6, 2.4, "right");
     S.wire("g3", "GT");
     S.wire("g5", "EQ");
     S.wire("g4", "LT");

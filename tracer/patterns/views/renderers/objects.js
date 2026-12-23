@@ -15,8 +15,8 @@
   };
   window.RENDERERS = window.RENDERERS || {};
   window.RENDERERS.objects = function createObjectsRenderer() {
-    let svg, gE, gN, con, pos = {}, size = {}, W = 150;
-    const LH = 17, HH = 25;
+    let svg, gE, gN, con, pos = {}, size = {}, W = 164;
+    const LH = 18, HH = 42, SX = 1.1, SY = 1.22;
 
     function mount(container, trace, opts) {
       opts = opts || {};
@@ -24,19 +24,20 @@
       // a box is as tall as the most fields its object ever shows, so it never jumps
       size = {};
       for (const s of steps) for (const [id, o] of Object.entries((s.graph || {}).nodes || {})) size[id] = Math.max(size[id] || 0, (o.fields || []).length);
-      const ids = Object.keys(layout), pad = 30, top = 46;
-      const xs = ids.map((k) => layout[k].x), ys = ids.map((k) => layout[k].y);
-      const minX = Math.min(...xs, 0), maxX = Math.max(...xs, 0), minY = Math.min(...ys, 0), maxY = Math.max(...ys, 0);
+      const used = new Set(steps.flatMap((s) => Object.keys((s.graph || {}).nodes || {}))), ids = Object.keys(layout).filter((k) => used.has(k)), pad = 14, top = 40; // only what appears in this run
+      const xs = ids.map((k) => layout[k].x * SX), ys = ids.map((k) => layout[k].y * SY);
+      const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
       const hMax = Math.max(0, ...ids.map((k) => HH + LH * (size[k] || 0) + 6));
       const width = maxX - minX + W + 2 * pad + 60, height = maxY - minY + hMax + pad + top;
-      pos = {}; for (const k of ids) pos[k] = { x: layout[k].x - minX + pad, y: layout[k].y - minY + top };
+      pos = {}; for (const k of ids) pos[k] = { x: layout[k].x * SX - minX + pad, y: layout[k].y * SY - minY + top };
       container.innerHTML = '';
-      svg = el('svg', { viewBox: `0 0 ${width} ${height}`, width, height }, container);
+      svg = el('svg', { viewBox: `0 0 ${width} ${height}`, width: 1.15 * width, height: 1.15 * height }, container);
       const defs = el('defs', {}, svg);
       [['o-has', 'var(--ink-dim)'], ['o-call', 'var(--accent)'], ['o-new', 'var(--c-sorted)']].forEach(([id, c]) => {
         const m = el('marker', { id, viewBox: '0 0 10 10', refX: 10, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs);
         el('path', { d: 'M0 0L10 5L0 10z', fill: c }, m);
       });
+      [['o-top', 'var(--c-neutral)'], ['o-top-on', 'var(--accent)'], ['o-top-new', 'var(--c-sorted)']].forEach(([id, c]) => { const g = el('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, defs); el('stop', { offset: 0, 'stop-color': `color-mix(in srgb, ${c} 62%, var(--panel-2))` }, g); el('stop', { offset: 1, 'stop-color': `color-mix(in srgb, ${c} 34%, var(--panel-2))` }, g); });
       gE = el('g', {}, svg); gN = el('g', {}, svg);
       con = document.createElement('pre');
       con.style.cssText = 'margin:8px 0 0;padding:8px 10px;min-height:5.2em;border-radius:8px;background:color-mix(in srgb, var(--ink) 6%, transparent);font:12px/1.45 var(--mono);color:var(--ink);white-space:pre-wrap';
@@ -53,7 +54,7 @@
       const G = step.graph || { nodes: {}, edges: [] };
       gE.innerHTML = ''; gN.innerHTML = '';
       con.textContent = step.sequence ? step.sequence : ' ';
-      const edges = G.edges || [];
+      const edges = G.edges || [], balls = [], still = matchMedia('(prefers-reduced-motion: reduce)').matches;
       edges.forEach((e) => {
         const a = box(e.from), b = box(e.to); if (!a || !b || !G.nodes[e.from] || !G.nodes[e.to]) return;
         if (e.from === e.to) { // a call to its own method: a loop over the top right corner
@@ -69,8 +70,9 @@
         const x1 = p1[0] + nx, y1 = p1[1] + ny, x2 = p2[0] + nx, y2 = p2[1] + ny;
         const color = cur ? 'var(--accent)' : e.kind === 'creates' ? 'var(--c-sorted)' : 'var(--ink-dim)';
         el('line', { x1, y1, x2, y2, stroke: color, 'stroke-width': cur ? 2.6 : 1.4, 'stroke-dasharray': ret || e.kind === 'creates' ? '6 4' : 'none', 'marker-end': `url(#${cur ? 'o-call' : e.kind === 'creates' ? 'o-new' : 'o-has'})` }, gE);
+        if (cur && !still) balls.push(`M${x1} ${y1} L${x2} ${y2}`);
         if (e.label) {
-          const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, t = el('text', { x: mx, y: my - 6, 'text-anchor': 'middle', fill: color, 'font-size': cur ? 13.5 : 12, 'font-family': 'var(--mono)', 'font-weight': cur ? 700 : 400, 'paint-order': 'stroke', stroke: 'var(--panel)', 'stroke-width': 4 }, gE);
+          const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, side = twin ? Math.sign(nx) || 1 : cur ? -1 : 1, steep = Math.abs(y2 - y1) > 1.5 * Math.abs(x2 - x1), t = el('text', { x: mx + (steep ? 10 * side : 0), y: my + (steep ? 4 : twin && ny > 0 ? 16 : -6), 'text-anchor': steep ? (side < 0 ? 'end' : 'start') : 'middle', fill: color, 'font-size': cur ? 13.5 : 12, 'font-family': 'var(--mono)', 'font-weight': cur ? 700 : 400, 'paint-order': 'stroke', stroke: 'var(--panel)', 'stroke-width': 4 }, gE);
           t.textContent = e.label;
         }
       });
@@ -78,12 +80,16 @@
         const b = box(id); if (!b) continue;
         const st = o.state, edge = st === 'active' ? 'var(--accent)' : st === 'new' ? 'var(--c-sorted)' : 'var(--line)';
         const g = el('g', {}, gN);
-        el('rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 7, fill: 'var(--panel)', stroke: edge, 'stroke-width': st ? 2.4 : 1.2 }, g);
+        el('rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 9, fill: 'var(--panel-2)', stroke: edge, 'stroke-width': st ? 2.6 : 1.2, style: `filter:drop-shadow(0 3px 4px rgb(0 0 0 / .35))${st ? ` drop-shadow(0 0 6px ${edge})` : ''}` }, g);
+        el('path', { d: `M${b.x + 1} ${b.y + HH} V${b.y + 9} Q${b.x + 1} ${b.y + 1} ${b.x + 9} ${b.y + 1} H${b.x + b.w - 9} Q${b.x + b.w - 1} ${b.y + 1} ${b.x + b.w - 1} ${b.y + 9} V${b.y + HH} Z`, fill: `url(#o-top${st === 'active' ? '-on' : st === 'new' ? '-new' : ''})` }, g);
         el('line', { x1: b.x, y1: b.y + HH, x2: b.x + b.w, y2: b.y + HH, stroke: 'var(--line)' }, g);
-        const h = el('text', { x: b.x + 8, y: b.y + 16, fill: 'var(--ink)', 'font-size': 13, 'font-family': 'var(--mono)', 'font-weight': 700 }, g);
-        h.textContent = `${id} : ${o.cls}`.slice(0, 20);
-        (o.fields || []).forEach((f, i) => { const t = el('text', { x: b.x + 8, y: b.y + HH + 13 + i * LH, fill: 'var(--ink-dim)', 'font-size': 12, 'font-family': 'var(--mono)' }, g); t.textContent = f.slice(0, 19); });
+        const h = el('text', { x: b.x + 10, y: b.y + 18, fill: 'var(--ink)', 'font-size': 15, 'font-family': 'var(--mono)', 'font-weight': 700 }, g);
+        h.textContent = id;
+        const k = el('text', { x: b.x + 10, y: b.y + 34, fill: 'var(--ink-dim)', 'font-size': 12.5, 'font-family': 'var(--mono)' }, g); k.textContent = o.cls;
+        (o.fields || []).forEach((f, i) => { const t = el('text', { x: b.x + 10, y: b.y + HH + 15 + i * LH, fill: 'var(--ink)', 'font-size': 12.5, 'font-family': 'var(--mono)' }, g); t.textContent = f.slice(0, 19); });
       }
+      // the message itself: a ball running along the call
+      for (const d of balls) { const c = el('circle', { r: 6, fill: 'var(--accent)', stroke: 'white', 'stroke-width': 1.5 }, gN); el('animateMotion', { path: d, dur: '0.75s', begin: `${svg.getCurrentTime()}s`, repeatCount: 'indefinite', calcMode: 'spline', keyTimes: '0;1', keySplines: '.4 0 .3 1' }, c); }
     }
     const legend = () => [
       { color: 'var(--accent)', label: 'call in progress / running object' },
