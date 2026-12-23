@@ -152,21 +152,21 @@ export default {
   id: 'systems', title: 'System architectures', size: 4.4, ortho: true, plain: true, cam: 'top', duration: 14,
   defaults: { auto: true, sP: 0, sC: 0, sA: 0, sE: 0, sJ: 0, Rkm: 60, isol: 25, Rc: 40, v: 120, snr: 6, B: 6, steer: 20, target: 20, two: true, delay: 0.12, dop: 0, js: 6, bits: 3 },
   cases: [
-    { id: 'pulsed', label: 'Pulsed radar', set: {}, examples: [
+    { id: 'pulsed', label: 'Pulsed radar', idea: 'One big pulse goes out, a tiny echo comes back through the same antenna. Follow the signal: every block changes it in one way.', set: {}, examples: [
       { id: 'leak', label: 'Duplexer leak and the limiter', controls: ['sP', 'isol'], set: { auto: false, sP: 7 } },
       { id: 'far', label: 'A far target: the echo in the noise', controls: ['sP', 'Rkm'], set: { auto: false, sP: 5, Rkm: 140 } },
       { id: 'det', label: 'The detector drops the phase', controls: ['sP'], set: { auto: false, sP: 11 } },
     ] },
-    { id: 'coherent', label: 'Coherent pulse-Doppler', set: {}, examples: [
+    { id: 'coherent', label: 'Coherent pulse-Doppler', idea: 'One single clock drives transmitter and receiver, so the radar can compare not only the strength but also the phase of each echo.', set: {}, examples: [
       { id: 'iq', label: 'IQ: the echo as a complex number', controls: ['sC'], set: { auto: false, sC: 11 } },
       { id: 'pc', label: 'Pulse compression', controls: ['sC', 'B'], set: { auto: false, sC: 13 } },
       { id: 'doppler', label: 'Doppler FFT across pulses', controls: ['sC', 'v'], set: { auto: false, sC: 14, v: -200 } },
     ] },
-    { id: 'aesa', label: 'AESA', set: {}, examples: [
+    { id: 'aesa', label: 'AESA', idea: 'Hundreds of small transmitters instead of a big one: a different small delay in each turns the beam, with nothing moving.', set: {}, examples: [
       { id: 'on', label: 'Beam on the target: in phase', controls: ['sA', 'steer', 'target'], set: { auto: false, sA: 12 } },
       { id: 'off', label: 'Target off the beam: they cancel', controls: ['sA', 'steer', 'target'], set: { auto: false, sA: 12, target: -15 } },
     ] },
-    { id: 'esm', label: 'ESM receiver', set: {}, examples: [
+    { id: 'esm', label: 'ESM receiver', idea: 'This receiver never transmits. It writes a short card for every pulse it hears, then sorts the cards by radar.', set: {}, examples: [
       { id: 'pdw', label: 'Pulse descriptor words', controls: ['sE'], set: { auto: false, sE: 6 } },
       { id: 'dei', label: 'Deinterleaving two radars', controls: ['sE', 'two'], set: { auto: false, sE: 8 } },
     ] },

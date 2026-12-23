@@ -1,7 +1,6 @@
 // Which way is the target? One beam cannot tell left from right; two beams side by side can. Then the two
 // ways of using them: one after the other (a flickering echo fools the radar) or both at once (monopulse).
-import * as THREE from 'three';
-import { beamGain, lobes } from '../beams/model.js';
+import { lobes } from '../beams/model.js';
 import { createAir, CAMS, COL, RX, FLOOR, clamp, fmt, samples } from '../kit/air.js';
 import { track, target } from './model.js';
 
@@ -40,10 +39,7 @@ export default {
 
   setup(ctx) {
     const { state, time, hud, plots } = ctx, air = createAir(ctx), radar = air.radar(), jet = air.jet(), ghost = air.jet({ color: COL.bad }), axis = air.curve({ max: 1, width: 1.6, color: '--ink', dashed: true }), bars = air.bars({ n: 2, depth: 0.6 });
-    // a beam: its pattern turned around its own axis, so it looks like a balloon
-    const lobe = (color) => { const g = air.group(), m = new THREE.Mesh(new THREE.BufferGeometry(), air.mat(color, 0.24)), edge = air.curve({ parent: g, max: 160, width: 1.6, color }); m.userData.noFit = true; m.material.side = THREE.FrontSide; g.position.set(RX, 0, 0); g.add(m); let last = 0;
-      return { g, m, edge, shape(bw) { if (bw === last) return; last = bw; const p = samples(0, 1, 50).map((u) => { const a = 2.1 * bw * u, r = LEN * Math.sqrt(beamGain(a, bw)); return [r * Math.cos(a * X * deg), r * Math.sin(a * X * deg)]; }).filter(([, y], i) => y >= 0 || !i); p.push([0, 0]); m.geometry.dispose(); m.geometry = new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(Math.max(0, y), x)), 40).rotateZ(-Math.PI / 2); edge.set([...p.flatMap(([x, y]) => [x, y, 0]), ...[...p].reverse().flatMap(([x, y]) => [x, -y, 0])]); }, light(o) { m.material.opacity = 0.05 + 0.24 * o; edge.material.transparent = true; edge.material.opacity = 0.3 + 0.7 * o; } }; };
-    const A = lobe(LEFT), B = lobe(RIGHT); let key = '', H = [];
+    const A = air.lobe(LEFT, { len: LEN, X }), B = air.lobe(RIGHT, { len: LEN, X }); let key = '', H = [];
     return {
       changed(id) { if (id === '*') { air.clear(); jet.hide(); ghost.hide(); } ctx.setClock(D); },
       update() {

@@ -3,6 +3,7 @@
 // front of the objects they come from, so that a peak is right below its aircraft.
 // x: distance from the radar, y: across, z: up. The line of sight lies on z = 0, the ground at FLOOR.
 import * as THREE from 'three';
+import { beamGain } from '../beams/model.js';
 import { createCurve } from '../../lib/viz/curve.js';
 import { createVector } from '../../lib/viz/vector.js';
 import { createWaveField } from '../../lib/viz/wavefield.js';
@@ -45,6 +46,10 @@ export function createAir(ctx, { center = [0, 0.5], radius = 11 } = {}) {
         },
       };
     },
+    // a beam from the radar: its pattern turned around its own axis, so it looks like a balloon. shape(width in °), light(0–1);
+    // angles are drawn X times too big
+    lobe(color, { len = 8.6, X = 8 } = {}) { const g = api.group(), m = new THREE.Mesh(new THREE.BufferGeometry(), api.mat(color, 0.24)), edge = api.curve({ parent: g, max: 160, width: 1.6, color }); m.userData.noFit = true; m.material.side = THREE.FrontSide; g.position.set(RX, 0, 0); g.add(m); let last = 0;
+      return { g, m, edge, shape(bw) { if (bw === last) return; last = bw; const p = samples(0, 1, 50).map((u) => { const a = 2.1 * bw * u, r = len * Math.sqrt(beamGain(a, bw)); return [r * Math.cos(a * X * Math.PI / 180), r * Math.sin(a * X * Math.PI / 180)]; }).filter(([, y], i) => y >= 0 || !i); p.push([0, 0]); m.geometry.dispose(); m.geometry = new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(Math.max(0, y), x)), 40).rotateZ(-Math.PI / 2); edge.set([...p.flatMap(([x, y]) => [x, y, 0]), ...[...p].reverse().flatMap(([x, y]) => [x, -y, 0])]); }, light(o) { m.material.opacity = 0.05 + 0.24 * o; edge.material.transparent = true; edge.material.opacity = 0.3 + 0.7 * o; } }; },
     // text at a point; the same id moves its label; an empty text hides it
     say(id, text, x = 0, y = 0, z = 0, color = '') {
       const l = labels[id] || (labels[id] = (() => { const n = ctx.label('', 'tick blk'); root.add(n); return n; })());

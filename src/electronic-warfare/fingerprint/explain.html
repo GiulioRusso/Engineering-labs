@@ -1,6 +1,6 @@
 <section data-case="intro">
   <h3>What is an emitter fingerprint</h3>
-  <div class="look"><h4>What you are looking at</h4>Top: the pulse's path as physical blocks, transmitter on the left, receiver on the right, with I (blue) and Q (orange) after every block. The lit block is the stage the plots show (“Signal at”). Below: the amplitude |z|, the phase, I and Q in time, and the spectrum of unit A (blue), unit B (orange) when shown, and the ideal pulse as a thin grey ghost. The shaded bands mark the rise (green), the top (blue) and the fall (orange). Below the plots: how far apart A and B are, in units of the noise, against the SNR.</div>
+  <div class="look"><h4>What you are looking at</h4>Top: the path of the pulse, block by block, transmitter on the left and receiver on the right. The lit block is where we look. Below: the height of the pulse and its phase, for unit A (blue) and unit B (orange), with the ideal pulse in thin grey. The shaded bands mark the rise, the top and the fall. The chart says how far apart A and B are, compared with the noise.</div>
   <p>An electronic-support (ESM) receiver describes every pulse it intercepts with a few numbers, a <b>pulse descriptor word</b> (PDW): carrier frequency (RF), pulse width (PW), time of arrival (and from it the repetition interval, PRI), direction of arrival (AoA) and amplitude. These say what <i>type</i> of radar it is. Two radars of the same model, built to the same drawing, produce the same PDW: the same waveform is their <b>intentional modulation</b>. Yet no two transmitters are identical. Their switches, capacitors, oscillators, amplifiers and filters differ within tolerance, and each one adds a small <b>unintentional modulation on the pulse</b> (UMOP). That pattern belongs to the hardware and is the <b>fingerprint</b>. Recognising a single unit from it is <b>specific emitter identification</b> (SEI).</p>
   <p>Most of the fingerprint sits where the hardware is working hardest. On the <b>edges</b> the modulator switches, the amplifier sweeps through its whole curve, and the filters ring. On the <b>top</b> the supply sags and ripples. Between pulses there is only noise.</p>
   <div class="eq">$$z(t) = I(t) + jQ(t) = a(t)\,e^{j\varphi(t)}, \qquad a(t) = a_0(t)\,[1+\epsilon_a(t)], \qquad \varphi(t) = \theta(t) + 2\pi\Delta f\,t + \epsilon_\varphi(t)$$</div>
@@ -19,7 +19,7 @@
 
 <section data-case="modulator">
   <h3>The pulse modulator: edges, droop, ripple</h3>
-  <div class="look"><h4>What you are looking at</h4>The signal right after the modulator (block 2): the amplitude with its rise, top and fall bands, the phase, I and Q, and the IQ plane. Below: the top of the pulse magnified, |z| minus its level in percent, for unit A and for the nominal unit.</div>
+  <div class="look"><h4>What you are looking at</h4>Top: the path of the pulse, block by block, transmitter on the left and receiver on the right. The lit block is where we look. Below: the height of the pulse right after the modulator, with its rise, top and fall shaded. The chart magnifies the top: how much it sinks or ripples, in percent.</div>
   <p>A pulsed transmitter is switched on and off by a <b>modulator</b>: a high-voltage switch (thyratron, solid-state stack) that dumps a <b>storage capacitor</b> into the tube or the amplifier. Three things are its fingerprint. <b>The edges</b>: the switch and its driver charge stray capacitances through resistances, a first-order RC rise, or a resonant second-order one that overshoots and rings. <b>Droop</b>: the capacitor discharges during the pulse, so the top sags exponentially. <b>Ripple</b>: what is left of the supply's switching frequency rides on the top as a small AM, with a little PM.</p>
   <div class="eq">$$a(t) = 1 - e^{-t/RC}, \quad t_{10\text{–}90} = RC\ln 9 \approx 2.2\,RC, \qquad a_\text{top}(t) \propto e^{-t/\tau_d}\,[1 + m\sin(2\pi f_r t)]$$</div>
   <ul>
@@ -39,7 +39,7 @@
 
 <section data-case="oscillator">
   <h3>The oscillator: offset, phase noise, chirp linearity</h3>
-  <div class="look"><h4>What you are looking at</h4>The signal after the oscillator and IQ modulator (block 3): the phase (choose wrapped, unwrapped or detrended), the instantaneous frequency, the IQ plane and the amplitude. Below: the phase relative to the intended waveform, before (blue) and after (green) removing the best straight line.</div>
+  <div class="look"><h4>What you are looking at</h4>Top: the path of the pulse, block by block, transmitter on the left and receiver on the right. The lit block is where we look. Below left: the phase along the pulse (in <i>What to show</i> choose wrapped, unwrapped or detrended). Right: the pulse as an arrow in the IQ plane. The chart shows the phase before and after removing the best straight line.</div>
   <p>The carrier comes from a <b>reference oscillator</b> (a crystal, multiplied up by a synthesizer). Its frequency is never exact: an <b>offset</b> Δf of a few ppm makes the phase grow linearly, and z turns steadily round the IQ plane. Its <b>phase noise</b> makes the phase wander as a random walk. A chirp generated by a ramp or a DDS is not perfectly linear, and a <b>non-linearity</b> bends the frequency ramp. None of this touches |z|: an oscillator changes only the phase.</p>
   <div class="eq">$$z \to z\,e^{j(2\pi\Delta f\,t + \phi_n(t))}, \qquad \Delta f = \text{ppm}\times 10^{-6} f_c, \qquad \text{Var}[\phi_n(t)] = 2\pi\beta\,t$$</div>
   <ul>
@@ -59,7 +59,7 @@
 
 <section data-case="amplifier">
   <h3>The power amplifier: compression and AM/PM</h3>
-  <div class="look"><h4>What you are looking at</h4>The signal after the power amplifier (block 4): amplitude, phase, IQ plane and spectrum. Below: the amplifier's two curves, output against drive (AM/AM, blue) and phase added against drive (AM/PM, orange), with the cursor at the present drive.</div>
+  <div class="look"><h4>What you are looking at</h4>Top: the path of the pulse, block by block, transmitter on the left and receiver on the right. The lit block is where we look. Below: height and phase after the power amplifier. The chart is the amplifier itself: output against drive (blue) and phase added against drive (orange); the cursor is the present drive.</div>
   <p>A power amplifier (a TWT, klystron or solid-state stage) is linear only at small drive. Near saturation its gain falls, which is <b>compression</b>, and its phase shift depends on the input level, which is <b>AM/PM conversion</b>. The Saleh model captures both with four numbers. Compression flattens the top: droop and ripple shrink. AM/PM matters most for fingerprinting. On the top the amplitude is almost constant, so the added phase is constant too and nothing shows. On the edges the amplitude sweeps from 0 to full, the phase sweeps with it, and the edges get <b>phase transients</b> whose shape belongs to that amplifier.</p>
   <div class="eq">$$A(r) = \frac{\alpha_a r}{1+\beta_a r^2}, \qquad \Phi(r) = \frac{\alpha_\varphi r^2}{1+\beta_\varphi r^2}, \qquad z_\text{out} = A(|z|)\,e^{j(\arg z + \Phi(|z|))}$$</div>
   <ul>
@@ -78,7 +78,7 @@
 
 <section data-case="txfilter">
   <h3>The transmitter's output filter</h3>
-  <div class="look"><h4>What you are looking at</h4>The signal after the Tx filter (block 5): amplitude, phase, spectrum and instantaneous frequency. Below: the filter's response |H(f)| for unit A.</div>
+  <div class="look"><h4>What you are looking at</h4>Top: the path of the pulse, block by block, transmitter on the left and receiver on the right. The lit block is where we look. Below: the height of the pulse after the output filter, and its spectrum. The chart is the response of the filter.</div>
   <p>Between the amplifier and the antenna sit a harmonic filter, a circulator and the waveguide. Together they band-limit the pulse: sharp edges come out <b>rounded</b>, and a steep filter makes them <b>ring</b>. Small reflections inside, at a flange, a bend or a mismatched load, add a weak delayed <b>echo</b> of the signal. In frequency that is a ripple of the passband amplitude and group delay. A chirp sweeps across the band, so the ripple appears along the pulse as an amplitude ripple.</p>
   <div class="eq">$$|H_\text{Butterworth}(f)| = \frac{1}{\sqrt{1+(f/f_c)^{2n}}}, \qquad H_\text{echo}(f) = \frac{1+\epsilon\,e^{-j2\pi f\tau}}{1+\epsilon}$$</div>
   <ul>
@@ -96,7 +96,7 @@
 
 <section data-case="lo">
   <h3>The receiver's LO</h3>
-  <div class="look"><h4>What you are looking at</h4>The signal after the receiver's mixer (block 7): phase, I and Q, the IQ plane and the amplitude. Below: the phase relative to the waveform before and after detrending.</div>
+  <div class="look"><h4>What you are looking at</h4>Top: the path of the pulse, block by block, transmitter on the left and receiver on the right. The lit block is where we look. Below left: the phase after the receiver's mixer. Right: the pulse as an arrow in the IQ plane, which turns when the oscillator is off. The chart shows the phase before and after detrending.</div>
   <p>The receiver brings the pulse to baseband with its own local oscillator, which is never exactly at the carrier. The difference adds to the transmitter's offset and to Doppler. The result is the same as before: z turns round the IQ plane at the total offset, I and Q oscillate, the unwrapped phase ramps, and |z| does not change. LO phase noise adds the receiver's own wander.</p>
   <div class="eq">$$z_\text{rx} = z\,e^{j(2\pi(\Delta f_\text{Tx} + f_d + \Delta f_\text{Rx})t + \phi_\text{LO}(t))}, \qquad |z_\text{rx}| = |z|$$</div>
   <ul>
@@ -107,14 +107,14 @@
   </ul>
   <div class="worked"><h4>Worked example</h4>A 300 kHz LO offset turns z by 0.3 turns, 108°, over a 1 µs pulse. Detrended, the phase is the same as with no offset at all.</div>
   <div class="pitfall"><h4>Common mistakes</h4>Measuring a carrier offset and calling it the emitter's: from one pulse, Tx oscillator, Doppler and Rx LO are inseparable.</div>
-  <div class="try"><h4>Try it</h4>Move the LO offset and watch the amplitude panel: nothing changes. Then switch the phase from unwrapped to detrended.</div>
+  <div class="try"><h4>Try it</h4>Move the LO offset and watch the arrow turn while its length stays the same. Then, in <i>What to show</i>, switch the phase from unwrapped to detrended.</div>
 </section>
 <section data-case="lo" data-example="rotate"><h3>LO offset rotates I/Q</h3><p>300 kHz: I and Q trade places along the pulse, the IQ plane shows an arc, the unwrapped phase is a ramp.</p></section>
 <section data-case="lo" data-example="detrend"><h3>Detrend removes it</h3><p>The same pulse, phase detrended: the ramp is gone and the edges' phase transients are back in view. Whatever their source, offsets only add a straight line.</p></section>
 
 <section data-case="rxbw">
   <h3>The receiver's bandwidth</h3>
-  <div class="look"><h4>What you are looking at</h4>Units A and B at the ADC, zoomed on the rising edge, with the residual A − B. Below: the rise time of the Rx filter alone against its bandwidth, and the transmitter's edge as a dashed line.</div>
+  <div class="look"><h4>What you are looking at</h4>Top: the path of the pulse, block by block, transmitter on the left and receiver on the right. The lit block is where we look. Below left: the <i>difference</i> between units A and B, on the front edge. Right: the spectra. The chart compares the rise time of the receiver's filter alone with the edge of the transmitter (dashed).</div>
   <p>The receiver's filter has a rise time of its own, about 0.35/B for a first-order filter and a little more for higher orders. An edge that reaches the ADC is never faster than that. If the receiver is slower than the transmitter's edge, what you measure is the receiver's edge, and the difference between units disappears. Fingerprinting needs a receiver wider than the transmitter's edge bandwidth.</p>
   <div class="eq">$$t_{10\text{–}90} \approx \frac{0.35}{B}\ \text{(first order)}, \qquad t_\text{seen} \approx \sqrt{t_\text{Tx}^2 + t_\text{Rx}^2}$$</div>
   <ul>
@@ -132,7 +132,7 @@
 
 <section data-case="iqimb">
   <h3>IQ imbalance and DC offset</h3>
-  <div class="look"><h4>What you are looking at</h4>The signal after the IQ demodulator (block 9): the IQ plane, the amplitude, the spectrum, I and Q. Below: the image rejection against the gain mismatch.</div>
+  <div class="look"><h4>What you are looking at</h4>Top: the path of the pulse, block by block, transmitter on the left and receiver on the right. The lit block is where we look. Below left: the pulse in the IQ plane; the grey circle is what it should draw. Right: its height, which ripples when the circle is squeezed. The chart: how weak the mirror image is for each mismatch.</div>
   <p>A quadrature demodulator needs two identical branches, 90° apart. A small <b>gain</b> or <b>phase</b> mismatch mixes a little of the conjugate signal into the output: z → K₁z + K₂z*. In the spectrum this is an <b>image</b> at the mirror frequency; in the IQ plane a circle becomes an <b>ellipse</b>. With a residual frequency offset the image turns the other way, and |z| ripples at twice the offset. A <b>DC offset</b> (LO leakage) shifts the IQ plane and, with an offset, ripples |z| at the offset itself.</p>
   <div class="eq">$$z' = K_1 z + K_2 z^*, \quad K_1 = \tfrac{1 + g e^{-j\delta}}{2}, \quad K_2 = \tfrac{1 - g e^{j\delta}}{2}, \qquad \text{IRR} = \frac{|K_1|^2}{|K_2|^2} = \frac{1+2g\cos\delta+g^2}{1-2g\cos\delta+g^2}$$</div>
   <ul>
@@ -151,7 +151,7 @@
 
 <section data-case="adc">
   <h3>Sampling and quantisation</h3>
-  <div class="look"><h4>What you are looking at</h4>The ADC output (block 10), with the samples as dots when zoomed: amplitude, I and Q, spectrum and phase. Below: the quantisation SNR against the number of bits, and the jitter limit when jitter is on.</div>
+  <div class="look"><h4>What you are looking at</h4>Top: the path of the pulse, block by block, transmitter on the left and receiver on the right. The lit block is where we look. Below: the height of the pulse as the converter writes it down; when zoomed the samples are dots. The chart: signal over noise against the number of bits.</div>
   <p>The ADC samples at a finite rate, at instants that are a little random (<b>jitter</b>), and rounds every value to one of 2ᴺ levels (<b>quantisation</b>). Quantisation adds a noise floor about 6 dB lower per extra bit. Jitter turns timing error into amplitude error in proportion to how fast the signal moves, so it shows on the edges, never on the flat top. At a modest sample rate there are only a few samples on each edge, and where they fall (the <b>sampling phase</b>) changes the edge you measure.</p>
   <div class="eq">$$\text{SNR}_q \approx 6.02\,N + 1.76\ \text{dB}, \qquad \text{SNR}_\text{jitter} \approx -20\log_{10}(2\pi f\,\sigma_j)$$</div>
   <ul>
@@ -170,7 +170,7 @@
 
 <section data-case="channel">
   <h3>The channel: SNR, Doppler, multipath</h3>
-  <div class="look"><h4>What you are looking at</h4>What reaches the ADC: amplitude, phase, spectrum and IQ plane. Below: how far apart units A and B are in noise σ against the SNR, for one pulse and for N pulses averaged.</div>
+  <div class="look"><h4>What you are looking at</h4>Top: the path of the pulse, block by block, transmitter on the left and receiver on the right. The lit block is where we look. Below: height and phase of what reaches the converter. The chart: how far apart units A and B are, compared with the noise.</div>
   <p>Between the two antennas the pulse picks up <b>noise</b>, a <b>Doppler</b> shift from the relative motion, and, near the ground or the sea, a delayed <b>second path</b>. Noise hides the small differences between units: what counts is the size of the difference compared with the noise per sample. Doppler adds to the offset, so detrending removes it. A second path adds a delayed, attenuated, phase-shifted copy. The leading edge arrives first, alone, and is clean. The top is the sum of both paths. The trailing edge is overlaid by the echo of the top, so <b>the back edge is the most affected</b>.</p>
   <div class="eq">$$f_d = \frac{v f_c}{c}\ \text{(one way)}, \qquad z_\text{rx}(t) = z(t) + \rho e^{j\psi} z(t - \tau) + n(t), \qquad d = \frac{\text{rms}(a_A - a_B)}{\sigma}\sqrt N$$</div>
   <ul>
@@ -189,7 +189,7 @@
 
 <section data-case="drift">
   <h3>Operating conditions: temperature, warm-up, aging, supply</h3>
-  <div class="look"><h4>What you are looking at</h4>Unit A under the chosen conditions (blue) and the <i>same</i> unit warmed up at 25 °C with nominal supply (orange): phase, amplitude, instantaneous frequency and spectrum. Below: the unit's oscillator offset after switch-on.</div>
+  <div class="look"><h4>What you are looking at</h4>Top: the path of the pulse, block by block, transmitter on the left and receiver on the right. The lit block is where we look. Below: phase and height of one unit in the chosen conditions (blue) and of the <i>same</i> unit warmed up at 25 °C (orange). The chart: how the oscillator settles after switch-on.</div>
   <p>A unit is not a constant. The crystal's frequency depends on its temperature, so a cold radar drifts as it <b>warms up</b>, and the offset slowly moves with <b>age</b>. Transistor and tube gains fall with temperature, and switching gets slower. A lower <b>supply voltage</b> reduces the amplifier's drive and empties the storage capacitor faster. A fingerprint library built on a warm unit at 25 °C must tolerate all of this, or record it.</p>
   <div class="eq">$$\Delta f_T = k_T\,(T_i - T_\text{ref})\,f_c, \qquad T_i = T_\text{amb} + \Delta T_w\,(1 - e^{-t/\tau_w}), \qquad \Delta f_\text{age} = k_a\,\text{years}\,f_c$$</div>
   <ul>

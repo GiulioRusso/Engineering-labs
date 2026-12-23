@@ -925,11 +925,7 @@
    {
     "id": "pointing",
     "title": "Pointing a beam",
-    "what": "Gain is borrowed solid angle: fly a receiver through the beam and watch the link close.",
-    "from": "beams",
-    "cases": [
-     "pointing"
-    ],
+    "what": "A narrow beam is stronger but easier to miss: an aircraft flies through it and the link closes and opens.",
     "group": "5 · Antennas"
    },
    {
@@ -1082,6 +1078,12 @@
     "what": "Two radars of the same type send \"equal\" pulses; overlaid, they differ. Which part leaves which mark.",
     "group": "9 · Advanced: emitter fingerprinting",
     "parts": [
+     {
+      "from": "twins",
+      "cases": [
+       "twins"
+      ]
+     },
      {
       "from": "fingerprint",
       "cases": [

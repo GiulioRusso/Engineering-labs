@@ -28,23 +28,23 @@ export default {
   id: 'receiver', title: 'Receivers', size: 4.4, ortho: true, plain: true, cam: 'top', duration: 8,
   defaults: { arch: 'superhet', auto: true, stage: 0, fLO: 330, bwRF: 60, bwIF: 20, aImg: 0.5, aInt: 1, bits: 12, fsIF: 100, dLO: 0, dc: 0, fc: 100, det: 0, bw: 16, phi: 40 },
   cases: [
-    { id: 'superhet', label: 'Superheterodyne', set: { arch: 'superhet' }, examples: [
+    { id: 'superhet', label: 'Superheterodyne', idea: 'A mixer moves the signal down to a lower, fixed frequency, where good filters are easy to build.', set: { arch: 'superhet' }, examples: [
       { id: 'mixer', label: 'At the mixer: sum and difference', controls: ['stage', 'fLO'], set: { auto: false, stage: 3 } },
       { id: 'image', label: 'The image problem', controls: ['stage', 'aImg', 'bwRF'], set: { auto: false, stage: 4, aImg: 1, bwRF: 200 } },
       { id: 'iq', label: 'The IQ output', controls: ['stage'], set: { auto: false, stage: 5 } },
       { id: 'adc', label: 'A 4-bit ADC', controls: ['stage', 'bits'], set: { auto: false, stage: 6, bits: 4 } },
     ] },
-    { id: 'digitalif', label: 'Digital IF', set: { arch: 'digitalif' }, examples: [
+    { id: 'digitalif', label: 'Digital IF', idea: 'Same first step, but the converter comes early and the rest of the radio is arithmetic.', set: { arch: 'digitalif' }, examples: [
       { id: 'adc', label: 'ADC at IF: bandpass sampling', controls: ['stage', 'fsIF'], set: { auto: false, stage: 5 } },
       { id: 'ddc', label: 'Digital down-conversion', controls: ['stage'], set: { auto: false, stage: 6 } },
       { id: 'dec', label: 'Filter and decimate', controls: ['stage'], set: { auto: false, stage: 7 } },
     ] },
-    { id: 'homodyne', label: 'Homodyne', set: { arch: 'homodyne' }, examples: [
+    { id: 'homodyne', label: 'Homodyne', idea: 'Straight down to zero frequency in one step: cheap and small, but the receiver\u2019s own defects land on the signal.', set: { arch: 'homodyne' }, examples: [
       { id: 'mix', label: 'Straight to baseband', controls: ['stage'], set: { auto: false, stage: 2 } },
       { id: 'lo', label: 'LO 200 kHz off: the pulse rotates', controls: ['stage', 'dLO'], set: { auto: false, stage: 3, dLO: 200 } },
       { id: 'dc', label: 'LO leakage: a DC offset', controls: ['stage', 'dc'], set: { auto: false, stage: 3, dc: 2 } },
     ] },
-    { id: 'iqdemod', label: 'IQ demodulator', set: {}, examples: [
+    { id: 'iqdemod', label: 'IQ demodulator', idea: 'One echo is compared with two copies of the same oscillator, a quarter turn apart. Together they give strength and angle: an arrow.', set: {}, examples: [
       { id: 'detune', label: 'LO detuned 2 MHz: I and Q rotate', controls: ['det'], set: { det: 2 } },
       { id: 'narrow', label: 'Narrow filter: slow edges', controls: ['bw'], set: { bw: 4 } },
       { id: 'tooNarrow', label: 'Too narrow: no flat top', controls: ['bw'], set: { bw: 1.5 } },

@@ -30,15 +30,3 @@
 <section data-case="fdtd" data-example="double"><h3>Two slits</h3><p>Two new sources interfere: bright and dark directions behind the wall — the same physics as the double-slit experiment and as a two-element array.</p></section>
 <section data-case="fdtd" data-example="courant"><h3>Near the limit</h3><p>S = 0.7: still stable, and the waves move 40 % faster per step than at 0.5. At 0.75 it would blow up.</p></section>
 
-<section data-case="pointing">
-  <h3>Pointing a beam at a receiver</h3>
-  <div class="look"><h4>What you are looking at</h4>Left: the beam (its gain against direction) and an aircraft crossing it; green when the link closes. Right top: the received power along the track against the sensitivity (red). Right bottom: how much gain is lost off boresight.</div>
-  <p>Gain is not free power, it is <span class="key">borrowed solid angle</span>: concentrating the energy into a cone of \(\theta \times \theta\) multiplies it by about \(4\pi/\theta^2\).</p>
-  <div class="eq">$$P_r = P_t\, G_t(\psi)\, G_r \left(\frac{\lambda}{4\pi R}\right)^2, \qquad G_0 \approx \frac{4\pi}{\theta^2}, \qquad G(\psi) \approx G_0\, e^{-2.773(\psi/\theta)^2}$$</div>
-  <div class="worked"><h4>Worked example</h4>A 4° beam: \(G_0 = 4\pi/(0.07)^2 \approx 2600\) = 34 dBi. Halving it to 2° gains 6 dB — and covers a quarter of the sky. Being 4° off boresight with a 4° beam costs \(2.773 \times 4.34 = 12\) dB: no extra transmit power is as cheap as pointing correctly.</div>
-  <div class="try"><h4>Try it</h4>Narrow the beam: the peak rises, the window where the link closes shrinks. A high-gain link must be kept aimed.</div>
-</section>
-<section data-case="pointing" data-example="narrow"><h3>Narrow beam</h3><p>2°: +6 dB at the peak, but the aircraft is inside the beam for half as long.</p></section>
-<section data-case="pointing" data-example="miss"><h3>Aimed off</h3><p>4° pointing error with a 4° beam: −12 dB at the moment the aircraft should have been on boresight.</p></section>
-<section data-case="pointing" data-example="far"><h3>Twice as far</h3><p>One-way link: −6 dB per doubling of range (for a radar echo it would be −12 dB).</p></section>
-

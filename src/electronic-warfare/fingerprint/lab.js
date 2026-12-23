@@ -13,8 +13,8 @@ const fmt = (v, d = 3) => (Number.isFinite(v) ? String(Number(v.toPrecision(d)))
 const NAME = { wave: 'Waveform', mod: 'Modulator', osc: 'Oscillator + IQ mod', pa: 'Power amplifier', txf: 'Tx filter', chan: 'Channel', lo: 'Rx LO', rxf: 'Rx filter', iq: 'IQ + DC', adc: 'ADC' };
 const FP = 'Fingerprint (the emitter): ', NU = 'Nuisance (not the emitter): ', ILL = ' Illustrative coefficients, not a real device.';
 // the panels each case shows (the workbench shows all six)
-const PANELS = { intro: ['amp', 'phase', 'iq', 'spec'], modulator: ['amp', 'phase', 'iq', 'plane'], oscillator: ['phase', 'freq', 'plane', 'amp'], amplifier: ['amp', 'phase', 'plane', 'spec'], txfilter: ['amp', 'phase', 'spec', 'freq'],
-  lo: ['phase', 'iq', 'plane', 'amp'], rxbw: ['amp', 'phase', 'spec', 'iq'], iqimb: ['plane', 'amp', 'spec', 'iq'], adc: ['amp', 'iq', 'spec', 'phase'], channel: ['amp', 'phase', 'spec', 'plane'], drift: ['phase', 'amp', 'freq', 'spec'],
+const PANELS = { intro: ['amp', 'phase'], modulator: ['amp'], oscillator: ['phase', 'plane'], amplifier: ['amp', 'phase'], txfilter: ['amp', 'spec'],
+  lo: ['phase', 'plane'], rxbw: ['amp', 'spec'], iqimb: ['plane', 'amp'], adc: ['amp'], channel: ['amp', 'phase'], drift: ['phase', 'amp'],
   workbench: ['iq', 'amp', 'phase', 'freq', 'plane', 'spec'] };
 // the knobs each focused case shows in Free
 const REL = { intro: ['wf', 'pw', 'bw', 'seedA', 'seedB', 'spread', 'snr'], modulator: ['edge', 'rise', 'fall', 'zeta', 'taud', 'ripple', 'fr', 'pw', 'seedA', 'spread'], oscillator: ['wf', 'bw', 'pw', 'cfo', 'lw', 'nl'],
@@ -24,7 +24,7 @@ const VIEW = ['stage', 'ph', 'two', 'cmp', 'resid', 'zoom', 'ghost', 'npulse'];
 const NOTE = {
   intro: 'every unit of a model sends the same intended pulse; the hardware adds an unintended modulation of its own',
   modulator: 'the switch, the storage capacitor and the supply shape |z|: edges, droop and ripple are amplitude fingerprints',
-  oscillator: 'an offset only tilts the phase (|z| is untouched); phase noise makes it wander; a non-linear chirp bends the frequency ramp',
+  oscillator: 'an offset tilts the phase, phase noise makes it wander, a non-linear chirp bends it',
   amplifier: 'compression flattens the top; AM/PM turns every change of amplitude, the edges above all, into a phase kick',
   txfilter: 'the output filter rounds the edges and rings; an echo inside it makes the amplitude ripple along a chirp',
   lo: 'the receiver adds its own offset: the phase ramps, |z| does not change; detrending removes it, whoever caused it',
@@ -38,67 +38,67 @@ const LAB = {
     temp: 25, warm: 60, age: 0, vsup: 100, snr: 40, vel: 0, mpa: 0, mpd: 50, mpp: 0, lo: 0, lolw: 0, rxbw: 100, rxord: 4, rxg: 0, rxp: 0, dc: 0, fsadc: 500, bits: 12, jit: 0, sph: 0, fsc: 1.5,
     stage: 'adc', ph: 'detrend', two: false, cmp: 'units', resid: 'off', zoom: 'all', ghost: true, npulse: 1 },
   cases: [
-    { id: 'intro', label: 'Fingerprint', set: { stage: 'adc' }, examples: [
+    { id: 'intro', label: 'Fingerprint', idea: 'The factory wants every pulse of a model to be the same. The hardware adds a small mark of its own.', set: { stage: 'adc' }, examples: [
       { id: 'ideal', label: 'Ideal pulse', controls: ['wf', 'stage'], set: { stage: 'wave', two: false } },
       { id: 'units', label: 'Two units, same model', controls: ['seedB', 'spread', 'zoom'], set: { two: true, zoom: 'all' } },
       { id: 'pdw', label: 'Same PDW, different shape', controls: ['resid', 'zoom'], set: { two: true, resid: 'ab', zoom: 'rise' } },
     ] },
-    { id: 'modulator', label: 'Modulator', set: { stage: 'mod' }, examples: [
+    { id: 'modulator', label: 'Modulator', idea: 'The switch, the capacitor and the power supply shape how the pulse starts, how flat it is and how it ends.', set: { stage: 'mod' }, examples: [
       { id: 'slow', label: 'Slow switch: long rise', controls: ['rise', 'zoom'], set: { rise: 80, zoom: 'rise' } },
       { id: 'ring', label: 'Overshoot and ringing', controls: ['zeta', 'rise'], set: { edge: '2nd', zeta: 0.25, rise: 15, zoom: 'rise' } },
       { id: 'droop', label: 'Droop over a long pulse', controls: ['pw', 'taud'], set: { pw: 3, taud: 10 } },
       { id: 'ripple', label: 'Supply ripple on the top', controls: ['ripple', 'fr'], set: { ripple: 3, fr: 4 } },
     ] },
-    { id: 'oscillator', label: 'Oscillator', set: { stage: 'osc' }, examples: [
+    { id: 'oscillator', label: 'Oscillator', idea: 'The oscillator does not change the height of the pulse, only its phase: a wrong frequency makes a ramp, noise makes it wander.', set: { stage: 'osc' }, examples: [
       { id: 'offset', label: 'Offset: phase ramp, flat amplitude', controls: ['cfo', 'ph'], set: { cfo: 20, ph: 'unwrap' } },
       { id: 'pn', label: 'Phase noise wanders', controls: ['lw'], set: { lw: 50, ph: 'detrend' } },
       { id: 'nl', label: 'Chirp non-linearity', controls: ['nl', 'bw'], set: { wf: 'lfm', nl: 2, bw: 20 } },
     ] },
-    { id: 'amplifier', label: 'Amplifier', set: { stage: 'pa' }, examples: [
+    { id: 'amplifier', label: 'Amplifier', idea: 'Pushed hard, the amplifier flattens the top of the pulse and bends its phase at the edges.', set: { stage: 'pa' }, examples: [
       { id: 'backoff', label: 'Back-off: linear', controls: ['drive'], set: { drive: -15, ripple: 3 } },
       { id: 'compress', label: 'Driven into compression', controls: ['drive'], set: { drive: 0, ripple: 3 } },
       { id: 'ampm', label: 'AM/PM: phase kicks on the edges', controls: ['drive', 'ampm', 'zoom'], set: { drive: -3, ampm: 2, rise: 60, fall: 60, zoom: 'rise', ph: 'detrend' } },
     ] },
-    { id: 'txfilter', label: 'Tx filter', set: { stage: 'txf' }, examples: [
+    { id: 'txfilter', label: 'Tx filter', idea: 'The output filter cannot follow a sudden jump: it rounds the edges and rings.', set: { stage: 'txf' }, examples: [
       { id: 'narrow', label: 'Narrow filter: ringing', controls: ['txbw', 'txord', 'zoom'], set: { txbw: 12, txord: 5, rise: 3, fall: 3, zoom: 'rise' } },
       { id: 'chirp', label: 'Ripple along a chirp', controls: ['txrip', 'bw'], set: { wf: 'lfm', bw: 40, txbw: 60, txrip: 1.5 } },
     ] },
-    { id: 'lo', label: 'Rx LO', set: { stage: 'lo' }, examples: [
+    { id: 'lo', label: 'Rx LO', idea: 'The receiver has an oscillator too, and its error adds to the one of the radar. The two look the same.', set: { stage: 'lo' }, examples: [
       { id: 'rotate', label: 'LO offset rotates I/Q', controls: ['lo', 'ph'], set: { lo: 300, ph: 'unwrap' } },
       { id: 'detrend', label: 'Detrend removes it', controls: ['lo', 'ph'], set: { lo: 300, ph: 'detrend' } },
     ] },
-    { id: 'rxbw', label: 'Rx bandwidth', set: { stage: 'adc', two: true, zoom: 'rise', resid: 'ab' }, examples: [
+    { id: 'rxbw', label: 'Rx bandwidth', idea: 'A slow receiver draws every edge equally slow: the mark of the transmitter is gone.', set: { stage: 'adc', two: true, zoom: 'rise', resid: 'ab' }, examples: [
       { id: 'slow', label: 'Rx slower than the Tx edge', controls: ['rxbw', 'rxord'], set: { rxbw: 5, rise: 10 } },
       { id: 'wide', label: 'Wide Rx: the edge is back', controls: ['rxbw', 'rxord'], set: { rxbw: 200, rise: 10 } },
     ] },
-    { id: 'iqimb', label: 'IQ imbalance', set: { stage: 'iq' }, examples: [
+    { id: 'iqimb', label: 'IQ imbalance', idea: 'If the two halves of the receiver are not equal, a circle becomes an ellipse.', set: { stage: 'iq' }, examples: [
       { id: 'gain', label: 'Gain mismatch', controls: ['rxg'], set: { rxg: 1.5, lo: 400 } },
       { id: 'phase', label: 'Phase mismatch', controls: ['rxp'], set: { rxp: 8, lo: 400 } },
       { id: 'ripple', label: 'With offset: ripple on |z|', controls: ['lo', 'rxg', 'rxp'], set: { lo: 2000, rxg: 1.5, rxp: 8 } },
     ] },
-    { id: 'adc', label: 'ADC', set: { stage: 'adc' }, examples: [
+    { id: 'adc', label: 'ADC', idea: 'The converter measures at fixed moments with a finite ruler: few bits make steps, few samples miss the edge.', set: { stage: 'adc' }, examples: [
       { id: 'bits4', label: '4 bits', controls: ['bits', 'fsc'], set: { bits: 4 } },
       { id: 'jitter', label: 'Jitter on fast edges', controls: ['jit'], set: { jit: 100, rise: 3, rxbw: 250, fsadc: 1000, zoom: 'rise' } },
       { id: 'phase', label: 'Sampling phase moves the edge samples', controls: ['sph', 'fsadc'], set: { fsadc: 100, sph: 0.5, zoom: 'rise' } },
     ] },
-    { id: 'channel', label: 'Channel', set: { stage: 'adc' }, examples: [
+    { id: 'channel', label: 'Channel', idea: 'Noise, motion and reflections change what arrives. None of them belongs to the radar.', set: { stage: 'adc' }, examples: [
       { id: 'snr', label: 'Low SNR buries the units', controls: ['snr', 'npulse'], set: { snr: 8, two: true } },
       { id: 'doppler', label: 'Doppler shifts the CFO', controls: ['vel', 'ph'], set: { vel: 600, ph: 'unwrap' } },
       { id: 'multipath', label: 'Multipath eats the back edge', controls: ['mpa', 'mpd', 'mpp', 'zoom'], set: { mpa: 0.5, mpd: 100, mpp: 120, zoom: 'fall' } },
     ] },
-    { id: 'drift', label: 'Conditions', set: { stage: 'adc', two: true, ph: 'unwrap' }, examples: [
+    { id: 'drift', label: 'Conditions', idea: 'The same radar, cold and warm, does not send the same pulse.', set: { stage: 'adc', two: true, ph: 'unwrap' }, examples: [
       { id: 'cold', label: 'Cold start → warm', controls: ['warm'], set: { warm: 0 } },
       { id: 'hot', label: 'Hot day', controls: ['temp'], set: { temp: 45 } },
       { id: 'sag', label: 'Supply sag', controls: ['vsup'], set: { vsup: 88, ph: 'detrend' } },
     ] },
-    { id: 'workbench', label: 'Workbench', set: { stage: 'adc' }, examples: [
+    { id: 'workbench', label: 'Workbench', idea: 'Everything together: can you tell these two radars apart?', set: { stage: 'adc' }, examples: [
       { id: 'separate', label: 'Separate two units', controls: ['seedB', 'spread', 'snr', 'resid'], set: { two: true, cmp: 'units', snr: 40, resid: 'ab' } },
       { id: 'receivers', label: 'Same unit, two receivers', controls: ['rxbw', 'stage'], set: { two: true, cmp: 'receivers' } },
       { id: 'integrate', label: 'Integrate N pulses', controls: ['npulse', 'snr'], set: { two: true, cmp: 'units', snr: 25, npulse: 64 } },
     ] },
   ],
   controls: [
-    { title: 'Waveform (intended, not a fingerprint)', fold: 'open', items: [
+    { title: 'Waveform (intended, not a fingerprint)', fold: true, items: [
       { id: 'wf', label: 'Waveform', type: 'segmented', options: [['pulse', 'Pulse'], ['lfm', 'LFM chirp'], ['barker', 'Barker-13']], hint: 'The intended modulation: the same for every unit of the model' },
       { id: 'pw', label: 'Pulse width', ...sl(0.2, 3, 0.05), unit: 'µs' }, { id: 'bw', label: 'Chirp bandwidth', ...sl(1, 60, 1), unit: 'MHz', show: (s) => s.wf === 'lfm' },
       { id: 'fc', label: 'Carrier', ...sl(1, 18, 0.1), unit: 'GHz', hint: 'Sets what a ppm offset and a Doppler speed mean in Hz' },
@@ -142,7 +142,7 @@ const LAB = {
       { id: 'sph', label: 'Sampling phase', ...sl(0, 1, 0.01), unit: 'sample', hint: `${NU}where the samples fall on the edge` },
       { id: 'fsc', label: 'ADC full scale', ...sl(0.5, 4, 0.05), unit: '× pulse', hint: `${NU}below 1 the ADC clips` },
     ] },
-    { title: 'Show', items: [
+    { title: 'What to show', fold: true, items: [
       { id: 'stage', label: 'Signal at', type: 'select', options: STAGES.map((k, i) => [k, `${i + 1}. ${NAME[k]}`]), hint: 'Every plot shows the pulse at this point of the chain' },
       { id: 'ph', label: 'Phase', type: 'segmented', options: [['wrap', 'Wrapped'], ['unwrap', 'Unwrapped'], ['detrend', 'Detrended']], hint: 'Detrended: the intended waveform and the best straight line removed' },
       { id: 'two', label: 'Show unit B', type: 'check', color: '--c-I' },
@@ -159,8 +159,9 @@ const LAB = {
   setup(ctx) {
     const { state, hud, plots, stage: st, cssVar } = ctx;
     st.controls.enableRotate = false;
-    const G4 = [[-3.75, -0.85], [0.75, -0.85], [-3.75, -3.55], [0.75, -3.55]].map(([x, y]) => createChart(ctx, { box: [x, y, 3.7, 1.65] }));
+    const G1 = [createChart(ctx, { box: [-3.75, -3.4, 8.2, 4.1] })], G2 = [[-3.75, -3.4], [0.75, -3.4]].map(([x, y]) => createChart(ctx, { box: [x, y, 3.7, 4.1] })), ALL = [];
     const G6 = [[-3.8, -0.85], [-0.8, -0.85], [2.2, -0.85], [-3.8, -3.55], [-0.8, -3.55], [2.2, -3.55]].map(([x, y]) => createChart(ctx, { box: [x, y, 2.25, 1.65] }));
+    ALL.push(...G1, ...G2, ...G6);
     const bd = createBlocks(ctx, { labels: 40 });
     let C = { key: '' };
 
@@ -238,7 +239,7 @@ const LAB = {
         if (state.ghost) ch.line('g', tiu, ti.map((t) => (t >= T0 && t < T0 + P.pw ? (P.wf === 'lfm' ? P.bw * ((t - T0) / P.pw - 0.5) / MHz : 0) : NaN)), dashed);
         if (fb) ch.line('b', tu, fb, { color: '--c-I', width: 1.4, ...L9 }); ch.line('a', tu, fa, { color: '--c-B', width: 1.8, ...L9 });
       } else if (kind === 'plane') {
-        const box = ch === G6[4] ? [2.25, 1.65] : [3.7, 1.65], R = Math.max(1.1, ...mag(sA.z)) * 1.15, ar = box[0] / box[1]; ch.range([-R * ar, R * ar], [-R, R]); ch.titles('I', 'Q: the IQ plane');
+        const box = ch === G6[4] ? [2.25, 1.65] : [3.7, 4.1], R = Math.max(1.1, ...mag(sA.z)) * 1.15, ar = box[0] / box[1]; ch.range([-R * ar, R * ar], [-R, R]); ch.titles('I', 'Q: the IQ plane');
         if (state.ghost) { const a = Array.from({ length: 121 }, (_, i) => 2 * Math.PI * i / 120); ch.line('g', a.map(Math.cos), a.map(Math.sin), dashed); }
         if (sB) ch.line('b', Array.from(sB.z.re), Array.from(sB.z.im), { color: '--c-I', width: 1.2, ...L9 }); ch.line('a', Array.from(sA.z.re), Array.from(sA.z.im), { color: '--c-B', width: 1.6, ...L9 });
       } else {
@@ -272,8 +273,8 @@ const LAB = {
     }
 
     function draw() {
-      const c = compute(), k = Math.max(0, STAGES.indexOf(state.stage)), list = PANELS[state.case] || PANELS.workbench, G = list.length === 6 ? G6 : G4;
-      for (const ch of [...G4, ...G6]) { ch.clear(); ch.show(false); }
+      const c = compute(), k = Math.max(0, STAGES.indexOf(state.stage)), list = PANELS[state.case] || PANELS.workbench, G = [G1, G1, G2][list.length] || G6;
+      for (const ch of ALL) { ch.clear(); ch.show(false); }
       schema(c, k);
       const sA = c.A.stages[k], mA = measure(sA.z, tOf(sA), c.P);
       list.forEach((kind, i) => { G[i].show(true); panel(G[i], kind, c, k, mA); });
@@ -289,13 +290,13 @@ const LAB = {
         : s === 'drift' ? [`internal ${fmt(U.Ti)} °C: offset ${fmt(U.ppm, 2)} ppm = ${fmt(U.cfoHz / 1e3)} kHz; B is the same unit warm at 25 °C (orange). Coefficients are illustrative`, '']
         : s === 'intro' && state.example === 'pdw' ? [`PDW of A: RF ${state.fc} GHz ${ma.cfo >= 0 ? '+' : '−'} ${fmt(Math.abs(ma.cfo / 1e3))} kHz, PW ${fmt((ma.f90 + ma.f10 - ma.r10 - ma.r90) / 2 / us)} µs — the same as B within a measurement's resolution; the shape still differs: ${sepTxt}`, dN >= 1 ? 'good' : '']
         : state.two ? [sepTxt, dN >= 1 ? 'good' : 'bad'] : [NOTE[s] || sepTxt, ''];
-      hud.set('c', note[0], note[1]);
+      hud.set('c', note[0], note[1]); hud.show('b', s === 'workbench' || s === 'channel');
     }
 
     return {
       changed() { draw(); ctx.setClock(0); },
       update() { draw(); },
-      theme() { for (const k of [...G4, ...G6]) k.theme(); bd.theme(); draw(); },
+      theme() { for (const k of ALL) k.theme(); bd.theme(); draw(); },
     };
   },
 };

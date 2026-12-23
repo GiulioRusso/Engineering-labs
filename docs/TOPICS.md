@@ -304,7 +304,7 @@ Each subject is one file, `web/<subject>.html`. Generated from `catalog.json` by
 | [The chirp](web/electronic-warfare.html?lab=chirp) | A long pulse coloured by frequency comes out short and tall; a fighter and its tanker told apart. | done |
 | [Phase codes](web/electronic-warfare.html?lab=phase-codes) | Thirteen chips slide over their copy and agree all at once; the small echoes left over hide a drone. | done |
 | [Phased-array beamforming](web/electronic-warfare.html?lab=beamforming) | The instantaneous near field beside the far-field pattern: steering, taper, grating lobes. | done |
-| [Pointing a beam](web/electronic-warfare.html?lab=pointing) | Gain is borrowed solid angle: fly a receiver through the beam and watch the link close. | done |
+| [Pointing a beam](web/electronic-warfare.html?lab=pointing) | A narrow beam is stronger but easier to miss: an aircraft flies through it and the link closes and opens. | done |
 | [Maxwell on a grid](web/electronic-warfare.html?lab=fdtd) | Solve E and H step by step (FDTD): walls, slits, standing waves, the Courant limit. | done |
 | [Airborne engagement](web/electronic-warfare.html?lab=engagement) | Own ship, sweeping beam, three targets: radial velocity, range–Doppler history and the target’s warning receiver. | done |
 | [Ground clutter](web/electronic-warfare.html?lab=ground-clutter) | Iso-range circles and iso-Doppler hyperbolas on the ground; the footprint and its clutter spectrum. | done |

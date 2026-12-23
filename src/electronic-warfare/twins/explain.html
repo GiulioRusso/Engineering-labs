@@ -1,0 +1,14 @@
+<section data-case="twins">
+  <h3>Same model, different radar</h3>
+  <div class="look"><h4>What you are looking at</h4>Two radars of the same model each send one pulse, drawn as its strength in time. The two pulses slide to the front, one on top of the other. The red curve is what does not match, drawn four times larger.</div>
+  <p>Two pianos of the same model, same key, same finger: a good ear still tells them apart. Screws, wood and strings are never exactly equal. With radars it is the same: capacitors, switches and amplifiers are built within a tolerance of a few percent, and every pulse carries the trace of the parts that made it.</p>
+  <p>The usual description of a pulse (frequency, length, repetition rate) is the same for both. The mark is in the details: how fast it rises, how flat its top is, how it falls.</p>
+  <div class="eq">$$t_\text{rise} \approx \sqrt{t_\text{switch}^2 + t_\text{filter}^2}, \qquad \text{top sinks by } 1 - e^{-\tau/\tau_d}$$</div>
+  <div class="worked"><h4>Worked example</h4>A pulse of 0.25 µs and a storage capacitor with \(\tau_d = 3\) µs: the top sinks by \(1 - e^{-0.25/3} = 8\,\%\). A second radar with a capacitor 10 % larger: \(1 - e^{-0.25/3.3} = 7.3\,\%\). A difference of 0.7 %, small but the same in every pulse.</div>
+  <div class="pitfall"><h4>Common mistake</h4>Thinking the mark is a signature written on purpose. Nobody wants it: it is the part of the pulse the designers could not remove.</div>
+  <div class="predict"><h4>Predict first</h4><p>You compare two pulses of the <b>same</b> radar. What is left in red?</p><ul class="choices"><li>The same difference as before</li><li data-correct>Only noise</li><li>Exactly nothing</li></ul><div class="answer">The parts are the same, so the shape is the same. But noise is new in every pulse, and averaging many pulses makes it smaller.</div></div>
+  <div class="try"><h4>Try it</h4>Change the serial number of the second radar: each number is another unit from the same factory. Some pairs are easy to tell apart, others are almost twins.</div>
+</section>
+<section data-case="twins" data-example="same"><h3>The same radar twice</h3><p>Serial number 1 against itself: only the noise of the receiver is left.</p></section>
+<section data-case="twins" data-example="perfect"><h3>A perfect factory</h3><p>With no tolerance all units are identical and there is nothing to recognise. Real factories never reach this.</p></section>
+<section data-case="twins" data-example="noise"><h3>Far away</h3><p>At 16 dB the noise is about 16 % of the signal, larger than the difference. One pulse is not enough; hundreds of pulses averaged bring the difference back.</p></section>
